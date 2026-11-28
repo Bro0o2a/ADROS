@@ -748,23 +748,36 @@ window.addEventListener("offline", showSync);
 // 🚪 Sign out from this phone (👤 My profile, ☰ More, ⚙️ Settings). The family's data stays in the cloud: nothing is deleted there.
 // A kid comes back with their 6-letter code (it keeps working); a parent with the family email and password.
 $("signOutBtn").onclick = () => signOutDevice();
-async function signOutDevice() {
+// The app's own pop-up (not the phone's grey OK/Cancel box, which some phones and the Android app handle badly)
+function signOutDevice() {
   if (!cloud.user) return toast("This phone isn't signed in to a family.", 3000);
   const waiting = Object.values(cloud.snaps).some(s => s.metadata.hasPendingWrites);
-  const back = isKidDevice() ? "You can come back with your 6-letter code." : "You'll need the family email and password to come back.";
-  if (!confirm(`Sign out from this phone?\n\n${back}\n\n` + (waiting
-      ? "⚠ Some changes haven't reached the cloud yet (no internet?). If you sign out now, they'll be lost."
-      : "The family's data stays safe in the cloud."))) return;
+  $("soHint").textContent = isKidDevice() ? "You can come back with your 6-letter code." : "You'll need the family email and password to come back.";
+  $("soWarn").textContent = waiting
+    ? "⚠ Some changes haven't reached the cloud yet (no internet?). If you sign out now, they'll be lost."
+    : "The family's data stays safe in the cloud.";
+  $("soGo").disabled = $("soCancel").disabled = false;
+  $("soGo").textContent = "🚪 Sign out";
+  $("signOutModal").hidden = false;
+}
+const closeSignOut = () => { if (!$("soCancel").disabled) $("signOutModal").hidden = true; };
+$("soCancel").onclick = closeSignOut;
+$("signOutModal").addEventListener("click", e => { if (e.target === $("signOutModal")) closeSignOut(); });
+// A step that may never finish (slow phone, bad internet, the app open in a 2nd tab): stop waiting after ms
+const soLimit = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() => {}), new Promise(ok => setTimeout(ok, ms))]);
+$("soGo").onclick = async () => {
+  $("soGo").disabled = $("soCancel").disabled = true;
+  $("soGo").textContent = "⏳ Signing out…";
   const fb = cloud.fb;
   cloud.unsub.forEach(stop => stop());
   cloud.unsub = [];
   cloud.ready = false;
-  try { await fb.signOut(cloud.auth); } catch (e) {}
+  await soLimit(fb.signOut(cloud.auth), 3000);
   // Forget the family's data on this device (it stays in the cloud), then start fresh at the login
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(CLOUD_META); } catch (e) {}
-  try { await fb.terminate(cloud.db); await fb.clearIndexedDbPersistence(cloud.db); } catch (e) {}
+  await soLimit((async () => { await fb.terminate(cloud.db); await fb.clearIndexedDbPersistence(cloud.db); })(), 3000);
   location.reload();   // → the first screen
-}
+};
 
 // ---------- 🗑️ DELETE THE FAMILY ACCOUNT (the stores ask for this; ⚙️ Settings → ☁️ Family account, parents only) ----------
 // The family's main login (it made the family: its uid is the family id) deletes EVERYTHING: families/{id} and all of its
