@@ -437,16 +437,14 @@ function familyRowHtml() {
       ...(feat("chores") ? [{ extra: "chores", label: "Home duties", sub: "Jobs at home" }] : []),
       ...(feat("diary") ? [{ attr: 'data-dyopen=""', label: "My day", sub: "How do you feel today?" }] : [])]],
     // (👤 v213 Broo2a: My profile is in Family → 👥 Family profiles now)
-    ["Settings", [...(dad ? [{ attr: "data-backup", label: "Backup", sub: "Keep a safe copy of the family's data" }] : []),
-      { attr: "data-setupopen", label: "Edit my home", sub: "Turn features on or off" },
-      { ...PRIVACY_TILE, sub: "Who can see your data" }, { ...TOUR_TILE, sub: "How the app works" },
-      { attr: "data-askus", label: "💬 Ask us", sub: "A question or an idea? Send us an email" },
-      { attr: "data-signout", label: "🚪 Sign out", sub: "Leave the app on this device" }]]];
+    // (⚙️ v241: ONE Settings: this is just a button to the ⚙️ Settings page, not a 2nd list of settings)
+    ["Settings", [{ go: "settings", label: "⚙️ Settings" }]]];
   // v159 (Broo2a): each group = ONE big button; tap it and its rows open under it (only one open at a time)
   const look = { "Plan the week": [ico3d("calendar"), "sage", "Calendar, activities, plan"], "The kids": [ico3d("excellent"), "peach", "Reports, scores, work today"],
     "Family": [ico3d("heart"), "butter", "Members, community, home duties"], "Settings": [ico3d("paper"), "dusty", "Backup, privacy, help, sign out"] };
   return `<div class="hub-groups">` + groups.filter(g => g[1].length).map(([title, rows]) => {
     const [icon, tone, sub] = look[title] || ["•", "sage", ""], badge = rows.some(r => r.badge);
+    if (title === "Settings") return `<button class="hub-group hub-${tone} me-famgo" data-go="settings"><span class="hub-big"><span class="hub-ic" aria-hidden="true">${icon}</span><span class="hub-t"><b>${title}</b><small>${sub}</small></span><span class="hub-go" aria-hidden="true">›</span></span></button>`;
     return `<details class="hub-group hub-${tone}" name="hubg" data-hubg="${title}"${hubOpen === title ? " open" : ""}>
     <summary class="hub-big"><span class="hub-ic" aria-hidden="true">${icon}</span><span class="hub-t"><b>${title}${badge ? ` <i class="hub-new">new</i>` : ""}</b><small>${sub}</small></span><span class="hub-go" aria-hidden="true">›</span></summary>
     <div class="hub-list">${rows.map(hubRowHtml).join("")}</div></details>`; }).join("") + `</div>`;

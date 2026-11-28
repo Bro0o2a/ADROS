@@ -70,6 +70,7 @@ function settingsMenu() {
       + `<p class="set3-group">App</p><div class="set3-app">
       <button type="button" class="set3-row set3-link" data-bell>${setRowInner("svg:bell", "#fde3ea", "News and updates", "What is new in ADROS", `<span class="bell-num" hidden></span>`)}</button>
       <button type="button" class="set3-row set3-link" data-askus>${setRowInner("svg:help", "#fbf0d4", "Help", "Guides and ask us anything")}</button>
+      <button type="button" class="set3-row set3-link" data-tour>${setRowInner("svg:help", "#dff0d6", "How the app works", "Show the tour again")}</button>
       <button type="button" class="set3-row set3-link" data-privacy>${setRowInner("svg:lock", "#e1ecfa", "Privacy", "Your data stays in the family")}</button></div>
       <button type="button" class="set3-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</button><button type="button" class="set3-del" data-delacct hidden>🗑️ Delete family account</button><p class="set3-foot">ADROS · made with love for families</p>`);
   }
