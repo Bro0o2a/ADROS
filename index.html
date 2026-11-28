@@ -44,7 +44,12 @@
   <div class="brand"><span class="brand-icon" aria-hidden="true">🏠</span><span class="brand-name">ADROS</span></div>
   <div class="brand-date" id="todayDate"></div>
   <!-- (👤 No "Who are you?": the app opens as the person signed in on this device. This page only shows for a moment while it opens.) -->
-  <div class="start"><p class="lead">⏳ Opening your family plan…</p></div>
+  <div class="start"><p class="lead">⏳ Opening your family plan…</p>
+    <!-- 🛟 Shown when opening takes too long (see startWatch in cloud.js) -->
+    <div id="startStuck" hidden>
+      <p class="hint">This is taking longer than usual.</p>
+      <div class="btnrow" style="justify-content:center"><button id="ssRetry">🔄 Try again</button><button id="ssOut" class="danger-text">🚪 Sign out</button></div>
+    </div></div>
   <!-- (🖨️ Printing is only on 📅 Calendar) -->
   <!-- 3. The last 7 days -->
   <div class="start-section">

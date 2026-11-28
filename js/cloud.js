@@ -779,6 +779,21 @@ $("soGo").onclick = async () => {
   location.reload();   // → the first screen
 };
 
+// 🛟 Never stuck on "Opening your family plan…": after 8 s on that page, nobody signed in → the login opens;
+// signed in but still loading → "Taking longer than usual" with 🔄 Try again + 🚪 Sign out.
+let startWaitS = 0;
+function startWatch() {
+  const waiting = cloud.enabled && screen === "start" && $("loginScreen").hidden && !$("scr-start").hidden;
+  if (!waiting) { startWaitS = 0; $("startStuck").hidden = true; return; }
+  startWaitS += 2;
+  if (startWaitS < 8) return;
+  if (cloud.fb && !cloud.user) { startWaitS = 0; return showLogin(); }
+  $("startStuck").hidden = false;
+}
+setInterval(startWatch, 2000);
+$("ssRetry").onclick = () => location.reload();
+$("ssOut").onclick = () => cloud.user ? signOutDevice() : showLogin();
+
 // ---------- 🗑️ DELETE THE FAMILY ACCOUNT (the stores ask for this; ⚙️ Settings → ☁️ Family account, parents only) ----------
 // The family's main login (it made the family: its uid is the family id) deletes EVERYTHING: families/{id} and all of its
 // documents (state/*: plan, points, habits, news, photos, errors, reports · files/* · worksheets/* · explanations/*), the kids'
