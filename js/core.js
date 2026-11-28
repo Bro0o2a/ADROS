@@ -1559,6 +1559,11 @@ function emojisOf(ids) { return ids.map(id => userById(id).emoji).join(""); }
 const CHARS = [["c01", "Giggle Girl", "g"], ["c02", "Surprised Boy", "b"], ["c03", "Wink Girl", "g"], ["c04", "Cheer Boy", "b"], ["c05", "Puffs Girl", "g"],
   ["c06", "Messy Boy", "b"], ["c07", "Fringe Girl", "g"], ["c08", "Glasses Boy", "b"], ["c09", "Headband Girl", "g"], ["c10", "Curly Boy", "b"],
   ["c11", "Ponytail Girl", "g"], ["c12", "Space Buns Girl", "g"], ["c13", "Bow Girl", "g"]];
+// 🧑‍🎓 v241 TEENS (Broo2a's pictures, 28 Nov): older-looking kids, one skin colour. Faces: happy · proud · sad · think.
+//   Maya, Zara, Leo, Omar also have bodies (stand = happy body, full = confetti body, body-<mood>.webp kept for later).
+const TEENS = [["t01", "Maya", "g"], ["t02", "Zara", "g"], ["t03", "Bana", "g"], ["t04", "Leo", "b"], ["t05", "Omar", "b"], ["t06", "Jawad", "b"], ["t07", "Taha", "b"]];
+const TEEN_BODY = ["t01", "t02", "t04", "t05"];
+const TEEN_MOOD = { wave: "happy", point: "happy", wow: "happy", sleepy: "happy", star: "proud", thumbs: "proud", jump: "proud", confetti: "proud", reading: "think", confused: "think", oops: "sad" };
 const CHAR_DARK = ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13"];   // the ones with a darker-skin version too
 // 🎭 v233: 7 more feelings (Broo2a's pictures, 26 Nov): wave (hello) · point (tips) · think (hints, making) · sad (missed) · proud (good work) · jump (all done) · confetti (big win)
 const CHAR_NEW_MOODS = ["wave", "point", "think", "sad", "proud", "jump", "confetti"];
@@ -1568,11 +1573,15 @@ const CHAR_NEW_DARK = { c10d: CHAR_NEW_MOODS, c12d: CHAR_NEW_MOODS, c04d: CHAR_N
 const MOOD_BACKUP = { wave: "happy", point: "thumbs", think: "confused", sad: "oops", proud: "thumbs", jump: "star", confetti: "star" };
 const OLD_AVATARS = ["boy-1", "boy-2", "boy-3", "boy-4", "boy-5", "girl-1", "girl-2", "girl-3", "girl-4", "girl-5", "girl-6", "parent-1", "parent-2"];   // v158 pictures (still shown if picked before)
 const AVATARS = { boys: CHARS.filter(c => c[2] === "b").map(c => c[0]), girls: CHARS.filter(c => c[2] === "g").map(c => c[0]), parents: ["mum", "dad"] };
-const AVATAR_IDS = [...CHARS.map(c => c[0]), ...CHAR_DARK.map(id => id + "d"), "mum", "dad", ...OLD_AVATARS];
-const isCharId = id => /^(c\d{2}d?|mum|dad)$/.test(id || "");
+const AVATAR_IDS = [...TEENS.map(c => c[0]), ...CHARS.map(c => c[0]), ...CHAR_DARK.map(id => id + "d"), "mum", "dad", ...OLD_AVATARS];
+const isCharId = id => /^(c\d{2}d?|t\d{2}|mum|dad)$/.test(id || "");
 // the picture of a character in a mood (a mood it doesn't have → its happy face; full body: only the lighter-skin kids + mum/dad, else the round star)
 function avatarSrc(id, mood = "happy") {
   if (!isCharId(id)) return `icons/avatars/${id}.jpg`;
+  if (/^t\d{2}$/.test(id)) {   // 🧑‍🎓 a teen: the closest face they have; a body only for the 4 with bodies
+    if (mood === "stand" || mood === "full") return TEEN_BODY.includes(id) ? `icons/chars/${id}/${mood}.webp` : `icons/chars/${id}/proud.webp`;
+    return `icons/chars/${id}/${["happy", "proud", "sad", "think"].includes(mood) ? mood : TEEN_MOOD[mood] || "happy"}.webp`;
+  }
   if (mood === "stand") { if (CHAR_STAND.includes(id)) return `icons/chars/${id}/stand.webp`; mood = "full"; }   // (🧍 v233 standing, drawn so far for 10 lighter kids)
   if (mood === "full" && /d$/.test(id)) mood = "star";
   if (mood !== "full" && !CHAR_MOODS.includes(mood)) mood = "happy";
@@ -1582,6 +1591,8 @@ function avatarSrc(id, mood = "happy") {
 }
 // a person's character picture in a mood ("" when they haven't picked a character)
 const charPic = (u, mood) => u && isCharId(u.avatar) ? avatarSrc(u.avatar, mood) : "";
+// 🧸 v241 (Broo2a's design): kid picker = the kid's character standing on their name pill; the chosen kid waves
+const kidPickPic = (u, on) => charPic(u) ? `<img class="kp3-char" src="${charPic(u, on ? "wave" : "happy")}" alt="">` : `<span class="kp3-char kp3-emo">${safe(u.emoji)}</span>`;
 const faceAvatar = u => u && AVATAR_IDS.includes(u.avatar) ? u.avatar : "";
 const facePhoto = u => u && isParentId(u.id) && typeof u.photo === "string" && u.photo.startsWith("data:image/jpeg;base64,") ? u.photo : "";
 const faceHtml = u => facePhoto(u) ? `<img class="face-img" src="${u.photo}" alt="${safe(u.name)}">`

@@ -647,6 +647,15 @@ function weekRowsHtml(dayParts, headHtml, whole = wholeWeek, bars = [], dates = 
   return html + `</div></div>`;
 }
 
+// 🎭 v241 (Broo2a): the face on an activity card shows how it is going: done = proud · time over, not done = sad · a study = reading · else happy
+function actFaceMood(b, uid) {
+  const a = b.acts.find(x => x.user === uid);
+  if (!a || isParentId(uid)) return "happy";
+  if (isDone(b.day, a.actId, uid)) return "proud";
+  const today = todayYmd();
+  if (b.day < today || (b.day === today && b.end <= dubaiMinutes())) return "sad";
+  return b.type === "study" ? "reading" : "happy";
+}
 // The big card: who, what, day, start and end
 function openCard(b) {
   if (b.routine) return openRoutineCard(b);
@@ -682,13 +691,13 @@ function openCard(b) {
   const canTick = mine && isT && !b.gone && (isParentId(me) || mine.user === me);
   const tickOn = mine && isDone(b.day, mine.actId, mine.user);
   $("kCard").innerHTML = `<button class="kc3-x" aria-label="Close">✕</button>
-    <div class="kc3-buddy">${charPic(bud, "jump") ? `<img src="${charPic(bud, "jump")}" alt="">` : ""}<p>${safe(sayTxt)}</p></div>
+    <div class="kc3-buddy">${(m => charPic(bud, m) ? `<img src="${charPic(bud, m)}" alt="">` : "")(b.users.includes(bud.id) && !isParentId(bud.id) ? actFaceMood(b, bud.id) : "jump")}<p>${safe(sayTxt)}</p></div>
     <div class="kc3-card">
       <div class="kc3-head"><span class="kc3-ic">${b.fixed ? `<span class="e">${safe(b.emoji)}</span>` : actIcon3d(b.name, b.type, "k-bigic")}</span>
         <span class="kc3-t"><b>${subj ? `${safe(subj.emoji)} ` : ""}${safe(what)}</b><small>${safe(dayLong(b.day))} · ${safe(clock(b.start))} - ${safe(clock(b.end))}</small></span>
         ${canMove ? `<button class="k-edit kc2-pen" data-kedit="move|${safe(b.day)}|${safe(actId)}" aria-label="Change the day or time">✏️</button>` : ""}</div>
       <div class="kc3-chips">${chips.map(c => `<span>${safe(c)}</span>`).join("")}</div>
-      <div class="kc3-ppl"><span class="kc3-faces">${ppl.map(u => charPic(u, "happy") ? `<img src="${charPic(u, "happy")}" alt="">` : `<i>${safe(u.emoji)}</i>`).join("")}</span><b>${safe(namesOf(b.users))}</b></div>
+      <div class="kc3-ppl"><span class="kc3-faces">${ppl.map(u => { const m = actFaceMood(b, u.id); return charPic(u, m) ? `<img src="${charPic(u, m)}" alt="">` : `<i>${safe(u.emoji)}</i>`; }).join("")}</span><b>${safe(namesOf(b.users))}</b></div>
       ${tiles.length > 1 ? `<div class="kc2-tiles">${tiles.slice(1).map(([ic, l, v, wide]) => `<div class="kc2-tile${wide ? " wide" : ""}"><small>${ic} ${l}</small><b>${v}</b></div>`).join("")}</div>` : ""}
     </div>
     ${b.type === "free" ? `<div class="kc2-free">🎈 Free time: pick what to do!<div class="kc2-freebtns">${b.users.map(u => `<button class="pill small" data-freeopen="${safe(u)}">💡 Ideas${b.users.length > 1 ? ` for ${safe(userById(u).name)}` : ""}</button>`).join("")}</div></div>` : ""}
@@ -1500,9 +1509,9 @@ function pathHtml(wdays, who, subj) {
       ? uniq.slice(0, 3).map(it => `<span class="gp-act">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${clock(it.start)}</small></span>`).join("")
         + (uniq.length > 3 ? `<small class="gp-more">+${uniq.length - 3} more</small>` : "")
       : `<span class="gp-free">Free day!</span>`}</button>`;
-    const isT = d.date === today, pic = isT ? charPic(u, "jump") : "";
+    const isT = d.date === today, pic = isT ? charPic(u, "point") : "";   // (👉 v241 Broo2a: the kid's character points at today)
     const dot = `<button class="gp-dot ${isT ? "today" : ""}" data-glopen="${d.date}" style="${isT ? `--c:${colorsOf(u).color}` : ""}"><b>${fromYmd(d.date).getDate()}</b><small>${SHORT[wd]}</small></button>`;
-    const buddy = pic ? `<img class="gp-buddy" src="${pic}" alt="">` : "";
+    const buddy = !isT ? "" : `<span class="gp-here ${i % 2 ? "" : "flip"}" style="--c:${u ? colorsOf(u).color : "#e07a6a"}">${pic ? `<img class="gp-buddy" src="${pic}" alt="">` : `<span class="gp-buddy-emo" aria-hidden="true">${safe(u ? u.emoji : "🙂")}</span>`}<b class="gp-say">Today!</b></span>`;
     return `<div class="gp-row ${i % 2 ? "r" : "l"}">${i % 2 ? `<div class="gp-side">${buddy}</div>${dot}${card}` : `${card}${dot}<div class="gp-side">${buddy}</div>`}</div>`;
   }).join("");
   return `${glNav(wdays.some(d => d.date === today) ? today : wdays[0].date)}<div class="gp-path">
@@ -1542,7 +1551,9 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
   const say = !n ? "A free day! Plan something fun?" : ds === today ? (n >= 3 ? "Today is a big one. You can do it!" : "A nice easy day today!")
     : `Here is your ${DAYS[wd]}!`;
   const subTxt = !n ? "Free day" : `${n} ${n === 1 ? "activity" : "activities"}${ticked && ticked >= items.length ? " · all ticked!" : ticked ? ` · ${ticked} ticked` : ""}`;
-  const pic = charPic(u, n >= 3 ? "jump" : "happy");
+  // 🎭 v241 (Broo2a): all ticked = proud · something over and not ticked = sad · else as before
+  const dayMissed = items.some(it => !isDone(ds, it.id, who) && (ds < today || (ds === today && it.end >= 0 && it.end < dubaiMinutes())));
+  const pic = charPic(u, items.length && ticked >= items.length ? "proud" : dayMissed ? "sad" : n >= 3 ? "jump" : "happy");
   // Coming next: the next day + the next free day (no activities) in the coming week
   const sumOf = d => { const l = planDay(d).items.filter(it => it.people.includes(who)).sort((a, b) => a.start - b.start); return l; };
   const nextD = addDaysYmd(ds, 1), nl = sumOf(nextD);

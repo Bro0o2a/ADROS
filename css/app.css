@@ -5071,3 +5071,79 @@ button.kr5-act:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rg
 #scr-home:has(.kid-bar) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 body:has(#scr-home:not([hidden]) .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
 @media print { .kid-bar { display: none; } }
+/* 🧸 v241 (Broo2a's design 28 Nov): kid picker = the kid's character standing on a puffy name pill.
+   Others: small happy character, pill in their soft colour. Chosen: bigger waving character, cream pill with a ring in their colour. */
+:is(#schoolKids, #scr-report .rp-kids) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); max-width: 560px; margin-left: auto !important; margin-right: auto !important; gap: 12px; margin: 6px 0 16px; align-items: end; }
+:is(#schoolKids, #scr-report .rp-kids) .chip { all: unset; box-sizing: border-box; cursor: pointer; display: flex !important; flex-direction: column; align-items: center; justify-content: flex-end;
+  min-height: 0 !important; padding: 0 !important; background: none !important; box-shadow: none !important; outline: 0 !important; transform: none !important; -webkit-tap-highlight-color: transparent; }
+:is(#schoolKids, #scr-report .rp-kids) .kp3-char { width: 74px; height: 74px; object-fit: contain; object-position: center bottom; display: block; margin-bottom: -12px; position: relative; z-index: 1;
+  filter: drop-shadow(0 3px 4px rgba(120, 80, 40, .14)); transition: width .15s, height .15s; }
+:is(#schoolKids, #scr-report .rp-kids) .kp3-emo { display: grid; place-items: end center; font-size: 44px; line-height: 1; padding-bottom: 14px; }
+:is(#schoolKids, #scr-report .rp-kids) .kp3-pill { box-sizing: border-box; width: 100%; padding: 12px 6px 11px; border-radius: 20px; text-align: center; position: relative; z-index: 2;
+  font: 700 17px/1 Fredoka, Nunito, sans-serif; color: var(--ink, #492d15);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .65), rgba(255, 255, 255, 0) 55%), var(--soft, #fff6ea);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .85), 0 5px 0 color-mix(in srgb, var(--c, #c9a88a) 55%, #fff), 0 9px 14px rgba(120, 90, 60, .10); }
+:is(#schoolKids, #scr-report .rp-kids) .chip.on, #scr-report .rp-kids .chip.on { background: none !important; box-shadow: none !important; outline: 0 !important; }
+:is(#schoolKids, #scr-report .rp-kids) .chip.on .kp3-char { width: 96px; height: 96px; }
+:is(#schoolKids, #scr-report .rp-kids) .chip.on .kp3-emo { font-size: 58px; }
+:is(#schoolKids, #scr-report .rp-kids) .chip.on .kp3-pill { background: linear-gradient(180deg, #fff, #fff8ee); color: var(--ink, #492d15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, #c9a88a) 75%, #fff), inset 0 2px 0 #fff, 0 6px 0 color-mix(in srgb, var(--c, #c9a88a) 70%, #fff), 0 12px 18px rgba(120, 90, 60, .14); }
+:is(#schoolKids, #scr-report .rp-kids) .chip:active .kp3-pill { transform: translateY(3px); }
+/* 🏠 v241 (Broo2a's option 1): Home + School pills with the clay picture popping out of the pill's left end */
+.bar.bar3 .rb-home:has(.clay) { gap: 4px; padding: 0 16px 0 8px !important; margin-left: 14px !important; overflow: visible; }
+.bar.bar3 .rb-home .rb-ic.clay { font-size: 0 !important; line-height: 0; }
+.bar.bar3 .rb-home .rb-ic.clay .rb-clay { width: 58px; height: 58px; object-fit: contain; margin: -12px 0 -8px -26px; }
+.bar.bar3 .sch-btn .rb-clay { width: 54px; height: 54px; object-fit: contain; margin: -12px 0 -8px -24px; filter: drop-shadow(0 3px 3px rgba(73, 45, 21, .15)); }
+.bar.bar3 .sch-btn:has(.rb-clay) { padding-left: 8px !important; margin-left: 16px !important; overflow: visible; }
+@media (max-width: 420px) {
+  .bar.bar3 .rb-home:has(.clay) { width: 44px !important; padding: 0 !important; margin-left: 2px !important; background: none !important; box-shadow: none !important; justify-content: center; }
+  .bar.bar3 .rb-home .rb-ic.clay .rb-clay { width: 44px; height: 44px; margin: 0; }
+  .bar.bar3 .rb-home .rb-ic.clay .rb-clay { width: 40px; height: 40px; }
+  .bar.bar3 .sch-btn .rb-clay { width: 40px; height: 40px; margin: -8px -2px -6px -16px; }
+  .bar.bar3 .sch-btn:has(.rb-clay) { padding-left: 2px !important; padding-right: 10px !important; margin-left: 20px !important; }
+}
+/* v241: clay pictures for good habits */
+.hb-emoji .hb-pic { width: 34px; height: 34px; object-fit: contain; display: block; }
+.pic-dot .e .hb-pic { width: 40px; height: 40px; object-fit: contain; display: block; }
+.ms-clay .hb-pic { width: 46px !important; height: 46px !important; }
+/* 🎨 v241 (Broo2a's design): page headings in Lilita One */
+.ip-rib, .pl-rib, .ip-sec .ip-rib[class] { font: 400 30px/1.1 "Lilita One", Fredoka, Nunito, sans-serif !important; color: #6b3a1c !important; margin: 4px 0 10px 4px !important; }
+/* 🎨 v241: subject cards = 3 per row (Broo2a: smaller), clay picture popping out of the top of a soft coloured card */
+.ip-sec .ip-panel.ip-3.sc-subs2, .ip-panel.sc-subs2 { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 50px 10px !important; padding: 40px 0 6px !important; background: none !important; box-shadow: none !important; }
+.sc-subs2 .sc-tile2 { position: relative; display: flex !important; flex-direction: column; align-items: center; gap: 2px; min-height: 0 !important; padding: 44px 4px 10px !important; border: 0 !important; border-radius: 22px !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 45%), var(--sc) !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .8), 0 5px 0 var(--sd), 0 10px 14px rgba(120, 90, 60, .10) !important; }
+.sc-subs2 .sc-tile2 .i3d { position: absolute; top: -36px; left: 50%; transform: translateX(-50%); width: 78px !important; height: 78px !important; padding: 0 !important; object-fit: contain;
+  filter: drop-shadow(0 5px 5px rgba(90, 60, 30, .16)); }
+.sc-subs2 .sc-tile2 b { font: 400 17px/1.1 "Lilita One", Fredoka, Nunito, sans-serif !important; color: #5c3517 !important; text-align: center; overflow-wrap: anywhere; }
+.sc-subs2 .sc-tile2 .sc-stars { font-size: 12px !important; }
+.sc-subs2 .sc-tile2 .ip-tag { background: rgba(255, 255, 255, .7) !important; font-size: 12px !important; padding: 2px 8px !important; }
+.sc-subs2 .sc-tile2:active { transform: translateY(3px); }
+@media (max-width: 380px) { .ip-panel.sc-subs2 { gap: 46px 8px !important; } .sc-subs2 .sc-tile2 .i3d { width: 70px !important; height: 70px !important; top: -32px; } .sc-subs2 .sc-tile2 { padding-top: 40px !important; } .sc-subs2 .sc-tile2 b { font-size: 15px !important; } }
+/* 👉 v241 (Broo2a): on the week path the kid's character points at today's circle (flipped on the rows where it sits right of the circle) */
+.gp-here { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.gp-here.flip .gp-buddy, .gp-here.flip .gp-buddy-emo { transform: scaleX(-1); }
+.gp-here .gp-buddy { animation: gpNudge 1.6s ease-in-out infinite; }
+.gp-here.flip .gp-buddy { animation-name: gpNudgeFlip; }
+.gp-buddy-emo { font-size: 64px; line-height: 1; filter: drop-shadow(0 6px 8px rgba(90, 60, 30, .18)); }
+.gp-say { order: -1; font: 400 15px/1 "Lilita One", Fredoka, Nunito, sans-serif; color: #fff; background: var(--c, #e07a6a); padding: 6px 12px; border-radius: 999px; box-shadow: 0 3px 0 rgba(0, 0, 0, .12); position: relative; }
+.gp-say::after { content: ""; position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); border: 6px solid transparent; border-bottom: 0; border-top-color: var(--c, #e07a6a); }
+@keyframes gpNudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@keyframes gpNudgeFlip { 0%, 100% { transform: scaleX(-1) translateX(0); } 50% { transform: scaleX(-1) translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .gp-here .gp-buddy { animation: none; } }
+/* 🎭 v241 (Broo2a's report design): Done + Stars boxes, "Needs a look" card with a thinking / sad character */
+.rp4-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 0; }
+.rp4-box { border-radius: 24px; padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 5px 0 var(--sd), 0 10px 16px rgba(120, 90, 60, .08); }
+.rp4-box small { font: 800 12px/1 Nunito, sans-serif; letter-spacing: .12em; color: #8a7360; }
+.rp4-box b { font: 400 36px/1.05 "Lilita One", Fredoka, Nunito, sans-serif; color: #4a2f17; } .rp4-box b i { font-style: normal; font-size: 18px; color: #8a7360; }
+.rp4-box.done { background: #dcebd2; --sd: #acc996; } .rp4-box.stars { background: #fcecc0; --sd: #ecc376; }
+.rp4-need { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px; padding: 10px 16px 12px 8px; border-radius: 26px;
+  background: #fbefd9; box-shadow: 0 5px 0 #ecc98f, 0 10px 16px rgba(120, 90, 60, .08); }
+.rp4-need.sad { background: #f8dcdc; box-shadow: 0 5px 0 #e3a3a5, 0 10px 16px rgba(120, 90, 60, .08); }
+.rp4-pic { width: 84px; height: 84px; object-fit: contain; flex: none; margin: -18px 0 -6px; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .16)); }
+.rp4-emo { display: grid; place-items: center; font-size: 48px; }
+.rp4-t { display: flex; flex-direction: column; gap: 4px; } .rp4-t b { font: 400 20px/1.15 "Lilita One", Fredoka, Nunito, sans-serif; color: #7a3a28; } .rp4-t small { font-weight: 700; color: #7a5a48; font-size: 14px; }
+.rp4-today { margin: 12px 6px 0; font-weight: 700; color: #7a6656; font-size: 14px; }
+/* 👋 v241: empty cards show my character waving above the words */
+p.sc-empty.emp-wave { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.emp-pic { width: 86px; height: 86px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .14)); }

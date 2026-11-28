@@ -73,7 +73,7 @@ function puffTitles() {
 // 🧸 v239 (Broo2a: "use all new icons"): old 3D icons swap to the new clay set wherever one fits
 const CLAY_SWAP = { calendar: "c-calendar", "k-calendar": "c-calendar", heart: "c-heart", "k-habits": "c-heart", excellent: "c-trophy", achieve: "c-trophy", medal: "c-trophy", milestone: "c-trophy",
   paper: "c-shield", "k-stars": "c-star", school: "c-school", read: "c-book", study: "c-book", "k-study": "c-book", lesson: "c-book", time: "c-clock",
-  homework: "c-pencil", "k-ws": "c-pencil", practice: "c-pencil", exam: "c-pencil", basketball: "c-football", goal: "c-rocket", "k-goal": "c-rocket", "k-upload": "c-plus" };
+  homework: "c-pencil", "k-ws": "t-worksheets", practice: "c-pencil", exam: "c-pencil", basketball: "c-football", goal: "c-rocket", "k-goal": "c-rocket", "k-upload": "t-upload" };
 const ico3d = (n, cls = "") => `<img class="i3d ${cls} ${CLAY_SWAP[n] ? "i3d-clay" : ""}" src="icons/3d/${CLAY_SWAP[n] || n}.png" alt="">`;
 const ribbon = (txt, tone) => `<span class="pl-rib pl-rib-${tone}">${txt}</span>`;
 const KID_QUOTES = ["Small steps every day lead to big changes", "You are braver than you think", "Mistakes help you learn", "Try your best, that is enough", "Every day is a fresh start"];
@@ -115,7 +115,8 @@ function drawKidHome(u) {
   const next = today.find(x => !isDone(todayYmd(), x.id, u.id));
   const tile = (cls, attr, icon, label, big, sub) => `<button class="kt ${cls}" ${attr}><span class="kt-ico" aria-hidden="true">${icon}</span><span class="kt-label">${label}</span><b class="kt-big">${big}</b><small>${sub}</small></button>`;
   // 🧒 v227 the hero: my character, happy · 👍 when today is all done · 😴 after my bedtime · no character yet → my emoji + "Choose your character"
-  const nowMin = hr * 60 + new Date().getMinutes(), bed = bedUsual(u.id, todayIndex()), heroMood = bed != null && nowMin >= bed - 30 ? "sleepy" : today.length && !left ? "jump" : "wave";   // (🎭 v233: all done = jump, else wave)
+  const nowMin = hr * 60 + new Date().getMinutes(), bed = bedUsual(u.id, todayIndex()), heroMood = bed != null && nowMin >= bed - 30 ? "sleepy" : today.length && !left ? "jump"
+    : today.some(x => x.end >= 0 && x.end < nowMin && !isDone(todayYmd(), x.id, u.id)) ? "sad" : "wave";   // (😢 v241: something already over and not done = sad)   // (🎭 v233: all done = jump, else wave)
   // 🌈 v233 (Broo2a's picture): Hi Bana! + the date · my character + a bubble + my score bar · 4 soft tiles · Today's list
   const sc = scoreOf(u.id), c = colorsOf(u), dz = o => new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Dubai", ...o });
   const head = !today.length ? "Nothing planned today. Enjoy!" : !left ? "All finished today, superstar!" : left === 1 ? "Just 1 thing left today!" : `${left} things left today. You can do it!`;
@@ -128,7 +129,7 @@ function drawKidHome(u) {
   // 🌈 v239 (Broo2a's kid-home design, 28 Nov): hero (standing me · date pill · Hi Name! · today's line · 🔥 days · ★ +N this week · ✨ Lv) ·
   //   MY SCORE + TODAY cards · My day list · 3 tiles (My Stars · School · Calendar). ⭐ points and 🎯 score stay apart (two different numbers).
   const streak = dayStreak(u.id), pts = pointsByUser()[u.id] || 0, scored = scoredUsers().some(x => x.id === u.id);
-  const stand = faceAvatar(u) ? charPic(u, heroMood === "sleepy" ? "sleepy" : "happy") || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
+  const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
     const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start)}` : `${clock(x.start)}${len ? ` · ${len} min` : ""}`) : isNext && !ok ? "Next up · any time" : "Any time";
     return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span><span class="kh6-box ${ok ? "ok" : ""}" aria-label="${ok ? "Done" : "Not done yet"}">${ok ? ico3d("c-check", "kh6-ck") : ""}</span></button>`; };
@@ -366,7 +367,9 @@ function homeNeedsHtml() {
 function kidCardHtml(k) {
   const c = kidCardColors()[k.id] || colorsOf(k), sc = scoreOf(k.id), e = feat("diary") ? diaryOf(k.id, todayYmd()) : null, line = kidTodayLine(k.id);
   const [main, rest] = line.split(" · "), allDone = /^All finished/.test(line);
-  const pic = charPic(k, allDone ? "proud" : "point");
+  // 🎭 v241 (Broo2a: the feelings from the characters thread): all done = jump · something over and not done = sad · else point
+  const kNow = dubaiMinutes(), kMissed = todayItems(k.id).some(x => x.end >= 0 && x.end < kNow && !isDone(todayYmd(), x.id, k.id));
+  const pic = charPic(k, allDone ? "jump" : kMissed ? "sad" : "point");
   return `<div class="card kid-card kc3" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
     <div class="kc-head"><button class="kc-name" data-kidpage="${safe(k.id)}" aria-label="${safe(k.name)}: all about ${safe(k.name)}">${faceHtml(k)}<b>${safe(k.name)}</b>${e && moodFace(e.mood) ? `<span class="kc-mood" title="Today's mood">${moodFace(e.mood)}</span>` : ""}${kidCardTags(k.id)}</button>
       <button class="kc-pts" data-sdpop="${safe(k.id)}" aria-label="${safe(k.name)}'s score this week: ${sc.overall}"><b>${sc.overall}</b><small>score</small></button></div>

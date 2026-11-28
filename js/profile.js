@@ -103,7 +103,7 @@ function drawMe() {
       ${kid ? `<p class="me-kinds">This week: ${kindsText(k)}</p>` : ""}
     </div>
     ${canEdit ? "" : `<p class="me-lock">🔒 ${isParentId(u.id) ? `Only ${safe(u.name)} can change this profile.` : `Only ${safe(u.name)} or a parent can change this profile.`}</p>`}
-    ${canEdit && !meEdit ? `<div class="me3-pick"><div class="me3-ph"><h2>${mine ? "Choose your character" : `${safe(u.name)}'s character`}</h2><span>${AVATARS.girls.length + AVATARS.boys.length} buddies</span></div>
+    ${canEdit && !meEdit ? `<div class="me3-pick"><div class="me3-ph"><h2>${mine ? "Choose your character" : `${safe(u.name)}'s character`}</h2><span>${AVATARS.girls.length + AVATARS.boys.length + TEENS.length} buddies</span></div>
       ${avatarPickHtml(u)}</div>` : ""}
     ${form}
     <div class="card me-card"><h2>🎂 Birthday${canBirthday && !meEdit ? ` <button class="pill small me-cardedit" data-meedit="birthday">✏️ ${bd ? "Edit" : "Add"}</button>` : ""}</h2>${bd ? `<p class="me-big">${bd.days === 0 ? "🎉 Happy birthday!" : `🎂 ${bd.days} ${bd.days === 1 ? "day" : "days"} to go!`}</p>
@@ -233,7 +233,8 @@ function avatarPickHtml(u, tone) {
   const cur = faceAvatar(u);
   if (tone == null) tone = avTone != null ? avTone : /^c\d{2}d$/.test(cur) ? "d" : "";
   const kidIds = ids => ids.map(id => tone === "d" && CHAR_DARK.includes(id) ? id + "d" : id);
-  const groups = [["Girls", kidIds(AVATARS.girls)], ["Boys", kidIds(AVATARS.boys)], ...(isParentId(u.id) ? [["Parents", AVATARS.parents]] : [])];
+  const teens = g => TEENS.filter(c => c[2] === g).map(c => c[0]);
+  const groups = [["Girls", kidIds(AVATARS.girls)], ["Boys", kidIds(AVATARS.boys)], ["Teen girls", teens("g")], ["Teen boys", teens("b")], ...(isParentId(u.id) ? [["Parents", AVATARS.parents]] : [])];
   return `<div class="av-pick" id="avPick"><p class="hint av-hint">Pick the one that looks like you! It shows on every page.</p>
     <div class="av-tones" role="group" aria-label="Skin colour"><button type="button" class="pill av-tone ${tone ? "" : "on"}" data-metone=""><i class="av-dot" style="background:#f3c9a6"></i>Lighter</button>
       <button type="button" class="pill av-tone ${tone ? "on" : ""}" data-metone="d"><i class="av-dot" style="background:#b97b52"></i>Darker</button></div>
@@ -484,11 +485,23 @@ function setupSignOutButtons() {
 // 🌈 v233 (Broo2a's picture): the top buttons sit in ONE white bar · ⬅ Back square · Home + School pills · the rest = round
 // buttons with their name under them (Calendar, News, Sign out, Print …). Done once per button (rb-done).
 // 🧸 v239 the top bar's emoji → Broo2a's clay icons
-const CLAY_EMOJI = { "📅": "c-calendar", "🗓️": "c-calendar", "🔔": "c-bell", "🚪": "c-signout", "🎒": "c-backpack", "⭐": "c-star", "🏆": "c-trophy", "➕": "c-plus", "✏️": "c-pencil" };
+const CLAY_EMOJI = { "📅": "c-calendar", "🗓️": "c-calendar", "🔔": "c-bell", "🚪": "c-signout", "🎒": "c-backpack", "⭐": "c-star", "🏆": "c-trophy", "➕": "c-plus", "✏️": "c-pencil", "🏠": "house" };
 // 🧸 v239 a habit's clay icon from its name (prayers, teeth, clothes, reading …), else its emoji stays
 const HABIT_CLAY = [[/pray|salah|quran/i, "c-star"], [/read|book|story/i, "c-book"], [/teeth|brush|wash|shower|clean|clothes|tidy|bed/i, "c-check"], [/hug|love|kind|thank|help/i, "c-heart"],
   [/home ?work|study|worksheet|write/i, "c-pencil"], [/sport|run|play|exercise|football/i, "c-football"], [/water|eat|fruit|lunch|breakfast/i, "c-gift"], [/sleep|wake|early/i, "c-clock"]];
-const habitClay = h => (HABIT_CLAY.find(([re]) => re.test(h.name || "")) || [])[1] || "";
+// v241: Broo2a's own clay picture for each good habit (icons/3d/h-*.png), found by the habit's id, then by its name
+const HABIT_PIC_IDS = ["prayers", "water", "teeth-am", "teeth-pm", "clothes", "hug", "quran", "bed", "tidy", "help", "book", "fruit", "sleep", "listen", "duties"];
+const HABIT_PIC_NAMES = [[/pray|salah/i, "h-prayers"], [/quran/i, "h-quran"], [/water|drink/i, "h-water"], [/teeth|brush/i, n => /night|evening|pm/i.test(n) ? "h-teeth-pm" : "h-teeth-am"],
+  [/clothes|dress/i, "h-clothes"], [/hug/i, "h-hug"], [/make.*bed/i, "h-bed"], [/tidy|toys|room/i, "h-tidy"], [/help/i, "h-help"], [/read|book|story/i, "h-book"],
+  [/fruit|veg/i, "h-fruit"], [/sleep|bed ?time|go to bed/i, "h-sleep"], [/listen/i, "h-listen"], [/dut(y|ies)/i, "h-duties"], [/happy|kind|smile/i, "h-happy"]];
+const habitClay = h => {
+  const id = String(h.id || "").replace(/^h-/, "");
+  if (HABIT_PIC_IDS.includes(id)) return "h-" + id;
+  const n = h.name || "", hit = HABIT_PIC_NAMES.find(([re]) => re.test(n));
+  if (hit) return typeof hit[1] === "function" ? hit[1](n) : hit[1];
+  return (HABIT_CLAY.find(([re]) => re.test(n)) || [])[1] || "";
+};
+const habitPic = (h, cls = "") => habitClay(h) ? ico3d(habitClay(h), "hb-pic " + cls) : safe(h.emoji);
 const clayOrEmoji = e => CLAY_EMOJI[e] ? `<img class="rb-clay" src="icons/3d/${CLAY_EMOJI[e]}.png" alt="">` : e;
 function tidyBars() {
   document.querySelectorAll(".screen .bar").forEach(bar => {
@@ -508,7 +521,16 @@ function tidyBars() {
     });
   });
 }
+// 👋 v241 (Broo2a): an empty card ("No worksheets yet", "Nothing today" …) gets my character waving, instead of plain words
+function waveOnEmpty() {
+  const src = typeof charPic === "function" ? charPic(userById(me), "wave") : "";
+  if (!src) return;
+  document.querySelectorAll(".screen:not([hidden]) .card > p.sc-empty:not(.emp-wave)").forEach(p => {
+    p.classList.add("emp-wave"); p.insertAdjacentHTML("afterbegin", `<img class="emp-pic" src="${src}" alt="">`);
+  });
+}
 function updateBuddyBadges() {
+  waveOnEmpty();
   setupBuddyBadges();
   setupSignOutButtons();
   tidyBars();
