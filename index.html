@@ -546,6 +546,18 @@
 </div>
 
 <!-- 🗑️ Delete the family account (⚙️ Settings → ☁️ Family account, parents only): the password + type DELETE -->
+<!-- 🚪 Sign out from this phone (see signOutDevice in cloud.js) -->
+<div class="k-modal" id="signOutModal" hidden>
+  <div class="k-card sc-seesaw-card" role="dialog" aria-modal="true" aria-labelledby="soTitle" aria-describedby="soHint">
+    <div class="print-title" id="soTitle">🚪 Sign out from this phone?</div>
+    <p class="print-hint" id="soHint"></p>
+    <p class="print-hint" id="soWarn"></p>
+    <div class="btnrow">
+      <button class="danger-fill" id="soGo">🚪 Sign out</button>
+      <button id="soCancel">Cancel</button>
+    </div>
+  </div>
+</div>
 <div class="k-modal" id="delAcctModal" hidden>
   <div class="k-card sc-seesaw-card" role="dialog" aria-modal="true" aria-labelledby="daTitle" aria-describedby="daHint">
     <div class="print-title" id="daTitle">🗑️ Delete family account</div>
