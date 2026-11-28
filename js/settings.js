@@ -71,9 +71,11 @@ function settingsMenu() {
       <button type="button" class="set3-row set3-link" data-bell>${setRowInner("svg:bell", "#fde3ea", "News and updates", "What is new in ADROS", `<span class="bell-num" hidden></span>`)}</button>
       <button type="button" class="set3-row set3-link" data-askus>${setRowInner("svg:help", "#fbf0d4", "Help", "Guides and ask us anything")}</button>
       <button type="button" class="set3-row set3-link" data-privacy>${setRowInner("svg:lock", "#e1ecfa", "Privacy", "Your data stays in the family")}</button></div>
-      <button type="button" class="set3-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</button><p class="set3-foot">ADROS · made with love for families</p>`);
+      <button type="button" class="set3-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</button><button type="button" class="set3-del" data-delacct hidden>🗑️ Delete family account</button><p class="set3-foot">ADROS · made with love for families</p>`);
   }
   const parent = isParentDevice();
+  // 🗑️ Easy to find (Apple 5.1.1 / Google Play): parents with an email login, never on a kid's phone
+  scr.querySelector("[data-delacct]").hidden = !cloud.user || !cloud.user.email || isKidDevice();
   SET_GROUPS.forEach(([, rows], gi) => {
     const box = $("set3G" + gi);
     rows.forEach(([key, ic, bg, title, sub]) => {
@@ -97,6 +99,7 @@ function settingsMenu() {
   const u = userById(me), pic = charPic(u, "wave");
   $("set3Buddy").innerHTML = `${pic ? `<img src="${pic}" alt="">` : ""}<p>Everything about your family's plan lives here, ${safe(u ? u.name : "")}.</p>`;
 }
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-delacct]")) return openDeleteAccount(); });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-setrow]"); if (!b) return;
   const k = b.dataset.setrow; if (setOpen.has(k)) setOpen.delete(k); else setOpen.add(k);
   const card = b.closest(".set3"); if (card) card.classList.toggle("open", setOpen.has(k)); });

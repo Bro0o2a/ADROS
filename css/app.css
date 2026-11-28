@@ -4408,6 +4408,7 @@ button.set3-row { display: flex; align-items: center; gap: 12px; width: 100%; mi
 .set3-app { background: #fff; border-radius: 24px; box-shadow: 0 4px 0 rgba(0,0,0,.06); overflow: hidden; margin-top: 6px; }
 .set3-app .set3-row + .set3-row { border-top: 2px solid #f3ebe2; }
 button.set3-out { width: 100%; min-height: 56px; margin-top: 14px; border: 0; border-radius: 26px; background: #fbdcdc; color: #9a2a22; font: 900 18px Nunito, sans-serif; box-shadow: 0 4px 0 #ebbcbc; }
+button.set3-del { width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid #f1c4c0; border-radius: 26px; background: #fff; color: #b3261e; font: 800 16px Nunito, sans-serif; }
 .set3-foot { text-align: center; font: 700 13px Nunito, sans-serif; color: #b9a896; margin: 12px 0 4px; }
 #scr-settings .two-col { gap: 0; }
 .set3-row .bell-num { position: static; margin-left: auto; }
