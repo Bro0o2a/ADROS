@@ -104,7 +104,7 @@ function drawMe() {
     </div>
     ${canEdit ? "" : `<p class="me-lock">🔒 ${isParentId(u.id) ? `Only ${safe(u.name)} can change this profile.` : `Only ${safe(u.name)} or a parent can change this profile.`}</p>`}
     ${canEdit && !meEdit ? `<div class="me3-pick"><div class="me3-ph"><h2>${mine ? "Choose your character" : `${safe(u.name)}'s character`}</h2><span>${AVATARS.girls.length + AVATARS.boys.length} buddies</span></div>
-      ${avatarPickHtml(u)}<button class="me3-save" data-mesavechar>Save my buddy</button></div>` : ""}
+      ${avatarPickHtml(u)}</div>` : ""}
     ${form}
     <div class="card me-card"><h2>🎂 Birthday${canBirthday && !meEdit ? ` <button class="pill small me-cardedit" data-meedit="birthday">✏️ ${bd ? "Edit" : "Add"}</button>` : ""}</h2>${bd ? `<p class="me-big">${bd.days === 0 ? "🎉 Happy birthday!" : `🎂 ${bd.days} ${bd.days === 1 ? "day" : "days"} to go!`}</p>
       <p class="hint">${bd.label}${bd.age != null ? ` · ${bd.age} years old` : ""}</p>` : `<p class="sc-empty">${canBirthday ? "Tap ✏️ Add to put it in." : "Not added yet."}</p>`}</div>
@@ -322,11 +322,14 @@ document.addEventListener("click", e => {
     return $("meBody").querySelector(".me-form").scrollIntoView({ behavior: "smooth", block: "start" }); }
   if ("mecancel" in ds) { meEdit = false; mePhoto = null; return render(); }
   if ("mesave" in ds) return saveMe();
-  if ("mesavechar" in ds) {   // 🎨 v233: "Save my buddy" (the character list on the Me page)
-    const u = data.users.find(x => x.id === meWho), on = $("meBody").querySelector("[data-meavatar].on");
-    if (!u || !canEditProfile(u.id) || !on) return;
-    if (AVATAR_IDS.includes(on.dataset.meavatar)) u.avatar = on.dataset.meavatar; else delete u.avatar;
-    avTone = null; keepNow(); toast("✓ Saved: your buddy", 2000); return render();
+  // 🎨 The character list on the Me page: tapping a character saves it straight away (v241: no hidden "Save my buddy" button)
+  if ("meavatar" in ds && b.closest(".me3-pick")) {
+    const u = data.users.find(x => x.id === meWho);
+    if (!u || !canEditProfile(u.id)) return;
+    const next = AVATAR_IDS.includes(ds.meavatar) ? ds.meavatar : "";
+    if ((u.avatar || "") === next) return;
+    if (next) u.avatar = next; else delete u.avatar;
+    keepNow(); toast(next ? "✓ Saved! Your new buddy" : "✓ Saved: your emoji", 2000); return render();
   }
   // 🖼️ a parent: 📷 take or choose a photo · 😀 use my emoji instead (tapping an emoji picks the emoji too)
   if ("mephoto" in ds) { $("mePhotoFile").value = ""; return $("mePhotoFile").click(); }
