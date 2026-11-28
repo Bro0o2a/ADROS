@@ -357,10 +357,11 @@
   .pt-num.pt-fair small { font-size: 14px; font-weight: 600; color: var(--muted); }
   /* ⭐ The 3 sub-scores: 📚 Study · ⚽ Activity · 🌱 Habit, as small bars (and the big overall on 📅 This week) */
   .score-subs { display: grid; gap: 4px; margin: 6px 0; }
-  .score-sub { display: grid; grid-template-columns: 7.5em 1fr 3em; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+  .score-sub { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "l v" "bar bar"; align-items: center; gap: 2px 6px; font-size: 14px; font-weight: 700; }
+  .score-sub > .score-sub-l { grid-area: l; } .score-sub > .score-sub-bar { grid-area: bar; } .score-sub > b { grid-area: v; }
   .score-sub b { text-align: right; }
   .score-sub.none { color: var(--muted); }
-  .score-sub-l { white-space: nowrap; }
+  .score-sub-l { white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
   .score-sub-bar { height: 8px; border-radius: 999px; background: #eee; overflow: hidden; min-width: 0; }
   .score-sub-bar i { display: block; height: 100%; border-radius: 999px; background: var(--c, #f5a623); }
   /* 📚 Study sessions: the steps card (🎒), ⭐ the helper's rating card (home) */
