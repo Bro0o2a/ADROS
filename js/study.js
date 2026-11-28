@@ -2076,7 +2076,7 @@ function levelUpNode(w, pct) {
 // a ring with the score, then every question in a numbered list with ✓ / ✗ and "Why?" (opens that mistake)
 function wsResTopNode(w, c, pct) {
   const u = userById(w.kid), name = kidNameOf(w.kid), wrong = c.questions.filter(q => !q.correct).length;
-  const mood = pct >= 85 ? "proud" : pct >= 60 ? "happy" : pct >= 40 ? "point" : "think", src = charPic(u, mood);
+  const mood = pct >= 80 ? "proud" : pct >= 50 ? "happy" : "think", src = charPic(u, mood);   // (🎭 v241 Broo2a: 80%+ proud · 50-79 happy · under 50 think)
   const say = !c.questions.length ? (pct >= 85 ? "Brilliant work!" : pct >= 60 ? "Good work! Keep going." : "Let's practise this together.")
     : !wrong ? "Every answer is right!" : wrong === 1 ? "One little fix and it is perfect." : pct >= 60 ? `${wrong} little fixes and it is perfect.` : "Let's fix them together, one by one.";
   const col = pct >= 70 ? "#6cc070" : pct >= 40 ? "#f2b84b" : "#ee8a7d";

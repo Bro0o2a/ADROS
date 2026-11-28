@@ -28,7 +28,7 @@ function habitsCardHtml(who) {
        aria-pressed="${on}" aria-label="${safe(label)}" title="${safe(label)}">${inner}</button>`;
   const rows = list.map(h => {
     const v = mark(h), full = habitDone(h, v);
-    const head = `<span class="hb-emoji">${safe(h.emoji)}</span><span class="hb-name">${safe(h.name)}</span>`;
+    const head = `<span class="hb-emoji">${habitPic(h)}</span><span class="hb-name">${safe(h.name)}</span>`;
     if (h.kind === "prayers") return `<div class="hb-row multi ${full ? "done" : ""}">${head}<span class="hb-parts">${PRAYERS.map((p, i) => {
         const on = Array.isArray(v) && !!v[i];
         return `<span class="hb-part">${tick(h, i, on, on ? "✓" : "", p)}<small>${p}</small></span>`;
@@ -41,7 +41,7 @@ function habitsCardHtml(who) {
   }).join("");
   // One tick: a round picture button (the circle fills with my colour, a ✓ pops in)
   const singles = list.filter(h => h.kind !== "prayers" && h.kind !== "water").map(h => { const on = habitDone(h, mark(h)); return `<button class="pic-btn ${on ? "on" : ""}"
-    data-hb="${safe(who)}|${safe(h.id)}|0" ${dis} aria-pressed="${on}"><span class="pic-dot"><span class="e">${safe(h.emoji)}</span>${on ? `<b class="pic-ok" aria-hidden="true">✓</b>` : ""}</span>
+    data-hb="${safe(who)}|${safe(h.id)}|0" ${dis} aria-pressed="${on}"><span class="pic-dot"><span class="e">${habitPic(h)}</span>${on ? `<b class="pic-ok" aria-hidden="true">✓</b>` : ""}</span>
     <small>${safe(h.name)}</small></button>`; }).join("");
   return `<div class="card hb-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
     <div class="hb-top"><h2>${who === me ? "⭐ My good habits" : `⭐ ${safe(u.name)}'s good habits`}${isToday ? " today" : ""}</h2>

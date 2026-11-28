@@ -99,19 +99,40 @@ function rpSummaryHtml(kid) {
     const st = x.d > today ? "" : x.all && x.done === x.all ? "full" : x.d === today && x.all ? "part" : x.all ? "miss" : "free";
     return `<span class="rpw-day ${x.d === today ? "today" : ""}"><span class="rpw-c ${st}" style="--col:${col}" title="${safe(dayHead(x.d))}: ${x.done} of ${x.all}">${
       st === "full" ? "✓" : st === "part" || st === "miss" ? `${x.done}/${x.all}` : ""}</span><small>${L}</small></span>`; };
+  const need = [];   // 🎭 v241: per subject, what needs a look (missed sessions · low marks)
   const subs = subjectList(schoolOf(kid)).map((f, i) => {
+    const missedN = wk.filter(x => x.d < today).reduce((n, x) => n + x.list.filter(it => it.type === "study" && (sameSubject(it.name, f.name) || String(it.name).toLowerCase().includes(String(f.name).toLowerCase())) && !isDone(x.d, it.actId, kid)).length, 0);
     const study = wk.flatMap(x => x.list.filter(it => it.type === "study" && (sameSubject(it.name, f.name) || String(it.name).toLowerCase().includes(String(f.name).toLowerCase()))).map(it => isDone(x.d, it.actId, kid)));
     const x = reportData(kid, reportRange()).subjects.find(y => y.id === f.id) || {};
     const pct = study.length ? Math.round(study.filter(Boolean).length / study.length * 100) : x.avg != null ? x.avg : 0;
     const line = [study.length ? `${study.filter(Boolean).length} of ${study.length} sessions` : "", x.sheetsN ? `${x.sheetsN} worksheet${x.sheetsN === 1 ? "" : "s"}${x.avg != null ? ` · ${x.avg}%` : ""}` : ""].filter(Boolean).join(" · ") || "Nothing yet this week";
+    if (missedN) need.push({ f, sad: true, n: missedN, score: 100 + missedN });
+    else if (x.avg != null && x.avg < 60) need.push({ f, sad: false, avg: x.avg, score: 60 - x.avg });
     const col = RP_DAY_COLS[i % 7];
     return `<button class="rps-row" data-rpsub="${safe(f.id)}"><span class="rps-ic" style="--col:${col}">${ico3d(subjectIcon3d(f.name), "rps-i")}</span>
       <span class="rps-t"><b>${safe(f.name)}</b><small>${safe(line)}</small></span><span class="rps-bar" style="--col:${col}"><i style="width:${pct}%"></i><small>${pct}%</small></span></button>`; }).join("");
-  const pic = charPic(u, !t.all || !left ? "proud" : "point");
+  // 🎭 v241 (Broo2a's design): the week so far decides the feeling: 80%+ proud · 50-79% happy · under 50% think · nothing yet happy
+  const soFar = wk.filter(x => x.d <= today), sAll = soFar.reduce((n, x) => n + x.all, 0), sDone = soFar.reduce((n, x) => n + x.done, 0);
+  const wPct = sAll ? Math.round(sDone / sAll * 100) : null, wMood = wPct == null ? "happy" : wPct >= 80 ? "proud" : wPct >= 50 ? "happy" : "think";
+  const wHead = wPct == null ? `A fresh week, ${u.name}` : wPct >= 80 ? `Great week, ${u.name}` : wPct >= 50 ? `Good week, ${u.name}` : `Let's catch up, ${u.name}`;
+  const wSub = wPct == null ? "Nothing to tick yet this week." : `${sDone} of ${sAll} tasks finished so far`;
+  const stars = soFar.reduce((n, x) => n + (typeof dayStarPts === "function" ? dayStarPts(kid, x.d) : 0), 0);
+  if (!need.length) {   // (study sessions whose name matches no subject: still a missed session, shown by its own name)
+    const byName = {}; wk.filter(x => x.d < today).forEach(x => x.list.filter(it => it.type === "study" && !isDone(x.d, it.actId, kid)).forEach(it => { byName[it.name] = (byName[it.name] || 0) + 1; }));
+    Object.entries(byName).forEach(([n, k]) => need.push({ f: { id: "", name: n }, sad: true, n: k, score: 100 + k }));
+  }
+  const top = need.sort((a, b) => b.score - a.score)[0];
+  const needCard = top ? (() => { const np = charPic(u, top.sad ? "sad" : "think");
+    return `<button class="rp4-need ${top.sad ? "sad" : ""}" ${top.f.id ? `data-rpsub="${safe(top.f.id)}"` : "disabled"}>${np ? `<img class="rp4-pic" src="${np}" alt="">` : `<span class="rp4-pic rp4-emo">${safe(u.emoji)}</span>`}
+      <span class="rp4-t"><b>Needs a look: ${safe(top.f.name)}</b><small>${top.sad ? `${top.n} ${top.n === 1 ? "session" : "sessions"} missed this week.` : `Worksheets average ${top.avg}% this week.`}</small></span></button>`; })() : "";
+  const pic = charPic(u, wMood);
   return `<div class="rp3-title"><h2>${safe(u.name)}'s report</h2><small>${safe(dayHead(today))}</small></div>
     <div class="card kid-card kc3 rp3-kid" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
       <div class="kc-head"><span class="kc-name">${faceHtml(u)}<b>${safe(u.name)}</b></span><button class="kc-pts" data-sdpop="${safe(kid)}"><b>${sc.overall}</b><small>score</small></button></div>
-      <div class="kc-mid">${pic ? `<img class="kc-big" src="${pic}" alt="">` : `<span class="kc-big kc-bigface">${faceHtml(u)}</span>`}<div class="kc-bub"><span class="kc-bubtxt"><b>${safe(head)}</b><small>${safe(sub)}</small></span></div></div></div>
+      <div class="kc-mid">${pic ? `<img class="kc-big" src="${pic}" alt="">` : `<span class="kc-big kc-bigface">${faceHtml(u)}</span>`}<div class="kc-bub"><span class="kc-bubtxt"><b>${safe(wHead)}</b><small>${safe(wSub)}</small></span></div></div></div>
+    <div class="rp4-boxes"><div class="rp4-box done"><small>DONE</small><b>${sDone}<i> of ${sAll}</i></b></div><div class="rp4-box stars"><small>STARS</small><b>+${stars}</b></div></div>
+    ${needCard}
+    <p class="rp4-today">Today: ${safe(head)}. ${safe(sub)}</p>
     <div class="card rp3-week"><div class="rp3-h">${ico3d("calendar", "rp3-ic")}<b>This week</b><small>${wDone} of ${wAll} done</small></div><div class="rpw-row">${wk.map(circle).join("")}</div></div>
     ${subs ? `<div class="card rp3-subs"><div class="rp3-h">${ico3d("study", "rp3-ic")}<b>Subjects</b><small>this week</small></div>${subs}</div>` : ""}
     <div class="rp3-btns"><button class="rp3-full" data-rpfull aria-expanded="${rpFull}">${ico3d("excellent", "rp3-bi")}${rpFull ? "Hide full report" : "Full report"}</button>
@@ -124,7 +145,7 @@ function drawReport() {
   if (!rpKid) { $("reportBody").innerHTML = `<div class="card"><p class="sc-empty">No kids yet. Add one in ☰ More → 👨‍👩‍👧 Family.</p></div>`; return; }
   const b = schoolOf(rpKid).brief, briefNow = b && b.date >= data.points.week;
   $("reportBody").innerHTML = `<div class="chips rp-kids">${kids.map(k => { const c = colorsOf(k); return `<button class="chip ${k.id === rpKid ? "on" : ""}" data-rpkid="${safe(k.id)}"
-      style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">${charPic(k) ? `<img class="tab-face" src="${charPic(k)}" alt="">` : `<span class="e">${safe(k.emoji)}</span>`}${safe(k.name)}</button>`; }).join("")}</div>
+      style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">${kidPickPic(k, k.id === rpKid)}<span class="kp3-pill">${safe(k.name)}</span></button>`; }).join("")}</div>
     ${rpSummaryHtml(rpKid)}${rpFull ? `<div class="rp-fullbox">${fsButtonsHtml()}<div class="seg rp-range" role="group" aria-label="Period"><button class="${rpRange === "week" ? "on" : ""}" data-rprange="week" aria-pressed="${rpRange === "week"}">This week</button>
       <button class="${rpRange === "month" ? "on" : ""}" data-rprange="month" aria-pressed="${rpRange === "month"}">This month</button></div>
     ${reportCardsHtml(rpKid, false)}

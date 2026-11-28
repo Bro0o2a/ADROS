@@ -136,7 +136,7 @@ function drawSchool() {
   $("schoolKids").innerHTML = isDad ? kids.map(x => {
     const c = colorsOf(x);
     return `<button class="chip ${x.id === schoolKid ? "on" : ""}" data-sckid="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}"
-      ${x.id === schoolKid ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="tab-face" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${safe(x.name)}</button>`;   // (🌈 v233: their character's face)
+      ${x.id === schoolKid ? `aria-current="true"` : ""}>${kidPickPic(x, x.id === schoolKid)}<span class="kp3-pill">${safe(x.name)}</span></button>`;   // (🌈 v233: their character's face)
   }).join("") : "";
   if (!schoolKid) {
     $("schoolTitle").textContent = "School";
@@ -267,9 +267,9 @@ function schoolHomeHtml(s, isDad) {
   // 📝 Every worksheet of the kid, all subjects, with its score (the kid's own; a parent: look-only)
   const allWs = `<button class="ip-item" data-scgo="allws">${ico3d("k-ws")}<b>Worksheets</b><small>All of them</small></button>`;
   // 🧭 v239 Curriculum gaps (parents): every subject with a bar and Strong / Growing / Needs work
-  const gaps = isParentDevice() && list.length ? `<button class="ip-item" data-scgo="gaps">${ico3d("research")}<b>Curriculum gaps</b><small>What needs help</small></button>` : "";
+  const gaps = isParentDevice() && list.length ? `<button class="ip-item" data-scgo="gaps">${ico3d("t-gaps")}<b>Curriculum gaps</b><small>What needs help</small></button>` : "";
   const tools = `<section class="ip-sec"><span class="ip-rib ip-pink">School tools <i>🎀</i></span><div class="ip-panel ${gaps ? "ip-3" : "ip-2"}">${up}${allWs}${gaps}</div></section>`;
-  return sess + tools + goalsLineHtml(schoolKid) + (list.length ? `<section class="ip-sec"><span class="ip-rib ip-butter">My subjects <i>★</i></span><div class="ip-panel ip-3">${list.map(x => subjectTileHtml(s, x)).join("")}</div></section>${looseHtml}${edit}`
+  return sess + tools + goalsLineHtml(schoolKid) + (list.length ? `<section class="ip-sec"><span class="ip-rib ip-butter">My subjects <i>★</i></span><div class="ip-panel ip-3 sc-subs2">${list.map(x => subjectTileHtml(s, x)).join("")}</div></section>${looseHtml}${edit}`
     : edit ? `<div class="card"><p class="sc-empty">No subjects yet.</p>${edit}</div>` : `<div class="card"><p class="sc-empty">No subjects yet. ${look ? `Add them in ${safe(userById(schoolKid).name)}'s 👤 profile → ⚙️ Settings.` : "Add them in 👤 My profile → ⚙️ My settings."}</p>
       <div class="btnrow"><button class="pill" data-scprof="${safe(schoolKid)}">👤 Open the profile</button></div></div>`);
 }
@@ -757,11 +757,18 @@ function briefNode(kid, b) {
     b.home_tips.length ? h("section", { class: "bf-sub bf-home" }, h("h3", null, "Home tips"), h("ul", null, b.home_tips.map(t => h("li", null, t)))) : null);
 }
 // 🧸 v159: a 3D icon for each subject (icons/3d)
-const subjectIcon3d = n => [[/math/i, "practice"], [/science|physics|chem|bio/i, "research"], [/english|phonics/i, "class"], [/arabic|french|urdu/i, "lesson"],
-  [/islam|quran|religio/i, "read"], [/humanit|history/i, "map"], [/ssa|social|geo/i, "milestone"], [/spell/i, "homework"], [/art|design/i, "palette"], [/music/i, "music"], [/comput|ict|coding/i, "focus"]].find(([re]) => re.test(n || ""))?.[1] || "homework";
+// 🎨 v241: Broo2a's own clay picture for each subject (icons/3d/s-*.png)
+const subjectIcon3d = n => [[/math/i, "s-math"], [/science|physics|chem|bio/i, "s-science"], [/phonics|reading|library|spell/i, "s-reading"], [/english/i, "s-english"], [/arabic|urdu/i, "s-arabic"],
+  [/french/i, "s-french"], [/islam|quran|religio/i, "s-islamic"], [/humanit|history|ssa|social|geo|moral/i, "s-social"], [/art|design|draw/i, "s-art"], [/music/i, "s-music"],
+  [/comput|ict|coding|tech/i, "s-computing"], [/\bpe\b|p\.e|physical|sport|swim/i, "s-pe"]].find(([re]) => re.test(n || ""))?.[1] || "homework";
+// 🎨 v241 (Broo2a's design): each subject card has its own soft colour (card, bottom edge)
+const SUBJ_TILE_COL = { "s-math": ["#dbe8f8", "#a9c4e6"], "s-science": ["#dcebd2", "#acc996"], "s-english": ["#f8dcdc", "#e3a3a5"], "s-arabic": ["#fcecc0", "#ecc376"],
+  "s-french": ["#dbe8f8", "#a9c4e6"], "s-islamic": ["#fcecc0", "#ecc376"], "s-social": ["#dcebd2", "#acc996"], "s-reading": ["#e7dcf5", "#c3ace6"],
+  "s-art": ["#f8dcdc", "#e3a3a5"], "s-pe": ["#dcebd2", "#acc996"], "s-music": ["#dbe8f8", "#a9c4e6"], "s-computing": ["#e7dcf5", "#c3ace6"] };
 function subjectTileHtml(s, x) {
   const avg = avgPct(checkedOf(schoolKid, x.name)), level = (s.profile.subjects[x.id] || {}).level, k = wsPickOf(schoolKid, x.name);
-  return `<button class="ip-item sc-tile2" data-scgo="subject|${safe(x.id)}">${ico3d(subjectIcon3d(x.name))}<b>${safe(x.name)}</b>
+  const ic = subjectIcon3d(x.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
+  return `<button class="ip-item sc-tile2" data-scgo="subject|${safe(x.id)}" style="--sc:${col[0]};--sd:${col[1]}">${ico3d(ic)}<b>${safe(x.name)}</b>
     <small class="sc-stars ${level ? "" : "none"}" aria-label="${level ? `Level ${level} of 3` : "No level yet"}">${level ? "★".repeat(level) + "☆".repeat(3 - level) : "☆☆☆"}</small>
     <small class="ip-tag ip-tag-${k}">${{ easy: "Easy", normal: "Normal", hard: "Hard" }[k]}${avg == null ? "" : ` · ${avg}%`}</small></button>`;
 }
