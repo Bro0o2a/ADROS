@@ -1674,3 +1674,5 @@ function currFromOld(c) {
   if (c.week) c.week.subjects.forEach(x => x.topics.forEach(t => add(subjectIdIn(c, x.subject), t, c.week.start, [])));
   return out;
 }
+// "1 star" / "2 stars": a number with its word, plural only when it isn't 1
+const plWord = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;

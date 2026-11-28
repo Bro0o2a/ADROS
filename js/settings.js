@@ -662,7 +662,7 @@ function famPeopleHtml(kids, form) {
   const all = [...parentsList(), ...kids], pts = pointsByUser(), star = stars(), fi = fairInfo();
   const lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0], meU = userById(me);
   const pic = x => charPic(x, "happy") ? `<img src="${charPic(x, "happy")}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`;
-  const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), `${pts[x.id] || 0} stars`].filter(Boolean).join(" · ");
+  const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), plWord(pts[x.id] || 0, "star")].filter(Boolean).join(" · ");
   const kidMore = u => `<div class="fam3-more">${famEdit === u.id ? form : ""}
       <div class="fam-code">${u.code ? `🔑 <span class="code-big">${safe(u.code)}</span>` : `<span class="sc-empty">No code yet</span>`}</div>
       <div class="ai-btns">
