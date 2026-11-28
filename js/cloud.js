@@ -288,7 +288,8 @@ const kidDeviceId = () => cloud.kidId || cloudMeta().kidId || null;
 // Signed in: find the family, then listen to its 3 documents. Every change (from any phone) arrives here.
 async function cloudSignedIn(user) {
   if (cloud.user && cloud.user.uid === user.uid) { hideLogin(); return showSync(); }
-  const turn = cloud.turn = (cloud.turn || 0) + 1, wasKid = cloud.pending && cloud.pending.kind === "kid", known = cloudMeta().member;
+  const known = cloudMeta().member, turn = cloud.turn = (cloud.turn || 0) + 1,
+        wasKid = (cloud.pending && cloud.pending.kind === "kid") || (!cloud.pending && !!known && known.role === "kid");
   if (!known || known.uid !== user.uid) showLogin("Signing in…", true);
   let m = null;
   try { m = await resolveMember(user); }
@@ -304,6 +305,7 @@ async function cloudSignedIn(user) {
     } else {
       // Wrong code / no family / not allowed: signed out again, with a friendly message on the right step
       const msg = err.message === "badcode" ? (wasKid ? "Ask your parent for your code." : "That parent code isn't right. Ask the other parent for a new one.")
+        : err.message === "nofamily" && wasKid ? "A parent signed this phone out. Type your code to come back."
         : err.message === "nofamily" ? "This account isn't in a family yet. Tap “New family”, or “Parent code”."
         : "The cloud said no to this account." + helpLine();
       if (user.isAnonymous) fb_deleteQuietly(user); else cloud.fb.signOut(cloud.auth).catch(() => {});
@@ -346,8 +348,19 @@ async function cloudSignedIn(user) {
   cloud.unsub.push(fb.onSnapshot(feed.ref, { includeMetadataChanges: true }, feedSnap, err => console.warn("News:", err)));
   // 🤖 The worksheets and explanations (each its own document, see AI HELP)
   aiListen();
+  if (cloud.role === "kid") cloud.unsub.push(fb.onSnapshot(fb.doc(cloud.db, "members", user.uid), kidSignedOutWatch, () => {}));
   showSync();
   if (screen === "settings") render();
+}
+// 🚪 A parent signed this kid's phone out (Family → the kid → "Sign out X's phone"): forget everything here, back to the login
+const KID_OUT = "adros-kid-signed-out";
+async function kidSignedOutWatch(snap) {
+  if (snap.exists() || snap.metadata.fromCache || !cloud.user) return;
+  cloud.unsub.forEach(stop => stop()); cloud.unsub = []; cloud.ready = false;
+  try { Object.keys(localStorage).filter(k => k.startsWith(SAVE_KEY)).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(CLOUD_META); localStorage.setItem(KID_OUT, "1"); } catch (e) {}
+  await soLimit(cloud.user.isAnonymous ? cloud.fb.deleteUser(cloud.user) : cloud.fb.signOut(cloud.auth), 3000);
+  await soLimit((async () => { await cloud.fb.terminate(cloud.db); await cloud.fb.clearIndexedDbPersistence(cloud.db); })(), 3000);
+  location.reload();
 }
 // A kid's wrong code: the empty no-email account is removed again
 function fb_deleteQuietly(user) { cloud.fb.deleteUser(user).catch(() => cloud.fb.signOut(cloud.auth).catch(() => {})); }
@@ -381,6 +394,9 @@ function cloudSignedOut() {
   feed.ref = null;
   aiDocs.worksheets = {}; aiDocs.explanations = {};
   showLogin();
+  let kidOut = false;
+  try { kidOut = localStorage.getItem(KID_OUT) === "1"; localStorage.removeItem(KID_OUT); } catch (e) {}
+  if (kidOut) { loginStep("kid"); $("kidErr").textContent = "A parent signed this phone out. Type your code to come back."; }
 }
 
 // A new copy of one document arrived (from the cloud, or our own change coming back)
@@ -861,7 +877,7 @@ async function deleteAccountNow() {
 // Done: forget everything on this phone, then the first screen
 async function accountGone(text) {
   try { Object.keys(localStorage).filter(k => k.startsWith(SAVE_KEY)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-  try { await cloud.fb.terminate(cloud.db); await cloud.fb.clearIndexedDbPersistence(cloud.db); } catch (e) {}
+  await soLimit((async () => { await cloud.fb.terminate(cloud.db); await cloud.fb.clearIndexedDbPersistence(cloud.db); })(), 3000);
   alert(text);
   location.reload();
 }

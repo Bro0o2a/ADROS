@@ -666,6 +666,7 @@ function famPeopleHtml(kids, form) {
         ${u.code ? `<button data-famcopy="${safe(u.id)}">📋 Copy</button><button data-famshare="${safe(u.id)}">📤 Share</button>` : ""}
         <button data-famcode="${safe(u.id)}">${u.code ? "🔁 New code" : "🔑 Make code"}</button>
         ${famEdit === u.id ? "" : `<button data-famedit="${safe(u.id)}">✏️ Edit</button>`}
+        ${cloud.user ? `<button class="danger-text" data-famsignout="${safe(u.id)}">🚪 Sign out ${safe(u.name)}'s phone</button>` : ""}
         <button class="danger-text" data-famdel="${safe(u.id)}">🗑️ Remove</button>
         ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`;
   const rows = all.map(x => { const kid = !isParentId(x.id), open = kid && (famOpen === x.id || famEdit === x.id);
@@ -753,6 +754,25 @@ function shareCode(kidId, how) {
   if (how === "share" && navigator.share) return navigator.share({ title: "ADROS code", text }).catch(() => {});
   copyText(text).then(ok => toast(ok ? "📋 Copied! Paste it in a message." : "Couldn't copy on this device.", 3000));
 }
+// 🚪 Sign out a kid's phone(s) (e.g. a lost phone): their "who is who" (members/*) goes, so the kid's phone goes back to the login
+// (straight away if it's open, see kidSignedOutWatch in cloud.js) and needs the code again. The family's data stays.
+async function signOutKidPhones(kidId) {
+  const u = userById(kidId);
+  if (!u || !isParentId(me) || !cloud.user || !cloud.familyId) return;
+  if (!navigator.onLine) return toast("🔌 This needs the internet.", 3000);
+  if (!confirm(`Sign out ${u.name}'s phone?\n\n${u.name} will need their code to come back. Their stars and plans stay safe.`)) return;
+  const fb = cloud.fb;
+  try {
+    const ms = await fb.getDocs(fb.query(fb.collection(cloud.db, "members"), fb.where("familyId", "==", cloud.familyId), fb.where("kidId", "==", kidId)));
+    const refs = []; ms.forEach(d => refs.push(d.ref));
+    for (const r of refs) await fb.deleteDoc(r);
+    toast(refs.length ? `🚪 ${u.name}'s phone is signed out. Tip: tap 🔁 New code if the old code shouldn't work any more.`
+                      : `${u.name} isn't signed in on any phone.`, 5000);
+  } catch (err) {
+    console.warn("Sign out kid:", err);
+    toast(err && err.code === "permission-denied" ? "⚠ The cloud said no. Please try again later." : "Couldn't sign out the phone. Please try again.", 5000);
+  }
+}
 // 🗑️ Remove a kid: like removing a person in Settings, kept right away, and their code stops working
 function removeFamilyKid(id) {
   const u = data.users.find(x => x.id === id), code = u && u.code;
@@ -776,6 +796,7 @@ $("scr-family").addEventListener("click", e => {
   if ("famidcopy" in ds) return copyText(cloud.familyId || "").then(ok => toast(ok ? "📋 Family ID copied" : "Couldn't copy. Please write it down.", 2400));
   if (ds.famshare) return shareCode(ds.famshare, "share");
   if (ds.famdel) return removeFamilyKid(ds.famdel);
+  if (ds.famsignout) return signOutKidPhones(ds.famsignout);
   if (ds.famreset) return openResetStudy(ds.famreset);
   if ("famdone" in ds) { familySetup = false; return go("home"); }
 });
