@@ -90,11 +90,13 @@ async function startCloud() {
     // No internet (or Firebase is blocked): keep working on this device, and try again when the internet is back.
     console.warn("Firebase didn't load:", e);
     cloud.loading = false;
+    cloud.fbFailed = true;   // (📴 the pill may say Offline now, see showSync)
     window.addEventListener("online", startCloud, { once: true });
     if (!cloudMeta().uid) showLogin("No internet. Connect to the internet to sign in the first time.", true);
     return showSync();
   }
   cloud.loading = false;
+  cloud.fbFailed = false;
   const fb = cloud.fb, app = fb.initializeApp(firebaseConfig);
   cloud.app = app;                // (📊 Analytics starts once we know this is a parent's device: see applyRole)
   cloud.auth = fb.getAuth(app);   // remembers the login on this device (until "Sign out")
@@ -751,8 +753,10 @@ function showSync() {
   if (!cloud.enabled) { pill.hidden = false; pill.textContent = "💾 This device only"; return; }
   if (cloud.fb && !cloud.user) { pill.hidden = true; return; }   // the login screen is showing
   const snaps = Object.values(cloud.snaps);
-  const offline = !navigator.onLine || !cloud.fb || (cloud.ready && snaps.some(s => s.metadata.fromCache));
-  const busy = !cloud.ready || snaps.some(s => s.metadata.hasPendingWrites);
+  // 📴 Offline only when it really is: no internet, or the cloud part didn't load. Still starting, or the phone's saved copy
+  // showing while the cloud's fresh copy is on its way: 🔄 Syncing… (v241: it used to say Offline then, online too)
+  const offline = !navigator.onLine || (!cloud.fb && !!cloud.fbFailed);
+  const busy = !cloud.fb || !cloud.ready || snaps.some(s => s.metadata.hasPendingWrites || s.metadata.fromCache);
   pill.hidden = false;
   pill.textContent = offline ? "📴 Offline" : busy ? "🔄 Syncing…" : "☁️ Synced";
   pill.classList.toggle("off", offline);
