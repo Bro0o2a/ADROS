@@ -90,11 +90,13 @@ async function startCloud() {
     // No internet (or Firebase is blocked): keep working on this device, and try again when the internet is back.
     console.warn("Firebase didn't load:", e);
     cloud.loading = false;
+    cloud.fbFailed = true;   // (📴 the pill may say Offline now, see showSync)
     window.addEventListener("online", startCloud, { once: true });
     if (!cloudMeta().uid) showLogin("No internet. Connect to the internet to sign in the first time.", true);
     return showSync();
   }
   cloud.loading = false;
+  cloud.fbFailed = false;
   const fb = cloud.fb, app = fb.initializeApp(firebaseConfig);
   cloud.app = app;                // (📊 Analytics starts once we know this is a parent's device: see applyRole)
   cloud.auth = fb.getAuth(app);   // remembers the login on this device (until "Sign out")
@@ -288,7 +290,8 @@ const kidDeviceId = () => cloud.kidId || cloudMeta().kidId || null;
 // Signed in: find the family, then listen to its 3 documents. Every change (from any phone) arrives here.
 async function cloudSignedIn(user) {
   if (cloud.user && cloud.user.uid === user.uid) { hideLogin(); return showSync(); }
-  const turn = cloud.turn = (cloud.turn || 0) + 1, wasKid = cloud.pending && cloud.pending.kind === "kid", known = cloudMeta().member;
+  const known = cloudMeta().member, turn = cloud.turn = (cloud.turn || 0) + 1,
+        wasKid = (cloud.pending && cloud.pending.kind === "kid") || (!cloud.pending && !!known && known.role === "kid");
   if (!known || known.uid !== user.uid) showLogin("Signing in…", true);
   let m = null;
   try { m = await resolveMember(user); }
@@ -304,6 +307,7 @@ async function cloudSignedIn(user) {
     } else {
       // Wrong code / no family / not allowed: signed out again, with a friendly message on the right step
       const msg = err.message === "badcode" ? (wasKid ? "Ask your parent for your code." : "That parent code isn't right. Ask the other parent for a new one.")
+        : err.message === "nofamily" && wasKid ? "A parent signed this phone out. Type your code to come back."
         : err.message === "nofamily" ? "This account isn't in a family yet. Tap “New family”, or “Parent code”."
         : "The cloud said no to this account." + helpLine();
       if (user.isAnonymous) fb_deleteQuietly(user); else cloud.fb.signOut(cloud.auth).catch(() => {});
@@ -346,8 +350,19 @@ async function cloudSignedIn(user) {
   cloud.unsub.push(fb.onSnapshot(feed.ref, { includeMetadataChanges: true }, feedSnap, err => console.warn("News:", err)));
   // 🤖 The worksheets and explanations (each its own document, see AI HELP)
   aiListen();
+  if (cloud.role === "kid") cloud.unsub.push(fb.onSnapshot(fb.doc(cloud.db, "members", user.uid), kidSignedOutWatch, () => {}));
   showSync();
   if (screen === "settings") render();
+}
+// 🚪 A parent signed this kid's phone out (Family → the kid → "Sign out X's phone"): forget everything here, back to the login
+const KID_OUT = "adros-kid-signed-out";
+async function kidSignedOutWatch(snap) {
+  if (snap.exists() || snap.metadata.fromCache || !cloud.user) return;
+  cloud.unsub.forEach(stop => stop()); cloud.unsub = []; cloud.ready = false;
+  try { Object.keys(localStorage).filter(k => k.startsWith(SAVE_KEY)).forEach(k => localStorage.removeItem(k)); localStorage.removeItem(CLOUD_META); localStorage.setItem(KID_OUT, "1"); } catch (e) {}
+  await soLimit(cloud.user.isAnonymous ? cloud.fb.deleteUser(cloud.user) : cloud.fb.signOut(cloud.auth), 3000);
+  await soLimit((async () => { await cloud.fb.terminate(cloud.db); await cloud.fb.clearIndexedDbPersistence(cloud.db); })(), 3000);
+  location.reload();
 }
 // A kid's wrong code: the empty no-email account is removed again
 function fb_deleteQuietly(user) { cloud.fb.deleteUser(user).catch(() => cloud.fb.signOut(cloud.auth).catch(() => {})); }
@@ -381,6 +396,9 @@ function cloudSignedOut() {
   feed.ref = null;
   aiDocs.worksheets = {}; aiDocs.explanations = {};
   showLogin();
+  let kidOut = false;
+  try { kidOut = localStorage.getItem(KID_OUT) === "1"; localStorage.removeItem(KID_OUT); } catch (e) {}
+  if (kidOut) { loginStep("kid"); $("kidErr").textContent = "A parent signed this phone out. Type your code to come back."; }
 }
 
 // A new copy of one document arrived (from the cloud, or our own change coming back)
@@ -735,8 +753,10 @@ function showSync() {
   if (!cloud.enabled) { pill.hidden = false; pill.textContent = "💾 This device only"; return; }
   if (cloud.fb && !cloud.user) { pill.hidden = true; return; }   // the login screen is showing
   const snaps = Object.values(cloud.snaps);
-  const offline = !navigator.onLine || !cloud.fb || (cloud.ready && snaps.some(s => s.metadata.fromCache));
-  const busy = !cloud.ready || snaps.some(s => s.metadata.hasPendingWrites);
+  // 📴 Offline only when it really is: no internet, or the cloud part didn't load. Still starting, or the phone's saved copy
+  // showing while the cloud's fresh copy is on its way: 🔄 Syncing… (v241: it used to say Offline then, online too)
+  const offline = !navigator.onLine || (!cloud.fb && !!cloud.fbFailed);
+  const busy = !cloud.fb || !cloud.ready || snaps.some(s => s.metadata.hasPendingWrites || s.metadata.fromCache);
   pill.hidden = false;
   pill.textContent = offline ? "📴 Offline" : busy ? "🔄 Syncing…" : "☁️ Synced";
   pill.classList.toggle("off", offline);
@@ -748,23 +768,51 @@ window.addEventListener("offline", showSync);
 // 🚪 Sign out from this phone (👤 My profile, ☰ More, ⚙️ Settings). The family's data stays in the cloud: nothing is deleted there.
 // A kid comes back with their 6-letter code (it keeps working); a parent with the family email and password.
 $("signOutBtn").onclick = () => signOutDevice();
-async function signOutDevice() {
+// The app's own pop-up (not the phone's grey OK/Cancel box, which some phones and the Android app handle badly)
+function signOutDevice() {
   if (!cloud.user) return toast("This phone isn't signed in to a family.", 3000);
   const waiting = Object.values(cloud.snaps).some(s => s.metadata.hasPendingWrites);
-  const back = isKidDevice() ? "You can come back with your 6-letter code." : "You'll need the family email and password to come back.";
-  if (!confirm(`Sign out from this phone?\n\n${back}\n\n` + (waiting
-      ? "⚠ Some changes haven't reached the cloud yet (no internet?). If you sign out now, they'll be lost."
-      : "The family's data stays safe in the cloud."))) return;
+  $("soHint").textContent = isKidDevice() ? "You can come back with your 6-letter code." : "You'll need the family email and password to come back.";
+  $("soWarn").textContent = waiting
+    ? "⚠ Some changes haven't reached the cloud yet (no internet?). If you sign out now, they'll be lost."
+    : "The family's data stays safe in the cloud.";
+  $("soGo").disabled = $("soCancel").disabled = false;
+  $("soGo").textContent = "🚪 Sign out";
+  $("signOutModal").hidden = false;
+}
+const closeSignOut = () => { if (!$("soCancel").disabled) $("signOutModal").hidden = true; };
+$("soCancel").onclick = closeSignOut;
+$("signOutModal").addEventListener("click", e => { if (e.target === $("signOutModal")) closeSignOut(); });
+// A step that may never finish (slow phone, bad internet, the app open in a 2nd tab): stop waiting after ms
+const soLimit = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() => {}), new Promise(ok => setTimeout(ok, ms))]);
+$("soGo").onclick = async () => {
+  $("soGo").disabled = $("soCancel").disabled = true;
+  $("soGo").textContent = "⏳ Signing out…";
   const fb = cloud.fb;
   cloud.unsub.forEach(stop => stop());
   cloud.unsub = [];
   cloud.ready = false;
-  try { await fb.signOut(cloud.auth); } catch (e) {}
+  await soLimit(fb.signOut(cloud.auth), 3000);
   // Forget the family's data on this device (it stays in the cloud), then start fresh at the login
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(CLOUD_META); } catch (e) {}
-  try { await fb.terminate(cloud.db); await fb.clearIndexedDbPersistence(cloud.db); } catch (e) {}
+  await soLimit((async () => { await fb.terminate(cloud.db); await fb.clearIndexedDbPersistence(cloud.db); })(), 3000);
   location.reload();   // → the first screen
+};
+
+// 🛟 Never stuck on "Opening your family plan…": after 8 s on that page, nobody signed in → the login opens;
+// signed in but still loading → "Taking longer than usual" with 🔄 Try again + 🚪 Sign out.
+let startWaitS = 0;
+function startWatch() {
+  const waiting = cloud.enabled && screen === "start" && $("loginScreen").hidden && !$("scr-start").hidden;
+  if (!waiting) { startWaitS = 0; $("startStuck").hidden = true; return; }
+  startWaitS += 2;
+  if (startWaitS < 8) return;
+  if (cloud.fb && !cloud.user) { startWaitS = 0; return showLogin(); }
+  $("startStuck").hidden = false;
 }
+setInterval(startWatch, 2000);
+$("ssRetry").onclick = () => location.reload();
+$("ssOut").onclick = () => cloud.user ? signOutDevice() : showLogin();
 
 // ---------- 🗑️ DELETE THE FAMILY ACCOUNT (the stores ask for this; ⚙️ Settings → ☁️ Family account, parents only) ----------
 // The family's main login (it made the family: its uid is the family id) deletes EVERYTHING: families/{id} and all of its
@@ -833,7 +881,7 @@ async function deleteAccountNow() {
 // Done: forget everything on this phone, then the first screen
 async function accountGone(text) {
   try { Object.keys(localStorage).filter(k => k.startsWith(SAVE_KEY)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
-  try { await cloud.fb.terminate(cloud.db); await cloud.fb.clearIndexedDbPersistence(cloud.db); } catch (e) {}
+  await soLimit((async () => { await cloud.fb.terminate(cloud.db); await cloud.fb.clearIndexedDbPersistence(cloud.db); })(), 3000);
   alert(text);
   location.reload();
 }

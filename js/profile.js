@@ -99,12 +99,12 @@ function drawMe() {
         ${kid ? `<div class="me3-stats"><span><b>${pointsByUser()[u.id] || 0}</b><small>stars</small></span><span><b>${meDoneToday(u.id)}</b><small>done today</small></span><span><b>${dayStreak(u.id)}</b><small>day streak</small></span></div>` : `<small class="me3-role">Parent</small>`}</div></div>
       ${hasSpark(u.id) ? `<button class="me-spark" ${canEdit ? "data-mespark" : "disabled"} aria-label="${sparkName(u, true)}: level ${L}, ${pct}% to level ${L + 1}">
         <span class="bu-ring bu-big" aria-hidden="true">${buddyRingSvg(pct)}<span class="bu-in"><span class="e">${buddyFace(u.id, L)}</span><b>Lv ${L}</b></span></span>
-        <span class="bu-text"><b>${pct}% to Lv ${L + 1}</b><small>${u.buddy ? `✨ ${safe(sparkName(u, true))}` : "✨ Pick your Spark"}${kid ? ` · ⭐ ${p} points in all` : ""}</small></span></button>` : ""}
+        <span class="bu-text"><b>${pct}% to Lv ${L + 1}</b><small>${u.buddy ? `✨ ${safe(sparkName(u, true))}` : "✨ Pick your Spark"}${kid ? ` · ⭐ ${plWord(p, "point")} in all` : ""}</small></span></button>` : ""}
       ${kid ? `<p class="me-kinds">This week: ${kindsText(k)}</p>` : ""}
     </div>
     ${canEdit ? "" : `<p class="me-lock">🔒 ${isParentId(u.id) ? `Only ${safe(u.name)} can change this profile.` : `Only ${safe(u.name)} or a parent can change this profile.`}</p>`}
     ${canEdit && !meEdit ? `<div class="me3-pick"><div class="me3-ph"><h2>${mine ? "Choose your character" : `${safe(u.name)}'s character`}</h2><span>${AVATARS.girls.length + AVATARS.boys.length} buddies</span></div>
-      ${avatarPickHtml(u)}<button class="me3-save" data-mesavechar>Save my buddy</button></div>` : ""}
+      ${avatarPickHtml(u)}</div>` : ""}
     ${form}
     <div class="card me-card"><h2>🎂 Birthday${canBirthday && !meEdit ? ` <button class="pill small me-cardedit" data-meedit="birthday">✏️ ${bd ? "Edit" : "Add"}</button>` : ""}</h2>${bd ? `<p class="me-big">${bd.days === 0 ? "🎉 Happy birthday!" : `🎂 ${bd.days} ${bd.days === 1 ? "day" : "days"} to go!`}</p>
       <p class="hint">${bd.label}${bd.age != null ? ` · ${bd.age} years old` : ""}</p>` : `<p class="sc-empty">${canBirthday ? "Tap ✏️ Add to put it in." : "Not added yet."}</p>`}</div>
@@ -322,11 +322,14 @@ document.addEventListener("click", e => {
     return $("meBody").querySelector(".me-form").scrollIntoView({ behavior: "smooth", block: "start" }); }
   if ("mecancel" in ds) { meEdit = false; mePhoto = null; return render(); }
   if ("mesave" in ds) return saveMe();
-  if ("mesavechar" in ds) {   // 🎨 v233: "Save my buddy" (the character list on the Me page)
-    const u = data.users.find(x => x.id === meWho), on = $("meBody").querySelector("[data-meavatar].on");
-    if (!u || !canEditProfile(u.id) || !on) return;
-    if (AVATAR_IDS.includes(on.dataset.meavatar)) u.avatar = on.dataset.meavatar; else delete u.avatar;
-    avTone = null; keepNow(); toast("✓ Saved: your buddy", 2000); return render();
+  // 🎨 The character list on the Me page: tapping a character saves it straight away (v241: no hidden "Save my buddy" button)
+  if ("meavatar" in ds && b.closest(".me3-pick")) {
+    const u = data.users.find(x => x.id === meWho);
+    if (!u || !canEditProfile(u.id)) return;
+    const next = AVATAR_IDS.includes(ds.meavatar) ? ds.meavatar : "";
+    if ((u.avatar || "") === next) return;
+    if (next) u.avatar = next; else delete u.avatar;
+    keepNow(); toast(next ? "✓ Saved! Your new buddy" : "✓ Saved: your emoji", 2000); return render();
   }
   // 🖼️ a parent: 📷 take or choose a photo · 😀 use my emoji instead (tapping an emoji picks the emoji too)
   if ("mephoto" in ds) { $("mePhotoFile").value = ""; return $("mePhotoFile").click(); }
@@ -383,7 +386,7 @@ function drawBuddyBox() {
     <div class="bu-page-top">
       <div class="bu-ring bu-big" role="img" aria-label="Level ${L}, ${pct}% to level ${L + 1}">${buddyRingSvg(pct)}
         <span class="bu-in"><span class="e">${buddyFace(u.id, L)}</span><b>Lv ${L}</b></span></div>
-      <div class="bu-text"><b>${pct}% to Lv ${L + 1}</b><small>⭐ ${p} points in all</small></div></div>
+      <div class="bu-text"><b>${pct}% to Lv ${L + 1}</b><small>⭐ ${plWord(p, "point")} in all</small></div></div>
     ${levelHistoryHtml(u.id)}
     ${u.buddy && !buChange && canChangeBuddy(u.id) ? `<div class="bu-change"><button class="pill" data-buchange>🔄 Change Spark</button></div>` : ""}`;
 }
@@ -937,7 +940,7 @@ function drawPoints() {
           ${star.includes(u.id) && pct ? `<span class="pt-spark" style="left:max(2px, calc(${pct}% - 20px))" aria-hidden="true">✨</span>` : ""}</div>
         ${subBarsHtml(fi[u.id])}
         <button class="pill small sd-open" data-sdopen="${safe(u.id)}">📈 ${sdOpen === u.id ? "Hide the day graph" : "Score through the day"}</button>
-        <div class="pt-kinds">${kindsText(kinds)} <small>· ${totals[u.id]} points</small></div>
+        <div class="pt-kinds">${kindsText(kinds)} <small>· ${plWord(totals[u.id], "point")}</small></div>
         <div class="pt-sub">${max ? `${acts[u.id] / POINTS_EACH} of ${max / POINTS_EACH} activities done` : "No planned activities yet"}</div>
         ${noteHtml(u.id, rank, fi, sorted)}
         ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "note" ? ptNoteFormHtml(u.id) : ""}
@@ -953,7 +956,7 @@ function drawPoints() {
   // (👨‍👩‍👧 an older week a parent won stays in the history data, but isn't shown)
   const h = data.points.history.map(w => ({ ...w, winners: w.winners.filter(x => !isParentId(x.id)) })).filter(w => w.winners.length);
   $("ptsHistory").innerHTML = h.length ? h.map(w => `<div class="hist-row"><span>${weekLabel(w.week)}</span>
-      <b>🌟 ${w.winners.map(x => `${safe(x.emoji)} ${safe(x.name)}`).join(" & ")}${w.fair != null ? ` · ⭐ Score ${w.fair} / ${w.max != null ? w.max : 100}` : ""} · ${w.points} points</b>${
+      <b>🌟 ${w.winners.map(x => `${safe(x.emoji)} ${safe(x.name)}`).join(" & ")}${w.fair != null ? ` · ⭐ Score ${w.fair} / ${w.max != null ? w.max : 100}` : ""} · ${plWord(w.points, "point")}</b>${
       w.winners.some(x => x.kinds) ? `<small class="hist-kinds">${w.winners.filter(x => x.kinds).map(x => `${w.winners.length > 1 ? safe(x.name) + ": " : ""}${kindsText(x.kinds)}`).join(" · ")}</small>` : ""}</div>`).join("")
     : `<p class="empty">No past weeks yet. The first star is chosen next Monday!</p>`;
 }
@@ -964,7 +967,7 @@ function myStarsHtml(id) {
   const u = userById(id), today = todayYmd(), days = [6, 5, 4, 3, 2, 1, 0].map(b => addDaysYmd(today, -b));
   const pts = days.map(d => dayStarPts(id, d)), now = pts[6], yest = pts[5], best = Math.max(...pts.slice(0, 6), 0);
   const goal = Math.max(10, best, now), pct = Math.round(now / goal * 100), on = Math.round(now / goal * 10);
-  const head = !now ? "No stars yet today. Let's start!" : now > best ? `${now} stars today! Your best this week` : `${now} stars today!`;
+  const head = !now ? "No stars yet today. Let's start!" : now > best ? `${plWord(now, "star")} today! Your best this week` : `${plWord(now, "star")} today!`;
   const sub = now > yest ? (yest ? `Beat yesterday (${yest})!` : "Great start!") : !yest ? "Tick something to get your first star!" : `${yest + 1 - now} more to beat yesterday (${yest})`;
   const hi = Math.max(1, ...pts), wd = d => DAYS[weekdayOf(d)].charAt(0);
   const bars = days.map((d, i) => `<div class="ms-bar${i === 6 ? " now" : ""}"><b>${pts[i]}</b><i style="height:${Math.max(8, Math.round(pts[i] / hi * 100))}%"></i><small>${wd(d)}</small></div>`).join("");
@@ -1061,7 +1064,7 @@ function drawHome() {
     if (charPic(u)) $("homeFace").innerHTML = `<img class="hello-char" src="${charPic(u, "wave")}" alt="">` + starBadge(me);
   } else { $("homeDate").className = "home-date kh6-off"; $("homeDate").innerHTML = ""; }   // 🌈 v239 a kid: the date is in the hero card now
   const myPoints = pointsByUser()[me], myFair = scoreText(scoreOf(me));
-  $("homePoints").textContent = (stars().includes(me) ? `🌟 Shining Star of the Week · ⭐ Score ${myFair} · ${myPoints} points` : `⭐ Score ${myFair} · ${myPoints} points this week`)
+  $("homePoints").textContent = (stars().includes(me) ? `🌟 Shining Star of the Week · ⭐ Score ${myFair} · ${plWord(myPoints, "point")}` : `⭐ Score ${myFair} · ${plWord(myPoints, "point")} this week`)
     + ` · ${kindsText(weekKinds(me))}`;
   const isDad = isParentId(me), parent = isParentDevice();
   $("backupPill").hidden = true;   // (v155: 💾 Backup is only in the home list → Settings, one place)

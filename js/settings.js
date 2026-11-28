@@ -70,10 +70,13 @@ function settingsMenu() {
       + `<p class="set3-group">App</p><div class="set3-app">
       <button type="button" class="set3-row set3-link" data-bell>${setRowInner("svg:bell", "#fde3ea", "News and updates", "What is new in ADROS", `<span class="bell-num" hidden></span>`)}</button>
       <button type="button" class="set3-row set3-link" data-askus>${setRowInner("svg:help", "#fbf0d4", "Help", "Guides and ask us anything")}</button>
+      <button type="button" class="set3-row set3-link" data-tour>${setRowInner("svg:help", "#dff0d6", "How the app works", "Show the tour again")}</button>
       <button type="button" class="set3-row set3-link" data-privacy>${setRowInner("svg:lock", "#e1ecfa", "Privacy", "Your data stays in the family")}</button></div>
-      <button type="button" class="set3-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</button><p class="set3-foot">ADROS · made with love for families</p>`);
+      <button type="button" class="set3-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</button><button type="button" class="set3-del" data-delacct hidden>🗑️ Delete family account</button><p class="set3-foot">ADROS · made with love for families</p>`);
   }
   const parent = isParentDevice();
+  // 🗑️ Easy to find (Apple 5.1.1 / Google Play): parents with an email login, never on a kid's phone
+  scr.querySelector("[data-delacct]").hidden = !cloud.user || !cloud.user.email || isKidDevice();
   SET_GROUPS.forEach(([, rows], gi) => {
     const box = $("set3G" + gi);
     rows.forEach(([key, ic, bg, title, sub]) => {
@@ -97,6 +100,7 @@ function settingsMenu() {
   const u = userById(me), pic = charPic(u, "wave");
   $("set3Buddy").innerHTML = `${pic ? `<img src="${pic}" alt="">` : ""}<p>Everything about your family's plan lives here, ${safe(u ? u.name : "")}.</p>`;
 }
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-delacct]")) return openDeleteAccount(); });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-setrow]"); if (!b) return;
   const k = b.dataset.setrow; if (setOpen.has(k)) setOpen.delete(k); else setOpen.add(k);
   const card = b.closest(".set3"); if (card) card.classList.toggle("open", setOpen.has(k)); });
@@ -659,13 +663,14 @@ function famPeopleHtml(kids, form) {
   const all = [...parentsList(), ...kids], pts = pointsByUser(), star = stars(), fi = fairInfo();
   const lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0], meU = userById(me);
   const pic = x => charPic(x, "happy") ? `<img src="${charPic(x, "happy")}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`;
-  const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), `${pts[x.id] || 0} stars`].filter(Boolean).join(" · ");
+  const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), plWord(pts[x.id] || 0, "star")].filter(Boolean).join(" · ");
   const kidMore = u => `<div class="fam3-more">${famEdit === u.id ? form : ""}
       <div class="fam-code">${u.code ? `🔑 <span class="code-big">${safe(u.code)}</span>` : `<span class="sc-empty">No code yet</span>`}</div>
       <div class="ai-btns">
         ${u.code ? `<button data-famcopy="${safe(u.id)}">📋 Copy</button><button data-famshare="${safe(u.id)}">📤 Share</button>` : ""}
         <button data-famcode="${safe(u.id)}">${u.code ? "🔁 New code" : "🔑 Make code"}</button>
         ${famEdit === u.id ? "" : `<button data-famedit="${safe(u.id)}">✏️ Edit</button>`}
+        ${cloud.user ? `<button class="danger-text" data-famsignout="${safe(u.id)}">🚪 Sign out ${safe(u.name)}'s phone</button>` : ""}
         <button class="danger-text" data-famdel="${safe(u.id)}">🗑️ Remove</button>
         ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`;
   const rows = all.map(x => { const kid = !isParentId(x.id), open = kid && (famOpen === x.id || famEdit === x.id);
@@ -753,6 +758,25 @@ function shareCode(kidId, how) {
   if (how === "share" && navigator.share) return navigator.share({ title: "ADROS code", text }).catch(() => {});
   copyText(text).then(ok => toast(ok ? "📋 Copied! Paste it in a message." : "Couldn't copy on this device.", 3000));
 }
+// 🚪 Sign out a kid's phone(s) (e.g. a lost phone): their "who is who" (members/*) goes, so the kid's phone goes back to the login
+// (straight away if it's open, see kidSignedOutWatch in cloud.js) and needs the code again. The family's data stays.
+async function signOutKidPhones(kidId) {
+  const u = userById(kidId);
+  if (!u || !isParentId(me) || !cloud.user || !cloud.familyId) return;
+  if (!navigator.onLine) return toast("🔌 This needs the internet.", 3000);
+  if (!confirm(`Sign out ${u.name}'s phone?\n\n${u.name} will need their code to come back. Their stars and plans stay safe.`)) return;
+  const fb = cloud.fb;
+  try {
+    const ms = await fb.getDocs(fb.query(fb.collection(cloud.db, "members"), fb.where("familyId", "==", cloud.familyId), fb.where("kidId", "==", kidId)));
+    const refs = []; ms.forEach(d => refs.push(d.ref));
+    for (const r of refs) await fb.deleteDoc(r);
+    toast(refs.length ? `🚪 ${u.name}'s phone is signed out. Tip: tap 🔁 New code if the old code shouldn't work any more.`
+                      : `${u.name} isn't signed in on any phone.`, 5000);
+  } catch (err) {
+    console.warn("Sign out kid:", err);
+    toast(err && err.code === "permission-denied" ? "⚠ The cloud said no. Please try again later." : "Couldn't sign out the phone. Please try again.", 5000);
+  }
+}
 // 🗑️ Remove a kid: like removing a person in Settings, kept right away, and their code stops working
 function removeFamilyKid(id) {
   const u = data.users.find(x => x.id === id), code = u && u.code;
@@ -776,6 +800,7 @@ $("scr-family").addEventListener("click", e => {
   if ("famidcopy" in ds) return copyText(cloud.familyId || "").then(ok => toast(ok ? "📋 Family ID copied" : "Couldn't copy. Please write it down.", 2400));
   if (ds.famshare) return shareCode(ds.famshare, "share");
   if (ds.famdel) return removeFamilyKid(ds.famdel);
+  if (ds.famsignout) return signOutKidPhones(ds.famsignout);
   if (ds.famreset) return openResetStudy(ds.famreset);
   if ("famdone" in ds) { familySetup = false; return go("home"); }
 });

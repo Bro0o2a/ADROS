@@ -357,10 +357,11 @@
   .pt-num.pt-fair small { font-size: 14px; font-weight: 600; color: var(--muted); }
   /* ⭐ The 3 sub-scores: 📚 Study · ⚽ Activity · 🌱 Habit, as small bars (and the big overall on 📅 This week) */
   .score-subs { display: grid; gap: 4px; margin: 6px 0; }
-  .score-sub { display: grid; grid-template-columns: 7.5em 1fr 3em; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+  .score-sub { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "l v" "bar bar"; align-items: center; gap: 2px 6px; font-size: 14px; font-weight: 700; }
+  .score-sub > .score-sub-l { grid-area: l; } .score-sub > .score-sub-bar { grid-area: bar; } .score-sub > b { grid-area: v; }
   .score-sub b { text-align: right; }
   .score-sub.none { color: var(--muted); }
-  .score-sub-l { white-space: nowrap; }
+  .score-sub-l { white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
   .score-sub-bar { height: 8px; border-radius: 999px; background: #eee; overflow: hidden; min-width: 0; }
   .score-sub-bar i { display: block; height: 100%; border-radius: 999px; background: var(--c, #f5a623); }
   /* 📚 Study sessions: the steps card (🎒), ⭐ the helper's rating card (home) */
@@ -4297,7 +4298,9 @@ button.ws-fixbtn img { width: 40px; height: 40px; object-fit: contain; }
 .me3-pick .av-opt { position: relative; aspect-ratio: 1; width: auto; height: auto; padding: 8px; border-radius: 24px; background: #fff; border: 3px solid transparent; box-shadow: 0 4px 0 rgba(0,0,0,.06); }
 .me3-pick .av-opt img { width: 100%; height: 100%; object-fit: contain; border-radius: 16px; background: #f8efe4; }
 .me3-pick .av-opt.on { border-color: #e98a80; }
-.me3-pick .av-opt.on::after { content: "✓"; position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; background: #e98a80; color: #fff; border: 3px solid #fff; display: grid; place-items: center; font: 900 14px Nunito, sans-serif; }
+.me3-pick .av-opt.on::after { content: "✓"; position: absolute; top: auto; left: auto; bottom: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: #e98a80; color: #fff; border: 3px solid #fff; display: grid; place-items: center; font: 900 14px Nunito, sans-serif; }
+/* (v241: the close-up pictures zoomed out a little, so every head looks the same size) */
+.me3-pick .av-opt[data-meavatar^="c01"] img, .me3-pick .av-opt[data-meavatar^="c03"] img, .me3-pick .av-opt[data-meavatar^="c04"] img { object-fit: contain; padding: 9%; box-sizing: border-box; }
 .me3-pick .av-group { font: 800 14px Nunito, sans-serif; color: #7a6656; margin: 10px 2px 6px; }
 button.me3-save { width: 100%; min-height: 56px; margin-top: 14px; border: 0; border-radius: 26px; background: #ee8a7d; color: #7a1f17; font: 900 18px Nunito, sans-serif; box-shadow: 0 4px 0 #d06a5e; }
 .me3 .me-spark { width: 100%; flex-wrap: nowrap; gap: 12px; padding: 8px 12px; background: rgba(255,255,255,.75); border: 0; border-radius: 18px; text-align: left; min-height: 0; }
@@ -4408,6 +4411,7 @@ button.set3-row { display: flex; align-items: center; gap: 12px; width: 100%; mi
 .set3-app { background: #fff; border-radius: 24px; box-shadow: 0 4px 0 rgba(0,0,0,.06); overflow: hidden; margin-top: 6px; }
 .set3-app .set3-row + .set3-row { border-top: 2px solid #f3ebe2; }
 button.set3-out { width: 100%; min-height: 56px; margin-top: 14px; border: 0; border-radius: 26px; background: #fbdcdc; color: #9a2a22; font: 900 18px Nunito, sans-serif; box-shadow: 0 4px 0 #ebbcbc; }
+button.set3-del { width: 100%; min-height: 48px; margin-top: 10px; border: 2px solid #f1c4c0; border-radius: 26px; background: #fff; color: #b3261e; font: 800 16px Nunito, sans-serif; }
 .set3-foot { text-align: center; font: 700 13px Nunito, sans-serif; color: #b9a896; margin: 12px 0 4px; }
 #scr-settings .two-col { gap: 0; }
 .set3-row .bell-num { position: static; margin-left: auto; }
@@ -5060,3 +5064,10 @@ button.kr5-act:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rg
 .kr5-box > button.kr5 { background: transparent !important; box-shadow: none !important; margin: 0 !important; }
 .kr5-box .kr5-acts { margin: 0 12px !important; }
 .kr5-box button.kr5-act { background: linear-gradient(180deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .55)) !important; }
+
+/* 📌 v241 the kid's menu stays at the bottom of the screen (was in the middle of a short page) */
+.kid-bar { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 30; margin: 0 auto; max-width: 560px;
+  flex-wrap: nowrap; box-shadow: 0 6px 24px rgba(60, 40, 20, .18); }
+#scr-home:has(.kid-bar) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+body:has(#scr-home:not([hidden]) .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
+@media print { .kid-bar { display: none; } }

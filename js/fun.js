@@ -623,7 +623,7 @@ function buddyCardHtml(who) {
   return `<div class="card bu-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
     <div class="bu-ring bu-big" role="img" aria-label="Level ${L}, ${pct}% to level ${L + 1}">${buddyRingSvg(pct)}
       <span class="bu-in"><span class="e">${buddyFace(who, L)}</span><b>Lv ${L}</b></span></div>
-    <div class="bu-text"><b>${pct}% to Lv ${L + 1}</b><small>⭐ ${p} points in all · ${safe(sparkName(u))} is growing!</small></div></div>`;
+    <div class="bu-text"><b>${pct}% to Lv ${L + 1}</b><small>⭐ ${plWord(p, "point")} in all · ${safe(sparkName(u))} is growing!</small></div></div>`;
 }
 // ✨ The pick cards: the first stage big, its 4 stages small, "grows into …" the last one
 function sparkPickHtml(who) {
