@@ -4731,7 +4731,7 @@ button.ty4-del { position: absolute; top: 4px; right: 4px; width: 26px; height: 
 
 /* v237 (Broo2a): phones in night (dark) mode made the app look strange: the app always stays light */
 /* The page SAYS it handles night mode itself (so phones do not paint it dark), and then everything inside stays in the light colours */
-:root { color-scheme: light dark; }
+:root { color-scheme: only light; }
 html, body { background-color: #f6eadc; }
 
 /* 🎨 v238 (Broo2a 28 Nov picture): richer colours taken from the picture: cream page, sage, coral, peach, butter, dusty blue, brown text */
@@ -5150,8 +5150,9 @@ p.sc-empty.emp-wave { display: flex; flex-direction: column; align-items: center
 /* v244 (Broo2a 29 Nov): phone night mode must NEVER change the app: every screen stays light.
    Phones (Chrome, the Android app, Samsung) paint a page dark when it says "I am light only".
    So the page says "I handle night mode myself" everywhere, and then simply keeps its light colours.
-   (v240 told every box "light", and that is exactly what let the phone paint them dark.) */
-html { color-scheme: light dark; background-color: #fbeddb; color: #492d15; }
+   (v240 told every box "light", and that is exactly what let the phone paint them dark.)
+   v245 (Broo2a): "only light" = the official way to say "never paint me dark" (it also keeps inputs light). */
+html { color-scheme: only light; background-color: #fbeddb; color: #492d15; }
 body { color: var(--text, #492d15); }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #fbeddb; --card: #fffaf3; --text: #492d15; --muted: #8a6a52; --line: #f0dcc4; }
