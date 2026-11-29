@@ -1960,15 +1960,18 @@ function schoolWorksheetHtml(s, isDad) {
   return w && w.kid === schoolKid ? aiMount(() => wsViewNode(w, schoolDoc, s, isDad)) : notHere();
 }
 // 🔑 v191 Key words box on the paper (a hint): the lesson's words to use in the answers
+// (v249: never a word that IS an answer on this sheet, and no box at all on a SPELLING sheet: there it gave the answers away)
+const wsIsSpelling = w => /spell|إملاء/i.test([w.subject, w.title, ...(w.topics || [])].join(" "));
 function wsKeyBoxNode(w, rtl) {
-  const k = w.key_words || [];
+  const answers = new Set(w.questions.map(q => optNorm(q.answer)).filter(Boolean));
+  const k = wsIsSpelling(w) ? [] : (w.key_words || []).filter(x => !answers.has(optNorm(x)));
   if (!k.length || w.kwOff) return null;
   return h("div", { class: "ws-keybox" }, h("b", null, rtl ? "🔑 كلمات مفتاحية: استخدمها في إجاباتك" : "🔑 Key words: use them in your answers"),
     h("div", { class: "ws-keywords" }, k.join("  ·  ")));
 }
 // (parents only, above the paper: one tick box, the key words box on this worksheet or not)
 function wsKeyEditNode(w, id) {
-  if (!(w.key_words || []).length) return null;
+  if (!(w.key_words || []).length || wsIsSpelling(w)) return null;
   return h("label", { class: "card ws-keyedit ai-narrow" }, h("input", { type: "checkbox", checked: !w.kwOff, data: { kwtick: id } }),
     h("span", null, h("b", null, "🔑 Key words box"), " on this worksheet: the kids use these words in their answers"));
 }
