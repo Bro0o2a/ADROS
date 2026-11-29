@@ -545,7 +545,7 @@ function habitsTally(id) {
       const v = data.habitMarks[habitKey(d, h.id, id)];
       const part = h.kind === "prayers" ? (Array.isArray(v) ? v.filter(Boolean).length : 0) / PRAYERS.length
         : h.kind === "water" ? Math.min(WATER_DROPS, Number(v) || 0) / WATER_DROPS : v === true ? 1 : 0;
-      if (d === today && !part) continue;
+      if ((d === today || isRestDay(d)) && !part) continue;   // (🏖️ v246 a day off: only a tick counts, a miss doesn't, like the calendar ticks)
       out.planned++; out.done += part;
     }
   });

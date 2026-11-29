@@ -601,8 +601,8 @@ function cleanData(d) {
                    ...(typeof u.sparkName === "string" && u.sparkName.trim() ? { sparkName: u.sparkName.trim().slice(0, 12) } : {}),
                    // 💬 v233 their own speech line on the home screen ({t: text (empty = cleared), at: when, by: who wrote it})
                    ...(u.say && typeof u.say === "object" && typeof u.say.t === "string" && typeof u.say.at === "string" ? { say: { t: u.say.t.slice(0, SAY_MAX), at: u.say.at.slice(0, 30), by: typeof u.say.by === "string" ? u.say.by.slice(0, 40) : "" } } : {}),
-                   // 🧸 v158: their 3D avatar picture (one of AVATAR_IDS; older data: none → their emoji)
-                   ...(typeof u.avatar === "string" && /^((boy|girl|parent)-\d{1,2}|c\d{2}d?|mum|dad)$/.test(u.avatar) ? { avatar: u.avatar } : {}),
+                   // 🧸 v158: their 3D avatar picture (one of AVATAR_IDS; older data: none → their emoji) (v246: + the 🧑‍🎓 teens t01..t07, they were dropped)
+                   ...(typeof u.avatar === "string" && /^((boy|girl|parent)-\d{1,2}|c\d{2}d?|t\d{2}|mum|dad)$/.test(u.avatar) ? { avatar: u.avatar } : {}),
                    // 🖼️ a parent's picture: a small square JPEG photo (about 160×160) instead of their emoji (newer: older data has none)
                    ...(typeof u.photo === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u.photo) && u.photo.length <= 60000 ? { photo: u.photo } : {}),
                    // ⭐ a parent's chosen habits ("ph-" ids, as many as they like) + focusAt (when chosen: the newer choice wins, see mergeBuddies)

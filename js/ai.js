@@ -405,9 +405,13 @@ function aiDelete(name, id) {
 }
 // Signed in: listen to both lists (changes from any phone arrive here; Firestore also keeps an offline copy)
 function aiListen() {
+  ["worksheets", "explanations"].forEach(name => { aiDocs[name] = {}; aiListenOne(name, cloud.turn); });
+}
+// (v246: when the cloud stops the listening because of an error, it starts again by itself after 5–60 s, like cloudListen)
+function aiListenOne(name, turn, wait = 5000) {
   const fb = cloud.fb, uid = cloud.familyId;
-  ["worksheets", "explanations"].forEach(name => {
-    aiDocs[name] = {};
+  if (turn !== cloud.turn || !cloud.user || !uid) return;
+  {
     cloud.unsub.push(fb.onSnapshot(fb.collection(cloud.db, "families", uid, name), snap => {
       const all = {}, hid = {};
       snap.forEach(d => { let x = null;
@@ -421,8 +425,8 @@ function aiListen() {
       if (name === "worksheets") aiDocs.hiddenWs = hid;
       if (name === "worksheets") topicsFromAllWorksheets();   // 📚 (worksheets made before, or on another phone: their topics too)
       if (screen === "school") render();
-    }, err => console.warn("AI " + name + ":", err)));
-  });
+    }, err => { console.warn("AI " + name + ":", err); setTimeout(() => aiListenOne(name, turn, Math.min(60000, wait * 2)), wait); }));
+  }
 }
 // A subject folder was renamed: its worksheets and explanations follow
 function aiRenameSubject(kid, from, to) {
