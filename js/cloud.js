@@ -341,8 +341,8 @@ async function cloudSignedIn(user) {
   cloud.ready = false;
   clearTimeout(cloud.cacheTimer); cloud.cacheTimer = null; cloud.cacheOk = false;   // (see cloudFirstSync)
   cloud.base = savedJson;   // this device's data now: changes made before the cloud answers are kept (see keepEarlyChanges)
-  cloud.unsub = Object.keys(cloud.refs).map(name => fb.onSnapshot(cloud.refs[name], { includeMetadataChanges: true },
-    snap => cloudSnap(name, snap), cloudError));
+  cloud.unsub = [];
+  Object.keys(cloud.refs).forEach(name => cloudListen(name, turn));
   // 🔔 The family's news list (a 4th document, kept apart from the data)
   feed.ref = ref("news");
   feed.items = {};
@@ -353,6 +353,19 @@ async function cloudSignedIn(user) {
   if (cloud.role === "kid") cloud.unsub.push(fb.onSnapshot(fb.doc(cloud.db, "members", user.uid), kidSignedOutWatch, () => {}));
   showSync();
   if (screen === "settings") render();
+}
+// 👂 Listen to one of the 3 documents. v246: when the cloud stops the listening because of an error (the internet dropped,
+// the cloud said no for a moment …), it used to stay stopped until the app was closed, so other phones' changes never came.
+// Now it starts listening again by itself (after 5 s, then longer, at most every 60 s), while the same account is signed in.
+function cloudListen(name, turn, wait = 5000) {
+  if (turn !== cloud.turn || !cloud.user || !cloud.refs || !cloud.refs[name]) return;
+  let heard = false;
+  cloud.unsub.push(cloud.fb.onSnapshot(cloud.refs[name], { includeMetadataChanges: true },
+    snap => { heard = true; cloudSnap(name, snap); },
+    err => {
+      cloudError(err);
+      setTimeout(() => cloudListen(name, turn, heard ? 5000 : Math.min(60000, wait * 2)), wait);
+    }));
 }
 // 🚪 A parent signed this kid's phone out (Family → the kid → "Sign out X's phone"): forget everything here, back to the login
 const KID_OUT = "adros-kid-signed-out";
@@ -587,6 +600,11 @@ function cloudUpload(how) {
   if (kid) {
     const own = (now.plan.users || []).find(u => u.id === kid), list = Array.isArray(before.users) ? before.users : null;
     now.plan = list && own && list.some(u => u.id === kid) ? { ...before, users: list.map(u => u.id === kid ? own : u) } : before;
+    // 🙋 v246: the kid's OWN questions to a parent (data.asks, see askParent) go up too: they never left the kid's phone before.
+    // The other kids' questions stay as the cloud has them.
+    const cloudAsks = Array.isArray(before.asks) ? before.asks : [], mine = (data.asks || []).filter(a => a && a.by === kid);
+    const asks = [...cloudAsks.filter(a => a && a.by !== kid), ...mine];
+    if (sameText(asks) !== sameText(cloudAsks)) now.plan = { ...now.plan, asks };
   }
   // ⚠️ Safety net (📅 the move to dates too): never send a week plan with no items over a cloud plan that has some while there
   // are still activities (that would be a plan that got lost, not one a parent emptied): the cloud's week plan is kept
