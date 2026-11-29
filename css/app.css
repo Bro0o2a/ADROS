@@ -3159,6 +3159,12 @@ button.ip-item:hover { background: rgba(255, 255, 255, .7); }
 .ws-pic figcaption { font-size: .85em; color: #444; margin-top: 4px; }
 .mist-card .ws-pic { margin: 6px 0 10px; }
 .aw-row .aw-back { margin-left: auto; flex: none; }
+/* v254: on phones the worksheet name gets the whole width; "Not checked yet" / score / "Bring back" go on the line under it */
+@media (max-width: 600px) {
+  ul.list li .aw-row { flex-wrap: wrap; row-gap: 6px; }
+  ul.list li .aw-row .what { flex: 1 1 calc(100% - 48px); }
+  ul.list li .aw-row .ai-status { margin-left: 46px; }
+}
 .ai-failnote { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fdecea; color: #8a1c13; font-size: .9em; }
 
 /* 🌟 v171: the big Shining Star message (full screen, for everyone) */
