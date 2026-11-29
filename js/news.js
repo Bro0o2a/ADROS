@@ -143,18 +143,20 @@ const newsForMe = it => it.kind === "cm" ? cmFor(it.to) : it.kind !== "school" |
 function announce(list) {
   if (!newsPrefs().on) return;
   list = list.filter(newsForMe);
-  list.filter(it => it.kind === "school").forEach(it => showNews(it.what, "", "school-" + it.id));
-  list.filter(it => it.kind !== "tick" && it.kind !== "school").forEach(it => showNews(newsLine(it), "", "plan-" + it.id));
+  list.filter(it => it.kind === "school").forEach(it => showNews(it.what, newsAt(it), "school-" + it.id));
+  list.filter(it => it.kind !== "tick" && it.kind !== "school").forEach(it => showNews(newsLine(it), newsAt(it), "plan-" + it.id));
   const ticks = list.filter(it => it.kind === "tick");
   if (!ticks.length) return;
   if (!feed.bundle || Date.now() - feed.bundle.start > NEWS_MINUTE) feed.bundle = { start: Date.now(), items: new Map() };
   ticks.forEach(it => feed.bundle.items.set(it.id, it));
   const all = [...feed.bundle.items.values()], count = all.reduce((sum, it) => sum + (it.n || 1), 0);
-  if (all.length === 1) showNews(newsLine(all[0]), "", "ticks-" + feed.bundle.start);
-  else showNews(`✓ ${count} new ticks in the family`, all.map(newsLine).join("\n"), "ticks-" + feed.bundle.start);
+  if (all.length === 1) showNews(newsLine(all[0]), newsAt(all[0]), "ticks-" + feed.bundle.start);
+  else showNews(`✓ ${count} new ticks in the family`, all.map(it => `${newsLine(it)} (${whenText(it.at).split(" · ")[1] || ""})`).join("\n"), "ticks-" + feed.bundle.start);
 }
+// 🕘 v253: the time under a pop-up ("🕘 Sun 29 Nov · 9:14 PM")
+const newsAt = it => whenText(it.at) ? "🕘 " + whenText(it.at) : "";
 function showNews(title, body, tag) {
-  toast(body ? `🔔 ${title}` : title, 4500);
+  toast(body && !body.startsWith("🕘") ? `🔔 ${title}` : title, 4500);
   systemNotify(title, body, tag);
 }
 // A phone/computer notification. Through the service worker, so it also shows when the app is in the background.
@@ -191,22 +193,16 @@ function drawNews() {
     return `<li class="news-item ${feed.fresh.has(newsSig(it)) ? "new" : ""}">
       <span class="news-face">${u && charPic(u, "happy") ? `<img src="${charPic(u, "happy")}" alt="">` : safe(u ? u.emoji : saved[0])}</span>
       <div>${it.kind === "school" ? safe(it.what) : `<b>${safe(u ? u.name : saved.slice(1).join(" ") || "Someone")}</b> ${safe(newsWhat(it))}`}
-        <small>${agoText(it.at)}${it.dev === DEVICE ? " · on this device" : ""}</small></div></li>`;
+        <small class="news-when">${agoText(it.at)}${it.dev === DEVICE ? " · on this device" : ""}</small></div></li>`;
   }).join("") : `<li class="news-empty">Nothing new yet. Ticks and plan changes will show up here.</li>`;
   $("newsNotify").innerHTML = notifyHtml();
 }
-// "just now", "5 min ago", "today 4:30pm", "yesterday 9am", "Mon, Oct 5 4:30pm"
+// 🕘 v253: "🕘 Sun 29 Nov · 9:14 PM" (+ " · 5 min ago" / " · just now" when it's less than an hour ago)
 function agoText(iso) {
-  const t = Date.parse(iso);
-  if (!t) return "";
+  const t = Date.parse(iso || ""), when = whenText(iso);
+  if (!when) return "";
   const s = (Date.now() - t) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return Math.floor(s / 60) + " min ago";
-  const dt = new Date(t), time = showTime(dt.getHours() * 60 + dt.getMinutes()), y = new Date();
-  y.setDate(y.getDate() - 1);
-  if (ymd(dt) === ymd(new Date())) return "today " + time;
-  if (ymd(dt) === ymd(y)) return "yesterday " + time;
-  return dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) + " " + time;
+  return "🕘 " + when + (s < 0 || s >= 3600 ? "" : s < 60 ? " · just now" : ` · ${Math.floor(s / 60)} min ago`);
 }
 // Opening the list clears the red number (on this device only)
 function openNews() {

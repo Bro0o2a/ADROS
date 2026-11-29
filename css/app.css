@@ -5179,3 +5179,5 @@ body { color: var(--text, #492d15); }
 .slot-card .qa3-tile { padding: 6px 2px; min-height: 0; }
 .slot-card .qa3-tile .qa3-img { width: 34px; height: 34px; }
 .slot-card .qa3-tile b { font-size: 11px; }
+/* 🕘 v253: when a news item / a kid's ask happened */
+.news-item small.news-when, .ask-time { color: #b5651d; font-weight: 700; }

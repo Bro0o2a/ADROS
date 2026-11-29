@@ -2191,7 +2191,7 @@ function askQuestion(wsId, number, to) {
   const w = aiDocs.worksheets[wsId];
   if (!w || !w.check) return;
   const ids = to && to !== "all" && isParentId(to) ? [to] : parentsList().map(u => u.id);
-  const qs = w.check.questions.map(q => q.number === number ? { ...q, ask: true, askTo: ids } : q);
+  const qs = w.check.questions.map(q => q.number === number ? { ...q, ask: true, askTo: ids, askAt: new Date().toISOString() } : q);
   aiSave("worksheets", wsId, { ...w, check: { ...w.check, questions: qs } });
   schoolFresh = true;
   render();
@@ -2211,7 +2211,8 @@ const fixerName = q => (q.fixedBy && userById(q.fixedBy) && userById(q.fixedBy).
 const askedMe = q => q.ask && !q.fixed && (!q.askTo || !q.askTo.length || q.askTo.includes(me));
 // 🙋 Worksheets with an answer a kid asked about (for the parents' "Needs you") → [{ id, w, nums }]
 const askedWs = () => Object.entries(aiDocs.worksheets).filter(([, w]) => w && w.check && w.check.questions.some(askedMe))
-  .map(([id, w]) => ({ id, w, nums: w.check.questions.filter(askedMe).map(q => q.number) }));
+  .map(([id, w]) => ({ id, w, nums: w.check.questions.filter(askedMe).map(q => q.number),
+    at: w.check.questions.filter(askedMe).map(q => q.askAt || "").sort().pop() || "" }));   // (🕘 v253 the newest ask)
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-wsqfix], [data-wsqask], [data-wsaskopen]");
   if (!b) return;
@@ -2226,7 +2227,7 @@ function askDismiss(which) {
   list.forEach(x => {
     const w = aiDocs.worksheets[x.id];
     if (!w || !w.check) return;
-    const questions = w.check.questions.map(q => { if (!askedMe(q)) return q; const { ask, askTo, ...rest } = q; return rest; });
+    const questions = w.check.questions.map(q => { if (!askedMe(q)) return q; const { ask, askTo, askAt, ...rest } = q; return rest; });
     aiSave("worksheets", x.id, { ...w, check: { ...w.check, questions } });
   });
   if (list.length) toast(list.length === 1 ? "✕ Alert removed." : `✕ ${list.length} alerts removed.`, 2500);

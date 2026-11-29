@@ -1401,7 +1401,7 @@ function asksCardHtml() {
   const list = asksMine(), parent = isParentId(me);
   if (!list.length) return "";
   return `<div class="card ask-card"><h2>🙋 ${parent ? "The kids are asking" : "Waiting for Mum or Dad"}</h2>${list.map(a => `<div class="ask-row">
-    <p>${parent ? `<b>${safe(kidNameOf(a.by))}</b> ${a.del ? "wants to delete" : a.of ? "wants to change" : "wants to add"}` : a.del ? "You asked to delete" : a.of ? "You asked to change" : "You asked to add"} <b>${safe(a.act.name)}</b><br><small>${safe(askWhen(a))}</small></p>
+    <p>${parent ? `<b>${safe(kidNameOf(a.by))}</b> ${a.del ? "wants to delete" : a.of ? "wants to change" : "wants to add"}` : a.del ? "You asked to delete" : a.of ? "You asked to change" : "You asked to add"} <b>${safe(a.act.name)}</b><br><small>${safe(askWhen(a))}</small>${whenText(a.at) ? `<br><small class="ask-time">🕘 Asked ${safe(whenText(a.at))}</small>` : ""}</p>
     <div class="btnrow">${parent ? `<button class="primary" data-askyes="${safe(a.id)}">✅ Yes</button><button data-askno="${safe(a.id)}">❌ No</button>`
       : `<span class="hint">⏳ Waiting…</span><button data-askno="${safe(a.id)}">✕ Cancel</button>`}</div></div>`).join("")}</div>`;
 }

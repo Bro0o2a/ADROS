@@ -1496,6 +1496,14 @@ function showTime(min) {
   h = h % 12 || 12;
   return h + (m ? ":" + String(m).padStart(2, "0") : "") + ampm;
 }
+// 🕘 v253 (Broo2a): when something happened, "Sun 29 Nov · 9:14 PM" (the phone's own time zone). "" for a missing time.
+function whenText(iso) {
+  const t = Date.parse(iso || "");
+  if (!t) return "";
+  const dt = new Date(t), h = dt.getHours(), m = dt.getMinutes();
+  const day = dt.toLocaleDateString("en-GB", { weekday: "short" }), date = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${day} ${date} · ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+}
 // 990 → "4:30" (or "4:30 pm" when ampm is true) — for the colorful week
 function clock(min, ampm) {
   const h = Math.floor(min / 60), m = min % 60;
