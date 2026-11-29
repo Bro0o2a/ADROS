@@ -6,7 +6,9 @@ const DESIGN_W = 390;
 function fitDesignWidth() {
   try {
     const w = window.innerWidth || DESIGN_W;
-    document.documentElement.style.zoom = w > 0 && w < 480 ? String(w / DESIGN_W) : "";
+    // (v248: NOT on iPhone/iPad: Safari's zoom spilled the app off the right side of the screen on big iPhones)
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    document.documentElement.style.zoom = !apple && w > 0 && w < 480 ? String(w / DESIGN_W) : "";
   } catch (e) {}
 }
 fitDesignWidth();
@@ -1493,6 +1495,14 @@ function showTime(min) {
   const ampm = h >= 12 ? "pm" : "am";
   h = h % 12 || 12;
   return h + (m ? ":" + String(m).padStart(2, "0") : "") + ampm;
+}
+// 🕘 v253 (Broo2a): when something happened, "Sun 29 Nov · 9:14 PM" (the phone's own time zone). "" for a missing time.
+function whenText(iso) {
+  const t = Date.parse(iso || "");
+  if (!t) return "";
+  const dt = new Date(t), h = dt.getHours(), m = dt.getMinutes();
+  const day = dt.toLocaleDateString("en-GB", { weekday: "short" }), date = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${day} ${date} · ${h % 12 || 12}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }
 // 990 → "4:30" (or "4:30 pm" when ampm is true) — for the colorful week
 function clock(min, ampm) {

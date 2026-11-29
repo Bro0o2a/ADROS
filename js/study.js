@@ -1782,8 +1782,13 @@ const marksText = n => `[${num(n)}]`;
 // 🛡️ A NEW worksheet's guard (never an old one: its paper may be printed already): a choice question whose answer isn't one of its
 // choices (or with fewer than 2 different choices), or a matching question that can't be drawn in two columns, becomes a question
 // the child answers in writing (the answer stays the key), so the paper, the answer sheet and the check always agree.
+// (v249: a question where the AI "thought out loud" and changed its mind ("27 more girls … wait, read carefully: 12 more") is left out:
+//  the kid can't tell which number counts, and the key may use either. Only when the sheet still has other questions.)
+const WS_THINKING = /(?:\.\.\.|…)\s*(?:wait|actually|oops|hmm|no\b)|\bwait\s*[,!.]|\b(?:let me|i mean|scratch that|correction:|read carefully:)/i;
 function wsGuard(ws) {
   if (!ws || !Array.isArray(ws.questions)) return ws;
+  const clean = ws.questions.filter(q => !WS_THINKING.test(q.prompt));
+  if (clean.length && clean.length < ws.questions.length) ws.questions = clean;
   ws.questions = ws.questions.map(q => {
     const write = () => ({ ...q, kind: "short_answer", options: [], answer_lines: Math.max(q.answer_lines || 0, 2) });
     if (q.kind === "multiple_choice" || q.kind === "true_false") {
@@ -1791,10 +1796,29 @@ function wsGuard(ws) {
       if (opts.length < 2 || optFind(opts, q.answer) < 0) return write();
       return opts.length === q.options.length ? q : { ...q, options: opts };
     }
-    if (q.kind === "matching" && !matchCols(q, isArabicWs(ws))) return write();
+    if (q.kind === "matching") { const fixed = wsMatchKeyFix(q, isArabicWs(ws)); if (!matchCols(fixed, isArabicWs(ws))) return write(); return fixed; }
     return q;
   });
   return ws;
+}
+// 🔗 v249 A NEW matching question's key, checked against its own words: the AI writes "1-C = 1/3 (from 2/6) | 2-B = …", and the
+// letter must be the letter of THAT item in column 2 as printed. A wrong letter (e.g. the AI copied the example "1-C, 2-A, 3-B")
+// is put right from the words. Then the answer is saved short ("1-C, 2-B, 3-A"), the way the paper and the check read it.
+// (words missing or not found exactly once in column 2 → that pair's letter stays as the AI wrote it)
+function wsMatchKeyFix(q, ar) {
+  if (!(q.left && q.left.length && q.right && q.right.length) || !/[=|]/.test(q.answer || "")) return q;
+  const L = ar ? MATCH_LETTERS.ar : MATCH_LETTERS.en, rights = q.right.map(optNorm), pairs = {};
+  String(q.answer).split(/\s*\|\s*|\s*\n\s*/).forEach(part => {
+    const m = part.match(/^\s*(\d+)\s*[-–—:→.)]?\s*([A-Za-zء-ي])(?!\p{L})\s*(?:[=:→]\s*([\s\S]*))?$/u);
+    if (!m) return;
+    let letter = /[a-z]/i.test(m[2]) ? m[2].toUpperCase() : m[2];
+    const w = optNorm(m[3] || ""), hits = w ? rights.reduce((l, x, k) => x === w ? [...l, k] : l, []) : [];
+    if (hits.length === 1 && L[hits[0]]) letter = L[hits[0]];
+    pairs[m[1]] = letter;
+  });
+  const nums = q.left.map((_, i) => String(i + 1));
+  if (!nums.every(n => pairs[n])) return q;   // (not every item has a letter: keep the answer as it came)
+  return { ...q, answer: nums.map(n => `${n}-${pairs[n]}`).join(", ") };
 }
 function wsExamOrder(ws) {
   ws = wsGuard(ws);
@@ -1821,7 +1845,7 @@ const wsBoxHead = (w, sheet) => h("div", { class: "ws-hbox", dir: "ltr" },
     sheet ? null : h("span", null, "Time: ", h("u", null, w.minutes ? `${w.minutes} min` : "______")),
     sheet ? null : h("span", null, "Total: ", h("u", null, `____ / ${num(wsTotal(w))}`))));
 // ✅ How the AI marks written answers (sent with every check): right only when the MEANING is right (any words), wrong = 0, spelling never costs marks (but is shown)
-const CHECK_RULES = "MARKING RULES for written answers (short answer, fill in, explain): be a fair teacher who judges the MEANING, in every subject (science, physics, English, maths, social studies …). An answer is RIGHT when its meaning is correct and answers the question: the child may use their own words, simple sentences, an example, a synonym or a different correct way of saying it. Never ask for the exact words of the key: if a real teacher would give the mark, it is RIGHT. An answer whose idea is wrong, off-topic, missing or only guessed is WRONG with 0 points, even if it uses some words from the key. Do not give points for wrong answers. FULL SENTENCES: if the question asks for one word or part (a pronoun, a noun, a verb, a number, a name …) and the child writes a whole sentence, look INSIDE the sentence: when the right word is there and clearly used as the answer (for example underlined, circled, or the sentence copies the original one with the right word in it), it is RIGHT. Only mark it wrong when the right word is missing, or the child also gives a wrong answer for the same thing. Never mark an answer wrong only because of its form (a sentence instead of one word, capital letters, no full stop). SPELLING: never take marks off for spelling or grammar when the meaning is right (unless the question itself is about spelling), but in the note of that question add 'Spelling: wrong word → right word' for each misspelled science or key word, so the child can learn it. RIGHT IDEA, WRONG WORD: when the child clearly understands and reaches the right answer with the right reason, but uses one wrong subject word for something they plainly understand (for example 'trailing zeros' when they mean the zeros at the start, while the rest of the answer shows they know which digit counts), mark it RIGHT with full points and in the note add 'Word: wrong word → right word' so the child can learn it. A wrong word costs marks ONLY when the question asks for that word itself. EXPLAIN ANSWERS WITH SEVERAL KEY IDEAS (the key lists ideas split by ' · '): a key idea counts when the child's reasoning clearly SHOWS it, even if they do not say it in the key's words (for example 'the zero after the three rounds down, so it stays 0.03' shows the 3 is the first significant figure and the rounding rule). When the child reaches the right conclusion with the right reason, give FULL points. Give part points only when a key idea is truly missing or truly wrong, never for wording. Key ideas that only spell out the same idea (the small sums such as 1 × 5 = 5 and 2 × 5 = 10, or 'the same number on top and bottom') are NOT extra marks to lose: when the child's sentence already says the whole method (for example 'he multiplied both top and bottom by 5'), it is RIGHT with full points. If your note would say the answer is right or 'nearly all there' and you cannot name a real idea that is missing or wrong, give full points. FINAL ANSWER RIGHT: when the child's final answer is right and their method shows the right idea (for example 'find the LCM (12) first, then add', which shows the bottoms must be the same before adding), it is RIGHT with full points, even if one number in the working looks off. A working number that does not fit the child's own next step (for example '4/12 + 5/12 = 14/12', where 14 only works with 9/12) is most likely a handwriting misread (4 and 9, 1 and 7, 5 and 6, 3 and 8 look alike): read it the way that fits the rest of their work and say 'I read this as …' in the note. Equal answers in another correct form are right (7/6 = 1 1/6 = 14/12 simplified). BE CONSISTENT: your mark must agree with your own note. If your note says the child wrote the right answer (for example 'You wrote 40. The biggest number is 40, so the scale must reach 40'), the question is RIGHT with full points. When a question asks for two things that have the SAME answer (the biggest number and the top of the scale are both 40), one answer covers both. LOOK-ALIKE DIGITS IN THE FINAL ANSWER: children's 7 often looks like 1, 9 like 4, 5 like 6, 3 like 8, 0 like 6. If what you read differs from the key by ONE such look-alike digit (for example you read 1/20 and the key is 7/20), look again: when the digit could be the key's digit, read it that way, mark it RIGHT, and say 'I read this as 7/20' in the note so a parent can check. Only mark it wrong when the digit is clearly a different number. THE KEY CAN BE WRONG (matching, ordering, choice): before marking, solve each of these questions YOURSELF from the items printed on the paper (left items, right items, choices). If your own solution differs from the key and the child's answer equals your solution, the KEY is wrong: mark the child RIGHT with full points and say in the note 'The answer key was wrong. Your answer is right.' (Example: 1. 5 + 5 + 5, 2. 4 + 4 + 4 + 4, 3. 2 + 2 + 2 + 2 + 2 with A. 5 groups of 2, B. 3 groups of 5, C. 4 groups of 4: the right answer is 1-B, 2-C, 3-A, even if the key says 1-C, 2-A, 3-B.) EXPLANATIONS for wrong maths answers: show the correct steps with the numbers, one short step per line (for example 2/5 of £1,260 = £504 on games; £1,260 - £504 = £756 left; 1/3 of £756 = £252 on snacks; £756 - £252 = £504 left), and say in one kind sentence which step went wrong. Never say the child 'found the answer in their working' when that number was a different step that only happens to be the same number.";
+const CHECK_RULES = "MARKING RULES for written answers (short answer, fill in, explain): be a fair teacher who judges the MEANING, in every subject (science, physics, English, maths, social studies …). An answer is RIGHT when its meaning is correct and answers the question: the child may use their own words, simple sentences, an example, a synonym or a different correct way of saying it. Never ask for the exact words of the key: if a real teacher would give the mark, it is RIGHT. An answer whose idea is wrong, off-topic, missing or only guessed is WRONG with 0 points, even if it uses some words from the key. Do not give points for wrong answers. FULL SENTENCES: if the question asks for one word or part (a pronoun, a noun, a verb, a number, a name …) and the child writes a whole sentence, look INSIDE the sentence: when the right word is there and clearly used as the answer (for example underlined, circled, or the sentence copies the original one with the right word in it), it is RIGHT. Only mark it wrong when the right word is missing, or the child also gives a wrong answer for the same thing. Never mark an answer wrong only because of its form (a sentence instead of one word, capital letters, no full stop). SPELLING: never take marks off for spelling or grammar when the meaning is right (unless the question itself is about spelling), but in the note of that question add 'Spelling: wrong word → right word' for each misspelled science or key word, so the child can learn it. RIGHT IDEA, WRONG WORD: when the child clearly understands and reaches the right answer with the right reason, but uses one wrong subject word for something they plainly understand (for example 'trailing zeros' when they mean the zeros at the start, while the rest of the answer shows they know which digit counts), mark it RIGHT with full points and in the note add 'Word: wrong word → right word' so the child can learn it. A wrong word costs marks ONLY when the question asks for that word itself. EXPLAIN ANSWERS WITH SEVERAL KEY IDEAS (the key lists ideas split by ' · '): a key idea counts when the child's reasoning clearly SHOWS it, even if they do not say it in the key's words (for example 'the zero after the three rounds down, so it stays 0.03' shows the 3 is the first significant figure and the rounding rule). When the child reaches the right conclusion with the right reason, give FULL points. Give part points only when a key idea is truly missing or truly wrong, never for wording. Key ideas that only spell out the same idea (the small sums such as 1 × 5 = 5 and 2 × 5 = 10, or 'the same number on top and bottom') are NOT extra marks to lose: when the child's sentence already says the whole method (for example 'he multiplied both top and bottom by 5'), it is RIGHT with full points. EXAMPLES ARE NOT REQUIRED: a key idea that is only an example or a worked sum of another idea (for example 'Top and bottom cancel, e.g. 2/5 × 5/2 = 10/10 = 1' next to 'they are reciprocals') is never needed, unless the question itself asks for an example or for working. So 'the answer is 1, because they are reciprocals' is RIGHT with full points for 'what do you always get, and why?'. THE RESULT OF THE RULE IS NOT AN EXTRA IDEA: when the child gives the right final answer and the right rule, a key idea that only says what the rule does to the numbers (for example '9 becomes 10' when rounding 95 600 to 100 000) is already shown by their answer. So '100,000, since the digit after the first significant figure is higher than 4, you round up' is RIGHT with full points. A child who checks themselves ('(5?)') is not wrong. Numbers written with commas, spaces or none (100,000 = 100 000 = 100000) are the same. If your note would say the answer is right or 'nearly all there' and you cannot name a real idea that is missing or wrong, give full points. FINAL ANSWER RIGHT: when the child's final answer is right and their method shows the right idea (for example 'find the LCM (12) first, then add', which shows the bottoms must be the same before adding), it is RIGHT with full points, even if one number in the working looks off. A working number that does not fit the child's own next step (for example '4/12 + 5/12 = 14/12', where 14 only works with 9/12) is most likely a handwriting misread (4 and 9, 1 and 7, 5 and 6, 3 and 8 look alike): read it the way that fits the rest of their work and say 'I read this as …' in the note. Equal answers in another correct form are right (7/6 = 1 1/6 = 14/12 simplified). BE CONSISTENT: your mark must agree with your own note. If your note says the child wrote the right answer (for example 'You wrote 40. The biggest number is 40, so the scale must reach 40'), the question is RIGHT with full points. When a question asks for two things that have the SAME answer (the biggest number and the top of the scale are both 40), one answer covers both. LOOK-ALIKE DIGITS IN THE FINAL ANSWER: children's 7 often looks like 1, 9 like 4, 5 like 6, 3 like 8, 0 like 6. If what you read differs from the key by ONE such look-alike digit (for example you read 1/20 and the key is 7/20), look again: when the digit could be the key's digit, read it that way, mark it RIGHT, and say 'I read this as 7/20' in the note so a parent can check. Only mark it wrong when the digit is clearly a different number. THE KEY CAN BE WRONG (matching, ordering, choice): before marking, solve each of these questions YOURSELF from the items printed on the paper (left items, right items, choices: the key gives them as 'Column 1 on the paper' / 'Column 2 on the paper' and choices_on_paper, because the answer sheet photo may show only numbers and letters). This works the same in every language, also Arabic (أ ب ج د). If your own solution differs from the key and the child's answer equals your solution, the KEY is wrong: mark the child RIGHT with full points and say in the note 'The answer key was wrong. Your answer is right.' (Example: 1. 5 + 5 + 5, 2. 4 + 4 + 4 + 4, 3. 2 + 2 + 2 + 2 + 2 with A. 5 groups of 2, B. 3 groups of 5, C. 4 groups of 4: the right answer is 1-B, 2-C, 3-A, even if the key says 1-C, 2-A, 3-B.) EXPLANATIONS for wrong maths answers: show the correct steps with the numbers, one short step per line (for example 2/5 of £1,260 = £504 on games; £1,260 - £504 = £756 left; 1/3 of £756 = £252 on snacks; £756 - £252 = £504 left), and say in one kind sentence which step went wrong. Never say the child 'found the answer in their working' when that number was a different step that only happens to be the same number.";
 const MARK_EXPLAIN = "Right only when the meaning is correct (the key ideas, in any words). A wrong idea is wrong: 0 points.";
 const MARK_SHORT = "Right when the meaning is correct (other words or a spelling mistake are fine). A wrong answer is wrong: 0 points.";
 // A question with parts "a) … b) … c) …" (or "(a)", "a." at a line start, "i) ii)") → ["a", "b", "c"]  ([] when it has no parts)
@@ -1941,15 +1965,18 @@ function schoolWorksheetHtml(s, isDad) {
   return w && w.kid === schoolKid ? aiMount(() => wsViewNode(w, schoolDoc, s, isDad)) : notHere();
 }
 // 🔑 v191 Key words box on the paper (a hint): the lesson's words to use in the answers
+// (v249: never a word that IS an answer on this sheet, and no box at all on a SPELLING sheet: there it gave the answers away)
+const wsIsSpelling = w => /spell|إملاء/i.test([w.subject, w.title, ...(w.topics || [])].join(" "));
 function wsKeyBoxNode(w, rtl) {
-  const k = w.key_words || [];
+  const answers = new Set(w.questions.map(q => optNorm(q.answer)).filter(Boolean));
+  const k = wsIsSpelling(w) ? [] : (w.key_words || []).filter(x => !answers.has(optNorm(x)));
   if (!k.length || w.kwOff) return null;
   return h("div", { class: "ws-keybox" }, h("b", null, rtl ? "🔑 كلمات مفتاحية: استخدمها في إجاباتك" : "🔑 Key words: use them in your answers"),
     h("div", { class: "ws-keywords" }, k.join("  ·  ")));
 }
 // (parents only, above the paper: one tick box, the key words box on this worksheet or not)
 function wsKeyEditNode(w, id) {
-  if (!(w.key_words || []).length) return null;
+  if (!(w.key_words || []).length || wsIsSpelling(w)) return null;
   return h("label", { class: "card ws-keyedit ai-narrow" }, h("input", { type: "checkbox", checked: !w.kwOff, data: { kwtick: id } }),
     h("span", null, h("b", null, "🔑 Key words box"), " on this worksheet: the kids use these words in their answers"));
 }
@@ -2164,7 +2191,7 @@ function askQuestion(wsId, number, to) {
   const w = aiDocs.worksheets[wsId];
   if (!w || !w.check) return;
   const ids = to && to !== "all" && isParentId(to) ? [to] : parentsList().map(u => u.id);
-  const qs = w.check.questions.map(q => q.number === number ? { ...q, ask: true, askTo: ids } : q);
+  const qs = w.check.questions.map(q => q.number === number ? { ...q, ask: true, askTo: ids, askAt: new Date().toISOString() } : q);
   aiSave("worksheets", wsId, { ...w, check: { ...w.check, questions: qs } });
   schoolFresh = true;
   render();
@@ -2184,7 +2211,8 @@ const fixerName = q => (q.fixedBy && userById(q.fixedBy) && userById(q.fixedBy).
 const askedMe = q => q.ask && !q.fixed && (!q.askTo || !q.askTo.length || q.askTo.includes(me));
 // 🙋 Worksheets with an answer a kid asked about (for the parents' "Needs you") → [{ id, w, nums }]
 const askedWs = () => Object.entries(aiDocs.worksheets).filter(([, w]) => w && w.check && w.check.questions.some(askedMe))
-  .map(([id, w]) => ({ id, w, nums: w.check.questions.filter(askedMe).map(q => q.number) }));
+  .map(([id, w]) => ({ id, w, nums: w.check.questions.filter(askedMe).map(q => q.number),
+    at: w.check.questions.filter(askedMe).map(q => q.askAt || "").sort().pop() || "" }));   // (🕘 v253 the newest ask)
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-wsqfix], [data-wsqask], [data-wsaskopen]");
   if (!b) return;
@@ -2199,7 +2227,7 @@ function askDismiss(which) {
   list.forEach(x => {
     const w = aiDocs.worksheets[x.id];
     if (!w || !w.check) return;
-    const questions = w.check.questions.map(q => { if (!askedMe(q)) return q; const { ask, askTo, ...rest } = q; return rest; });
+    const questions = w.check.questions.map(q => { if (!askedMe(q)) return q; const { ask, askTo, askAt, ...rest } = q; return rest; });
     aiSave("worksheets", x.id, { ...w, check: { ...w.check, questions } });
   });
   if (list.length) toast(list.length === 1 ? "✕ Alert removed." : `✕ ${list.length} alerts removed.`, 2500);
@@ -2457,7 +2485,10 @@ async function checkWorksheetNow(wsId) {
   const lettered = q => q.options.map((o, i) => `${OPT_LETTERS[i] || i + 1}) ${o}`);
   const keyOf = q => { if (isOrderQ(q)) { const k = orderKey(q); return k ? `${k.join(", ")} (letters in order: ${q.answer})` : q.answer; }
     if (q.kind === "matching") { const m = matchCols(q, isArabicWs(w)), ks = m ? Object.keys(m.key) : [];   // (🔗 the letters printed on the paper)
-      return ks.length ? `${ks.map(n => `${n}-${m.key[n]}`).join(", ")} (${q.answer})` : q.answer; }
+      // (v249: also the WORDS of both columns as printed, so the checker can solve the pairs itself and spot a wrong key:
+      //  before, it only saw letters, e.g. Arabic 1. سعيد … أ. فرحان with a key that had 1 and 2 swapped → a right kid got 2/4)
+      const cols = m ? ` Column 1 on the paper: ${m.left.map((x, i) => `${i + 1}. ${x}`).join("; ")}. Column 2 on the paper: ${m.right.map((x, i) => `${m.letters[i]}. ${x}`).join("; ")}.` : "";
+      return ks.length ? `${ks.map(n => `${n}-${m.key[n]}`).join(", ")} (${q.answer})${cols}` : q.answer; }
     if (!isChoiceQ(q)) return q.answer; const i = optFind(q.options, q.answer);
     return i >= 0 ? `${OPT_LETTERS[i] || i + 1}) ${q.options[i]}` : q.answer; };
   const extraOf = q => { if (!isChoiceQ(q) && !isOrderQ(q)) return {};
