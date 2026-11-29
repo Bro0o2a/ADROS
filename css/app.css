@@ -5159,3 +5159,23 @@ body { color: var(--text, #492d15); }
   html { background-color: #fbeddb; color: #492d15; }
   body { color: var(--text, #492d15); }
 }
+
+/* ➕ v251 (Broo2a): 🎈 Free time card with "Add here" on the big day page + its pop-up */
+.gd3-gap { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 10px 10px 12px; border: 2.5px dashed #f2a7c3; border-radius: 22px; background: #fff8fb; }
+.gd3-gapic { width: 46px; height: 46px; flex: none; border-radius: 16px; background: #ffe6f0; display: grid; place-items: center; font-size: 24px; }
+.gd3-gapt { flex: 1; min-width: 0; }
+.gd3-gapt b { display: block; font: 900 17px/1.2 Nunito, sans-serif; color: #b0306a; white-space: nowrap; }
+.gd3-gapt small { display: block; font: 700 14px Nunito, sans-serif; color: #9b5c78; }
+.gd3-gapadd { flex: none; min-height: 0; border: 0; border-radius: 999px; background: #ef8a7c; color: #fff; font: 800 14px Nunito, sans-serif; padding: 9px 12px; box-shadow: 0 3px 0 #c9665a; white-space: nowrap; cursor: pointer; }
+.gd3-gapadd:active { transform: translateY(2px); box-shadow: 0 1px 0 #c9665a; }
+.slot-card { max-height: 88vh; overflow-y: auto; text-align: left; padding: 16px 16px 18px; box-sizing: border-box; }
+.slot-card .qa3-save { position: sticky; bottom: 0; }
+.slot-head { display: flex; align-items: center; gap: 10px; position: sticky; top: -16px; z-index: 4; background: #fff; padding: 2px 0 8px; }
+#slotModal #slotTitle { position: static; flex: 1; text-align: left; margin: 0; padding: 0; font-size: 22px; box-shadow: none; background: none; clip-path: none; }
+.slot-x { flex: none; width: 38px; height: 38px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: #f1e6da; color: #5a3a2a; font-size: 17px; box-shadow: none; }
+.slot-card .qa3 { margin-bottom: 4px; }
+.slot-card .qa3-mode { margin-top: 6px; }
+.slot-card .qa3-types { grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.slot-card .qa3-tile { padding: 6px 2px; min-height: 0; }
+.slot-card .qa3-tile .qa3-img { width: 34px; height: 34px; }
+.slot-card .qa3-tile b { font-size: 11px; }

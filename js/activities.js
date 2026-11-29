@@ -221,8 +221,8 @@ function qaFresh() {
   return { t: -1, name: "", who: newFormWho(), days: [today], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "" };
 }
 function drawQuick() {
-  const box = $("qa3"); if (!box) return;
   if (!qa) qa = qaFresh();
+  const box = $(qa.slot ? "qa3s" : "qa3"); if (!box) return;   // (➕ v251 a free time's "Add here": the pop-up's card, calendar.js)
   const parent = isParentId(me), now = new Date(), fx = qa.mode === "fx";
   if (parent) qa.who = qa.who.filter(id => data.users.some(u => u.id === id));
   const dayChips = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(now.getDate() + i); const wd = (d.getDay() + 6) % 7;
@@ -233,15 +233,15 @@ function drawQuick() {
     <label class="small" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${qa.t >= 0 ? QA_PRESETS[qa.t][0] : "e.g. Swimming"}" value="${safe(qa.name)}">
     ${parent ? `<h3 class="qa3-h">Who?</h3><div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
       return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : ""}
-    <div class="qa3-mode">${chip("data-qamode", "fx", fx, "📌 Fixed")}${chip("data-qamode", "fl", !fx, "🔄 Flexible")}</div>
+    ${qa.slot ? slotQuickHtml() : `<div class="qa3-mode">${chip("data-qamode", "fx", fx, "📌 Fixed")}${chip("data-qamode", "fl", !fx, "🔄 Flexible")}</div>
     ${fx ? `<h3 class="qa3-h">When?</h3><div class="qa3-days">${dayChips}</div>
       <div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="From"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="To"></div>`
     : `<p class="hint">Flexible: the plan finds the best free time for it.</p>
       <h3 class="qa3-h">How long?</h3><div class="qa3-row">${[15, 30, 45, 60, 90].map(m => chip("data-qadur", m, qa.dur === m, `${m} min`)).join("")}</div>
-      <h3 class="qa3-h">Times a week</h3><div class="qa3-row">${[1, 2, 3, 4, 5, 6, 7].map(n => chip("data-qatimes", n, qa.times === n, n)).join("")}</div>`}
+      <h3 class="qa3-h">Times a week</h3><div class="qa3-row">${[1, 2, 3, 4, 5, 6, 7].map(n => chip("data-qatimes", n, qa.times === n, n)).join("")}</div>`}`}
     <div class="qa3-err" id="qaErr" role="alert">${qa.err}</div>
     <button type="button" class="qa3-save" data-qasave>Save activity</button>
-    <button type="button" class="linkish qa3-more" data-qamore>More options (get ready, break, helper …)</button>`;
+    ${qa.slot ? "" : `<button type="button" class="linkish qa3-more" data-qamore>More options (get ready, break, helper …)</button>`}`;
 }
 // Copy the quick card into the usual form (fx or fl), ready for its ➕ Add
 function qaFill() {
@@ -273,10 +273,12 @@ function qaRead() {
   if ($("qaFrom")) { qa.from = $("qaFrom").value || qa.from; qa.to = $("qaTo").value || qa.to; }
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("#qa3 button"); if (!b) return;
-  const d = b.dataset; qaRead(); qa.err = "";
-  if ("qasave" in d) return qaSave(false);
-  if ("qawin" in d) return qaSave(true);
+  const b = e.target.closest && e.target.closest("#qa3 button, #qa3s button"); if (!b || !qa) return;
+  const d = b.dataset; if ("slotmove" in d) return;   // (calendar.js)
+  qaRead(); qa.err = "";
+  if ("qasave" in d) return qa.slot ? slotSave(false) : qaSave(false);
+  if ("qawin" in d) return qa.slot ? slotSave(true) : qaSave(true);
+  if (d.qaonce != null) qa.once = d.qaonce === "1";
   if ("qamore" in d) { const p = qa.mode; qaFill(); addOpen = { fx: false, fl: false, rt: false, ty: false, [p]: true }; addWho = null; drawAddSections(); $(p + "Form").hidden = false; $(p + "Form").scrollIntoView({ block: "start" }); return; }
   if (d.qat != null) { const i = Number(d.qat); qa.t = qa.t === i ? -1 : i; }
   if (d.qawho) qa.who = qa.who.includes(d.qawho) ? qa.who.filter(x => x !== d.qawho) : [...qa.who, d.qawho];

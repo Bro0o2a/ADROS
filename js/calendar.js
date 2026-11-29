@@ -334,7 +334,7 @@ function weekHtml(days, opts) {
     if (opts.only && !opts.drag && !opts.readOnly && ds >= today) freeGaps(ds, opts.only, day, pacts, odays).forEach(([gs, ge]) =>
       parts.push({ start: gs, ...(opts.whole || wholeWeek ? { end: ge } : { end: gs + 1, strip: true }), html: `<div class="k-gap"><span>🎈 Free ${clock(gs, true)}–${clock(ge, true)}</span>
         <button class="pill small" data-freeopen="${safe(opts.only)}">💡 Ideas</button>${isParentDevice()
-          ? `<button class="pill small" data-gapadd="${ds}|${safe(opts.only)}|${gs}|${ge}">➕ Add</button>` : ""}</div>` }));
+          ? `<button class="pill small" data-slotadd="${ds}|${safe(opts.only)}|${gs}|${ge}">➕ Add here</button>` : ""}</div>` }));
     // 🕌 Prayer times (only for people who want them): inside the activity happening then, otherwise a thin line of its own
     const prays = prayersOn(ds), inPrayer = new Set();
     const praysIn = b => prays.filter(p => b.start <= p.start && p.start < b.end);
@@ -448,11 +448,65 @@ function freeGaps(ds, who, day, pacts, odays) {
     ...odays.map(e => [toMin(e.from), toMin(e.to)])];
   return cutOut([from, we], busy).filter(([a, b]) => b - a >= 45);
 }
+// ➕ v251 (Broo2a: "add activity in a specific free slot"): the 🎈 Free time card on the big day page
+function gapCardHtml(ds, who, gs, ge) {
+  return `<div class="gd3-gap"><span class="gd3-gapic" aria-hidden="true">🎈</span><span class="gd3-gapt"><b>Free time</b><small>${clock(gs, true)} – ${clock(ge, true)}</small></span>
+    <button type="button" class="gd3-gapadd" data-slotadd="${ds}|${safe(who)}|${gs}|${ge}">➕ Add here</button></div>`;
+}
+// "➕ Add here": the quick Add card (activities.js) in a pop-up, with that day, the time (the gap's start, 1 hour) and the person
+// filled in. "Only Mon 30" = a 📌 one-day event (only that date, never scored) · "Every Monday" = a fixed activity (saved straight away).
+const slotHm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+function openSlotAdd(ds, who, gs, ge) {
+  if (!isParentDevice()) return;
+  if (hasDraft()) return toast("💾 Save your changes first, then add here.", 3500);
+  qa = Object.assign(qaFresh(), { who: exists(who) ? [who] : [], days: [weekdayOf(ds)], from: slotHm(gs), to: slotHm(Math.min(gs + 60, ge)),
+    mode: "fx", once: true, slot: { ds, who, gs, ge } });
+  closeCard();
+  $("slotTitle").textContent = `➕ Add on ${DAYS[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`;
+  $("slotModal").hidden = false;
+  drawQuick();
+}
+function closeSlotAdd() { $("slotModal").hidden = true; qa = null; }
+// the pop-up's part of the card: the free time, "How often?" and the time (instead of Fixed/Flexible and the day chips)
+function slotQuickHtml() {
+  const s = qa.slot, wd = weekdayOf(s.ds), u = userById(s.who);
+  const chip = (v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" data-qaonce="${v}" aria-pressed="${on}">${label}</button>`;
+  return `<h3 class="qa3-h">How often?</h3><div class="qa3-mode">${chip(1, qa.once, `Only ${SHORT[wd]} ${fromYmd(s.ds).getDate()}`)}${chip(0, !qa.once, `Every ${DAYS[wd]}`)}</div>
+    <p class="hint">${qa.once ? "Only on that date, with a 📌. It isn't scored." : `A fixed activity, every ${DAYS[wd]}.`}</p>
+    <h3 class="qa3-h">Time</h3><div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="From"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="To"></div>
+    ${u && !isParentId(u.id) && hasPlan() ? `<button type="button" class="linkish qa3-more" data-slotmove>Or put one of ${safe(u.name)}'s activities here</button>` : ""}`;
+}
+function slotSave(win) {
+  qaRead();
+  const s = qa.slot, P = QA_PRESETS[qa.t], name = (qa.name.trim() || (P ? P[0] : "")).slice(0, 40), err = t => { qa.err = t; drawQuick(); };
+  if (!name) return err("Pick a type or type a name.");
+  if (!qa.who.length) return err("Tap who it is for.");
+  if (!isHm(qa.from) || !isHm(qa.to) || toMin(qa.to) <= toMin(qa.from)) return err("The end time must be after the start time.");
+  if (qa.once) {   // 📌 a one-day event (its own clash step: move them / remove them for that day)
+    const ev = { id: null, title: name, who: [...qa.who], date: s.ds, from: qa.from, to: qa.to };
+    closeSlotAdd(); od = ev;
+    const clashes = oneDayClashes(od);
+    if (clashes.length) { od.clashes = clashes; drawOneDay(); $("odModal").hidden = false; return; }
+    return finishOneDay([], false);
+  }
+  qa.days = [weekdayOf(s.ds)]; qa.mode = "fx";
+  const keep = qa; qaSave(win);   // (the usual ➕ Add: the same clash checks and "Use this one instead")
+  if (qa === keep) return;   // not saved: the reason is on the card
+  closeSlotAdd();
+  saveChanges();   // (💾 straight away, so it's on the calendar now)
+}
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-gapadd]"); if (!b || !isParentDevice()) return;
-  const [ds, who, gs, ge] = b.dataset.gapadd.split("|");
-  openDayFix(ds, [who], [[Number(gs), Number(ge)]]);
+  const b = e.target.closest && e.target.closest("[data-slotadd]"); if (!b || !isParentDevice()) return;
+  const [ds, who, gs, ge] = b.dataset.slotadd.split("|");
+  openSlotAdd(ds, who, Number(gs), Number(ge));
 });
+$("slotModal").addEventListener("click", e => {
+  if (e.target === $("slotModal") || e.target.closest("[data-slotclose]")) return closeSlotAdd();
+  if (!e.target.closest("[data-slotmove]") || !qa || !qa.slot) return;
+  const { ds, who, gs, ge } = qa.slot; closeSlotAdd();
+  openDayFix(ds, [who], [[gs, ge]]);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("slotModal").hidden) closeSlotAdd(); });
 // 🌙 v180 Bedtime lines on one date: [{ min, kids: [ids] }] (one kid's calendar: only theirs; a parent's own: none)
 function bedGroups(ds, only) {
   const kids = only ? (isParentId(only) ? [] : [only]) : kidsList().map(k => k.id);
@@ -1538,11 +1592,16 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
   cards.sort((x, y) => x.st - y.st);
   const n = cards.length, items = planDay(ds).items.filter(it => it.people.includes(who));
   const ticked = items.filter(it => isDone(ds, it.id, who)).length;
+  // ➕ v251 (Broo2a): each free gap (45 min or more, today from now and later) gets a 🎈 Free time card with "➕ Add here" (parents)
+  if (isParentDevice() && ds >= today) freeGaps(ds, who, planDay(ds), pactsOn(ds, who).filter(a => a.type !== "travel" && a.from),
+    oneDayOn(ds).filter(e => e.who.includes(who))).forEach(([gs, ge]) => cards.push({ st: gs, gap: true, html: gapCardHtml(ds, who, gs, ge) }));
+  cards.sort((x, y) => x.st - y.st);
   const pr = prayersOn(ds), noon = 12 * 60;
   const strip = pr.length ? `<div class="gd3-pray">${pr.filter(x => x.start >= noon - 60).map(x => `<span><b>${safe(x.name)}</b> ${clock(x.start)}</span>`).join("")}</div>` : "";
   let list = "", stripDone = !strip;
-  cards.forEach((c, i) => { if (!stripDone && c.st >= noon) { list += strip; stripDone = true; }
-    list += `<div class="gd3-item" style="--t:${GL_TINTS[(i + 2) % GL_TINTS.length]}">${c.html}</div>`; });
+  let ti = 0;
+  cards.forEach(c => { if (!stripDone && c.st >= noon) { list += strip; stripDone = true; }
+    list += c.gap ? c.html : `<div class="gd3-item" style="--t:${GL_TINTS[(ti++ + 2) % GL_TINTS.length]}">${c.html}</div>`; });
   if (!stripDone) list += strip;
   const bed = bedMin(who, ds);
   if (bed != null) list += `<div class="gd3-item gd3-bed"><span class="gd3-moon" aria-hidden="true">☾</span><span><b>Bedtime</b><small>${clock(bed, true)}</small></span></div>`;
