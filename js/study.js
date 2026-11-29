@@ -869,7 +869,6 @@ function curScore(a, b) {
   const ok = (both >= 2 && share >= 0.5) || (small === 1 && both === 1) || share >= 0.67;
   return ok ? Math.min(0.99, share * 0.9 + both * 0.02) : 0;
 }
-function curSame(a, b) { return curScore(a, b) > 0; }
 // The official topic (from list) a school topic matches best, or null
 function curBestOf(title, list) {
   let best = null, top = 0;

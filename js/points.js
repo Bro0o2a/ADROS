@@ -466,11 +466,6 @@ function levelScore(id) {
   });
   return { subs, score: subs.length ? Math.round(subs.reduce((n, x) => n + x.score, 0) / subs.length) : 0 };
 }
-function extraBonus(kid, from = data.points.week, to = weekEnd()) {
-  const list = Object.entries(data.points.free).filter(([k, x]) => { const [date, , who] = k.split("|"); return who === kid && !x.capped && date >= from && date < to; }).map(([, x]) => x);
-  const up = list.filter(x => x.up > 0);
-  return { count: up.length, bonus: up.reduce((n, x) => n + 1 + (x.bonus >= FREE_POINTS.top ? 2 : x.bonus > 0 ? 1 : 0), 0) };
-}
 // 📝 Worksheets checked this week (from the 🧠 learning profiles' history, each worksheet once). The study-session ones count through
 // the session's result (studyParts); each ⚡ extra one adds its mark × EXTRA_EACH, at most EXTRA_MAX; one over the day's limit adds nothing.
 function scoreMarks(id) {

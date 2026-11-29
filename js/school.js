@@ -451,53 +451,6 @@ function schoolBasicsHtml(kid, canEdit) {
     ${canEdit ? `<div class="btnrow"><button class="pill" data-schoolset="${safe(kid)}">✏️ Edit school info</button></div>`
       : `<p class="hint">🔒 Only a parent can change these.</p>`}</div>`;
 }
-// ❓ Only a basic that's missing is asked (on a parent's device), one at a time, once: answered → saved on the kid; "Not now" → never again
-function missingBasic(kid) {
-  const u = userById(kid), skip = schoolOf(kid).profile.skip || [];
-  const has = { school: !!schoolNameOf(kid), curriculum: !!u.curriculum, year: !!gradeOf(kid) };
-  return BASIC_KEYS.find(k => !has[k] && !skip.includes(k)) || null;
-}
-function askBasicHtml(kid) {
-  if (!isDadNow() || isKidDevice()) return "";
-  const k = missingBasic(kid), u = userById(kid);
-  if (!k || setupPending(u)) return "";   // (🧒 the first-time setup on the home asks it all first)
-  const known = CURRICULA.some(x => x[0] === u.curriculum);
-  const input = k === "school"
-    ? `<input type="text" id="abSchool" maxlength="60" list="abSchools" placeholder="Type the school's name" autocomplete="off">
-       <datalist id="abSchools">${DUBAI_SCHOOLS.map(([n]) => `<option value="${safe(n)}">`).join("")}</datalist>`
-    : k === "curriculum"
-    ? `<select id="abCurr"><option value="">—</option>${CURRICULA.map(([c]) => `<option>${c}</option>`).join("")}</select>`
-    : `<select id="abYear">${yearOptionsHtml(known ? u.curriculum : "", "")}</select>`;
-  const q = { school: `🏫 Which school does ${safe(u.name)} go to?`, curriculum: `📚 Which curriculum does ${safe(u.name)} follow?`,
-              year: `🎓 Which year / grade is ${safe(u.name)} in?` }[k];
-  return `<div class="card bd-card sc-form sc-askbasic"><label class="small" for="${{ school: "abSchool", curriculum: "abCurr", year: "abYear" }[k]}"><b>${q}</b></label>${input}
-    <p class="hint">Asked once. It's saved in ${safe(u.name)}'s 👤 profile, and every worksheet uses it.</p>
-    <div class="btnrow"><button class="primary" data-askbasic="${k}">💾 Save</button><button data-askbasicskip="${k}">Not now</button></div></div>`;
-}
-function saveBasic(k, skip) {
-  const kid = schoolKid, u = data.users.find(x => x.id === kid);
-  if (!u || !isDadNow() || !BASIC_KEYS.includes(k)) return;
-  const currBefore = u.curriculum;
-  if (skip) {
-    const p = schoolFor(kid).profile;
-    p.skip = [...new Set([...(p.skip || []), k])];
-  } else if (k === "school") {
-    const v = $("abSchool").value.trim().slice(0, 60);
-    if (!v) return;
-    u.school = v;
-    const hit = DUBAI_SCHOOLS.find(([n]) => n.toLowerCase() === v.toLowerCase());   // (a known school: its curriculum too, when there's none yet)
-    if (hit && !u.curriculum) u.curriculum = hit[1];
-  } else {
-    const v = $(k === "curriculum" ? "abCurr" : "abYear").value;
-    if (!v) return;
-    u[k] = v;
-  }
-  addCurrSubjects(kid, currBefore);
-  writeData();
-  schoolFresh = true;
-  render();
-  if (!skip) toast("👤 Saved in the profile!", 2200);
-}
 let profBack = null;   // 👤 My profile → ✏️ Edit: 💾 Save / Cancel go back to that kid's profile
 function schoolProfileHtml(s, isDad, u) {
   if (!isDad || isKidDevice()) return schoolBasicsHtml(u.id, false);   // 🧒 look only
@@ -1563,8 +1516,6 @@ $("scr-school").addEventListener("click", e => {
   if (ds.aiopen) { const [view, id] = ds.aiopen.split("|"); return openAiDoc(view, id); }
   if (ds.wsact) return wsAction(ds.wsact);
   if (ds.wsrow) return wsRowAction(ds.wsrow);
-  if (ds.askbasic) return saveBasic(ds.askbasic, false);   // ❓ one missing 🏫 📚 🎓 basic
-  if (ds.askbasicskip) return saveBasic(ds.askbasicskip, true);
   // 👤 Profile / 🏫 School info: the kid's 👤 profile (School info: its ⚙️ settings, where school, year and subjects are)
   if (ds.scprof) { const [kid, part] = ds.scprof.split("|"); openProfile(kid); if (part === "info" && canEditProfile(kid)) { meEdit = true; render(); } return; }
   if ("profsave" in ds) return saveProfile(false);
@@ -1848,15 +1799,13 @@ $("pactModal").addEventListener("change", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("pactModal").hidden) closePactForm(); });
 
 // ---------- 📅 The family calendar on a parent's home screen: the whole week, everyone in their own color ----------
-let famCalWho = "all";   // "All" or one person
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-pactnew], [data-pactedit], [data-pactdel], [data-fcwho]");
+  const b = e.target.closest && e.target.closest("[data-pactnew], [data-pactedit], [data-pactdel]");
   if (!b) return;
   const ds = b.dataset;
   if ("pactnew" in ds) return openPactForm(null);
   if (ds.pactedit) return openPactForm(ds.pactedit);
   if (ds.pactdel) return deletePact(ds.pactdel);
-  if (ds.fcwho) { famCalWho = ds.fcwho; render(); }
 });
 
 // Makes a photo about 800px wide, as a JPEG under 150 KB (smaller and smaller until it fits).

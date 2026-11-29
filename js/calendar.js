@@ -1008,7 +1008,6 @@ function startEdit() {
   if (!isParentId(me)) return toast(`Ask ${dadName()} 🙂`);
   editMode = true;
   editUndo = [];
-  if (screen === "all") allView = "cards";   // editing works on the cards
   render();
 }
 // "✅ Done": save everything (the same save function as the rest of the app), leave edit mode
@@ -1660,9 +1659,6 @@ document.addEventListener("click", e => {
 
 // (The old "Everyone's plan" and "View all plan" pages are now 📅 Calendar → Everyone. These are still read by older taps.)
 let allFilter = "all";     // (older) "all" or one person
-let allView = "cards";
-let viewMode = "day";
-let viewWho = "all";
 // The activity's name for View all plan: "🏫 School", "🔢 Math", "Gym_kids" (no names list, no "with …")
 function viewTitle(b) {
   const subject = !b.fixed && findSubject(b.name), te = actTypeInfo(b.type || "activity")[1];   // (⭐ the type's emoji next to the name)

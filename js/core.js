@@ -1156,7 +1156,6 @@ const BASIC_KEYS = ["school", "curriculum", "year"];
 const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["activity", "⚽", "Activity"], ["sport", "🏊", "Sports"],
   ["family", "👨‍👩‍👧", "Family time"], ["free", "🎈", "Free time"], ["other", "🗂️", "Other"]];   // (🎈 v182 Broo2a: free time, the person picks what to do; not scored)
 // (💻 🏊 👨‍👩‍👧 v213 Broo2a: School app = online study in the school's app, ticked ✅ like Study; Sports ticked like Activity; Family time not scored)
-const UNSCORED_TYPES = ["family", "free", "other"];
 // 🏷️ v213 (Broo2a) the family's own types (data.actTypes, set while loading in cleanData): [{ key "c-…", emoji, name, scored }]
 let customActTypes = [];
 const allActTypes = () => [...ACT_TYPES, ...customActTypes.map(t => [t.key, t.emoji, t.name])];
@@ -1568,7 +1567,7 @@ function emojisOf(ids) { return ids.map(id => userById(id).emoji).join(""); }
 // (Text-only places — toasts, PDFs, screen-reader labels — keep the emoji.) Kids: their emoji (their ✨ Spark stays as it is).
 // 🧸 v158: the 3D avatars (icons/avatars/<id>.jpg), picked in 👤 My profile. Kids see boys + girls, parents see all.
 // 🧒 v227 ADROS CHARACTERS (Broo2a's pictures): each child picks ONE character (+ a skin colour) and sees it on every page,
-//   with the feeling that fits: icons/chars/<id>/<mood>.jpg. Ids: c01..c13 (lighter skin), c01d..c11d (darker skin), mum, dad.
+//   with the feeling that fits: icons/chars/<id>/<mood>.webp. Ids: c01..c13 (lighter skin), c01d..c11d (darker skin), mum, dad.
 //   Moods: happy · star (Shining Star) · thumbs · wow · oops · confused · sleepy · reading, + full (full body, the Shining Star pop-up),
 //   + v233: wave · point · think · sad · proud · jump · confetti. Darker skin: c01d..c13d.
 const CHARS = [["c01", "Giggle Girl", "g"], ["c02", "Surprised Boy", "b"], ["c03", "Wink Girl", "g"], ["c04", "Cheer Boy", "b"], ["c05", "Puffs Girl", "g"],
