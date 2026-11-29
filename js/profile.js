@@ -943,6 +943,7 @@ function drawPoints() {
   $("ptsTitle").textContent = mine ? "My Stars" : "🏆 Points this week";
   $("scr-points").classList.toggle("ms-on", mine);
   $("ptsMine").innerHTML = mine ? myStarsHtml(me) : "";
+  $("ptsHabits").innerHTML = mine ? myHabitsHtml(me) : "";   // 🌱 v252: habits go under the score
   const totals = pointsByUser(), acts = activityPointsByUser(), star = stars(), from = data.points.week, to = weekEnd();
   $("ptsWeek").textContent = `${weekLabel(data.points.week)} · ✅ Tasks: activities, school work, duties · ⭐ Habits: good habits, prayers, My day · 🧩 Fun: wishes · only kids are scored · starts again every ${DAYS[(starTime().day + 1) % 7]} (after the ⭐ on ${DAYS[starTime().day]})`;
   // ⭐ The order and the bar: the OVERALL score (see SCORE); the old points stay in ✅ · ⭐ · 🧩
@@ -994,13 +995,6 @@ function myStarsHtml(id) {
   const sub = now > yest ? (yest ? `Beat yesterday (${yest})!` : "Great start!") : !yest ? "Tick something to get your first star!" : `${yest + 1 - now} more to beat yesterday (${yest})`;
   const hi = Math.max(1, ...pts), wd = d => DAYS[weekdayOf(d)].charAt(0);
   const bars = days.map((d, i) => `<div class="ms-bar${i === 6 ? " now" : ""}"><b>${pts[i]}</b><i style="height:${Math.max(8, Math.round(pts[i] / hi * 100))}%"></i><small>${wd(d)}</small></div>`).join("");
-  habitDay = weekIndex();
-  const hs = habitsFor(id), mark = h => data.habitMarks[habitKey(today, h.id, id)];
-  const habits = hs.map(h => { const v = mark(h), full = habitDone(h, v), multi = h.kind === "prayers" || h.kind === "water";
-    const n = h.kind === "prayers" ? (Array.isArray(v) ? v.filter(Boolean).length : 0) : (v || 0), of = h.kind === "prayers" ? PRAYERS.length : WATER_DROPS;
-    return `<div class="ms-hab${full ? " on" : ""}"><span class="ms-hico ${habitClay(h) ? "ms-clay" : ""}">${habitClay(h) ? ico3d(habitClay(h)) : safe(h.emoji)}</span><span class="ms-htxt"><b>${safe(h.name)}</b><small>${full ? "Done today" : multi ? `${n} of ${of} today` : "Not yet"}</small></span>
-      ${multi ? `<span class="ms-tick${full ? " on" : ""}" aria-hidden="true">${full ? "✓" : ""}</span>`
-        : `<button class="ms-tick${full ? " on" : ""}" data-hb="${safe(id)}|${safe(h.id)}|0" aria-pressed="${full}" aria-label="${safe(h.name)}">${full ? "✓" : ""}</button>`}</div>`; }).join("");
   const star = stars(), fi = fairInfo(), lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0];
   const starTxt = star.length ? `${star.map(k => safe(userById(k).name)).join(" & ")} ${star.length > 1 ? "are" : "is"} the Shining Star!`
     : lead && fi[lead.id].fair > 0 ? `Leading now: ${safe(lead.name)} · Score ${fi[lead.id].fair}` : "Who will it be this week?";
@@ -1011,9 +1005,21 @@ function myStarsHtml(id) {
     <div class="ms-today"><div class="ms-ring" style="--p:${pct}"><b>${now}<small>of ${goal}</small></b></div>
       <div><h3>Today</h3><div class="ms-stars" aria-label="${now} of ${goal} stars">${"★".repeat(on)}<span>${"★".repeat(10 - on)}</span></div><p>${sub}</p></div></div>
     <div class="ms-week"><div class="ms-wh"><h3>Beat yourself</h3><span>last 7 days</span></div><div class="ms-bars">${bars}</div></div>
-    ${habits ? `<h3 class="ms-h">Today's habits</h3><div class="ms-habs">${habits}</div>` : ""}
     <div class="ms-shine">${starPic ? `<img src="${starPic}" alt="">` : "🌟"}<span><b>Shining Star of the week</b><small>${starTxt}</small></span><i aria-hidden="true">★</i></div>
   </div>`;
+}
+
+// 🌱 v252 (Broo2a): a kid's habits for today, shown BELOW the score list on the leaderboard page (score up, habits down)
+function myHabitsHtml(id) {
+  const today = todayYmd();
+  habitDay = weekIndex();
+  const hs = habitsFor(id), mark = h => data.habitMarks[habitKey(today, h.id, id)];
+  const habits = hs.map(h => { const v = mark(h), full = habitDone(h, v), multi = h.kind === "prayers" || h.kind === "water";
+    const n = h.kind === "prayers" ? (Array.isArray(v) ? v.filter(Boolean).length : 0) : (v || 0), of = h.kind === "prayers" ? PRAYERS.length : WATER_DROPS;
+    return `<div class="ms-hab${full ? " on" : ""}"><span class="ms-hico ${habitClay(h) ? "ms-clay" : ""}">${habitClay(h) ? ico3d(habitClay(h)) : safe(h.emoji)}</span><span class="ms-htxt"><b>${safe(h.name)}</b><small>${full ? "Done today" : multi ? `${n} of ${of} today` : "Not yet"}</small></span>
+      ${multi ? `<span class="ms-tick${full ? " on" : ""}" aria-hidden="true">${full ? "✓" : ""}</span>`
+        : `<button class="ms-tick${full ? " on" : ""}" data-hb="${safe(id)}|${safe(h.id)}|0" aria-pressed="${full}" aria-label="${safe(h.name)}">${full ? "✓" : ""}</button>`}</div>`; }).join("");
+  return habits ? `<div class="ms3 ms-habbox"><h3 class="ms-h">Today's habits</h3><div class="ms-habs">${habits}</div></div>` : "";
 }
 
 // ("🎉 Jawad beat Bro2a this week!" was removed: parents aren't scored any more)
