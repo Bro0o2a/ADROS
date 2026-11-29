@@ -620,7 +620,7 @@ function wantChipHtml(id, isStar) {
 }
 // ⭐ The star: decided once, on Friday at 6 PM Dubai time (the best ⚖️ fair score then; a tie: who got there first), on any device.
 // data.points.prizeMsg = "monday" → { star: "id", at, reminded? }   (reminded = the parents got the Saturday-evening reminder)
-const STAR_HOUR = 18, GIFT_REMIND_HOUR = 18;
+const GIFT_REMIND_HOUR = 18;
 // ⭐ The announce moment: the LAST day of this points week (its weekday = data.starAt.day) at data.starAt.time (Dubai)
 const starTime = () => data.starAt || { day: 4, time: "15:30" };
 const starMinutes = () => { const [h, m] = starTime().time.split(":").map(Number); return h * 60 + m; };
@@ -841,7 +841,6 @@ const LEADER_KEYS = ["ptcancel", "want", "wantlock", "wantsave", "wantpick", "wa
 //   → the star decided on Friday (points.prizeMsg) → a past week in the history with its ⚖️ fair score → "⭐ ?" (not enough data).
 //   + the gift, when they chose one. Under it: "Most stars: …".
 // =====================================================================
-const HALL_START = "2026-09-28";   // (the Monday of the week of 1 October 2026 = Week 1)
 const HALL_KNOWN = [["2026-09-28", "Jawad"], ["2026-10-05", "Mody"], ["2026-10-12", "Bana"]];   // (the first 3 stars, saved once)
 let hallEdit = null;   // the week a parent is fixing
 const hallUser = name => data.users.find(u => u.name.trim().toLowerCase() === String(name).trim().toLowerCase()) || null;

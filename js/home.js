@@ -75,25 +75,6 @@ const CLAY_SWAP = { calendar: "c-calendar", "k-calendar": "c-calendar", heart: "
   paper: "c-shield", "k-stars": "c-star", school: "c-school", read: "c-book", study: "c-book", "k-study": "c-book", lesson: "c-book", time: "c-clock",
   homework: "c-pencil", "k-ws": "t-worksheets", practice: "c-pencil", exam: "c-pencil", basketball: "c-football", goal: "c-rocket", "k-goal": "c-rocket", "k-upload": "t-upload" };
 const ico3d = (n, cls = "") => `<img class="i3d ${cls} ${CLAY_SWAP[n] ? "i3d-clay" : ""}" src="icons/3d/${CLAY_SWAP[n] || n}.png" alt="">`;
-const ribbon = (txt, tone) => `<span class="pl-rib pl-rib-${tone}">${txt}</span>`;
-const KID_QUOTES = ["Small steps every day lead to big changes", "You are braver than you think", "Mistakes help you learn", "Try your best, that is enough", "Every day is a fresh start"];
-function kidPlannerHtml(u, today, hb) {
-  const d = todayYmd(), done = x => isDone(d, x.id, u.id);
-  const musts = habitsFor(u.id).filter(h => h.must).map(h => ({ name: h.name, ok: habitDone(h, data.habitMarks[habitKey(d, h.id, u.id)]), attr: `data-kidpanel="habits"` }));
-  const top = [...musts, ...today.filter(x => !done(x)).map(x => ({ name: x.name, ok: false, attr: "data-kidcal" }))].slice(0, 3);
-  const cups = Math.min(hb.all, 10), full = hb.all ? Math.round(hb.done * cups / hb.all) : 0;
-  const cup = on => `<svg class="pl-cup${on ? " on" : ""}" viewBox="0 0 30 38" aria-hidden="true"><path d="M3 3h24l-3 32H6z" class="g"/>${on ? `<path d="M5.2 13h19.6l-2.1 20H7.3z" class="w"/>` : ""}<path d="M7 6h3" class="s"/></svg>`;
-  const quote = KID_QUOTES[(new Date(d + "T12:00:00Z").getUTCDate()) % KID_QUOTES.length];
-  return `${top.length ? `<div class="pl-card pl-pink">${ribbon("Top 3 today", "pink")}
-      ${top.map((t, i) => `<button class="pl-line${t.ok ? " done" : ""}" ${t.attr}><span class="pl-heart">${i + 1}</span><b>${safe(t.name)}</b>${t.ok ? `<span class="pl-tick">✓</span>` : ""}</button>`).join("")}</div>` : ""}
-    ${today.length ? `<div class="pl-card pl-lilac">${ribbon("My schedule", "lilac")}${ico3d("time", "pl-clock")}
-      <div class="pl-note">you can<br>do it!</div>
-      ${today.slice(0, 7).map(x => `<button class="pl-line pl-time${done(x) ? " done" : ""}" data-kidcal><span class="pl-t">${x.start >= 0 ? clock(x.start, true) : "Any"}</span><b>${safe(x.name)}</b><span class="pl-box">${done(x) ? "✓" : ""}</span></button>`).join("")}
-      ${today.length > 7 ? `<button class="pl-more" data-kidcal>See all ${today.length}</button>` : ""}</div>` : ""}
-    ${hb.all ? `<button class="pl-card pl-blue pl-track" data-kidpanel="habits">${ribbon("Habit tracker", "blue")}
-      <span class="pl-cups">${Array.from({ length: cups }, (_, i) => cup(i < full)).join("")}</span><small>${hb.all <= 10 ? `${hb.done} of ${hb.all} good habits today` : `${Math.round(hb.done / hb.all * 100)}% of today's habits done`}</small></button>` : ""}
-    <div class="pl-quote">${ico3d("idea", "pl-qi")}<p>${quote}</p></div>`;
-}   // the part opened from the bottom bar on the home: "habits" | null
 // 🧸 v239 the clay icons (Broo2a's set, icons/3d/c-*.png) on a soft coloured square, by what the activity is
 const CLAY_ACT = [[/read|book|quran|story/i, "book", "g"], [/sheet|math|study|homework|revis|spell|english|science|arabic|lesson|tutor/i, "pencil", "b"],
   [/foot|ball|swim|sport|gym|run|karate|tennis|bike|play/i, "football", "p"], [/school/i, "backpack", "y"], [/bed|sleep|prayer|pray/i, "clock", "l"], [/fun|game|free|party|gift/i, "star", "y"]];
@@ -267,29 +248,6 @@ function kidTodayLine(kid) {
   const next = items.find(x => !isDone(date, x.id, kid) && x.end > now && x.start >= 0);
   return `Today ${done} of ${items.length} done${next ? ` · next ${next.name} ${clock(next.start)}` : ""}`;
 }
-// 💬 v187 A short kind line per kid (parent's kid cards + the kid's own home), from the real numbers, never mean:
-//   1st: how close the next one is · close behind (≤ 5): "Only 3 behind Taha" · far behind: never the rank, only what wins
-//   points back (missed must-dos, today's ▲, the next thing to tick). Different words each day.
-function kidCheerShort(id) {
-  const fair = fairScores(), order = fairOrder(fair), rank = order.findIndex(u => u.id === id), mine = fair[id] || 0;
-  const pick = list => list[(Number(todayYmd().slice(-2)) + id.length) % list.length];
-  if (starDecided()) return stars().includes(id) ? "🌟 Shining Star this week! Amazing work." : "🌱 A new week starts soon: a fresh chance for everyone!";
-  if (order.length < 2 || !mine) return "🌱 Every tick lifts your score. Let's go!";
-  if (rank === 0) {
-    const gap = mine - (fair[order[1].id] || 0);
-    if (!gap) return `🔥 Tied for first with ${order[1].name}! The next tick decides.`;
-    return gap <= 3 ? pick([`🔥 In the lead, but ${order[1].name} is only ${gap} behind. Keep going!`, `🔥 First place! ${order[1].name} is close (${gap}), don't stop now.`])
-      : pick([`🔥 In the lead by ${gap}! Keep it up till Friday ⭐`, `🔥 First place by ${gap}. Great week, keep the habit!`]);
-  }
-  const above = order[rank - 1], gap = fair[above.id] - mine;
-  if (!gap) return `💪 Tied with ${above.name}! One more tick puts you ahead.`;
-  if (gap <= 5) return pick([`💪 Only ${gap} behind ${above.name}. One good worksheet can do it!`, `💪 So close: ${gap} to catch ${above.name}. You can do it!`]);
-  const sc = scoreOf(id), lost = sc.base - sc.overall, d = todayTrend(id);
-  if (lost >= 3) return `⭐ Missed must-dos cost you ${lost} points. Tick them every day to keep your points!`;
-  if (d > 0) return pick([`🌱 ▲ ${d} today. Keep climbing!`, `🌱 Up ${d} today. Every step counts!`]);
-  const next = todayItems(id).find(x => !isDone(todayYmd(), x.id, id));
-  return next ? pick([`▶ Next: ${next.name}. Every tick lifts your score!`, `🌱 Tick ${next.name} today and watch your score grow.`]) : "🌱 A good worksheet today can lift your score a lot!";
-}
 // 🌟 Star = last week's Shining Star (until the next announcement) · 🔥 Leading = the best score this week right now
 const kidCardTags = id => (stars().includes(id) ? ` <span class="kc-tag kc-star">🌟 Star</span>` : "") +
   (leaders().includes(id) ? ` <span class="kc-tag kc-lead">🔥 Leading</span>` : "");
@@ -363,19 +321,6 @@ function homeNeedsHtml() {
   return `<div class="ph5-card ph5-needs"><div class="ph5-h"><b>${list.length} ${list.length === 1 ? "thing needs" : "things need"} you</b><small>Today</small></div>
     ${list.map((x, i) => { const m = String(x.text).match(/^(\S+)\s+(.*)$/u), emo = m && /\p{Extended_Pictographic}/u.test(m[1]) ? m[1] : "🔔", txt = m && emo === m[1] ? m[2] : x.text;
       return `<button class="ph5-need" data-needs="${safe(x.key)}">${needClay(emo) ? `<span class="ph5-ni ph5-ni-clay">${ico3d(needClay(emo))}</span>` : `<span class="ph5-ni" style="--b:${icoCols[i % icoCols.length]}">${safe(emo)}</span>`}<b>${safe(txt)}</b><span class="ph5-go" aria-hidden="true">›</span></button>`; }).join("")}</div>`;
-}
-function kidCardHtml(k) {
-  const c = kidCardColors()[k.id] || colorsOf(k), sc = scoreOf(k.id), e = feat("diary") ? diaryOf(k.id, todayYmd()) : null, line = kidTodayLine(k.id);
-  const [main, rest] = line.split(" · "), allDone = /^All finished/.test(line);
-  // 🎭 v241 (Broo2a: the feelings from the characters thread): all done = jump · something over and not done = sad · else point
-  const kNow = dubaiMinutes(), kMissed = todayItems(k.id).some(x => x.end >= 0 && x.end < kNow && !isDone(todayYmd(), x.id, k.id));
-  const pic = charPic(k, allDone ? "jump" : kMissed ? "sad" : "point");
-  return `<div class="card kid-card kc3" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-    <div class="kc-head"><button class="kc-name" data-kidpage="${safe(k.id)}" aria-label="${safe(k.name)}: all about ${safe(k.name)}">${faceHtml(k)}<b>${safe(k.name)}</b>${e && moodFace(e.mood) ? `<span class="kc-mood" title="Today's mood">${moodFace(e.mood)}</span>` : ""}${kidCardTags(k.id)}</button>
-      <button class="kc-pts" data-sdpop="${safe(k.id)}" aria-label="${safe(k.name)}'s score this week: ${sc.overall}"><b>${sc.overall}</b><small>score</small></button></div>
-    <div class="kc-mid">${pic ? `<img class="kc-big" src="${pic}" alt="">` : `<span class="kc-big kc-bigface">${faceHtml(k)}</span>`}
-      <div class="kc-bub"><button class="kc-bubtxt" data-kidpage="${safe(k.id)}"><b>${safe(main)}</b><small>${safe(rest ? `Next: ${rest.replace(/^next /, "")}` : kidCheerShort(k.id))}</small></button>${sayLineHtml(k)}</div></div>
-    <div class="kc-btns"><button data-school="${safe(k.id)}">School</button><button data-viewcal="${safe(k.id)}">Calendar</button><button data-kidreport="${safe(k.id)}">Report</button></div></div>`;
 }
 // ---------- 💬 v233 SPEECH LINES (Broo2a): everyone writes a short line next to their name; the family sees it on the home screen.
 // You change your own · a parent can delete a kid's line (not nice). Stored as u.say {t, at, by}; the newer one wins when phones meet. ----------

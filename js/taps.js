@@ -169,7 +169,6 @@ document.addEventListener("click", e => {
     calWho = ds.calwho; return render();
   }
   if ("viewcal" in ds) { calWho = ds.viewcal || me; calOpenKid = ds.viewcal || null; return go("mine"); }   // (older links: someone's calendar, "" = my own)
-  if (ds.allview) { allView = ds.allview; return render(); }
   // (📅 the calendar's 12 days: ‹ › stop at the first and last one)
   if (ds.kday) { if (Number(ds.kday) < 0) return toast("📅 That day isn't in the plan yet.", 2500); viewDay = Number(ds.kday); wholeWeek = false; return render(); }
   // 📅 v203: in the Week view ‹ › go to the week before / after (as far as the plan reaches)
@@ -181,8 +180,6 @@ document.addEventListener("click", e => {
   if (ds.kblock) return openCard(blocks[Number(ds.kblock)]);
   if (ds.same) return toast(`⇄ ${ds.same}`, 3500);   // "At the same time as: Gym (Bro2a)"
   // View all plan: "📆 Day" / "📅 Week summary", the day buttons and ◀ ▶
-  if (ds.vmode) { viewMode = ds.vmode; return render(); }
-  if (ds.vwho) { viewWho = ds.vwho; return render(); }   // Full week: All or one person
   if (ds.vday) { viewDay = Number(ds.vday); return render(); }
   if ("vprev" in ds) { viewDay = Math.max(0, viewDay - 1); return render(); }
   if ("vnext" in ds) { viewDay = Math.min(CAL_LEN - 1, viewDay + 1); return render(); }
