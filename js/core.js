@@ -1,3 +1,18 @@
+// ---------- 📱 v245 (Broo2a): the app looks EXACTLY like the design on every phone ----------
+// The design is made for a phone 390 wide. A smaller phone (Samsung S23 = 360) or a bigger one (412) gets the
+// whole app made smaller/bigger by the same amount, so icons, text and boxes keep the same sizes next to each other.
+// (Tablets and computers, wider than 480, stay as they are.)
+const DESIGN_W = 390;
+function fitDesignWidth() {
+  try {
+    const w = window.innerWidth || DESIGN_W;
+    document.documentElement.style.zoom = w > 0 && w < 480 ? String(w / DESIGN_W) : "";
+  } catch (e) {}
+}
+fitDesignWidth();
+window.addEventListener("resize", fitDesignWidth);
+window.addEventListener("orientationchange", fitDesignWidth);
+
 // ---------- ⚠️ APP PROBLEMS: JavaScript errors on this device (they go to the family's cloud: sendAppError in cloud.js) ----------
 // Only the error itself: its words, the file and line, the app version, the screen and parent | kid, when and how often.
 // NEVER names, emails, codes or anything the family typed. Parents see them in ⚙️ Settings → Backup → App problems.
