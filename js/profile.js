@@ -675,7 +675,7 @@ function maybeShowStar() {
   $("kModal").hidden = false;
 }
 // 🎉 v233 (Broo2a) Level up! When a kid's level in a subject goes up (🎚️ 1–10, see levelNow), that kid sees a small pop-up
-// once (remembered on this device; the first time a subject is seen nothing pops up), and the parents get a 🔔 News line.
+// once (remembered on this device, only for a NEW highest level; the first time a subject is seen nothing pops up), and the parents get a 🔔 News line.
 function maybeShowLevelUp() {
   if (!exists(me) || isParentId(me) || !$("kModal").hidden || screen === "start" || typeof levelNow !== "function") return;
   const s = schoolOf(me), learn = (s && s.learn) || {}, key = "lvlSeen:" + me;
@@ -684,8 +684,10 @@ function maybeShowLevelUp() {
   Object.keys(learn).forEach(fid => {
     const f = subjectList(s, true).find(x => x.id === fid), lv = levelNow(learn[fid]);
     if (!f) return;
-    if (!up && seen[fid] && lv > seen[fid]) up = { f, lv };   // (one at a time: another level up shows next time)
-    if (!up || up.f.id === fid || !(seen[fid] && lv > seen[fid])) seen[fid] = lv;
+    // v250: seen = the HIGHEST level already celebrated (not the last one), so 9 → 8 → 9 doesn't show "Level up!" again
+    const rise = seen[fid] && lv > seen[fid];
+    if (!up && rise) up = { f, lv };   // (one at a time: another level up shows next time)
+    if (!rise || up.f.id === fid) seen[fid] = Math.max(seen[fid] || 0, lv);
   });
   try { localStorage.setItem(key, JSON.stringify(seen)); } catch (e) { return; }
   if (!up) return;
