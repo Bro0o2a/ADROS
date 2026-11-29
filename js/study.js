@@ -1782,8 +1782,13 @@ const marksText = n => `[${num(n)}]`;
 // 🛡️ A NEW worksheet's guard (never an old one: its paper may be printed already): a choice question whose answer isn't one of its
 // choices (or with fewer than 2 different choices), or a matching question that can't be drawn in two columns, becomes a question
 // the child answers in writing (the answer stays the key), so the paper, the answer sheet and the check always agree.
+// (v249: a question where the AI "thought out loud" and changed its mind ("27 more girls … wait, read carefully: 12 more") is left out:
+//  the kid can't tell which number counts, and the key may use either. Only when the sheet still has other questions.)
+const WS_THINKING = /(?:\.\.\.|…)\s*(?:wait|actually|oops|hmm|no\b)|\bwait\s*[,!.]|\b(?:let me|i mean|scratch that|correction:|read carefully:)/i;
 function wsGuard(ws) {
   if (!ws || !Array.isArray(ws.questions)) return ws;
+  const clean = ws.questions.filter(q => !WS_THINKING.test(q.prompt));
+  if (clean.length && clean.length < ws.questions.length) ws.questions = clean;
   ws.questions = ws.questions.map(q => {
     const write = () => ({ ...q, kind: "short_answer", options: [], answer_lines: Math.max(q.answer_lines || 0, 2) });
     if (q.kind === "multiple_choice" || q.kind === "true_false") {
