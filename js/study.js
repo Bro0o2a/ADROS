@@ -1791,10 +1791,29 @@ function wsGuard(ws) {
       if (opts.length < 2 || optFind(opts, q.answer) < 0) return write();
       return opts.length === q.options.length ? q : { ...q, options: opts };
     }
-    if (q.kind === "matching" && !matchCols(q, isArabicWs(ws))) return write();
+    if (q.kind === "matching") { const fixed = wsMatchKeyFix(q, isArabicWs(ws)); if (!matchCols(fixed, isArabicWs(ws))) return write(); return fixed; }
     return q;
   });
   return ws;
+}
+// 🔗 v249 A NEW matching question's key, checked against its own words: the AI writes "1-C = 1/3 (from 2/6) | 2-B = …", and the
+// letter must be the letter of THAT item in column 2 as printed. A wrong letter (e.g. the AI copied the example "1-C, 2-A, 3-B")
+// is put right from the words. Then the answer is saved short ("1-C, 2-B, 3-A"), the way the paper and the check read it.
+// (words missing or not found exactly once in column 2 → that pair's letter stays as the AI wrote it)
+function wsMatchKeyFix(q, ar) {
+  if (!(q.left && q.left.length && q.right && q.right.length) || !/[=|]/.test(q.answer || "")) return q;
+  const L = ar ? MATCH_LETTERS.ar : MATCH_LETTERS.en, rights = q.right.map(optNorm), pairs = {};
+  String(q.answer).split(/\s*\|\s*|\s*\n\s*/).forEach(part => {
+    const m = part.match(/^\s*(\d+)\s*[-–—:→.)]?\s*([A-Za-zء-ي])(?!\p{L})\s*(?:[=:→]\s*([\s\S]*))?$/u);
+    if (!m) return;
+    let letter = /[a-z]/i.test(m[2]) ? m[2].toUpperCase() : m[2];
+    const w = optNorm(m[3] || ""), hits = w ? rights.reduce((l, x, k) => x === w ? [...l, k] : l, []) : [];
+    if (hits.length === 1 && L[hits[0]]) letter = L[hits[0]];
+    pairs[m[1]] = letter;
+  });
+  const nums = q.left.map((_, i) => String(i + 1));
+  if (!nums.every(n => pairs[n])) return q;   // (not every item has a letter: keep the answer as it came)
+  return { ...q, answer: nums.map(n => `${n}-${pairs[n]}`).join(", ") };
 }
 function wsExamOrder(ws) {
   ws = wsGuard(ws);
