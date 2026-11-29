@@ -6,7 +6,9 @@ const DESIGN_W = 390;
 function fitDesignWidth() {
   try {
     const w = window.innerWidth || DESIGN_W;
-    document.documentElement.style.zoom = w > 0 && w < 480 ? String(w / DESIGN_W) : "";
+    // (v248: NOT on iPhone/iPad: Safari's zoom spilled the app off the right side of the screen on big iPhones)
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    document.documentElement.style.zoom = !apple && w > 0 && w < 480 ? String(w / DESIGN_W) : "";
   } catch (e) {}
 }
 fitDesignWidth();
