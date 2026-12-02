@@ -1995,7 +1995,7 @@ function schoolWorksheetHtml(s, isDad) {
 // 🔑 v255 (Broo2a): NO key words box on the paper any more: the words worked like hints to the answers
 function wsViewNode(w, id, s, isDad) {
   const done = !!w.check, canAct = isDad || !done, files = answerIdsOf(w, id, s), open = answersOpen(w), show = wsAnswers && open;
-  // 🎨 v233: once checked, the marked homework comes FIRST (Broo2a's picture), the paper below it
+  // (v258 Broo2a: the WORKSHEET comes first again, like before v233; the marked homework (result, notes, answers, mistakes) under it)
   const checkCard =
     // ✅ Upload the answers → 🤖 Check
     h("div", { class: done ? "ws-donebox ai-narrow" : "card bd-card ai-narrow" },
@@ -2019,7 +2019,6 @@ function wsViewNode(w, id, s, isDad) {
       aiFailFor("check|" + id) ? h("p", { class: "ai-failnote" }, aiFailFor("check|" + id)) : null,   // (⚠️ why the last check didn't work)
       isDad && wsFix ? fixFormNode(w) : null);
   return h("div", null,
-    done ? checkCard : null,
     h("div", { class: "ai-toolbar" },
       // (🔒 a kid before the check: the button is there, a tap says why)
       h("button", { class: show ? "primary" : null, "aria-pressed": String(show), data: { wsact: "answers" } }, show ? "🔑 Hide answers" : open ? "🔑 Show answers" : "🔒 Show answers"),
@@ -2031,7 +2030,7 @@ function wsViewNode(w, id, s, isDad) {
       isDad ? h("button", { class: "danger-text", data: { wsact: "delete" } }, "🗑️ Delete") : null),
     wsLevelNode(w),
     wsSheetNode(w, show),
-    done ? null : checkCard,
+    checkCard,
     sessionBarNode(w, id),
     aiLinksNode(w));
 }
