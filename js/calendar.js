@@ -241,7 +241,7 @@ function navHtml(dates) {
     <div class="k-days"><button class="k-arrow" data-kprev aria-label="Previous ${wholeWeek ? "week" : "day"}">‹</button>${dates.map(ds => [ds, calDates().indexOf(ds)])
       // (v154: Day = only the day before, the day, the day after · Week = the 7 days shown)
       // (📱 v212 ✏️ Edit calendar: every day from today shows, so a session can be dropped on any of them)
-      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 1)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
+      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 2)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
       return `<button class="k-dbtn wd-${weekdayOf(ds)} ${i === viewDay && !wholeWeek ? "sel" : ""} ${ds === today ? "istoday" : ""} ${ds < today ? "past" : ""}" data-kday="${i}" data-date="${ds}"
         ${ds === today ? `aria-label="${d} (today)"` : ""}>${d}<small>${fromYmd(ds).getDate()}</small></button>`; }).join("")}<button class="k-arrow" data-knext aria-label="Next ${wholeWeek ? "week" : "day"}">›</button></div></div>`;
 }

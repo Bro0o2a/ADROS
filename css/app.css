@@ -5270,3 +5270,14 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 .pt-row .pt-rank small { display: inline; font-size: 13px; }
 @media (max-width: 380px) { .pt-row { grid-template-columns: 64px minmax(0, 1fr) !important; } }
 .pt-row .face .pt-feel { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+/* v257: Calendar: Edit calendar · Activities · More in ONE row; the Day view shows 5 days (2 before, 2 after) */
+#mineActions .cal-main-btns { display: flex !important; flex-wrap: nowrap !important; gap: 6px; justify-content: center; }
+#mineActions .cal-main-btns .cal-big { flex: 1 1 0; min-width: 0; justify-content: center; padding: 8px 6px !important; font-size: 13px !important; white-space: nowrap; }
+.mine-top:has(.cal-big + .cal-big) #mineActions .cal-main-btns { flex-wrap: nowrap !important; }
+.k-days { flex-wrap: nowrap !important; }
+.k-days .k-dbtn { flex: 1 1 0; min-width: 0 !important; padding-left: 2px !important; padding-right: 2px !important; font-size: 15px !important; }
+.k-days .k-arrow { flex: none; }
+#mineActions .cal-main-btns { gap: 8px; padding: 0 4px; }
+#mineActions .cal-main-btns .cal-big img, #mineActions .cal-main-btns .cal-big .e { width: 20px !important; height: 20px !important; font-size: 16px !important; flex: none; }
+#mineActions .cal-main-btns .cal-big { gap: 4px !important; overflow: hidden; }
+#mineActions .cal-main-btns .cal-big { flex: 0 1 auto !important; padding: 8px 10px !important; overflow: visible; }
