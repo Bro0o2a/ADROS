@@ -331,7 +331,7 @@ function defaultHabits() {
     h("h-teeth-am", "🪥", "Brush teeth (morning)"),
     h("h-teeth-pm", "🪥", "Brush teeth (night)"),
     h("h-clothes", "👕", "Wear clean clothes"),
-    h("h-hug", "🤗", "Hug Mom and Dad"),
+    h("h-hug", "🤗", "Hug Mum and Dad"),
     h("h-water", "💧", "Drink water", "water"),
     h("h-quran", "📖", "Read Quran"),
     h("h-bed", "🛏️", "Make your bed"),
@@ -766,7 +766,8 @@ function cleanData(d) {
   if (Array.isArray(d.habits)) clean.habits = d.habits
     .filter(h => h && typeof h.id === "string" && h.id && !h.id.includes("|") && !REMOVED_HABITS.includes(h.id)
                  && typeof h.name === "string" && h.name.trim())
-    .map(h => ({ id: h.id, name: h.name.trim().slice(0, 40),
+    // v257: the old starter name "Hug Mom and Dad" → "Mum" like the rest of the app (a name a parent typed stays)
+    .map(h => ({ id: h.id, name: h.name.trim() === "Hug Mom and Dad" ? "Hug Mum and Dad" : h.name.trim().slice(0, 40),
                  emoji: typeof h.emoji === "string" && h.emoji.trim() ? h.emoji.trim().slice(0, 8) : "⭐",
                  kind: h.kind === "prayers" || h.kind === "water" ? h.kind : "single",
                  off: Array.isArray(h.off) ? [...new Set(h.off.map(String))].filter(id => userIds.includes(id)) : [],
