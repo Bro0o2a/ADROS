@@ -10,7 +10,7 @@ let kidPanel = null;
 //   Every page title (h1.page-title) becomes one after each render; the home's date is one too (see drawHome).
 const PUFF_PILLS = { home: "plan your day, make it happen!", mine: "plan your week, make it happen!", school: "learn, explore, grow!", points: "every star counts!",
   me: "this is me!", add: "plan something new", settings: "make it just right", family: "together is better", diary: "how was your day?", report: "look how you grow!",
-  kidswork: "busy little bees!", kid: "all about them", extra: "have fun together!", setup: "make the app yours" };
+  kidswork: "busy little bees!", kid: "all about them", extra: "have fun together!", setup: "pick what your family uses" };
 const SUBJECT_PILLS = [[/math/i, "practice makes perfect!"], [/science/i, "ask, try, discover!"], [/english/i, "read, write, shine!"], [/arabic/i, "every word counts!"],
   [/islam|quran/i, "learn with your heart"], [/ssa|social|humanit/i, "explore the world!"]];
 // 🧒 v227 (Broo2a): the bunny/bear/heart stickers are gone; the banner shows YOUR character (picked in 👤 Me) with the feeling of that page.
@@ -32,7 +32,7 @@ const BUDDY_LINES = { home: ["wave", "Hi {n}!", "Let's make today a great day"],
   report: ["proud", "Look how you grow!", "Every week a little better"], kidswork: ["think", "Let's see today's work", "Who needs a little help?"],
   add: ["point", "What are we planning?", "Pick a type, who it is for, and when."], settings: ["point", "Make it just right", "Change anything, any time"],
   family: ["wave", "Together is better", "Everyone in one place"], kid: ["wave", "All about {n}", "Scores, school and today"], extra: ["happy", "Have fun together!", ""],
-  setup: ["point", "Make the app yours", "Turn on what your family needs"] };
+  setup: ["point", "Let's set it up", "Turn on what your family needs"] };
 // 🧒 3 characters at the end of a page: [mood, word] × 3 (me in 3 feelings; on home: me, then my brothers/sisters)
 const STRIP_WORDS = { school: [["reading", "Read"], ["jump", "Learn"], ["proud", "Grow"]], mine: [["point", "Plan"], ["think", "Do"], ["confetti", "Win"]],
   points: [["think", "Try"], ["jump", "Shine"], ["confetti", "Win"]], home: [["wave", "Hello"], ["jump", "Play"], ["proud", "Learn"]] };
