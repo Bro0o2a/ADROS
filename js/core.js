@@ -1303,6 +1303,7 @@ function cleanSchool(s) {
       });
       return { level: lv >= 1 && lv <= 10 ? lv : 5, skills, history, topics, ...(["easy", "hard"].includes(x.pick) ? { pick: x.pick } : {}),
                ...(txt(x.words, 1500) ? { words: txt(x.words, 1500) } : {}),   // (🔑 the parents' key words)
+               ...(x.lang === "en" ? { lang: "en" } : {}),   // (🕌 v255 Islamic studies / Quran worksheets in English)
                ...(stuckIn(x.stuck) ? { stuck: stuckIn(x.stuck) } : {}) };   // (😟 v179: stuck topics: skipped / explained / the AI's help)
     });
     // 📄 Syllabus and 📋 Brief for parents (newer: older data has none)

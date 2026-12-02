@@ -211,21 +211,42 @@ try {
   }, FAKE_WS);
   if (lost !== "ok") errors.push("[answer photo without its details] " + lost);
 
-  // 🔑 v191 Key words box: kept by cleanWorksheet, printed on the paper, a parent's tick box takes it off
-  const kbox = await run("key words box", () => {
-    const w = cleanWorksheet({ title: "t", key_words: ["evaporation = gas", "condensation", "condensation", ""], questions: [{ number: 1, kind: "short_answer", prompt: "Why?", answer: "x", points: 1 }] });
-    if (JSON.stringify(w.key_words) !== '["evaporation","condensation"]') return "clean: " + JSON.stringify(w.key_words);
+  // 🔑 v255 NO key words box on the paper any more (Broo2a: the words worked like hints), even when an old worksheet has key_words
+  const kbox = await run("no key words box", () => {
+    const w = cleanWorksheet({ title: "t", key_words: ["evaporation", "condensation"], questions: [{ number: 1, kind: "short_answer", prompt: "Why?", answer: "x", points: 1 }] });
     const on = document.createElement("div"); on.appendChild(wsSheetNode(w, false));
-    if (!on.querySelector(".ws-keybox") || !on.querySelector(".ws-keybox").textContent.includes("condensation")) return "no box on the paper";
-    aiDocs.worksheets.kwtest = { ...w, kid: "ex-kid1", subject: "Science", answers: [] };
-    const ed = document.createElement("div"); ed.appendChild(wsKeyEditNode(aiDocs.worksheets.kwtest, "kwtest")); document.body.appendChild(ed);
-    const tick = ed.querySelector("[data-kwtick]"); tick.checked = false; tick.dispatchEvent(new Event("change", { bubbles: true }));
-    const off = aiDocs.worksheets.kwtest, kept = cleanWorksheet(off).kwOff === true;
-    const paper = document.createElement("div"); paper.appendChild(wsSheetNode(off, false));
-    ed.remove(); delete aiDocs.worksheets.kwtest;
-    return off.kwOff === true && kept && !paper.querySelector(".ws-keybox") ? "ok" : JSON.stringify(off);
+    return !on.querySelector(".ws-keybox") && !on.textContent.includes("Key words") ? "ok" : "box still on the paper";
   });
   if (kbox !== "ok") errors.push("[key words box] " + kbox);
+
+  // 🛡️ v255 a choice question with NO right choice (only capitals / full stops differ) becomes "write it correctly"; good ones stay
+  const choice = await run("broken choice question", () => {
+    const mk = (options, answer) => wsGuard({ questions: [{ number: 1, kind: "multiple_choice", prompt: "Every sentence starts with a capital letter and ends with a full stop. Which one is written correctly?", options, answer, points: 1 }] }).questions[0];
+    const bad = mk(["the cat sat on the mat.", "The cat sat on the mat"], "The cat sat on the mat.");
+    const good = mk(["the cat sat on the mat.", "The cat sat on the mat", "The cat sat on the mat."], "The cat sat on the mat.");
+    const two = mk(["30 cm", "40 cm"], "30 cm"), ok3 = mk(["30 cm", "40 cm", "50 cm"], "30cm");
+    return bad.kind === "short_answer" && /Write it correctly/.test(bad.prompt) && !/Which one/.test(bad.prompt) && good.kind === "multiple_choice"
+      && two.kind === "short_answer" && ok3.kind === "multiple_choice" ? "ok" : JSON.stringify({ bad, good, two, ok3 });
+  });
+  if (choice !== "ok") errors.push("[choice guard] " + choice);
+
+  // 🕌 v255 Islamic studies: Arabic by default, English when picked (saved, kept by cleanData); Arabic language always Arabic
+  const islam = await run("Islamic language choice", () => {
+    const kid = "ex-kid1", subs = schoolFor(kid).subjects, id = Object.keys(subs)[0];
+    if (!id) return "no subject";
+    const f = { id }, was = subs[id].name; subs[id].name = "Islamic studies";
+    const before = langBody(kid, "Islamic studies").lang, html = translateToggleHtml(kid, "Islamic studies");
+    const host = document.createElement("div"); host.innerHTML = html; document.body.appendChild(host);
+    const en = host.querySelector('[data-wslang][value="en"]');
+    if (!en) { host.remove(); subs[id].name = was; return "no language choice"; }
+    en.checked = true; en.dispatchEvent(new Event("change", { bubbles: true })); host.remove();
+    const after = langBody(kid, "Islamic studies").lang, note = wsKidNote(kid, "Islamic studies", "practice").includes("ENGLISH");
+    const arab = langBody(kid, "Arabic").lang, sci = isArabicWs({ subject: "Science" }), wsEn = isArabicWs({ subject: "Islamic studies", lang: "en" });
+    const L = (schoolFor(kid).learn || {})[f.id]; if (L) delete L.lang;
+    schoolFor(kid).subjects[id].name = was;
+    return before === "ar" && after === "en" && note && arab === "ar" && !sci && !wsEn && translateToggleHtml(kid, "Arabic") === "" ? "ok" : JSON.stringify({ before, after, note, arab, sci, wsEn });
+  });
+  if (islam !== "ok") errors.push("[Islamic language] " + islam);
 
   // 🔢 v191 the checked total = the paper's total; the score = the questions' points (each at most its marks)
   const tot = await run("same total", () => {
