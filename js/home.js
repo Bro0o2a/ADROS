@@ -419,7 +419,9 @@ document.addEventListener("click", e => {
 // 💬 v213 Ask us: an email to the app's support address (the phone's email app opens)
 document.addEventListener("click", e => {
   if (!(e.target.closest && e.target.closest("[data-askus]"))) return;
-  location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${APP_NAME}: a question`)}`;
+  // (v257: the Family ID goes at the bottom of the email, so we can help: it's no longer shown on the Family page)
+  const fid = typeof cloud !== "undefined" && cloud.familyId ? `\n\n\n(Family ID, for support: ${cloud.familyId})` : "";
+  location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${APP_NAME}: a question`)}${fid ? `&body=${encodeURIComponent(fid)}` : ""}`;
 });
 let hubOpen = "";   // which big button is open (kept when the home redraws)
 document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.hubg) { if (d.open) hubOpen = d.dataset.hubg; else if (hubOpen === d.dataset.hubg) hubOpen = ""; } }, true);

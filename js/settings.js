@@ -654,8 +654,7 @@ function drawFamily() {
     ${familySetup ? `<div class="card sc-newtopic"><b>🎉 Your family is ready!</b><p>Now add your kids. Each kid gets a code to sign in on their own phone or tablet.</p></div>` : ""}
     ${famPeopleHtml(kids, form)}
     ${online ? "" : `<div class="card"><p class="sc-empty">🔌 Codes need the internet and the family sign-in.</p></div>`}
-    ${cloud.familyId && isParentDevice() ? `<div class="card fam-id"><span>Family ID: <code>${safe(cloud.familyId)}</code></span>
-      <button class="pill" data-famidcopy>📋 Copy</button>${aiUsageHtml()}</div>` : ""}
+    ${cloud.familyId && isParentDevice() && aiUsageHtml() ? `<div class="card fam-id">${aiUsageHtml()}</div>` : ""}
     ${familySetup ? `<div class="btnrow" style="margin-top:18px"><button class="primary" data-famdone>✅ Done</button></div>` : ""}`;
 }
 // 🎨 v233 (Broo2a's picture): everyone in one list (character, name, a short line, Parent / Kid tag); tap a kid → their code + buttons;
