@@ -361,6 +361,24 @@ const SURAHS = ["Al-Fatiha", "An-Naba", "An-Nazi'at", "Abasa", "At-Takwir", "Al-
 // 📔 My day: the 6 moods ([key, face, word]); 😢 😠 😨 → a gentle 🔔 to the parents
 const MOODS = [["happy", "😄", "Happy"], ["ok", "🙂", "OK"], ["sad", "😢", "Sad"], ["angry", "😠", "Angry"], ["scared", "😨", "Scared"], ["tired", "😴", "Tired"]];
 const HARD_MOODS = ["sad", "angry", "scared"];
+// 🎨 v257 (Broo2a's design): the 6 feelings as puffy clay faces, each its own pastel (drawn here, no picture files)
+const MOOD_CLAY = { happy: ["#f8df8e", "#d9bd68"], ok: ["#b3d4ad", "#8fb489"], sad: ["#b4d3f0", "#8fb2d4"], angry: ["#f4bcc8", "#d39aa7"], scared: ["#d8c6ee", "#b6a2d0"], tired: ["#f6c7a8", "#d9a184"] };
+function moodClay(k) {
+  const c = MOOD_CLAY[k];
+  if (!c) return "";
+  const ink = "#4a3428", eye = (x, y) => `<circle cx="${x}" cy="${y}" r="3.4" fill="${ink}"/>`;
+  const face = {
+    happy: `<path d="M20 29q4-5 8 0M36 29q4-5 8 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M20 37q12 15 24 0z" fill="${ink}"/>`,
+    ok: `${eye(24, 29)}${eye(40, 29)}<rect x="24" y="40" width="16" height="3.6" rx="1.8" fill="${ink}"/>`,
+    sad: `${eye(24, 29)}${eye(40, 29)}<path d="M24 45q8-8 16 0" stroke="${ink}" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M45 34q3 5 0 8q-3-3 0-8z" fill="#7fb0e6"/>`,
+    angry: `<path d="M18 22l10 4M46 22l-10 4" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>${eye(25, 31)}${eye(39, 31)}<path d="M24 45q8-7 16 0" stroke="${ink}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+    scared: `<circle cx="24" cy="29" r="5" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="40" cy="29" r="5" fill="#fff" stroke="${ink}" stroke-width="2"/>${eye(24, 29).replace('r="3.4"', 'r="2.2"')}${eye(40, 29).replace('r="3.4"', 'r="2.2"')}<ellipse cx="32" cy="43" rx="3.6" ry="5" fill="${ink}"/>`,
+    tired: `<path d="M19 30h9M36 30h9" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="42" r="3" fill="${ink}"/><text x="44" y="17" font-size="19" font-weight="900" fill="#8a6bbf" font-family="sans-serif">z</text>`
+  }[k];
+  return `<svg class="mood-clay" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="60" rx="20" ry="3" fill="rgba(90,60,40,.16)"/>`
+    + `<circle cx="32" cy="34" r="24" fill="${c[1]}"/><circle cx="32" cy="31" r="24" fill="${c[0]}"/>`
+    + `<ellipse cx="23" cy="17" rx="7" ry="4" fill="rgba(255,255,255,.6)" transform="rotate(-20 23 17)"/>${face}</svg>`;
+}
 // ✨ Sparks (stored as "buddy") that grow with all your points: a new look every 3 levels (4 stages).
 // first / last = the names on the pick card ("🐛 Caterpillar … grows into 🌈🦋 Rainbow butterfly").
 // (egg, seed, bug, dragon are the first 4: everyone who had one keeps it, with the same level.)

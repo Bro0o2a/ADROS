@@ -466,7 +466,7 @@ function diaryFormHtml(e) {
   const val = k => dr && dr.lines[k] != null ? dr.lines[k] : (e && e[k]) || "", priv = dr && dr.private != null ? dr.private : !!(e && e.private);
   return `<div class="card sc-form dy-form"><h2>How do you feel today?</h2>
     <div class="dy-moods" role="radiogroup" aria-label="My mood">${MOODS.map(([k, face, word]) => `<button class="dy-mood ${mood === k ? "on" : ""}" data-dymood="${k}"
-      role="radio" aria-checked="${mood === k}"><span class="e">${face}</span><small>${word}</small></button>`).join("")}</div>
+      role="radio" aria-checked="${mood === k}"><span class="e">${moodClay(k) || face}</span><small>${word}</small></button>`).join("")}</div>
     <p class="hint">All optional, one line each. 🎤 Tip: tap the mic on your keyboard to talk instead of typing.</p>
     ${DIARY_LINES.map(([k, emoji, label]) => `<label class="small" for="dy-${k}">${emoji} ${label}</label>
       <input type="text" id="dy-${k}" maxlength="120" value="${safe(val(k))}" placeholder="🎤 ${label}…">`).join("")}

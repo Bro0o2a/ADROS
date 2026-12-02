@@ -5214,3 +5214,9 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 .enc-chev { flex: none; font-size: 22px; font-weight: 800; opacity: .6; }
 .enc-x { width: 30px !important; min-width: 30px !important; min-height: 30px !important; height: 30px; padding: 0 !important; border-radius: 50% !important;
   background: rgba(255, 255, 255, .55) !important; color: #6b5242 !important; font-size: 13px !important; }
+/* 🎨 v257: mood picker = clay faces */
+.dy-mood .e { display: block; width: 60px; height: 60px; font-size: 0 !important; }
+.dy-mood .mood-clay { width: 100%; height: 100%; display: block; }
+.dy-mood { border-color: transparent !important; background: #fffaf3 !important; }
+.dy-mood.on { background: #fde9d6 !important; box-shadow: 0 0 0 3px #e8a982 inset !important; }
+.dy-mood.on .mood-clay { transform: scale(1.08); }
