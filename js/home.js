@@ -925,10 +925,12 @@ const TOUR_KID = [["✅", "Tick your tasks", "When you finish something, tap its
                   ["🧩", "Solve your riddles", "A riddle pops up when you open the app. Stuck? Ask someone in the family for help."],
                   ["📔", "Tell us your day", "Pick a face for how you feel, and write a line about your day."],
                   ["✨", "Grow your Spark", "All your points help your Spark grow. Can you reach the next level?"]];
-const TOUR_PARENT = [["📅", "Family calendar", "Everyone's week in one place. ✨ Plan my week fits all the activities together."],
+const TOUR_PARENT = [["📅", "Family calendar", "Everyone's week in one place. Tap ✨ Plan my week and the app fits all the activities in for you."],
                      ["🎒", "School coach", "Upload today's school work: 🤖 makes worksheets, checks the answers and tells you what to practise."],
                      ["⭐", "Points & the kids' habits", "⭐ Score (out of 100, each week): 📚 study sessions (60: 30 for doing the planned time + 30 for their results) + ⚡ extra worksheets (each adds its mark × 2, up to 20) + ✅ items and habits ticked (20). Each missed ⭐ must-do takes off 2, except on your days off (📅 Calendar setup). Points still grow the ✨ Spark."],
                      ["⚙️", "Settings", "Turn features on or off for your family, and set up the people and the day."]];
+// (v257: clay pictures instead of emoji: the 📅 emoji showed a wrong date, "July 17")
+const TOUR_CLAY = { "📅": "c-calendar", "🎒": "c-backpack", "⭐": "c-star", "⚙️": "c-shield", "✅": "c-check", "📔": "c-book", "✨": "c-rocket" };
 let tourShown = false;   // (once per opening of the app)
 function maybeShowTour() {
   const u = userById(me);
@@ -944,7 +946,7 @@ function showTour() {
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "How the app works");
   box.innerHTML = `<div class="tour-box" style="--c:${c.color};--soft:${c.soft}">
-    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${e}</div><h2>${title}</h2><p>${text}</p>
+    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${TOUR_CLAY[e] ? ico3d(TOUR_CLAY[e], "tour-clay") : e}</div><h2>${title}</h2><p>${text}</p>
       <small>${i + 1} / ${cards.length}</small></div>`).join("")}</div>
     <div class="tour-dots">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>
     <div class="btnrow"><button data-tourskip>Skip</button><button class="primary" data-tournext>Next ›</button></div></div>`;
