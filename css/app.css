@@ -5287,3 +5287,7 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 /* v257: subject stars bigger and gold */
 .sc-subs2 .sc-tile2 .sc-stars, .sc-subs2 .sc-stars { font-size: 18px !important; letter-spacing: 1px; color: #f2b632 !important; opacity: 1 !important; text-shadow: 0 1px 0 rgba(120, 80, 0, .18); }
 .sc-subs2 .sc-tile2 .sc-stars.none, .sc-subs2 .sc-stars.none { color: #e3c77d !important; }
+
+/* v257 point 36: Points page week = Sat–Fri like home (days to come faded) + what it counts */
+.ms-bar.later i { opacity: .35; } .ms-bar.later small { opacity: .5; }
+.ms-what { margin: 8px 0 0; text-align: center; font: 700 12.5px Nunito, sans-serif; color: #9a7f6a; }

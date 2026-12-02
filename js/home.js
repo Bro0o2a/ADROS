@@ -309,7 +309,7 @@ function homeWeekHtml() {
   const cols = ["#8fb0c8", "#f5bd55", "#7fad9c", "#f78a63", "#b39bd6", "#e9776a", "#d9c3a5"], today = todayYmd();
   const days = weekDates().map(d => ({ d, n: kids.reduce((t, k) => t + planDay(d).items.filter(it => it.people.includes(k.id) && !it.gone && isDone(d, it.actId, k.id)).length, 0) }));
   const max = Math.max(1, ...days.map(x => x.n));
-  return `<div class="ph5-card ph5-week">${SPARKLES}<div class="ph5-h"><b>This week</b><small>Family activity</small></div>
+  return `<div class="ph5-card ph5-week">${SPARKLES}<div class="ph5-h"><b>This week</b><small>Activities done</small></div>
     <div class="ph5-bars">${days.map((x, i) => `<span class="ph5-col${x.d === today ? " today" : ""}${x.d > today ? " later" : ""}"><em>${x.n || ""}</em><i style="height:${Math.max(6, Math.round(x.n / max * 100))}%;--b:${cols[i % 7]}"></i><small>${DAYS[weekdayOf(x.d)][0]}</small></span>`).join("")}</div></div>`;
 }
 // 🔔 Needs you as a list card (a tap opens it, same as before)

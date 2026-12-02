@@ -997,13 +997,15 @@ function drawPoints() {
 // ⭐ points on one day (activity ticks + habits, homework, …): the same ⭐ points as the week, never the 🎯 score
 const dayStarPts = (id, ds) => tickLog().filter(t => t.user === id && t.date === ds).length * POINTS_EACH + bonusPoints(id, ds, addDaysYmd(ds, 1));
 function myStarsHtml(id) {
-  const u = userById(id), today = todayYmd(), days = [6, 5, 4, 3, 2, 1, 0].map(b => addDaysYmd(today, -b));
-  const pts = days.map(d => dayStarPts(id, d)), now = pts[6], yest = pts[5], best = Math.max(...pts.slice(0, 6), 0);
+  // 📅 v257 (Broo2a point 36): the same Saturday–Friday points week as the home chart (days still to come: faded)
+  const u = userById(id), today = todayYmd(), days = weekDates();
+  const pts = days.map(d => d > today ? 0 : dayStarPts(id, d)), now = dayStarPts(id, today), yest = dayStarPts(id, addDaysYmd(today, -1));
+  const best = Math.max(0, ...days.map((d, i) => d < today ? pts[i] : 0));
   const goal = Math.max(10, best, now), pct = Math.round(now / goal * 100), on = Math.round(now / goal * 10);
   const head = !now ? "No stars yet today. Let's start!" : now > best ? `${plWord(now, "star")} today! Your best this week` : `${plWord(now, "star")} today!`;
   const sub = now > yest ? (yest ? `Beat yesterday (${yest})!` : "Great start!") : !yest ? "Tick something to get your first star!" : `${yest + 1 - now} more to beat yesterday (${yest})`;
   const hi = Math.max(1, ...pts), wd = d => DAYS[weekdayOf(d)].charAt(0);
-  const bars = days.map((d, i) => `<div class="ms-bar${i === 6 ? " now" : ""}"><b>${pts[i]}</b><i style="height:${Math.max(8, Math.round(pts[i] / hi * 100))}%"></i><small>${wd(d)}</small></div>`).join("");
+  const bars = days.map((d, i) => `<div class="ms-bar${d === today ? " now" : ""}${d > today ? " later" : ""}"><b>${d > today ? "" : pts[i]}</b><i style="height:${Math.max(8, Math.round(pts[i] / hi * 100))}%"></i><small>${wd(d)}</small></div>`).join("");
   const star = stars(), fi = fairInfo(), lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0];
   const starTxt = star.length ? `${star.map(k => safe(userById(k).name)).join(" & ")} ${star.length > 1 ? "are" : "is"} the Shining Star!`
     : lead && fi[lead.id].fair > 0 ? `Leading now: ${safe(lead.name)} · Score ${fi[lead.id].fair}` : "Who will it be this week?";
@@ -1013,7 +1015,7 @@ function myStarsHtml(id) {
       <p><b>${head}</b><small>Beat yourself, not anyone else</small></p></div>
     <div class="ms-today"><div class="ms-ring" style="--p:${pct}"><b>${now}<small>of ${goal}</small></b></div>
       <div><h3>Today</h3><div class="ms-stars" aria-label="${now} of ${goal} stars">${"★".repeat(on)}<span>${"★".repeat(10 - on)}</span></div><p>${sub}</p></div></div>
-    <div class="ms-week"><div class="ms-wh"><h3>Beat yourself</h3><span>last 7 days</span></div><div class="ms-bars">${bars}</div></div>
+    <div class="ms-week"><div class="ms-wh"><h3>This week</h3><span>${DAYS[weekdayOf(days[0])].slice(0, 3)} – ${DAYS[weekdayOf(days[6])].slice(0, 3)}</span></div><div class="ms-bars">${bars}</div><p class="ms-what">★ Stars each day · beat yourself, not anyone else</p></div>
     <div class="ms-shine">${starPic ? `<img src="${starPic}" alt="">` : "🌟"}<span><b>Shining Star of the week</b><small>${starTxt}</small></span><i aria-hidden="true">★</i></div>
   </div>`;
 }
