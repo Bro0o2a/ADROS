@@ -22,8 +22,7 @@ function drawSettings() {
   drawHabitList();
   $("acctInfo").textContent = cloud.user ? `Signed in as ${cloud.user.email}. Everyone's phones share this family's data.`
     : cloud.enabled ? "Not signed in." : "Opened from a file: the cloud only works from a web address (http://…).";
-  $("signOutBtn").hidden = !cloud.user;
-  $("delAcctBtn").hidden = !cloud.user || !cloud.user.email || isKidDevice();   // (🗑️ parents with an email login only)
+  $("signOutBtn").hidden = $("delAcctBtn").hidden = true;   // (v257: Sign out + Delete family account are once, at the bottom of Settings)
   $("setNotify").innerHTML = notifyHtml();
   settingsMenu();
 }
@@ -45,7 +44,7 @@ const SET_SVG = {
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>' };
 // [key, icon (3D name, or "svg:name"), colour of the square, title, short line (or a function)]
 const SET_GROUPS = [
-  ["Plan and backup", [["acctInfo", "svg:sync", "#dff0d6", "Backup and sync", () => cloud.user ? "On · everyone's phones share it" : "This device only · turn on sync to share"],
+  ["Plan and backup", [["acctInfo", "svg:sync", "#dff0d6", "Backup and sync", () => cloud.user ? "Everyone's phones share it" : "This device only · turn on sync to share"],
     ["userList", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} in the plan`; }],
     ["@school", "school", "#e1ecfa", "School settings", "Curriculum, year, subjects"],
     ["bed-set", "k-calendar", "#fbf0d4", "Week settings", () => data.bedAll && data.bedAll.wd ? `Bedtime ${clock(toMin(data.bedAll.wd), true)} · weekend, school hours` : "Week, weekend, bedtimes, school hours"],
