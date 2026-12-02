@@ -103,7 +103,7 @@ function drawMe() {
       ${kid ? `<p class="me-kinds">This week: ${kindsText(k)}</p>` : ""}
     </div>
     ${canEdit ? "" : `<p class="me-lock">🔒 ${isParentId(u.id) ? `Only ${safe(u.name)} can change this profile.` : `Only ${safe(u.name)} or a parent can change this profile.`}</p>`}
-    ${canEdit && !meEdit ? `<div class="me3-pick"><div class="me3-ph"><h2>${mine ? "Choose your character" : `${safe(u.name)}'s character`}</h2><span>${AVATARS.girls.length + AVATARS.boys.length + TEENS.length} buddies</span></div>
+    ${canEdit && !meEdit ? `<div class="me3-pick"><div class="me3-ph"><h2>${mine ? "Choose your character" : `${safe(u.name)}'s character`}</h2><span>${AVATARS.girls.length + AVATARS.boys.length + TEENS.length + (isParentId(u.id) ? AVATARS.parents.length : 0)} characters</span></div>
       ${avatarPickHtml(u)}</div>` : ""}
     ${form}
     <div class="card me-card"><h2>🎂 Birthday${canBirthday && !meEdit ? ` <button class="pill small me-cardedit" data-meedit="birthday">✏️ ${bd ? "Edit" : "Add"}</button>` : ""}</h2>${bd ? `<p class="me-big">${bd.days === 0 ? "🎉 Happy birthday!" : `🎂 ${bd.days} ${bd.days === 1 ? "day" : "days"} to go!`}</p>
@@ -410,7 +410,7 @@ function encMessages() {
     out.push({ text: `Get ${need} more points and ${u.sparkName || "your Spark"} grows to Lv ${L + 1}! ✨`, go: "spark" });
   }
   if (stars().includes(me)) out.push({ text: `You're the ⭐ Shining Star this week, ${first(u.name)}! 🌟`, go: "points" });
-  else if (totals[me] > 0 && rank === 1 && !starDecided()) out.push({ text: `🔥 You're in the lead, ${first(u.name)}! Keep going till ${starWhenText()} ⭐`, go: "points" });
+  else if (totals[me] > 0 && rank === 1 && !starDecided() && kidsList().length > 1) out.push({ text: `🔥 You're in the lead, ${first(u.name)}! Keep going till ${DAYS[starTime().day]} ⭐`, go: "points" });   // (v257: only with 2+ kids; the day, no time)
   else if (rank > 1) out.push({ text: `You're ${ordinal(rank)} on the board, the ⭐ is so close!`, go: "points" });
   if (stars().includes(me) && !wantItem(me)) out.push({ text: "You're the ⭐ Shining Star! Choose your gift 🎁", go: "prize" });
   const left = scored ? todayItems(me).filter(x => !isDone(todayYmd(), x.id, me)).length : 0;
@@ -435,8 +435,11 @@ function updateEncLines() {
   const m = list.length ? list[Math.floor(encPick * list.length) % list.length] : null;
   document.querySelectorAll(".enc-line").forEach(el => {
     el.hidden = !m;
+    el.classList.toggle("enc-parent", isParentId(me));
     if (!m) return;
-    const html = `<button class="enc-go" data-encgo="${m.go}">${safe(m.text)}</button><button class="enc-x" data-encx aria-label="Hide for today">✕ Hide</button>`;
+    const u = userById(me), pic = charPic(u, "wave");   // (🎨 v257: a warm clay strip with the person's own face)
+    const face = pic ? `<img class="enc-face" src="${pic}" alt="">` : `<span class="enc-face enc-emo">${safe((u && u.emoji) || "🙂")}</span>`;
+    const html = `<button class="enc-go" data-encgo="${m.go}">${face}<span class="enc-t">${safe(m.text)}</span><span class="enc-chev" aria-hidden="true">›</span></button><button class="enc-x" data-encx aria-label="Hide for today">✕</button>`;
     if (el.innerHTML !== html) el.innerHTML = html;
   });
 }
@@ -506,6 +509,8 @@ const clayOrEmoji = e => CLAY_EMOJI[e] ? `<img class="rb-clay" src="icons/3d/${C
 function tidyBars() {
   document.querySelectorAll(".screen .bar").forEach(bar => {
     bar.classList.add("bar3");
+    // 🎒 v256 (Broo2a): School is a plain round button like Calendar/News; it is the big yellow pill ONLY on the School page
+    if (!bar.closest("#scr-school")) bar.querySelectorAll("button.sch-btn").forEach(b => b.classList.replace("sch-btn", "sch-plain"));
     bar.querySelectorAll("button.sch-btn:not(.rb-clayed)").forEach(b => { b.classList.add("rb-clayed"); b.innerHTML = b.innerHTML.replace("🎒", clayOrEmoji("🎒")); });
     bar.querySelectorAll("button.pill").forEach(b => {
       if (b.classList.contains("rb-done") || b.hasAttribute("data-navback") || b.classList.contains("sch-btn")) return;
@@ -523,7 +528,7 @@ function tidyBars() {
 }
 // 👋 v241 (Broo2a): an empty card ("No worksheets yet", "Nothing today" …) gets my character waving, instead of plain words
 function waveOnEmpty() {
-  const src = typeof charPic === "function" ? charPic(userById(me), "wave") : "";
+  const src = typeof charPic === "function" ? charPic(userById(typeof buddyId === "function" ? buddyId() : me), "stand") : "";
   if (!src) return;
   document.querySelectorAll(".screen:not([hidden]) .card > p.sc-empty:not(.emp-wave)").forEach(p => {
     p.classList.add("emp-wave"); p.insertAdjacentHTML("afterbegin", `<img class="emp-pic" src="${src}" alt="">`);
@@ -945,17 +950,21 @@ function drawPoints() {
   $("ptsMine").innerHTML = mine ? myStarsHtml(me) : "";
   $("ptsHabits").innerHTML = mine ? myHabitsHtml(me) : "";   // 🌱 v252: habits go under the score
   const totals = pointsByUser(), acts = activityPointsByUser(), star = stars(), from = data.points.week, to = weekEnd();
-  $("ptsWeek").textContent = `${weekLabel(data.points.week)} · ✅ Tasks: activities, school work, duties · ⭐ Habits: good habits, prayers, My day · 🧩 Fun: wishes · only kids are scored · starts again every ${DAYS[(starTime().day + 1) % 7]} (after the ⭐ on ${DAYS[starTime().day]})`;
+  $("ptsWeek").textContent = `${weekLabel(data.points.week)} · a new week every ${DAYS[(starTime().day + 1) % 7]}`;   // (v257: one short line)
   // ⭐ The order and the bar: the OVERALL score (see SCORE); the old points stay in ✅ · ⭐ · 🧩
   const fi = fairInfo(), fair = Object.fromEntries(Object.entries(fi).map(([id, x]) => [id, x.fair]));
   const sorted = fairOrder(fair);
   const medals = ["🥇", "🥈", "🥉"];
+  // 🎭 v257 (Broo2a): the kid's own character, feeling how the score is going (⭐ star = confetti · 80%+ proud · 50%+ happy · some = think · none yet = wave)
+  const ptFeelPic = (u, sc, mx, isStar) => { const r = mx ? sc / mx : 0;
+    const pic = charPic(u, isStar ? "confetti" : r >= .8 ? "proud" : r >= .5 ? "happy" : r > 0 ? "think" : "wave");
+    return pic ? `<img class="pt-feel" src="${pic}" alt="">` : safe(u.emoji); };
   $("ptsList").innerHTML = sorted.map((u, rank) => {   // (a tie: whoever reached it first is higher)
     const c = colorsOf(u), max = plannedCount(u.id) * POINTS_EACH, pct = fair[u.id];
     const kinds = pointKinds(u.id, from, to, acts[u.id]);
     return `<div class="pt-row${star.includes(u.id) ? " is-star" : ""}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">
       <div class="pt-rank">${fair[u.id] > 0 && rank < 3 ? `${medals[rank]}<small>${ordinal(rank + 1)}</small>` : `<small>${ordinal(rank + 1)}</small>`}</div>
-      <div class="face">${safe(u.emoji)}${starBadge(u.id)}</div>
+      <div class="face">${ptFeelPic(u, pct, fi[u.id].max, star.includes(u.id))}${starBadge(u.id)}</div>
       <div>
         <div class="pt-top"><span class="pt-name"><span class="pt-nameline">${buddyMiniHtml(u.id)}<span>${safe(u.name)}</span></span>${star.includes(u.id) ? `<span class="star-label">Shining Star of the Week!</span>` : ""}</span>
           ${wantChipHtml(u.id, star.includes(u.id))}<span class="pt-num pt-fair" aria-label="Score ${pct} of ${fi[u.id].max}"><small>⭐ Score</small> ${pct}<small> / ${fi[u.id].max}</small></span></div>
@@ -988,13 +997,15 @@ function drawPoints() {
 // ⭐ points on one day (activity ticks + habits, homework, …): the same ⭐ points as the week, never the 🎯 score
 const dayStarPts = (id, ds) => tickLog().filter(t => t.user === id && t.date === ds).length * POINTS_EACH + bonusPoints(id, ds, addDaysYmd(ds, 1));
 function myStarsHtml(id) {
-  const u = userById(id), today = todayYmd(), days = [6, 5, 4, 3, 2, 1, 0].map(b => addDaysYmd(today, -b));
-  const pts = days.map(d => dayStarPts(id, d)), now = pts[6], yest = pts[5], best = Math.max(...pts.slice(0, 6), 0);
+  // 📅 v257 (Broo2a point 36): the same Saturday–Friday points week as the home chart (days still to come: faded)
+  const u = userById(id), today = todayYmd(), days = weekDates();
+  const pts = days.map(d => d > today ? 0 : dayStarPts(id, d)), now = dayStarPts(id, today), yest = dayStarPts(id, addDaysYmd(today, -1));
+  const best = Math.max(0, ...days.map((d, i) => d < today ? pts[i] : 0));
   const goal = Math.max(10, best, now), pct = Math.round(now / goal * 100), on = Math.round(now / goal * 10);
   const head = !now ? "No stars yet today. Let's start!" : now > best ? `${plWord(now, "star")} today! Your best this week` : `${plWord(now, "star")} today!`;
   const sub = now > yest ? (yest ? `Beat yesterday (${yest})!` : "Great start!") : !yest ? "Tick something to get your first star!" : `${yest + 1 - now} more to beat yesterday (${yest})`;
   const hi = Math.max(1, ...pts), wd = d => DAYS[weekdayOf(d)].charAt(0);
-  const bars = days.map((d, i) => `<div class="ms-bar${i === 6 ? " now" : ""}"><b>${pts[i]}</b><i style="height:${Math.max(8, Math.round(pts[i] / hi * 100))}%"></i><small>${wd(d)}</small></div>`).join("");
+  const bars = days.map((d, i) => `<div class="ms-bar${d === today ? " now" : ""}${d > today ? " later" : ""}"><b>${d > today ? "" : pts[i]}</b><i style="height:${Math.max(8, Math.round(pts[i] / hi * 100))}%"></i><small>${wd(d)}</small></div>`).join("");
   const star = stars(), fi = fairInfo(), lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0];
   const starTxt = star.length ? `${star.map(k => safe(userById(k).name)).join(" & ")} ${star.length > 1 ? "are" : "is"} the Shining Star!`
     : lead && fi[lead.id].fair > 0 ? `Leading now: ${safe(lead.name)} · Score ${fi[lead.id].fair}` : "Who will it be this week?";
@@ -1004,7 +1015,7 @@ function myStarsHtml(id) {
       <p><b>${head}</b><small>Beat yourself, not anyone else</small></p></div>
     <div class="ms-today"><div class="ms-ring" style="--p:${pct}"><b>${now}<small>of ${goal}</small></b></div>
       <div><h3>Today</h3><div class="ms-stars" aria-label="${now} of ${goal} stars">${"★".repeat(on)}<span>${"★".repeat(10 - on)}</span></div><p>${sub}</p></div></div>
-    <div class="ms-week"><div class="ms-wh"><h3>Beat yourself</h3><span>last 7 days</span></div><div class="ms-bars">${bars}</div></div>
+    <div class="ms-week"><div class="ms-wh"><h3>This week</h3><span>${DAYS[weekdayOf(days[0])].slice(0, 3)} – ${DAYS[weekdayOf(days[6])].slice(0, 3)}</span></div><div class="ms-bars">${bars}</div><p class="ms-what">★ Stars each day · beat yourself, not anyone else</p></div>
     <div class="ms-shine">${starPic ? `<img src="${starPic}" alt="">` : "🌟"}<span><b>Shining Star of the week</b><small>${starTxt}</small></span><i aria-hidden="true">★</i></div>
   </div>`;
 }

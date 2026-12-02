@@ -331,7 +331,7 @@ function defaultHabits() {
     h("h-teeth-am", "🪥", "Brush teeth (morning)"),
     h("h-teeth-pm", "🪥", "Brush teeth (night)"),
     h("h-clothes", "👕", "Wear clean clothes"),
-    h("h-hug", "🤗", "Hug Mom and Dad"),
+    h("h-hug", "🤗", "Hug Mum and Dad"),
     h("h-water", "💧", "Drink water", "water"),
     h("h-quran", "📖", "Read Quran"),
     h("h-bed", "🛏️", "Make your bed"),
@@ -344,6 +344,12 @@ function defaultHabits() {
   ];
 }
 // Added later (older saved lists get them once, see habitsV2 in cleanData). ⏰ = the one 👨‍👩‍👧 parents check in the evening.
+const LITE_HABITS = ["h-prayers", "h-teeth-am", "h-teeth-pm", "h-bed", "h-book", "h-sleep"];
+// a kid just added to a new family: the other habits start turned off for them
+function liteHabitsFor(kidId) {
+  if (!data.habitsLite || !kidId || isParentId(kidId)) return;
+  data.habits.forEach(h => { if (!LITE_HABITS.includes(h.id) && !h.off.includes(kidId)) h.off.push(kidId); });
+}
 const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
 // A new family: all on except 🧹 Home duties.
@@ -361,6 +367,24 @@ const SURAHS = ["Al-Fatiha", "An-Naba", "An-Nazi'at", "Abasa", "At-Takwir", "Al-
 // 📔 My day: the 6 moods ([key, face, word]); 😢 😠 😨 → a gentle 🔔 to the parents
 const MOODS = [["happy", "😄", "Happy"], ["ok", "🙂", "OK"], ["sad", "😢", "Sad"], ["angry", "😠", "Angry"], ["scared", "😨", "Scared"], ["tired", "😴", "Tired"]];
 const HARD_MOODS = ["sad", "angry", "scared"];
+// 🎨 v257 (Broo2a's design): the 6 feelings as puffy clay faces, each its own pastel (drawn here, no picture files)
+const MOOD_CLAY = { happy: ["#f8df8e", "#d9bd68"], ok: ["#b3d4ad", "#8fb489"], sad: ["#b4d3f0", "#8fb2d4"], angry: ["#f4bcc8", "#d39aa7"], scared: ["#d8c6ee", "#b6a2d0"], tired: ["#f6c7a8", "#d9a184"] };
+function moodClay(k) {
+  const c = MOOD_CLAY[k];
+  if (!c) return "";
+  const ink = "#4a3428", eye = (x, y) => `<circle cx="${x}" cy="${y}" r="3.4" fill="${ink}"/>`;
+  const face = {
+    happy: `<path d="M20 29q4-5 8 0M36 29q4-5 8 0" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M20 37q12 15 24 0z" fill="${ink}"/>`,
+    ok: `${eye(24, 29)}${eye(40, 29)}<rect x="24" y="40" width="16" height="3.6" rx="1.8" fill="${ink}"/>`,
+    sad: `${eye(24, 29)}${eye(40, 29)}<path d="M24 45q8-8 16 0" stroke="${ink}" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M45 34q3 5 0 8q-3-3 0-8z" fill="#7fb0e6"/>`,
+    angry: `<path d="M18 22l10 4M46 22l-10 4" stroke="${ink}" stroke-width="3.6" stroke-linecap="round"/>${eye(25, 31)}${eye(39, 31)}<path d="M24 45q8-7 16 0" stroke="${ink}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+    scared: `<circle cx="24" cy="29" r="5" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="40" cy="29" r="5" fill="#fff" stroke="${ink}" stroke-width="2"/>${eye(24, 29).replace('r="3.4"', 'r="2.2"')}${eye(40, 29).replace('r="3.4"', 'r="2.2"')}<ellipse cx="32" cy="43" rx="3.6" ry="5" fill="${ink}"/>`,
+    tired: `<path d="M19 30h9M36 30h9" stroke="${ink}" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="42" r="3" fill="${ink}"/><text x="44" y="17" font-size="19" font-weight="900" fill="#8a6bbf" font-family="sans-serif">z</text>`
+  }[k];
+  return `<svg class="mood-clay" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="60" rx="20" ry="3" fill="rgba(90,60,40,.16)"/>`
+    + `<circle cx="32" cy="34" r="24" fill="${c[1]}"/><circle cx="32" cy="31" r="24" fill="${c[0]}"/>`
+    + `<ellipse cx="23" cy="17" rx="7" ry="4" fill="rgba(255,255,255,.6)" transform="rotate(-20 23 17)"/>${face}</svg>`;
+}
 // ✨ Sparks (stored as "buddy") that grow with all your points: a new look every 3 levels (4 stages).
 // first / last = the names on the pick card ("🐛 Caterpillar … grows into 🌈🦋 Rainbow butterfly").
 // (egg, seed, bug, dragon are the first 4: everyone who had one keeps it, with the same level.)
@@ -546,6 +570,8 @@ function emptyData() {
     // ⚙️ Features on / off for the family (see FEATURES); featuresChosen = a parent went through "✨ Make the app yours" once
     features: defaultFeatures(),
     featuresChosen: false,
+    // 🌱 v257 (Broo2a: 15 habits is a lot): a NEW family's kids start with only the 6 LITE_HABITS on (the rest: off, one tap in Settings)
+    habitsLite: true,
     // Habit ticks: "date|habit id|person" → true (one tick), [0/1 × 5] (prayers) or 1–6 (water drops). Kept 5 weeks.
     habitMarks: {},
     // 🎒 School, per kid (see cleanSchool): kid id → { info, grades, tasks, reviews, seesaw }
@@ -740,7 +766,8 @@ function cleanData(d) {
   if (Array.isArray(d.habits)) clean.habits = d.habits
     .filter(h => h && typeof h.id === "string" && h.id && !h.id.includes("|") && !REMOVED_HABITS.includes(h.id)
                  && typeof h.name === "string" && h.name.trim())
-    .map(h => ({ id: h.id, name: h.name.trim().slice(0, 40),
+    // v257: the old starter name "Hug Mom and Dad" → "Mum" like the rest of the app (a name a parent typed stays)
+    .map(h => ({ id: h.id, name: h.name.trim() === "Hug Mom and Dad" ? "Hug Mum and Dad" : h.name.trim().slice(0, 40),
                  emoji: typeof h.emoji === "string" && h.emoji.trim() ? h.emoji.trim().slice(0, 8) : "⭐",
                  kind: h.kind === "prayers" || h.kind === "water" ? h.kind : "single",
                  off: Array.isArray(h.off) ? [...new Set(h.off.map(String))].filter(id => userIds.includes(id)) : [],
@@ -767,6 +794,7 @@ function cleanData(d) {
   // (📱 "screen": a removed feature's switch is kept as it was, never shown)
   if (d.features && typeof d.features === "object") [...FEATURES.map(([k]) => k), "screen"].forEach(k => { if (typeof d.features[k] === "boolean") clean.features[k] = d.features[k]; });
   clean.featuresChosen = d.featuresChosen === true;
+  clean.habitsLite = d.habitsLite === true;   // (a family from before v257: false, so nothing changes for them)
   // 👂 ⏰ (kids) and 🍳 (parents) were added later: older saved lists get them once (removing them later is kept)
   if (d.habitsV2 !== true) {
     NEW_KID_HABITS.forEach(([id, emoji, name]) => { if (!clean.habits.some(h => h.id === id)) clean.habits.push({ id, emoji, name, kind: "single", off: [] }); });
@@ -1155,7 +1183,7 @@ const DEFAULT_SUBJECTS = {
 // 🏫 📚 🎓 The school basics saved on the kid (in 👤 the profile), in the order a missing one is asked
 const BASIC_KEYS = ["school", "curriculum", "year"];
 // ⭐ An activity's TYPE for the score (see SCORE): [key, emoji, word]. "other" is never scored.
-const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["activity", "⚽", "Activity"], ["sport", "🏊", "Sports"],
+const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["activity", "⚽", "Activity"], ["sport", "🏅", "Sports"],
   ["family", "👨‍👩‍👧", "Family time"], ["free", "🎈", "Free time"], ["other", "🗂️", "Other"]];   // (🎈 v182 Broo2a: free time, the person picks what to do; not scored)
 // (💻 🏊 👨‍👩‍👧 v213 Broo2a: School app = online study in the school's app, ticked ✅ like Study; Sports ticked like Activity; Family time not scored)
 // 🏷️ v213 (Broo2a) the family's own types (data.actTypes, set while loading in cleanData): [{ key "c-…", emoji, name, scored }]
@@ -1303,6 +1331,7 @@ function cleanSchool(s) {
       });
       return { level: lv >= 1 && lv <= 10 ? lv : 5, skills, history, topics, ...(["easy", "hard"].includes(x.pick) ? { pick: x.pick } : {}),
                ...(txt(x.words, 1500) ? { words: txt(x.words, 1500) } : {}),   // (🔑 the parents' key words)
+               ...(x.lang === "en" ? { lang: "en" } : {}),   // (🕌 v255 Islamic studies / Quran worksheets in English)
                ...(stuckIn(x.stuck) ? { stuck: stuckIn(x.stuck) } : {}) };   // (😟 v179: stuck topics: skipped / explained / the AI's help)
     });
     // 📄 Syllabus and 📋 Brief for parents (newer: older data has none)
@@ -1547,7 +1576,9 @@ function daysBetween(a, b) { return Math.round((fromYmd(b) - fromYmd(a)) / 86400
 function weekdayOf(s) { return (fromYmd(s).getDay() + 6) % 7; }   // 0 = Monday
 // 📅 The calendar's 12 dates (5 back, today, 6 ahead) · the plan's window (today + 6) · the 7 days up to today · a Mon–Sun week
 // 📅 v203: the weekday the week calendar starts on (0 = Monday … 6 = Sunday; ⚙️ Settings, default Sunday)
-const calWeekStartOf = () => (data && Number.isInteger(data.calWeekStart) ? data.calWeekStart : 6);
+// 📅 v257 (Broo2a: ONE week everywhere): the week starts the day after the Shining Star day (default Friday → Saturday),
+// the same week as the points, home chart and report (⚙️ "Week starts on" moves the Shining Star day with it)
+const calWeekStartOf = () => { let ann = 4; try { if (data && data.starAt) ann = data.starAt.day; } catch (e) {} return (ann + 1) % 7; };
 // The 7 dates of the week calendar: the week (from its start day) that has today, moved by shift weeks
 function calWeekDates(shift = 0) {
   const t = todayYmd(), back = (weekdayOf(t) - calWeekStartOf() + 7) % 7, first = addDaysYmd(t, shift * 7 - back);
@@ -1616,7 +1647,8 @@ function avatarSrc(id, mood = "happy") {
 // a person's character picture in a mood ("" when they haven't picked a character)
 const charPic = (u, mood) => u && isCharId(u.avatar) ? avatarSrc(u.avatar, mood) : "";
 // 🧸 v241 (Broo2a's design): kid picker = the kid's character standing on their name pill; the chosen kid waves
-const kidPickPic = (u, on) => charPic(u) ? `<img class="kp3-char" src="${charPic(u, on ? "wave" : "happy")}" alt="">` : `<span class="kp3-char kp3-emo">${safe(u.emoji)}</span>`;
+// (v257: the whole standing body, so it is never cut off behind the pill)
+const kidPickPic = (u, on) => charPic(u) ? `<img class="kp3-char kp3-stand" src="${charPic(u, "stand")}" alt="">` : `<span class="kp3-char kp3-emo">${safe(u.emoji)}</span>`;
 const faceAvatar = u => u && AVATAR_IDS.includes(u.avatar) ? u.avatar : "";
 const facePhoto = u => u && isParentId(u.id) && typeof u.photo === "string" && u.photo.startsWith("data:image/jpeg;base64,") ? u.photo : "";
 const faceHtml = u => facePhoto(u) ? `<img class="face-img" src="${u.photo}" alt="${safe(u.name)}">`

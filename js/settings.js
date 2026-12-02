@@ -22,8 +22,7 @@ function drawSettings() {
   drawHabitList();
   $("acctInfo").textContent = cloud.user ? `Signed in as ${cloud.user.email}. Everyone's phones share this family's data.`
     : cloud.enabled ? "Not signed in." : "Opened from a file: the cloud only works from a web address (http://…).";
-  $("signOutBtn").hidden = !cloud.user;
-  $("delAcctBtn").hidden = !cloud.user || !cloud.user.email || isKidDevice();   // (🗑️ parents with an email login only)
+  $("signOutBtn").hidden = $("delAcctBtn").hidden = true;   // (v257: Sign out + Delete family account are once, at the bottom of Settings)
   $("setNotify").innerHTML = notifyHtml();
   settingsMenu();
 }
@@ -45,7 +44,7 @@ const SET_SVG = {
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>' };
 // [key, icon (3D name, or "svg:name"), colour of the square, title, short line (or a function)]
 const SET_GROUPS = [
-  ["Plan and backup", [["acctInfo", "svg:sync", "#dff0d6", "Backup and sync", () => cloud.user ? "On · everyone's phones share it" : "This device only · turn on sync to share"],
+  ["Plan and backup", [["acctInfo", "svg:sync", "#dff0d6", "Backup and sync", () => cloud.user ? "Everyone's phones share it" : "This device only · turn on sync to share"],
     ["userList", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} in the plan`; }],
     ["@school", "school", "#e1ecfa", "School settings", "Curriculum, year, subjects"],
     ["bed-set", "k-calendar", "#fbf0d4", "Week settings", () => data.bedAll && data.bedAll.wd ? `Bedtime ${clock(toMin(data.bedAll.wd), true)} · weekend, school hours` : "Week, weekend, bedtimes, school hours"],
@@ -136,15 +135,15 @@ $("daySame").addEventListener("click", () => {
 // The calculated free time of one person for each day, listed under the "My day" boxes,
 // with the flexible activities the SAVED plan put inside it (nothing is re-planned here)
 // and the free time left after them (and their get ready / break).
-let freeWho = DAD;   // whose free time is showing (only on this screen, not saved)
+let freeWho = null;   // (v257: starts as the person using the app)   // whose free time is showing (only on this screen, not saved)
 function drawFreeTime() {
-  if (!data.users.some(u => u.id === freeWho)) freeWho = DAD;
+  if (!data.users.some(u => u.id === freeWho)) freeWho = exists(me) ? me : DAD;
   const who = userById(freeWho);
   $("freeTitle").textContent = `${who.name}'s free time (calculated)`;
   $("freeWho").innerHTML = data.users.map(x => {
     const c = colorsOf(x);
     return `<button type="button" class="chip ${x.id === freeWho ? "on" : ""}" data-freewho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"
-      ${x.id === freeWho ? `aria-current="true"` : ""}><span class="e">${safe(x.emoji)}</span>${safe(x.name)}</button>`;
+      ${x.id === freeWho ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${safe(x.name)}</button>`;
   }).join("");
   const days = planDays();   // the saved plan (null = no plan yet)
   $("freeRows").innerHTML = DAYS.map((d, i) => {
@@ -285,11 +284,14 @@ function redrawBedBox() { document.querySelectorAll(".bed-box").forEach(b => b.o
 // 💾 Save: the week, the weekend, every day's start (📅 My day), the kids' bedtimes and the 🏫 School activity
 function saveCalBox(d) {
   data.calWeekStart = d.weekStart;
+  if (d.weekStart !== calWeekStartOf()) { data.starAt = { ...data.starAt, day: (d.weekStart + 6) % 7 }; data.points.week = pointsWeekOf(new Date()); }   // (v257: one week: the ⭐ is on its last day)
   data.weekendDays = [...d.weekend].sort();
   if (d.nightsOwn) data.weekendNights = [...d.nights].sort(); else delete data.weekendNights;   // 🌙 v231
   const old = data.myDay.days || DAYS.map((_, i) => ({ start: clock24(dayWindow(i)[0]), end: clock24(dayWindow(i)[1]) }));
   const days = old.map((x, i) => { const s = d.weekend.includes(i) ? d.start.we : d.start.wd;
-    return { start: s, end: toMin(x.end) > toMin(s) ? x.end : "23:00" }; });
+    // (🌙 v257 one day end: the bedtime of that night, the latest one if a kid has their own later time)
+    const we = d.nights.includes(i), beds = [d.all, ...Object.values(d.kids).filter(Boolean)].map(b => toMin(we ? b.we : b.wd)).filter(m => m > toMin(s));
+    return { start: s, end: beds.length ? clock24(Math.max(...beds)) : toMin(x.end) > toMin(s) ? x.end : "23:00" }; });
   data.myDay = { ...data.myDay, start: days[0].start, end: days[0].end, weekendOwn: days[5].start !== days[0].start || days[5].end !== days[0].end,
                  weekendStart: days[5].start, weekendEnd: days[5].end, days };
   data.bedAll = { ...d.all };
@@ -607,7 +609,7 @@ $("uAdd").onclick = () => {
     return $("uErr").textContent = "Someone already has that name.";
   const old = data.users.find(u => u.id === editingUser);
   if (old) Object.assign(old, { name, emoji, color });
-  else data.users.push({ id: newId(), name, emoji, color });
+  else { const nu = { id: newId(), name, emoji, color }; data.users.push(nu); liteHabitsFor(nu.id); }
   resetUserForm();
   changed();
   draftToast(old ? "✓ Changed" : `✓ ${name} added`);
@@ -651,8 +653,7 @@ function drawFamily() {
     ${familySetup ? `<div class="card sc-newtopic"><b>🎉 Your family is ready!</b><p>Now add your kids. Each kid gets a code to sign in on their own phone or tablet.</p></div>` : ""}
     ${famPeopleHtml(kids, form)}
     ${online ? "" : `<div class="card"><p class="sc-empty">🔌 Codes need the internet and the family sign-in.</p></div>`}
-    ${cloud.familyId && isParentDevice() ? `<div class="card fam-id"><span>Family ID: <code>${safe(cloud.familyId)}</code></span>
-      <button class="pill" data-famidcopy>📋 Copy</button>${aiUsageHtml()}</div>` : ""}
+    ${cloud.familyId && isParentDevice() && aiUsageHtml() ? `<div class="card fam-id">${aiUsageHtml()}</div>` : ""}
     ${familySetup ? `<div class="btnrow" style="margin-top:18px"><button class="primary" data-famdone>✅ Done</button></div>` : ""}`;
 }
 // 🎨 v233 (Broo2a's picture): everyone in one list (character, name, a short line, Parent / Kid tag); tap a kid → their code + buttons;
@@ -712,7 +713,7 @@ async function saveFamilyKid() {
   let u = famEdit !== "new" && data.users.find(x => x.id === famEdit);
   const currBefore = u ? u.curriculum : "";
   if (u) Object.assign(u, { name, emoji, color }, about);
-  else { u = { id: newId(), name, emoji, color, ...about }; data.users.push(u); }
+  else { u = { id: newId(), name, emoji, color, ...about }; data.users.push(u); liteHabitsFor(u.id); }
   Object.keys(about).forEach(k => { if (!u[k]) delete u[k]; });
   if (!isParentId(u.id)) addCurrSubjects(u.id, currBefore);   // (📚 v231: the curriculum's subjects)
   const isNew = famEdit === "new";

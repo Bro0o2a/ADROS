@@ -347,7 +347,7 @@ function cleanWorksheet(d) {
            ...(aiTxt(d.detected_topic, 80) ? { detected_topic: aiTxt(d.detected_topic, 80) } : {}), ...(aiTxt(d.detected_subject, 30) ? { detected_subject: aiTxt(d.detected_subject, 30) } : {}),
            ...(aiTxt(d.swap, 30) ? { swap: aiTxt(d.swap, 30) } : {}), ...(d.done === true ? { done: true } : {}),
            ...(wsKeyWordsClean(d.key_words).length ? { key_words: wsKeyWordsClean(d.key_words) } : {}), ...(d.kwOff === true ? { kwOff: true } : {}),   // (🔑 v191: the lesson's key words, a hint box on the paper)
-           ...(d.lang === "ar" ? { lang: "ar" } : {}) };   // (🇦🇪 written in Arabic: shown right-to-left)
+           ...(["ar", "en"].includes(d.lang) ? { lang: d.lang } : {}) };   // (🇦🇪 written in Arabic: shown right-to-left)
 }
 // The check: { score, max_score, overall_note, questions: [{ number, correct, points, note }], at, aiScore?, dadNote?,
 //              strong_points?, weak_points?: ["Adding fractions", …], coach_tip?: for the parents }   (older checks have none of the last 3)
@@ -528,7 +528,7 @@ const wsBandOf = (kid, subject, mode) => ["placement", "level_check"].includes(m
 // Everything extra the AI gets about the kid: 😊 names · 💛 likes · 🎚️ level
 // 📚 v157 topic names: "Big topic › small topic" (so the topics of one unit sit together, see topicsCardHtml)
 const TOPIC_NAME_RULE = "name every topic as 'Big topic › small topic', 2 to 5 words, capital first letter, for example 'Fractions › Adding', 'Plants › Life cycle', 'Grammar › Pronouns'. No lesson numbers or dates. Use the same big topic name for topics of the same unit, and keep an existing topic's name when it is the same topic";
-const WS_KEY_NOTE = " Each question's topic: " + TOPIC_NAME_RULE + "." + " For every explain question, the answer is the 2 or 3 KEY IDEAS a good answer needs, short and separated by ' · ', each one a DIFFERENT idea, never the same idea split into its small sums, and never an example or a worked sum as its own idea (put an example in brackets inside the idea it shows) (so marking is fair to a child who explains in their own words). For a word problem with several steps, choose numbers so that no middle step gives the same number as the final answer, and say clearly in the question which amount each fraction is of (for example '1/3 of the money he has left after buying games'). MATCHING: work out each match yourself from YOUR OWN right column. Write the answer as each pair with the EXACT words of its right item, pairs separated by ' | ', for example '1-B = 3 groups of 5 | 2-C = 4 groups of 4 | 3-A = 5 groups of 2' (Arabic: '1-ب = فرحان | 2-أ = ضخم'). Never copy an example answer from the instructions: check every pair is truly right before you finish. Column 2 must never point to its match: no hints like '1/3 (from 3/9)'; if two items in column 2 would be the same, change a question so every item in column 2 is different. NEVER GIVE THE ANSWER AWAY: the answer must not be written anywhere on the paper (not in the question, not in a second part that says 'explain why the answer is …', the clue in brackets, an example, column 2, or another question). SPELLING: the word being tested must never appear spelled correctly on the sheet (except as one of the choices in 'Choose the correct spelling'); a clue gives only its meaning or its first letter, never the word itself. Write each question only ONCE, finished and clean: never think out loud or correct yourself inside a question (no 'wait', 'actually', 'read carefully: …', 'I mean', 'oops'). If a number does not work, choose new numbers before you write the question.";
+const WS_KEY_NOTE = " Each question's topic: " + TOPIC_NAME_RULE + "." + " For every explain question, the answer is the 2 or 3 KEY IDEAS a good answer needs, short and separated by ' · ', each one a DIFFERENT idea, never the same idea split into its small sums, and never an example or a worked sum as its own idea (put an example in brackets inside the idea it shows) (so marking is fair to a child who explains in their own words). For a word problem with several steps, choose numbers so that no middle step gives the same number as the final answer, and say clearly in the question which amount each fraction is of (for example '1/3 of the money he has left after buying games'). MATCHING: work out each match yourself from YOUR OWN right column. Write the answer as each pair with the EXACT words of its right item, pairs separated by ' | ', for example '1-B = 3 groups of 5 | 2-C = 4 groups of 4 | 3-A = 5 groups of 2' (Arabic: '1-ب = فرحان | 2-أ = ضخم'). Never copy an example answer from the instructions: check every pair is truly right before you finish. Column 2 must never point to its match: no hints like '1/3 (from 3/9)'; if two items in column 2 would be the same, change a question so every item in column 2 is different. NEVER GIVE THE ANSWER AWAY: the answer must not be written anywhere on the paper (not in the question, not in a second part that says 'explain why the answer is …', the clue in brackets, an example, column 2, or another question). SPELLING: the word being tested must never appear spelled correctly on the sheet (except as one of the choices in 'Choose the correct spelling'); a clue gives only its meaning or its first letter, never the word itself. Write each question only ONCE, finished and clean: never think out loud or correct yourself inside a question (no 'wait', 'actually', 'read carefully: …', 'I mean', 'oops'). If a number does not work, choose new numbers before you write the question. MULTIPLE CHOICE: 3 or 4 choices, EXACTLY ONE fully right, and the answer copied EXACTLY from that choice (capitals, full stop, ? and ! too). For capital letter or punctuation questions ('which one is written correctly?'), write the fully correct sentence as one choice and give every other choice ONE clear mistake; read every choice letter by letter before you finish.";
 // 🔑 Key words, written by a parent per kid per subject (e.g. "evaporation = water turns into a gas"): the words the class uses.
 // New worksheets use them, and the check accepts them (or any words with the same meaning).
 const wsWordsOf = (kid, subject) => { const L = learnRead(kid, subject); return (L && L.words) || ""; };
@@ -538,10 +538,6 @@ const wsWordsCheck = (kid, subject) => { const w = wsWordsOf(kid, subject).trim(
   return w ? ` KEY WORDS the class uses, written by the parents: ${w.replace(/\s*\n\s*/g, "; ")}. When a child answers with one of these words, or with other words that mean the SAME thing (a key word's meaning, an example of it, or the word itself), it is RIGHT: judge the meaning, not the exact words of the key.` : ""; };
 // 🔑 v191 a worksheet's key words box: the lesson's words the kid should use in the answers (AI picks them, parents add/remove)
 const wsKeyWordsClean = a => [...new Set(aiArr(a, 16).map(x => aiTxt(x, 40).replace(/\s*=.*$/, "").trim()).filter(Boolean))].slice(0, 12);
-// (the parents' subject key words, words only: "evaporation = water turns into a gas" → "evaporation")
-const wsParentWords = (kid, subject) => wsWordsOf(kid, subject).split("\n").map(x => x.replace(/\s*[=:–-].*$/, "").trim()).filter(Boolean);
-// (a new worksheet's words: the AI's, or (an older AI server without them) the parents' words for the subject)
-const wsKeyWordsFor = (r, kid, subject) => wsKeyWordsClean(r.key_words).length ? r.key_words : wsParentWords(kid, subject);
 const wsWordsHtml = (kid, subject) => !isParentDevice() || !learnRead(kid, subject) ? "" : (() => { const w = wsWordsOf(kid, subject), n = w.split("\n").filter(x => x.trim()).length;
   return `<details class="ws-words"><summary><b>🔑 Key words</b> ${n ? `(${n})` : "· the words the class uses"}</summary>
   <p class="hint">One per line, like <i>evaporation = water turns into a gas</i>. New worksheets use them, and the check accepts them or any words that mean the same.</p>
@@ -560,7 +556,7 @@ document.addEventListener("click", e => {
   if (sm) sm.innerHTML = `<b>🔑 Key words</b> ${w ? `(${w.split("\n").length})` : "· the words the class uses"}`;
   toast(w ? `🔑 Saved. New ${subject} worksheets and checks for ${kidNameOf(kid)} will use these words.` : "🔑 Key words cleared.", 3500);
 });
-const wsKidNote = (kid, subject, mode) => wsNamesNote(kid) + wsLikesNote(kid) + wsPickNote(kid, subject, mode) + wsWordsNote(kid, subject) + WS_KEY_NOTE;
+const wsKidNote = (kid, subject, mode) => wsNamesNote(kid) + wsLikesNote(kid) + wsPickNote(kid, subject, mode) + wsWordsNote(kid, subject) + wsLangNote(kid, subject) + WS_KEY_NOTE;
 // 🎚️ The level slider (parents): 1 … 10, and under it where the kid stands now + a suggestion
 function learnAdvice(kid, subject) {
   const L = learnRead(kid, subject), lv = levelNow(L), last = checkedOf(kid, subject).slice(0, 3), who = kidNameOf(kid);
@@ -964,19 +960,39 @@ document.addEventListener("click", e => {
 // each question then has question_ar, shown small and grey under it, right-to-left.
 const AR_SUBJECT = /arab|islam|quran|qur'?an|tarbiya|عرب|إسلام|اسلام|دين|قرآن|تربية/i;
 const isArabicSubject = name => AR_SUBJECT.test(String(name || ""));
-const isArabicWs = w => w.lang === "ar" || isArabicSubject(w.subject);
+// 🕌 v255 (Broo2a): Islamic studies and Quran can be in Arabic (the default) or in English with the Islamic words in Arabic, chosen per
+// kid and subject in the Make worksheet pop-up (saved as learn.lang "en"). The Arabic language subject always stays Arabic.
+const ISLAMIC_SUBJECT = /islam|quran|qur'?an|tarbiya|إسلام|اسلام|دين|قرآن|تربية/i;
+const isIslamicSubject = name => ISLAMIC_SUBJECT.test(String(name || "")) && !/arabic|عربي/i.test(String(name || ""));
+const islamEnglish = (kid, subject) => isIslamicSubject(subject) && (learnRead(kid, subject) || {}).lang === "en";
+const isArabicWs = w => w.lang === "ar" || (w.lang !== "en" && isArabicSubject(w.subject));
 const TR_KEY = SAVE_KEY + ".translate.";
 const translateOn = kid => { try { return localStorage.getItem(TR_KEY + kid) === "1"; } catch (e) { return false; } };
 const setTranslate = (kid, on) => { try { localStorage.setItem(TR_KEY + kid, on ? "1" : "0"); } catch (e) {} };
 // What goes to the worksheet server (and lang is kept on the worksheet)
-const langBody = (kid, subject) => isArabicSubject(subject) ? { lang: "ar" } : translateOn(kid) ? { translate: true } : {};
-// The toggle (not for an Arabic / Islamic subject: those are all in Arabic)
-const translateToggleHtml = (kid, subject) => isArabicSubject(subject) ? "" :
+const langBody = (kid, subject) => islamEnglish(kid, subject) ? { lang: "en" } : isArabicSubject(subject) ? { lang: "ar" } : translateOn(kid) ? { translate: true } : {};
+// (🕌 the note an English Islamic / Quran worksheet sends: English, the Islamic words in Arabic with their meaning)
+const wsLangNote = (kid, subject) => islamEnglish(kid, subject) ? ` LANGUAGE: write this ${subject} worksheet in ENGLISH (title, questions, choices, answers), not in Arabic. Keep each Islamic word in Arabic letters with its English sound and meaning in brackets, for example 'What is صلاة (Salah, prayer)?'. Quran verses and duas stay in Arabic.` : "";
+// The toggle (not for an Arabic / Islamic subject: those are all in Arabic; Islamic studies and Quran get the 🕌 language choice instead)
+const translateToggleHtml = (kid, subject) => isIslamicSubject(subject) ? wsLangPickHtml(kid, subject) : isArabicSubject(subject) ? "" :
   `<label class="checkline tr-toggle"><input type="checkbox" data-translate="${safe(kid)}" ${translateOn(kid) ? "checked" : ""}> <span>🌐 Arabic translation of questions</span></label>`;
 document.addEventListener("change", e => {
   if (!e.target.matches || !e.target.matches("[data-translate]")) return;
   setTranslate(e.target.dataset.translate, e.target.checked);
   toast(e.target.checked ? "🌐 New worksheets will have an Arabic translation of each question." : "🌐 No Arabic translation on new worksheets.", 3000);
+});
+// 🕌 Arabic | English for Islamic studies / Quran (the kid or a parent picks; remembered for that kid and subject)
+const wsLangPickHtml = (kid, subject) => { const en = islamEnglish(kid, subject), v = `${safe(kid)}|${safe(encodeURIComponent(subject))}`;
+  return `<div class="ws-langpick" role="radiogroup" aria-label="Worksheet language"><span>🌐 Language:</span>
+    <label><input type="radio" name="wslang-${safe(kid)}" data-wslang="${v}" value="ar" ${en ? "" : "checked"}> Arabic</label>
+    <label><input type="radio" name="wslang-${safe(kid)}" data-wslang="${v}" value="en" ${en ? "checked" : ""}> English</label></div>`; };
+document.addEventListener("change", e => {
+  if (!e.target.matches || !e.target.matches("[data-wslang]")) return;
+  const [kid, sub] = e.target.dataset.wslang.split("|"), subject = decodeURIComponent(sub), L = learnFor(kid, subject);
+  if (!L) return;
+  if (e.target.value === "en") L.lang = "en"; else delete L.lang;
+  writeData();
+  toast(e.target.value === "en" ? `🌐 New ${subject} worksheets will be in English, with the Islamic words in Arabic.` : `🌐 New ${subject} worksheets will be in Arabic.`, 3500);
 });
 // "Wed 29 Oct 2026" (the day the worksheet was made)
 const wsDateText = s => { if (!isYmd(s)) return ""; const d = fromYmd(s); return `${SHORT[weekdayOf(s)]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
@@ -1015,7 +1031,7 @@ async function newWorksheet(kid, subject, topics, count, mode, key, extra, open 
                                         ...langBody(kid, subject) }, key);   // (🇦🇪 Arabic / 🌐 translation)
   if (!r) return null;
   const found = aiTxt(r.detected_topic, 80), name = subject || aiTxt(r.detected_subject, 30) || "Other";   // (⚡ the topic in the file)
-  const ws = wsExamOrder(cleanWorksheet({ ...r, key_words: wsKeyWordsFor(r, kid, name), kid, subject: name, topics: topics.length ? topics : [found || name], count, date: todayYmd(), by: me, ...(langBody(kid, subject).lang ? { lang: "ar" } : {}),
+  const ws = wsExamOrder(cleanWorksheet({ ...r, kid, subject: name, topics: topics.length ? topics : [found || name], count, date: todayYmd(), by: me, ...(langBody(kid, subject).lang ? { lang: langBody(kid, subject).lang } : {}),
                               at: new Date().toISOString(), answers: [], purpose: mode, ...(wsBandOf(kid, subject, mode) !== "normal" ? { pick: wsBandOf(kid, subject, mode) } : {}),
                               ...(!["placement", "level_check"].includes(mode) && learnRead(kid, subject) ? { lvl: levelNow(learnRead(kid, subject)) } : {}), ...(instant && found ? { part: found } : {}), ...keep }));
   if (!ws) { toast("🤖 The worksheet came back empty. Please try again.", 4000); return null; }

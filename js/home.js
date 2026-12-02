@@ -10,7 +10,7 @@ let kidPanel = null;
 //   Every page title (h1.page-title) becomes one after each render; the home's date is one too (see drawHome).
 const PUFF_PILLS = { home: "plan your day, make it happen!", mine: "plan your week, make it happen!", school: "learn, explore, grow!", points: "every star counts!",
   me: "this is me!", add: "plan something new", settings: "make it just right", family: "together is better", diary: "how was your day?", report: "look how you grow!",
-  kidswork: "busy little bees!", kid: "all about them", extra: "have fun together!", setup: "make the app yours" };
+  kidswork: "busy little bees!", kid: "all about them", extra: "have fun together!", setup: "pick what your family uses" };
 const SUBJECT_PILLS = [[/math/i, "practice makes perfect!"], [/science/i, "ask, try, discover!"], [/english/i, "read, write, shine!"], [/arabic/i, "every word counts!"],
   [/islam|quran/i, "learn with your heart"], [/ssa|social|humanit/i, "explore the world!"]];
 // 🧒 v227 (Broo2a): the bunny/bear/heart stickers are gone; the banner shows YOUR character (picked in 👤 Me) with the feeling of that page.
@@ -19,7 +19,8 @@ const PAGE_MOODS = { home: "wave", mine: "point", school: "reading", points: "pr
   diary: "happy", report: "proud", kidswork: "think", kid: "wave", extra: "happy", setup: "point" };
 // 🌈 v233 (Broo2a's colourful pictures): the banner shows the page's kid on the left and again on the right (another feeling); home: a brother/sister
 const RIGHT_MOODS = { mine: "jump", school: "jump", points: "confetti", me: "proud", report: "jump", kid: "jump", diary: "wave" };
-const buddyId = () => screen === "school" && typeof schoolKid !== "undefined" && exists(schoolKid) ? schoolKid : me;
+const buddyId = () => screen === "school" && typeof schoolKid !== "undefined" && exists(schoolKid) ? schoolKid
+  : screen === "me" && typeof meWho !== "undefined" && exists(meWho) ? meWho : me;   // (v257: someone's profile shows THEIR character)
 const otherKids = id => data.users.filter(u => !isParentId(u.id) && u.id !== id && charPic(u));
 const puffDeco = mood => { const id = buddyId(), src = charPic(userById(id), mood || PAGE_MOODS[screen] || "happy"), sib = otherKids(id)[0];
   // (Broo2a 27 Nov: a kid's pages show ONLY that kid's character, in 2 feelings; the home page may show the whole family)
@@ -32,7 +33,7 @@ const BUDDY_LINES = { home: ["wave", "Hi {n}!", "Let's make today a great day"],
   report: ["proud", "Look how you grow!", "Every week a little better"], kidswork: ["think", "Let's see today's work", "Who needs a little help?"],
   add: ["point", "What are we planning?", "Pick a type, who it is for, and when."], settings: ["point", "Make it just right", "Change anything, any time"],
   family: ["wave", "Together is better", "Everyone in one place"], kid: ["wave", "All about {n}", "Scores, school and today"], extra: ["happy", "Have fun together!", ""],
-  setup: ["point", "Make the app yours", "Turn on what your family needs"] };
+  setup: ["point", "Let's set it up", "Turn on what your family needs"] };
 // 🧒 3 characters at the end of a page: [mood, word] × 3 (me in 3 feelings; on home: me, then my brothers/sisters)
 const STRIP_WORDS = { school: [["reading", "Read"], ["jump", "Learn"], ["proud", "Grow"]], mine: [["point", "Plan"], ["think", "Do"], ["confetti", "Win"]],
   points: [["think", "Try"], ["jump", "Shine"], ["confetti", "Win"]], home: [["wave", "Hello"], ["jump", "Play"], ["proud", "Learn"]] };
@@ -308,7 +309,7 @@ function homeWeekHtml() {
   const cols = ["#8fb0c8", "#f5bd55", "#7fad9c", "#f78a63", "#b39bd6", "#e9776a", "#d9c3a5"], today = todayYmd();
   const days = weekDates().map(d => ({ d, n: kids.reduce((t, k) => t + planDay(d).items.filter(it => it.people.includes(k.id) && !it.gone && isDone(d, it.actId, k.id)).length, 0) }));
   const max = Math.max(1, ...days.map(x => x.n));
-  return `<div class="ph5-card ph5-week">${SPARKLES}<div class="ph5-h"><b>This week</b><small>Family activity</small></div>
+  return `<div class="ph5-card ph5-week">${SPARKLES}<div class="ph5-h"><b>This week</b><small>Activities done</small></div>
     <div class="ph5-bars">${days.map((x, i) => `<span class="ph5-col${x.d === today ? " today" : ""}${x.d > today ? " later" : ""}"><em>${x.n || ""}</em><i style="height:${Math.max(6, Math.round(x.n / max * 100))}%;--b:${cols[i % 7]}"></i><small>${DAYS[weekdayOf(x.d)][0]}</small></span>`).join("")}</div></div>`;
 }
 // 🔔 Needs you as a list card (a tap opens it, same as before)
@@ -419,7 +420,9 @@ document.addEventListener("click", e => {
 // 💬 v213 Ask us: an email to the app's support address (the phone's email app opens)
 document.addEventListener("click", e => {
   if (!(e.target.closest && e.target.closest("[data-askus]"))) return;
-  location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${APP_NAME}: a question`)}`;
+  // (v257: the Family ID goes at the bottom of the email, so we can help: it's no longer shown on the Family page)
+  const fid = typeof cloud !== "undefined" && cloud.familyId ? `\n\n\n(Family ID, for support: ${cloud.familyId})` : "";
+  location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${APP_NAME}: a question`)}${fid ? `&body=${encodeURIComponent(fid)}` : ""}`;
 });
 let hubOpen = "";   // which big button is open (kept when the home redraws)
 document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.hubg) { if (d.open) hubOpen = d.dataset.hubg; else if (hubOpen === d.dataset.hubg) hubOpen = ""; } }, true);
@@ -922,10 +925,12 @@ const TOUR_KID = [["✅", "Tick your tasks", "When you finish something, tap its
                   ["🧩", "Solve your riddles", "A riddle pops up when you open the app. Stuck? Ask someone in the family for help."],
                   ["📔", "Tell us your day", "Pick a face for how you feel, and write a line about your day."],
                   ["✨", "Grow your Spark", "All your points help your Spark grow. Can you reach the next level?"]];
-const TOUR_PARENT = [["📅", "Family calendar", "Everyone's week in one place. ✨ Plan my week fits all the activities together."],
+const TOUR_PARENT = [["📅", "Family calendar", "Everyone's week in one place. Tap ✨ Plan my week and the app fits all the activities in for you."],
                      ["🎒", "School coach", "Upload today's school work: 🤖 makes worksheets, checks the answers and tells you what to practise."],
                      ["⭐", "Points & the kids' habits", "⭐ Score (out of 100, each week): 📚 study sessions (60: 30 for doing the planned time + 30 for their results) + ⚡ extra worksheets (each adds its mark × 2, up to 20) + ✅ items and habits ticked (20). Each missed ⭐ must-do takes off 2, except on your days off (📅 Calendar setup). Points still grow the ✨ Spark."],
                      ["⚙️", "Settings", "Turn features on or off for your family, and set up the people and the day."]];
+// (v257: clay pictures instead of emoji: the 📅 emoji showed a wrong date, "July 17")
+const TOUR_CLAY = { "📅": "c-calendar", "🎒": "c-backpack", "⭐": "c-star", "⚙️": "c-shield", "✅": "c-check", "📔": "c-book", "✨": "c-rocket" };
 let tourShown = false;   // (once per opening of the app)
 function maybeShowTour() {
   const u = userById(me);
@@ -941,7 +946,7 @@ function showTour() {
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "How the app works");
   box.innerHTML = `<div class="tour-box" style="--c:${c.color};--soft:${c.soft}">
-    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${e}</div><h2>${title}</h2><p>${text}</p>
+    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${TOUR_CLAY[e] ? ico3d(TOUR_CLAY[e], "tour-clay") : e}</div><h2>${title}</h2><p>${text}</p>
       <small>${i + 1} / ${cards.length}</small></div>`).join("")}</div>
     <div class="tour-dots">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>
     <div class="btnrow"><button data-tourskip>Skip</button><button class="primary" data-tournext>Next ›</button></div></div>`;

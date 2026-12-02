@@ -423,14 +423,17 @@ function openDiary(who) {
 function drawDiary() {
   if (!diaryWho || !exists(diaryWho) || !canSeeMood(diaryWho)) diaryWho = me;
   const who = diaryWho, mine = who === me, u = userById(who), today = todayYmd();
-  $("diaryTitle").textContent = mine ? "📔 My day" : `📔 ${u.emoji} ${u.name}'s days`;
+  $("diaryTitle").textContent = mine ? "📔 My day" : `📔 ${u.name}'s days`;
   // 👨‍👩‍👧 A parent: chips to look at a kid's days
   const kids = isParentViewer() ? kidsList() : [];
   const chips = kids.length ? `<div class="chips dy-who">${[userById(me), ...kids].map(x => { const c = colorsOf(x); return `<button class="chip ${x.id === who ? "on" : ""}"
-    data-dywho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"><span class="e">${safe(x.emoji)}</span>${x.id === me ? "Me" : safe(x.name)}</button>`; }).join("")}</div>` : "";
+    data-dywho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}">${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${x.id === me ? "Me" : safe(x.name)}</button>`; }).join("")}</div>` : "";
   // 📅 the last 14 days, with the mood on each
-  const strip = Array.from({ length: DIARY_DAYS }, (_, i) => { const dt = new Date(); dt.setDate(dt.getDate() - (DIARY_DAYS - 1 - i)); return ymd(dt); }).map(date => {
+  // (📅 v257: last week + this week, 7 a row, starting on the app's week day (Saturday); days still to come are greyed)
+  const wk0 = addDaysYmd(pointsWeekOf(new Date()), -7);
+  const strip = Array.from({ length: DIARY_DAYS }, (_, i) => addDaysYmd(wk0, i)).map(date => {
     const e = diaryOf(who, date), on = (diaryDay || today) === date;
+    if (date > today) return `<span class="dy-day dy-later" aria-hidden="true"><small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">·</span><small>${fromYmd(date).getDate()}</small></span>`;
     return `<button class="dy-day ${on ? "on" : ""}" data-dyday="${date}" aria-label="${safe(shortDate(date))}${e ? ": " + moodWord(e.mood) : ""}">
       <small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">${e ? moodFace(e.mood) : "·"}</span><small>${fromYmd(date).getDate()}</small></button>`;
   }).join("");
@@ -466,13 +469,13 @@ function diaryFormHtml(e) {
   const val = k => dr && dr.lines[k] != null ? dr.lines[k] : (e && e[k]) || "", priv = dr && dr.private != null ? dr.private : !!(e && e.private);
   return `<div class="card sc-form dy-form"><h2>How do you feel today?</h2>
     <div class="dy-moods" role="radiogroup" aria-label="My mood">${MOODS.map(([k, face, word]) => `<button class="dy-mood ${mood === k ? "on" : ""}" data-dymood="${k}"
-      role="radio" aria-checked="${mood === k}"><span class="e">${face}</span><small>${word}</small></button>`).join("")}</div>
+      role="radio" aria-checked="${mood === k}"><span class="e">${moodClay(k) || face}</span><small>${word}</small></button>`).join("")}</div>
     <p class="hint">All optional, one line each. 🎤 Tip: tap the mic on your keyboard to talk instead of typing.</p>
     ${DIARY_LINES.map(([k, emoji, label]) => `<label class="small" for="dy-${k}">${emoji} ${label}</label>
       <input type="text" id="dy-${k}" maxlength="120" value="${safe(val(k))}" placeholder="🎤 ${label}…">`).join("")}
     ${parent ? `<p class="hint">🔒 Your days are just for you.</p>` : `<label class="checkline"><input type="checkbox" id="dyPrivate" ${priv ? "checked" : ""}> 🔒 Just for me (your parents still see the face)</label>`}
     <div class="err" id="dyErr"></div>
-    <div class="btnrow"><button class="primary" data-dysave>💾 Save${e && e.pts ? "" : ` (+${DIARY_POINTS} ⭐)`}</button></div></div>`;
+    <div class="btnrow"><button class="primary" data-dysave>💾 Save${e && e.pts || isParentId(me) ? "" : ` (+${DIARY_POINTS} ⭐)`}</button></div></div>`;
 }
 function saveDiary(button) {
   const today = todayYmd(), key = `${today}|${me}`, old = data.points.diary[key];
@@ -490,7 +493,7 @@ function saveDiary(button) {
   dropDiaryDraft();   // (saved: the typed copy isn't needed any more)
   const r = button.getBoundingClientRect();
   celebrate(r.left + r.width / 2, r.top + r.height / 2, colorsOf(u).color, false);
-  toast(old && old.pts ? "📔 Saved!" : `📔 Saved! +${DIARY_POINTS} ⭐`, 2400, colorsOf(u).color);
+  toast(old && old.pts || isParentId(me) ? "📔 Saved!" : `📔 Saved! +${DIARY_POINTS} ⭐`, 2400, colorsOf(u).color);   // (v257: parents get no stars)
 }
 
 // =====================================================================

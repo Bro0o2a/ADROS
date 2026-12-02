@@ -178,6 +178,17 @@ const EXTRA_EACH = 2, EXTRA_MAX = 20, MUST_MISS_POINTS = 2;
 // An activity's type: the one picked in ✏️ Add activities (older ones got theirs once, see defaultActType)
 const actTypeOf = a => defaultActType(a);
 const actTypeInfo = k => allActTypes().find(t => t[0] === k) || ACT_TYPES.find(t => t[0] === "other");
+// 😀 v256 (Broo2a: Quran showed ⚽ and Football 🏊): the emoji next to an activity's name comes from its NAME first,
+// and only an unknown name gets its type's emoji. (Order matters: the first match wins.)
+const NAME_EMOJI = [[/quran|qur.an|tajweed|hifz|surah/i, "📖"], [/pray|salah|salat|masjid|mosque/i, "🕌"], [/football|soccer/i, "⚽"],
+  [/basket/i, "🏀"], [/swim/i, "🏊"], [/tennis|padel/i, "🎾"], [/karate|taekwondo|judo|kung ?fu|martial/i, "🥋"], [/gym|fitness|exercise/i, "🏋️"],
+  [/\brun|\bjog|athlet/i, "🏃"], [/cycl|bike/i, "🚲"], [/horse|riding/i, "🏇"], [/dance|ballet/i, "💃"], [/volley/i, "🏐"], [/cricket/i, "🏏"],
+  [/music|piano|guitar|violin|\bsing|drum/i, "🎵"], [/\bart\b|draw|paint|craft/i, "🎨"], [/math|number/i, "🔢"], [/science|\blab\b/i, "🔬"],
+  [/\bread|book|story|library/i, "📚"], [/chess/i, "♟️"], [/\bcod(e|ing)\b|robot/i, "🤖"]];
+function actEmoji(name, type) {
+  const hit = NAME_EMOJI.find(([re]) => re.test(name || ""));
+  return hit ? hit[1] : actTypeInfo(type || "activity")[1];
+}
 // The score's parts: the activity types + 🎓 Level (not an activity type)
 const scorePartInfo = k => k === "study" ? ["study", "📚", "Study sessions"] : k === "extra" ? ["extra", "⚡", "Extra worksheets"] : k === "ticks" ? ["ticks", "✅", "Ticks"] : k === "level" ? ["level", "🎓", "Level"] : actTypeInfo(k);
 // One type, one person, this week SO FAR: the planned items (days up to today; today's only once they've started, Dubai time)

@@ -241,7 +241,7 @@ function navHtml(dates) {
     <div class="k-days"><button class="k-arrow" data-kprev aria-label="Previous ${wholeWeek ? "week" : "day"}">‹</button>${dates.map(ds => [ds, calDates().indexOf(ds)])
       // (v154: Day = only the day before, the day, the day after · Week = the 7 days shown)
       // (📱 v212 ✏️ Edit calendar: every day from today shows, so a session can be dropped on any of them)
-      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 1)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
+      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 2)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
       return `<button class="k-dbtn wd-${weekdayOf(ds)} ${i === viewDay && !wholeWeek ? "sel" : ""} ${ds === today ? "istoday" : ""} ${ds < today ? "past" : ""}" data-kday="${i}" data-date="${ds}"
         ${ds === today ? `aria-label="${d} (today)"` : ""}>${d}<small>${fromYmd(ds).getDate()}</small></button>`; }).join("")}<button class="k-arrow" data-knext aria-label="Next ${wholeWeek ? "week" : "day"}">›</button></div></div>`;
 }
@@ -258,7 +258,7 @@ function actIcon3d(name, type, cls = "k-ic") {
 // What a block shows: big title, colors, and a smaller line underneath.
 function blockInfo(b) {
   const withDad = b.helper ? ` · ${withText(b)}` : "";   // (🤝 with the helping parent)
-  const subject = findSubject(b.name), te = actTypeInfo(b.type || "activity")[1];   // (⭐ the type's emoji next to the name)
+  const subject = findSubject(b.name), te = actEmoji(b.name, b.type);   // (⭐ the type's emoji next to the name)
   // Fixed activities (School, Gym, Work …) and shared ones (several people): soft grey, with a small colored dot
   // for each person, so each person's own lessons stand out in their color.
   if (b.fixed || b.users.length > 1) {
@@ -391,7 +391,7 @@ function weekHtml(days, opts) {
       const sameBtn = same ? `<button class="k-same" data-same="${safe(same)}" title="${safe(same)}" aria-label="${safe(same)}">⇄</button>` : "";
       // Narrow card (side by side): a short title (emoji + name) instead of the full one.
       // Fixed or shared: just the colored dots, not everyone's names (tap the card for the full details).
-      const subject = findSubject(b.name), te = actTypeInfo(b.type || "activity")[1];
+      const subject = findSubject(b.name), te = actEmoji(b.name, b.type);
       // (as HTML: a parent's 🖼️ photo instead of their emoji)
       // (🫧 v160: the 3D icon is the only picture: no type emoji next to it)
       const nm = safe(b.fixed || !subject ? b.name : subject.name);
@@ -696,7 +696,9 @@ function weekRowsHtml(dayParts, headHtml, whole = wholeWeek, bars = [], dates = 
     // (📅 the hour grid: a label on each full hour only, and a thin line across the week)
     if (grid) { if (t % 60 === 0) html += `<div class="k-time k-hour" style="grid-row:${r + 2 + B}"><span class="k-tpill">${rowTime(t)}</span></div>
       <div class="k-hline" style="grid-column:2 / -1;grid-row:${r + 2 + B}" aria-hidden="true"></div>`; return; }
-    html += `<div class="k-time ${used ? "" : "not-sel"}" style="grid-row:${r + 2 + B}">${t === null ? "" : `<span class="k-tpill">${rowTime(t)}</span>`}</div>`;
+    // (🕌 v257: the label shows the exact time of what starts in this row, e.g. 12:11 for a prayer, not the 15-minute row 12:15)
+    const exact = used ? Math.min(...days[viewDay].items.filter(it => it.r0 === r && it.start >= 0).map(it => it.start)) : NaN;
+    html += `<div class="k-time ${used ? "" : "not-sel"}" style="grid-row:${r + 2 + B}">${t === null ? "" : `<span class="k-tpill">${rowTime(Number.isFinite(exact) ? exact : t)}</span>`}</div>`;
   });
   return html + `</div></div>`;
 }
@@ -1720,7 +1722,7 @@ document.addEventListener("click", e => {
 let allFilter = "all";     // (older) "all" or one person
 // The activity's name for View all plan: "🏫 School", "🔢 Math", "Gym_kids" (no names list, no "with …")
 function viewTitle(b) {
-  const subject = !b.fixed && findSubject(b.name), te = actTypeInfo(b.type || "activity")[1];   // (⭐ the type's emoji next to the name)
+  const subject = !b.fixed && findSubject(b.name), te = actEmoji(b.name, b.type);   // (⭐ the type's emoji next to the name)
   return `${te} ${subject ? subject.name : b.name}`;
 }
 // 📅 Week summary: rows = people, columns = Mon–Sun. Each cell: that person's activities as one-line chips

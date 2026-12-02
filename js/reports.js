@@ -99,6 +99,7 @@ function rpSummaryHtml(kid) {
     const st = x.d > today ? "" : x.all && x.done === x.all ? "full" : x.d === today && x.all ? "part" : x.all ? "miss" : "free";
     return `<span class="rpw-day ${x.d === today ? "today" : ""}"><span class="rpw-c ${st}" style="--col:${col}" title="${safe(dayHead(x.d))}: ${x.done} of ${x.all}">${
       st === "full" ? "✓" : st === "part" || st === "miss" ? `${x.done}/${x.all}` : ""}</span><small>${L}</small></span>`; };
+  const quiet = [];   // (v257: subjects with nothing yet this week)
   const need = [];   // 🎭 v241: per subject, what needs a look (missed sessions · low marks)
   const subs = subjectList(schoolOf(kid)).map((f, i) => {
     const missedN = wk.filter(x => x.d < today).reduce((n, x) => n + x.list.filter(it => it.type === "study" && (sameSubject(it.name, f.name) || String(it.name).toLowerCase().includes(String(f.name).toLowerCase())) && !isDone(x.d, it.actId, kid)).length, 0);
@@ -109,13 +110,14 @@ function rpSummaryHtml(kid) {
     if (missedN) need.push({ f, sad: true, n: missedN, score: 100 + missedN });
     else if (x.avg != null && x.avg < 60) need.push({ f, sad: false, avg: x.avg, score: 60 - x.avg });
     const col = RP_DAY_COLS[i % 7];
+    if (!study.length && !x.sheetsN) { quiet.push(f.name); return ""; }   // (v257: a subject with nothing this week: named in one line at the end)
     return `<button class="rps-row" data-rpsub="${safe(f.id)}"><span class="rps-ic" style="--col:${col}">${ico3d(subjectIcon3d(f.name), "rps-i")}</span>
       <span class="rps-t"><b>${safe(f.name)}</b><small>${safe(line)}</small></span><span class="rps-bar" style="--col:${col}"><i style="width:${pct}%"></i><small>${pct}%</small></span></button>`; }).join("");
   // 🎭 v241 (Broo2a's design): the week so far decides the feeling: 80%+ proud · 50-79% happy · under 50% think · nothing yet happy
   const soFar = wk.filter(x => x.d <= today), sAll = soFar.reduce((n, x) => n + x.all, 0), sDone = soFar.reduce((n, x) => n + x.done, 0);
   const wPct = sAll ? Math.round(sDone / sAll * 100) : null, wMood = wPct == null ? "happy" : wPct >= 80 ? "proud" : wPct >= 50 ? "happy" : "think";
   const wHead = wPct == null ? `A fresh week, ${u.name}` : wPct >= 80 ? `Great week, ${u.name}` : wPct >= 50 ? `Good week, ${u.name}` : `Let's catch up, ${u.name}`;
-  const wSub = wPct == null ? "Nothing to tick yet this week." : `${sDone} of ${sAll} tasks finished so far`;
+  const wSub = wPct == null ? "Nothing to tick yet this week." : `This week: ${sDone} of ${sAll} done so far`;   // (v257: says "this week", so it never clashes with "Today")
   const stars = soFar.reduce((n, x) => n + (typeof dayStarPts === "function" ? dayStarPts(kid, x.d) : 0), 0);
   if (!need.length) {   // (study sessions whose name matches no subject: still a missed session, shown by its own name)
     const byName = {}; wk.filter(x => x.d < today).forEach(x => x.list.filter(it => it.type === "study" && !isDone(x.d, it.actId, kid)).forEach(it => { byName[it.name] = (byName[it.name] || 0) + 1; }));
@@ -132,9 +134,10 @@ function rpSummaryHtml(kid) {
       <div class="kc-mid">${pic ? `<img class="kc-big" src="${pic}" alt="">` : `<span class="kc-big kc-bigface">${faceHtml(u)}</span>`}<div class="kc-bub"><span class="kc-bubtxt"><b>${safe(wHead)}</b><small>${safe(wSub)}</small></span></div></div></div>
     <div class="rp4-boxes"><div class="rp4-box done"><small>DONE</small><b>${sDone}<i> of ${sAll}</i></b></div><div class="rp4-box stars"><small>STARS</small><b>+${stars}</b></div></div>
     ${needCard}
-    <p class="rp4-today">Today: ${safe(head)}. ${safe(sub)}</p>
+    <p class="rp4-today"><b class="rp4-tag">Today</b> ${safe(head.replace(/ today/g, ""))}. ${safe(sub.replace(/ today/g, ""))}</p>
     <div class="card rp3-week"><div class="rp3-h">${ico3d("calendar", "rp3-ic")}<b>This week</b><small>${wDone} of ${wAll} done</small></div><div class="rpw-row">${wk.map(circle).join("")}</div></div>
-    ${subs ? `<div class="card rp3-subs"><div class="rp3-h">${ico3d("study", "rp3-ic")}<b>Subjects</b><small>this week</small></div>${subs}</div>` : ""}
+    ${subs || quiet.length ? `<div class="card rp3-subs"><div class="rp3-h">${ico3d("study", "rp3-ic")}<b>Subjects</b><small>this week</small></div>${subs}${quiet.length
+      ? `<p class="rps-quiet">${subs ? "Nothing yet this week: " : "Nothing studied yet this week: "}${safe(quiet.join(", "))}</p>` : ""}</div>` : ""}
     <div class="rp3-btns"><button class="rp3-full" data-rpfull aria-expanded="${rpFull}">${ico3d("excellent", "rp3-bi")}${rpFull ? "Hide full report" : "Full report"}</button>
       <button class="rp3-share" data-rppdf>${ico3d("rainbow", "rp3-bi")}Share with family</button></div>`;
 }
@@ -378,14 +381,41 @@ function kwCardHtml(k, items) {
         return `${safe(x.name)} ${ok ? "✅" : "⏳"}${at ? ` <small>${kwTime(at)}</small>` : ""}`; }).join(", ")})` : "none today"}</span>
     <span class="kw-line kw-counts">⭐ Habits ${habits}${hasPrayers ? ` · 🕌 Prayers ${prayers}/5` : ""}${duties ? ` · 🧹 Duties ${duties}` : ""}${feat("diary") ? ` · 📔 Mood ${face || "–"}` : ""}</span></button>`;
 }
+// 🎨 v257 (Broo2a's design): the summary = "Today's score" (a clay card per kid: face, "3 of 5 done", a bar),
+// "Still to do today" (pastel strips) and one butter line at the end. Tap a kid → their details (as before).
+const KW_TODO_HUES = ["green", "blue", "lilac", "peach"];
+function kwSummaryHtml(kids, items) {
+  const date = todayYmd(), todo = [];
+  let all = 0, doneAll = 0;
+  const cards = kids.map(k => {
+    const c = colorsOf(k), acts = todayItems(k.id), done = acts.filter(x => isDone(date, x.id, k.id));
+    all += acts.length; doneAll += done.length;
+    acts.filter(x => !done.includes(x)).forEach(x => todo.push({ k, x }));
+    const pct = acts.length ? Math.round(done.length / acts.length * 100) : 0, pic = charPic(k, done.length && done.length === acts.length ? "jump" : "happy");
+    const mine = items.filter(x => x.kid === k.id), mood = (data.points.diary[`${date}|${k.id}`] || {}).mood;
+    const habits = mine.filter(x => x.cat === "habit").length, prayers = mine.filter(x => x.cat === "prayer").length;
+    const hasPrayers = habitsFor(k.id).some(h => h.kind === "prayers");
+    return `<button class="kw2-card" data-kwdetail="${safe(k.id)}" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
+      <span class="kw2-face">${pic ? `<img src="${pic}" alt="">` : `<span class="kw2-emo">${safe(k.emoji)}</span>`}${mood && moodClay(mood) ? `<span class="kw2-mood">${moodClay(mood)}</span>` : ""}</span>
+      <span class="kw2-mid"><b>${safe(k.name)}</b><small>${acts.length ? `${done.length} of ${acts.length} done` : "Nothing planned today"}</small>
+        <small class="kw2-more">⭐ Habits ${habits}${hasPrayers ? ` · 🕌 ${prayers}/5` : ""}</small></span>
+      <span class="kw2-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="kw2-go" aria-hidden="true">›</span></button>`;
+  }).join("");
+  const left = todo.slice(0, 6).map((t, i) => `<div class="kw2-todo" data-hue="${KW_TODO_HUES[i % KW_TODO_HUES.length]}">${safe(t.x.name)} <small>· ${safe(t.k.name.split(" ")[0])}</small></div>`).join("")
+    + (todo.length > 6 ? `<p class="kw2-moreleft">+ ${todo.length - 6} more</p>` : "");
+  const note = !all ? "Nothing planned today. Enjoy the day! 🌿" : doneAll === all ? "Everyone finished today. Well done! 🎉"
+    : doneAll * 2 >= all ? `More than half done. ${all - doneAll} to go! 💪` : `${all - doneAll} things left today. Keep going! 💪`;
+  return `<h3 class="kw2-h">Today's score</h3><div class="kw2-cards">${cards}</div>
+    ${todo.length ? `<h3 class="kw2-h">Still to do today</h3><div class="kw2-todos">${left}</div>` : ""}
+    <div class="kw2-note">${note}</div>`;
+}
 let kwDetail = null;   // the kid whose details are open, or null (the summary)
 function drawKidsWork() {
   if (!isParentDevice()) return go("home");
   const kids = kidsList(), items = kidsWorkItems();
   if (kwDetail && !kids.some(k => k.id === kwDetail)) kwDetail = null;
   if (!kwDetail) {
-    $("kidsWorkBody").innerHTML = kids.length ? `<div class="kw-cards">${kids.map(k => kwCardHtml(k, items)).join("")}</div>`
-      : `<div class="card"><p class="sc-empty">No kids yet.</p></div>`;
+    $("kidsWorkBody").innerHTML = kids.length ? kwSummaryHtml(kids, items) : `<div class="card"><p class="sc-empty">No kids yet.</p></div>`;
     return;
   }
   // One kid: the card on top, then everything they did today (folded until opened)

@@ -178,7 +178,7 @@ function compareHtml(kid, s, f, parent) {
   const m = s.map[f.id], who = safe(kidNameOf(kid));
   if (!m || !m.list.length) return `<div class="card bd-card st-cmp"><h2>📊 Compare</h2>
     <p class="hint">First we need the official ${safe(f.name)} curriculum for ${who}'s year. It comes once, then the app compares it with what the school taught.</p>
-    ${parent ? `<div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">📖 Get the official curriculum</button></div>`
+    ${parent ? `<div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get the official curriculum"}</button></div>${mapErrHtml(kid, f.id)}`
       : `<p class="hint">🙋 Ask Mum or Dad to get it (📖 This year's topics).</p>`}</div>`;
   const { units, extra } = compareRows(kid, s, f), all = units.flatMap(u => u.parts);
   stCmpPick = stCmpPick.filter(t => all.some(p => p.title === t));
@@ -791,15 +791,24 @@ const WHOLE_SCHOOL = /\b(eid|holiday|break|closed|closure|national|union|flag|ce
 const mapLabel = kid => { const c = curriculumOf(kid) || "", y = parseInt(String(gradeOf(kid) || "").replace(/\D+/g, " ").trim(), 10);
   if (c && !/igcse|british/i.test(c)) return c;
   return y >= 10 ? "IGCSE" : "British"; };
+// ⚠️ v257: why getting a subject's topics failed ("kid|subject" → words), shown under its button until it works
+const mapErr = {};
+const mapErrHtml = (kid, sid) => mapErr[kid + "|" + sid] ? `<p class="st-maperr">⚠️ ${safe(mapErr[kid + "|" + sid])}</p>` : "";
 async function loadMap(kid, sid) {
   const s = schoolOf(kid), f = s.subjects[sid];
   if (!f || !isParentDevice()) return;
   const syl = s.syllabus;
+  delete mapErr[kid + "|" + sid]; render();
   const r = await callAi("topics", { ...kidInfo(kid), subject: f.name, today: todayYmd(), ...(syl && syl.text ? { syllabus: syl.text } : {}) }, "map|" + sid);
   const list = (r && Array.isArray(r.topics) ? r.topics : []).map(t => ({ title: aiTxt(t.title, 80), term: aiTxt(t.term, 20), now: t.now === true,
     ...(Array.isArray(t.parts) && t.parts.length ? { parts: t.parts.map(x => aiTxt(x, 80)).filter(Boolean).slice(0, 8) } : {}) })).filter(t => t.title).slice(0, 30);
   // (v231: never silent. No answer at all → callAi already said why; an empty answer → say so)
-  if (!list.length) { if (r) toast(`📖 No topics came back for ${f.name}. Check the curriculum and year in 🏫 School settings, then try again.`, 6000); return; }
+  if (!list.length) {   // (v257: the reason stays in the box, with 🔁 Try again, not only a quick pop-up)
+    mapErr[kid + "|" + sid] = r ? `No topics came back for ${f.name}. Check the curriculum and year in 🏫 School settings, then try again.`
+      : (aiFail && aiFail.key === "map|" + sid ? aiFail.text : "The AI helper didn't answer. Please try again in a minute.");
+    if (r) toast(`📖 ${mapErr[kid + "|" + sid]}`, 6000);
+    return render();
+  }
   schoolFor(kid).map[sid] = { at: new Date().toISOString(), list };
   writeData();
   render();
@@ -824,7 +833,7 @@ async function mapPractice(kid, sid) {
 function mapCardHtml(kid, f) {
   const s = schoolOf(kid), m = s.map[f.id], b = s.bench[f.id], sys = curriculumOf(kid) || "the school's", year = gradeOf(kid) || "", label = mapLabel(kid);
   if (!m) return `<p class="hint">Everything ${safe(kidNameOf(kid))} should learn in ${safe(f.name)}${year ? ` in ${safe(year)}` : " this year"} (${safe(label)} curriculum). Get it once, then you see what's done and what's left.</p>
-    <div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">📖 Get this year's topics</button></div>`;
+    <div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get this year's topics"}</button></div>${mapErrHtml(kid, f.id)}`;
   const chip = t => { const on = stMapPick.includes(t); return `<button class="ph-chip ${on ? "on" : ""}" data-stmappick="${safe(encodeURIComponent(t))}" aria-pressed="${on}">${safe(t)}${on ? ` <b class="ph-tick" aria-hidden="true">✓</b>` : ""}</button>`; };
   const ul = list => list.length ? `<ul class="st-blist">${list.map(t => `<li>${safe(t)}</li>`).join("")}</ul>` : `<p class="hint">None.</p>`;
   return `${curBriefHtml(kid, f)}<details class="cur-tools"><summary>🛠️ More: the full list, 📊 Benchmark, pick your own topics</summary><p class="hint">${safe(sys)}${year ? ` · ${safe(year)}` : ""} · ${m.list.length} topics</p>
@@ -1680,8 +1689,8 @@ async function makeWorksheet() {
                                         notes: (MODE_NOTES[mode] ? MODE_NOTES[mode] + "." : "") + ` Exactly ${count} questions.` + wsKidNote(o.kid, o.subject, mode) + wsSummaryNote(o.kid, o.subject, topics), mode, profile: profileText(o.kid, o.subject), ...schoolSystemOf(o.kid),
                                         ...learnBody(o.kid, o.subject), ...langBody(o.kid, o.subject) }, "worksheet");   // (🧠 level, skills, focus · 🇦🇪 / 🌐)
   if (!r) return;
-  const ws = wsExamOrder(cleanWorksheet({ ...r, key_words: wsKeyWordsFor(r, o.kid, o.subject), kid: o.kid, subject: o.subject, topics, count, date: todayYmd(), by: me, at: new Date().toISOString(), purpose: mode,
-                              ...(isArabicSubject(o.subject) ? { lang: "ar" } : {}),
+  const ws = wsExamOrder(cleanWorksheet({ ...r, kid: o.kid, subject: o.subject, topics, count, date: todayYmd(), by: me, at: new Date().toISOString(), purpose: mode,
+                              ...(langBody(o.kid, o.subject).lang ? { lang: langBody(o.kid, o.subject).lang } : {}),   // (🇦🇪 ar · 🕌 en)
                               answers: [], ...(wsBandOf(o.kid, o.subject, mode) !== "normal" ? { pick: wsBandOf(o.kid, o.subject, mode) } : {}),
                               ...(learnRead(o.kid, o.subject) ? { lvl: levelNow(learnRead(o.kid, o.subject)) } : {}), ...(o.work ? { work: o.work } : {}), ...(o.part ? { part: o.part } : {}) }));
   if (!ws) return toast("🤖 The worksheet came back empty. Please try again.", 4000);
@@ -1756,6 +1765,8 @@ const optNorm = x => String(x || "").toLowerCase().replace(/^\s*\(?[a-j]\s*[).:\
 const optExact = x => String(x || "").replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
 function optFind(opts, ans) {
   const a = optNorm(ans), o = opts.map(optNorm);
+  const cs = opts.reduce((l, x, k) => optCase(x) && optCase(x) === optCase(ans) ? [...l, k] : l, []);   // (v255: capitals too: "The cat …" ≠ "the cat …")
+  if (cs.length === 1) return cs[0];
   const ex = opts.map(optExact).reduce((l, x, k) => x && x === optExact(ans) ? [...l, k] : l, []);
   if (ex.length === 1) return ex[0];
   const same = o.reduce((l, x, k) => a && x === a ? [...l, k] : l, []);
@@ -1792,14 +1803,32 @@ function wsGuard(ws) {
   ws.questions = ws.questions.map(q => {
     const write = () => ({ ...q, kind: "short_answer", options: [], answer_lines: Math.max(q.answer_lines || 0, 2) });
     if (q.kind === "multiple_choice" || q.kind === "true_false") {
-      const opts = q.options.filter((o, k) => q.options.findIndex(x => optExact(x) === optExact(o)) === k);
+      const opts = q.options.filter((o, k) => q.options.findIndex(x => optCase(x) === optCase(o)) === k);   // (v255: "the cat" and "The cat" are 2 choices)
       if (opts.length < 2 || optFind(opts, q.answer) < 0) return write();
+      if (q.kind === "multiple_choice" && wsChoiceBroken(opts, q.answer)) return wsChoiceToWrite(q, opts, write);
       return opts.length === q.options.length ? q : { ...q, options: opts };
     }
     if (q.kind === "matching") { const fixed = wsMatchKeyFix(q, isArabicWs(ws)); if (!matchCols(fixed, isArabicWs(ws))) return write(); return fixed; }
     return q;
   });
   return ws;
+}
+// 🛡️ v255 (Broo2a's photo: "Which one is written correctly?" A) the cat sat on the mat.  B) The cat sat on the mat → NO right choice):
+// a multiple choice question needs 3 or more choices, and when choices differ ONLY in capitals or punctuation, the answer must be
+// exactly one of them, capitals, full stops, ? and ! included (the normal match ignores those, so it took B as the answer).
+const optCase = x => String(x || "").replace(/^\s*\(?[A-Ja-j]\s*[).:\-]\s+|^\s*\(?[A-Ja-j]\)\s*/, "").replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+function wsChoiceBroken(opts, ans) {
+  if (opts.length < 3) return true;
+  const words = opts.map(optNorm), twins = words.some((x, k) => x && words.indexOf(x) !== k);
+  if (!twins) return false;
+  if (/^\s*\(?[A-Ja-j]\)?\s*$/.test(String(ans || ""))) return false;   // (the answer is only a letter: it names one choice)
+  return opts.filter(o => optCase(o) === optCase(ans)).length !== 1;
+}
+// (a broken choice question becomes a written one; when its choices are one sentence written in different ways, the kid writes it correctly)
+function wsChoiceToWrite(q, opts, write) {
+  const words = opts.map(optNorm), same = words.every(x => x && x === words[0]);
+  if (!same) return write();
+  return { ...write(), prompt: `${String(q.prompt || "").trim().replace(/\s*Which (?:one|sentence)[^?]*\?\s*$/i, "")}\nWrite it correctly, with the right capital letters and punctuation: "${optCase(opts[0])}"` };
 }
 // 🔗 v249 A NEW matching question's key, checked against its own words: the AI writes "1-C = 1/3 (from 2/6) | 2-B = …", and the
 // letter must be the letter of THAT item in column 2 as printed. A wrong letter (e.g. the AI copied the example "1-C, 2-A, 3-B")
@@ -1845,7 +1874,7 @@ const wsBoxHead = (w, sheet) => h("div", { class: "ws-hbox", dir: "ltr" },
     sheet ? null : h("span", null, "Time: ", h("u", null, w.minutes ? `${w.minutes} min` : "______")),
     sheet ? null : h("span", null, "Total: ", h("u", null, `____ / ${num(wsTotal(w))}`))));
 // ✅ How the AI marks written answers (sent with every check): right only when the MEANING is right (any words), wrong = 0, spelling never costs marks (but is shown)
-const CHECK_RULES = "MARKING RULES for written answers (short answer, fill in, explain): be a fair teacher who judges the MEANING, in every subject (science, physics, English, maths, social studies …). An answer is RIGHT when its meaning is correct and answers the question: the child may use their own words, simple sentences, an example, a synonym or a different correct way of saying it. Never ask for the exact words of the key: if a real teacher would give the mark, it is RIGHT. An answer whose idea is wrong, off-topic, missing or only guessed is WRONG with 0 points, even if it uses some words from the key. Do not give points for wrong answers. FULL SENTENCES: if the question asks for one word or part (a pronoun, a noun, a verb, a number, a name …) and the child writes a whole sentence, look INSIDE the sentence: when the right word is there and clearly used as the answer (for example underlined, circled, or the sentence copies the original one with the right word in it), it is RIGHT. Only mark it wrong when the right word is missing, or the child also gives a wrong answer for the same thing. Never mark an answer wrong only because of its form (a sentence instead of one word, capital letters, no full stop). SPELLING: never take marks off for spelling or grammar when the meaning is right (unless the question itself is about spelling), but in the note of that question add 'Spelling: wrong word → right word' for each misspelled science or key word, so the child can learn it. RIGHT IDEA, WRONG WORD: when the child clearly understands and reaches the right answer with the right reason, but uses one wrong subject word for something they plainly understand (for example 'trailing zeros' when they mean the zeros at the start, while the rest of the answer shows they know which digit counts), mark it RIGHT with full points and in the note add 'Word: wrong word → right word' so the child can learn it. A wrong word costs marks ONLY when the question asks for that word itself. EXPLAIN ANSWERS WITH SEVERAL KEY IDEAS (the key lists ideas split by ' · '): a key idea counts when the child's reasoning clearly SHOWS it, even if they do not say it in the key's words (for example 'the zero after the three rounds down, so it stays 0.03' shows the 3 is the first significant figure and the rounding rule). When the child reaches the right conclusion with the right reason, give FULL points. Give part points only when a key idea is truly missing or truly wrong, never for wording. Key ideas that only spell out the same idea (the small sums such as 1 × 5 = 5 and 2 × 5 = 10, or 'the same number on top and bottom') are NOT extra marks to lose: when the child's sentence already says the whole method (for example 'he multiplied both top and bottom by 5'), it is RIGHT with full points. EXAMPLES ARE NOT REQUIRED: a key idea that is only an example or a worked sum of another idea (for example 'Top and bottom cancel, e.g. 2/5 × 5/2 = 10/10 = 1' next to 'they are reciprocals') is never needed, unless the question itself asks for an example or for working. So 'the answer is 1, because they are reciprocals' is RIGHT with full points for 'what do you always get, and why?'. THE RESULT OF THE RULE IS NOT AN EXTRA IDEA: when the child gives the right final answer and the right rule, a key idea that only says what the rule does to the numbers (for example '9 becomes 10' when rounding 95 600 to 100 000) is already shown by their answer. So '100,000, since the digit after the first significant figure is higher than 4, you round up' is RIGHT with full points. A child who checks themselves ('(5?)') is not wrong. Numbers written with commas, spaces or none (100,000 = 100 000 = 100000) are the same. If your note would say the answer is right or 'nearly all there' and you cannot name a real idea that is missing or wrong, give full points. FINAL ANSWER RIGHT: when the child's final answer is right and their method shows the right idea (for example 'find the LCM (12) first, then add', which shows the bottoms must be the same before adding), it is RIGHT with full points, even if one number in the working looks off. A working number that does not fit the child's own next step (for example '4/12 + 5/12 = 14/12', where 14 only works with 9/12) is most likely a handwriting misread (4 and 9, 1 and 7, 5 and 6, 3 and 8 look alike): read it the way that fits the rest of their work and say 'I read this as …' in the note. Equal answers in another correct form are right (7/6 = 1 1/6 = 14/12 simplified). BE CONSISTENT: your mark must agree with your own note. If your note says the child wrote the right answer (for example 'You wrote 40. The biggest number is 40, so the scale must reach 40'), the question is RIGHT with full points. When a question asks for two things that have the SAME answer (the biggest number and the top of the scale are both 40), one answer covers both. LOOK-ALIKE DIGITS IN THE FINAL ANSWER: children's 7 often looks like 1, 9 like 4, 5 like 6, 3 like 8, 0 like 6. If what you read differs from the key by ONE such look-alike digit (for example you read 1/20 and the key is 7/20), look again: when the digit could be the key's digit, read it that way, mark it RIGHT, and say 'I read this as 7/20' in the note so a parent can check. Only mark it wrong when the digit is clearly a different number. THE KEY CAN BE WRONG (matching, ordering, choice): before marking, solve each of these questions YOURSELF from the items printed on the paper (left items, right items, choices: the key gives them as 'Column 1 on the paper' / 'Column 2 on the paper' and choices_on_paper, because the answer sheet photo may show only numbers and letters). This works the same in every language, also Arabic (أ ب ج د). If your own solution differs from the key and the child's answer equals your solution, the KEY is wrong: mark the child RIGHT with full points and say in the note 'The answer key was wrong. Your answer is right.' (Example: 1. 5 + 5 + 5, 2. 4 + 4 + 4 + 4, 3. 2 + 2 + 2 + 2 + 2 with A. 5 groups of 2, B. 3 groups of 5, C. 4 groups of 4: the right answer is 1-B, 2-C, 3-A, even if the key says 1-C, 2-A, 3-B.) EXPLANATIONS for wrong maths answers: show the correct steps with the numbers, one short step per line (for example 2/5 of £1,260 = £504 on games; £1,260 - £504 = £756 left; 1/3 of £756 = £252 on snacks; £756 - £252 = £504 left), and say in one kind sentence which step went wrong. Never say the child 'found the answer in their working' when that number was a different step that only happens to be the same number.";
+const CHECK_RULES = "MARKING RULES for written answers (short answer, fill in, explain): be a fair teacher who judges the MEANING, in every subject (science, physics, English, maths, social studies …). An answer is RIGHT when its meaning is correct and answers the question: the child may use their own words, simple sentences, an example, a synonym or a different correct way of saying it. Never ask for the exact words of the key: if a real teacher would give the mark, it is RIGHT. An answer whose idea is wrong, off-topic, missing or only guessed is WRONG with 0 points, even if it uses some words from the key. Do not give points for wrong answers. FULL SENTENCES: if the question asks for one word or part (a pronoun, a noun, a verb, a number, a name …) and the child writes a whole sentence, look INSIDE the sentence: when the right word is there and clearly used as the answer (for example underlined, circled, or the sentence copies the original one with the right word in it), it is RIGHT. Only mark it wrong when the right word is missing, or the child also gives a wrong answer for the same thing. Never mark an answer wrong only because of its form (a sentence instead of one word, capital letters, no full stop). SPELLING: never take marks off for spelling or grammar when the meaning is right (unless the question itself is about spelling), but in the note of that question add 'Spelling: wrong word → right word' for each misspelled science or key word, so the child can learn it. RIGHT IDEA, WRONG WORD: when the child clearly understands and reaches the right answer with the right reason, but uses one wrong subject word for something they plainly understand (for example 'trailing zeros' when they mean the zeros at the start, while the rest of the answer shows they know which digit counts), mark it RIGHT with full points and in the note add 'Word: wrong word → right word' so the child can learn it. A wrong word costs marks ONLY when the question asks for that word itself. EXPLAIN ANSWERS WITH SEVERAL KEY IDEAS (the key lists ideas split by ' · '): a key idea counts when the child's reasoning clearly SHOWS it, even if they do not say it in the key's words (for example 'the zero after the three rounds down, so it stays 0.03' shows the 3 is the first significant figure and the rounding rule). When the child reaches the right conclusion with the right reason, give FULL points. Give part points only when a key idea is truly missing or truly wrong, never for wording. Key ideas that only spell out the same idea (the small sums such as 1 × 5 = 5 and 2 × 5 = 10, or 'the same number on top and bottom') are NOT extra marks to lose: when the child's sentence already says the whole method (for example 'he multiplied both top and bottom by 5'), it is RIGHT with full points. EXAMPLES ARE NOT REQUIRED: a key idea that is only an example or a worked sum of another idea (for example 'Top and bottom cancel, e.g. 2/5 × 5/2 = 10/10 = 1' next to 'they are reciprocals') is never needed, unless the question itself asks for an example or for working. So 'the answer is 1, because they are reciprocals' is RIGHT with full points for 'what do you always get, and why?'. THE RESULT OF THE RULE IS NOT AN EXTRA IDEA: when the child gives the right final answer and the right rule, a key idea that only says what the rule does to the numbers (for example '9 becomes 10' when rounding 95 600 to 100 000) is already shown by their answer. So '100,000, since the digit after the first significant figure is higher than 4, you round up' is RIGHT with full points. A child who checks themselves ('(5?)') is not wrong. Numbers written with commas, spaces or none (100,000 = 100 000 = 100000) are the same. If your note would say the answer is right or 'nearly all there' and you cannot name a real idea that is missing or wrong, give full points. FINAL ANSWER RIGHT: when the child's final answer is right and their method shows the right idea (for example 'find the LCM (12) first, then add', which shows the bottoms must be the same before adding), it is RIGHT with full points, even if one number in the working looks off. A working number that does not fit the child's own next step (for example '4/12 + 5/12 = 14/12', where 14 only works with 9/12) is most likely a handwriting misread (4 and 9, 1 and 7, 5 and 6, 3 and 8 look alike): read it the way that fits the rest of their work and say 'I read this as …' in the note. Equal answers in another correct form are right (7/6 = 1 1/6 = 14/12 simplified). BE CONSISTENT: your mark must agree with your own note. If your note says the child wrote the right answer (for example 'You wrote 40. The biggest number is 40, so the scale must reach 40'), the question is RIGHT with full points. When a question asks for two things that have the SAME answer (the biggest number and the top of the scale are both 40), one answer covers both. LOOK-ALIKE DIGITS IN THE FINAL ANSWER: children's 7 often looks like 1, 9 like 4, 5 like 6, 3 like 8, 0 like 6. If what you read differs from the key by ONE such look-alike digit (for example you read 1/20 and the key is 7/20), look again: when the digit could be the key's digit, read it that way, mark it RIGHT, and say 'I read this as 7/20' in the note so a parent can check. Only mark it wrong when the digit is clearly a different number. THE KEY CAN BE WRONG (matching, ordering, choice): before marking, solve each of these questions YOURSELF from the items printed on the paper (left items, right items, choices: the key gives them as 'Column 1 on the paper' / 'Column 2 on the paper' and choices_on_paper, because the answer sheet photo may show only numbers and letters). This works the same in every language, also Arabic (أ ب ج د). If your own solution differs from the key and the child's answer equals your solution, the KEY is wrong: mark the child RIGHT with full points and say in the note 'The answer key was wrong. Your answer is right.' (Example: 1. 5 + 5 + 5, 2. 4 + 4 + 4 + 4, 3. 2 + 2 + 2 + 2 + 2 with A. 5 groups of 2, B. 3 groups of 5, C. 4 groups of 4: the right answer is 1-B, 2-C, 3-A, even if the key says 1-C, 2-A, 3-B.) EXPLANATIONS for wrong maths answers: show the correct steps with the numbers, one short step per line (for example 2/5 of £1,260 = £504 on games; £1,260 - £504 = £756 left; 1/3 of £756 = £252 on snacks; £756 - £252 = £504 left), and say in one kind sentence which step went wrong. Never say the child 'found the answer in their working' when that number was a different step that only happens to be the same number. WHY MARKS WERE LOST (every question that is not full points): the explanation STARTS with the reason in one short kind sentence, 'You lost N mark(s): …', saying exactly what was missing or wrong, then shows the right answer. Example (how many jumps of 4 to reach 24?, the child wrote '24 because I counted in fours'): 'You lost 1 mark: 24 is where Taha lands, but the question asks HOW MANY jumps. Count them: 4, 8, 12, 16, 20, 24 = 6 jumps. Write the full answer with details.' NO RIGHT CHOICE: if no choice printed on the paper is fully right (for example 'which sentence is written correctly?' where every choice misses a capital letter or a full stop), the QUESTION is broken: give the child FULL points and say in the note 'This question had no right choice, sorry! You get the mark.'";
 const MARK_EXPLAIN = "Right only when the meaning is correct (the key ideas, in any words). A wrong idea is wrong: 0 points.";
 const MARK_SHORT = "Right when the meaning is correct (other words or a spelling mistake are fine). A wrong answer is wrong: 0 points.";
 // A question with parts "a) … b) … c) …" (or "(a)", "a." at a line start, "i) ii)") → ["a", "b", "c"]  ([] when it has no parts)
@@ -1868,7 +1897,6 @@ function wsSheetNode(w, showAns, compact = false) {
     h("div", { class: "ws-ins" }, compact ? "Answer all the questions. Write your answers on the ANSWER SHEET (the last page): for a choose question, write the letter (A, B, C or D) in the box. Marks are shown in [brackets]."
       : "Answer all the questions. Marks are shown in [brackets]."),
     w.intro ? h("p", { class: "ws-intro" }, w.intro) : null,
-    wsKeyBoxNode(w, rtl),
     h("ol", { class: "ws-qs" }, w.questions.flatMap(q => { const match = matchNode(q, rtl, showAns);   // (🔗 matching: the 2-column table)
       return [   // (📚 each part's title above its first question · or the exam's section bar)
       ...(w.sections || []).filter(x => x.from === q.number && (x.title || x.topic)).map(x => h("li", { class: "ws-sec" }, x.title || x.topic)),
@@ -1964,31 +1992,7 @@ function schoolWorksheetHtml(s, isDad) {
   const w = aiDocs.worksheets[schoolDoc];
   return w && w.kid === schoolKid ? aiMount(() => wsViewNode(w, schoolDoc, s, isDad)) : notHere();
 }
-// 🔑 v191 Key words box on the paper (a hint): the lesson's words to use in the answers
-// (v249: never a word that IS an answer on this sheet, and no box at all on a SPELLING sheet: there it gave the answers away)
-const wsIsSpelling = w => /spell|إملاء/i.test([w.subject, w.title, ...(w.topics || [])].join(" "));
-function wsKeyBoxNode(w, rtl) {
-  const answers = new Set(w.questions.map(q => optNorm(q.answer)).filter(Boolean));
-  const k = wsIsSpelling(w) ? [] : (w.key_words || []).filter(x => !answers.has(optNorm(x)));
-  if (!k.length || w.kwOff) return null;
-  return h("div", { class: "ws-keybox" }, h("b", null, rtl ? "🔑 كلمات مفتاحية: استخدمها في إجاباتك" : "🔑 Key words: use them in your answers"),
-    h("div", { class: "ws-keywords" }, k.join("  ·  ")));
-}
-// (parents only, above the paper: one tick box, the key words box on this worksheet or not)
-function wsKeyEditNode(w, id) {
-  if (!(w.key_words || []).length || wsIsSpelling(w)) return null;
-  return h("label", { class: "card ws-keyedit ai-narrow" }, h("input", { type: "checkbox", checked: !w.kwOff, data: { kwtick: id } }),
-    h("span", null, h("b", null, "🔑 Key words box"), " on this worksheet: the kids use these words in their answers"));
-}
-document.addEventListener("change", e => {
-  const b = e.target.closest && e.target.closest("[data-kwtick]");
-  if (!b || !isDadNow()) return;
-  const id = b.dataset.kwtick, w = aiDocs.worksheets[id];
-  if (!w) return;
-  const doc = { ...w }; if (b.checked) delete doc.kwOff; else doc.kwOff = true;
-  aiSave("worksheets", id, doc);
-  render();
-});
+// 🔑 v255 (Broo2a): NO key words box on the paper any more: the words worked like hints to the answers
 function wsViewNode(w, id, s, isDad) {
   const done = !!w.check, canAct = isDad || !done, files = answerIdsOf(w, id, s), open = answersOpen(w), show = wsAnswers && open;
   // 🎨 v233: once checked, the marked homework comes FIRST (Broo2a's picture), the paper below it
@@ -2026,7 +2030,6 @@ function wsViewNode(w, id, s, isDad) {
       h("button", { data: { aireport: "worksheet|" + id } }, "🚩 Report"),
       isDad ? h("button", { class: "danger-text", data: { wsact: "delete" } }, "🗑️ Delete") : null),
     wsLevelNode(w),
-    isDad ? wsKeyEditNode(w, id) : null,
     wsSheetNode(w, show),
     done ? null : checkCard,
     sessionBarNode(w, id),
@@ -2048,9 +2051,10 @@ function sessionBarNode(w, id) {
 let wsMist = { id: null, i: 0, done: false, show: false }, wsAllAns = false;
 function mistakesNode(w, c) {
   const wrong = c.questions.filter(q => !q.correct);
-  if (wsMist.id !== schoolDoc) { wsMist = { id: schoolDoc, i: 0, done: false, show: false }; wsAllAns = false; }
+  if (wsMist.id !== schoolDoc) { wsMist = { id: schoolDoc, i: 0, done: false, show: true }; wsAllAns = false; }
   if (!wrong.length) return h("p", { class: "ai-note mist-none" }, "🌟 No mistakes! Every answer is right.");
-  if (!wsMist.show) return null;
+  // (v255 Broo2a: the mistakes show straight away, one by one, like before; Done folds them away)
+  if (!wsMist.show) return h("div", { class: "btnrow" }, h("button", { data: { wsact: "mistagain" } }, `❌ See the mistakes again (${wrong.length})`));
   const i = Math.min(wsMist.i, wrong.length - 1), q = wrong[i], wq = w.questions.find(x => x.number === q.number) || {}, rtl = isArabicWs(w);
   return h("div", { class: "card mist-card" + (rtl ? " ws-rtl" : ""), dir: rtl ? "rtl" : null },
     h("div", { class: "mist-head", dir: "ltr" }, h("b", null, q.points > 0 ? `🟡 Almost! ${i + 1} of ${wrong.length}` : `❌ Mistake ${i + 1} of ${wrong.length}`),
@@ -2066,7 +2070,7 @@ function mistakesNode(w, c) {
       : askButtonsNode(q.number),
     h("div", { class: "btnrow", dir: "ltr" },
       i < wrong.length - 1 ? h("button", { class: "primary", data: { wsact: "mistnext" } }, `Next mistake ➡️ (${i + 2} of ${wrong.length})`) : null,
-      h("button", { data: { wsact: "mistdone" } }, "‹ Back to all answers")));
+      h("button", { data: { wsact: "mistdone" } }, "Done")));
 }
 // ✏️ Words to spell right (from the check notes "Spelling: wrong → right"): shown with the result; no marks were taken off
 const spellsOf = (c, tag = "Spelling") => c.questions.flatMap(q => [...String(q.note || "").replace(/->/g, "→").matchAll(new RegExp(tag + ":\\s*([^.;\\n]+)", "gi"))].flatMap(m => m[1].split(/,\s*(?=[^,]*→)/)))
@@ -2099,7 +2103,7 @@ function levelUpNode(w, pct) {
     : `🚀 Great mark! You're ready for harder work. Ask your parents to move your ${w.subject} level up${k === "normal" && lv >= 6 ? ": Hard worksheets give bonus points!" : " to earn more points!"}`);
 }
 // 🎨 v233 (Broo2a's picture): the buddy says the mark ("4 of 5, Bana! One little fix and it is perfect."),
-// a ring with the score, then every question in a numbered list with ✓ / ✗ and "Why?" (opens that mistake)
+// a ring with the score, then every question in a numbered list with ✓ / ½ / ✕ (v255: no "Why?" button, the mistakes show below)
 function wsResTopNode(w, c, pct) {
   const u = userById(w.kid), name = kidNameOf(w.kid), wrong = c.questions.filter(q => !q.correct).length;
   const mood = pct >= 80 ? "proud" : pct >= 50 ? "happy" : "think", src = charPic(u, mood);   // (🎭 v241 Broo2a: 80%+ proud · 50-79 happy · under 50 think)
@@ -2109,28 +2113,41 @@ function wsResTopNode(w, c, pct) {
   return [h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
       h("p", null, `${num(c.score)} of ${num(c.max_score)}, ${name}! ${say}`)),
     h("div", { class: "ws-ring3" }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
-      h("div", null, h("b", null, "Checked!"), h("small", null, `${pct}%. ${wrong ? "Tap Why? to learn from a mistake." : "No mistakes at all."}`)))];
+      h("div", null, h("b", null, "Checked!"), h("small", null, `${pct}%. ${wrong ? "Your mistakes are below." : "No mistakes at all."}`)))];
 }
 function wsAnsListNode(w, c) {
-  const wrong = c.questions.filter(q => !q.correct);
   return h("div", { class: "ws-alist" }, c.questions.map(q => {
     const wq = w.questions.find(x => x.number === q.number) || {}, t = String(wq.prompt || `Question ${q.number}`), part = !q.correct && q.points > 0;
     return h("div", { class: "ws-arow" }, h("span", { class: "ws-anum" }, String(q.number)),
       h("div", { class: "ws-atxt" }, h("b", null, t.length > 70 ? t.slice(0, 68) + "…" : t), h("small", null, "Your answer: " + (q.your_answer || "—"))),
-      q.correct ? null : h("button", { class: "ws-why", data: { wsact: "mistgo:" + wrong.indexOf(q) } }, "Why?"),
       h("span", { class: "ws-amk " + (q.correct ? "ok" : part ? "part" : "no"), "aria-label": q.correct ? "Right" : part ? "Part marks" : "Not right yet" }, q.correct ? "✓" : part ? "½" : "✕"));
   }));
+}
+// 🙋 v255: the questions the kid asked a parent to check, together at the end (parents: Mark right / part marks / Keep it wrong)
+function wsAskedNode(w, c) {
+  const list = c.questions.filter(q => q.ask && !q.fixed);
+  if (!list.length) return null;
+  const most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), parent = isParentDevice();
+  return h("div", { class: "card ws-askbox" },
+    h("b", null, parent ? `🙋 ${kidNameOf(w.kid)} asks you to check` : "🙋 You asked a parent to check"),
+    list.map(q => { const wq = w.questions.find(x => x.number === q.number) || {}, t = String(wq.prompt || `Question ${q.number}`);
+      return h("div", { class: "ws-askq" },
+        h("p", null, h("b", null, `Q${q.number} `), t.length > 140 ? t.slice(0, 138) + "…" : t),
+        h("small", null, `Answer: ${q.your_answer || "—"} · Key: ${wq.answer || "—"}`),
+        parent ? (askedMe(q) ? h("div", { class: "btnrow" },
+            h("button", { class: "pill", data: { wsqfix: `${q.number}|right` } }, "✓ Mark right"),
+            partMarksNode(q, most[q.number]),
+            h("button", { class: "pill", data: { wsqfix: `${q.number}|wrong` } }, "✕ Keep it wrong"))
+          : h("small", null, `${askNames(q)} will check this.`))
+        : h("small", null, `⏳ ${askNames(q)} will check this answer`)); }));
 }
 // The score big, the notes, then the mistakes one by one (parents: "See all answers" for ✓ / ✗ on every question)
 function resultNode(w) {
   const c = w.check, most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), pct = Math.round(c.score / c.max_score * 100), parent = isParentDevice();
-  if (wsMist.id !== schoolDoc) { wsMist = { id: schoolDoc, i: 0, done: false, show: false }; wsAllAns = false; }
+  if (wsMist.id !== schoolDoc) { wsMist = { id: schoolDoc, i: 0, done: false, show: true }; wsAllAns = false; }
+  // (v255 Broo2a's order: 1 the result · 2 the notes · 3 every checked question · 4 the mistakes one by one · 5 the questions the kid asked a parent to check)
   return h("div", { class: "ws-res3" },
     wsResTopNode(w, c, pct),
-    c.questions.length && !wsMist.show ? wsAnsListNode(w, c) : null,
-    c.questions.length ? mistakesNode(w, c) : null,
-    c.questions.some(q => !q.correct) && !wsMist.show ? h("button", { class: "ws-fixbtn", data: { wsact: "mistfix" } },
-      charPic(userById(w.kid), "point") ? h("img", { src: charPic(userById(w.kid), "point"), alt: "" }) : "🧑‍🏫", isParentDevice() ? "Go through the mistakes" : "Fix the mistakes with my buddy") : null,
     c.overall_note ? h("p", { class: "ai-note" }, c.overall_note) : null,
     levelUpNode(w, pct),
     c.dadNote ? h("p", { class: "ai-note dad" }, `${userById(DAD).emoji} ${dadName()}: ${c.dadNote}`) : null,
@@ -2138,6 +2155,9 @@ function resultNode(w) {
     c.weak_points && c.weak_points.length ? h("p", { class: "ai-note" }, "Practise: " + c.weak_points.join(" · ")) : null,
     c.coach_tip ? h("p", { class: "ai-note" }, "Coach tip: " + c.coach_tip) : null,
     spellingNode(c),
+    c.questions.length ? wsAnsListNode(w, c) : null,
+    c.questions.length ? mistakesNode(w, c) : null,
+    wsAskedNode(w, c),
     parent && c.questions.length ? h("div", { class: "btnrow" }, h("button", { data: { wsact: "allans" }, "aria-expanded": String(wsAllAns) }, wsAllAns ? "Hide all answers" : "📋 See all answers")) : null,
     fixedNode(c),
     parent && wsAllAns && c.questions.length ? h("ul", { class: "list" }, c.questions.map(q => h("li", { class: q.ask && !q.fixed ? "ws-asked" : null },
@@ -2257,7 +2277,6 @@ function wsAction(act) {
   if (act === "mistnext") { wsMist.i++; schoolFresh = true; return render(); }
   if (act === "mistdone") { wsMist.show = false; schoolFresh = true; return render(); }
   if (act === "mistagain" || act === "mistfix") { wsMist = { id: id, i: 0, done: false, show: true }; schoolFresh = true; return render(); }
-  if (act.startsWith("mistgo:")) { wsMist = { id: id, i: Math.max(0, Number(act.slice(7)) || 0), done: false, show: true }; schoolFresh = true; return render(); }
   if (act === "allans" && isParentDevice()) { wsAllAns = !wsAllAns; schoolFresh = true; return render(); }
   if (act === "answers") { wsAnswers = !wsAnswers; return render(); }
   if (act === "pdf") return worksheetPdf(w);                     // (never with the answers, even when 🔑 is open)
@@ -2494,8 +2513,8 @@ async function checkWorksheetNow(wsId) {
   const extraOf = q => { if (!isChoiceQ(q) && !isOrderQ(q)) return {};
     const i = isChoiceQ(q) ? optFind(q.options, q.answer) : -1;
     return { choices_on_paper: lettered(q), ...(i >= 0 ? { correct_letter: OPT_LETTERS[i] || String(i + 1) } : {}) }; };
-  const r = await callAi("check", { ...kidInfo(w.kid), ...(lv ? { level: lv.level } : {}),
-    title: `${w.title} (the child may answer on an ANSWER SHEET page instead: each question's number with the answer, the letter A, B, C … written in a box for a choice question (older sheets: a circled or filled circle), for matching a small table with the numbers 1, 2, 3 … on top and the letter the child wrote under each number, and for ordering the step letters A, B, C … written in order next to 1st, 2nd, 3rd …. IMPORTANT: the letters in choices_on_paper are EXACTLY the letters printed on the child's paper. For a choice question, the child is right when the letter they wrote or circled equals correct_letter. Never re-letter the choices yourself). ${CHECK_RULES}${wsWordsCheck(w.kid, w.subject)}`,
+  const r = await callAi("check", { ...kidInfo(w.kid), ...(lv ? { level: lv.level } : {}), subject: w.subject, lang: isArabicWs(w) ? "ar" : "en",   // (v255: the notes' language, never guessed)
+    title: `${w.title} (the child may answer on an ANSWER SHEET page instead: each question's number with the answer, the letter A, B, C … written in a box for a choice question (older sheets: a circled or filled circle), for matching a small table with the numbers 1, 2, 3 … on top and the letter the child wrote under each number, and for ordering the step letters A, B, C … written in order next to 1st, 2nd, 3rd …. IMPORTANT: the letters in choices_on_paper are EXACTLY the letters printed on the child's paper. For a choice question, the child is right when the letter they wrote or circled equals correct_letter. Never re-letter the choices yourself). ${CHECK_RULES}${wsWordsCheck(w.kid, w.subject)}${isArabicWs(w) ? "" : " LANGUAGE: this worksheet is in ENGLISH, so write overall_note, every question's note and explanation, strong_points, weak_points and coach_tip in simple English, even if some Arabic appears on the paper."}`,
     answerKey: w.questions.map(q => ({ number: q.number, answer: keyOf(q), ...extraOf(q), points: q.points,
                                        ...(isChoiceQ(q) || isOrderQ(q) || q.kind === "matching" ? {} : { marking: wsPartOf(q) === "C" ? MARK_EXPLAIN : MARK_SHORT }),
                                        ...(q.skill ? { skill: q.skill } : {}), ...(q.difficulty ? { difficulty: q.difficulty } : {}),
