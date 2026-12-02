@@ -609,7 +609,7 @@ $("uAdd").onclick = () => {
     return $("uErr").textContent = "Someone already has that name.";
   const old = data.users.find(u => u.id === editingUser);
   if (old) Object.assign(old, { name, emoji, color });
-  else data.users.push({ id: newId(), name, emoji, color });
+  else { const nu = { id: newId(), name, emoji, color }; data.users.push(nu); liteHabitsFor(nu.id); }
   resetUserForm();
   changed();
   draftToast(old ? "✓ Changed" : `✓ ${name} added`);
@@ -713,7 +713,7 @@ async function saveFamilyKid() {
   let u = famEdit !== "new" && data.users.find(x => x.id === famEdit);
   const currBefore = u ? u.curriculum : "";
   if (u) Object.assign(u, { name, emoji, color }, about);
-  else { u = { id: newId(), name, emoji, color, ...about }; data.users.push(u); }
+  else { u = { id: newId(), name, emoji, color, ...about }; data.users.push(u); liteHabitsFor(u.id); }
   Object.keys(about).forEach(k => { if (!u[k]) delete u[k]; });
   if (!isParentId(u.id)) addCurrSubjects(u.id, currBefore);   // (📚 v231: the curriculum's subjects)
   const isNew = famEdit === "new";

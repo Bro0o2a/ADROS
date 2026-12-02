@@ -344,6 +344,12 @@ function defaultHabits() {
   ];
 }
 // Added later (older saved lists get them once, see habitsV2 in cleanData). ⏰ = the one 👨‍👩‍👧 parents check in the evening.
+const LITE_HABITS = ["h-prayers", "h-teeth-am", "h-teeth-pm", "h-bed", "h-book", "h-sleep"];
+// a kid just added to a new family: the other habits start turned off for them
+function liteHabitsFor(kidId) {
+  if (!data.habitsLite || !kidId || isParentId(kidId)) return;
+  data.habits.forEach(h => { if (!LITE_HABITS.includes(h.id) && !h.off.includes(kidId)) h.off.push(kidId); });
+}
 const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
 // A new family: all on except 🧹 Home duties.
@@ -564,6 +570,8 @@ function emptyData() {
     // ⚙️ Features on / off for the family (see FEATURES); featuresChosen = a parent went through "✨ Make the app yours" once
     features: defaultFeatures(),
     featuresChosen: false,
+    // 🌱 v257 (Broo2a: 15 habits is a lot): a NEW family's kids start with only the 6 LITE_HABITS on (the rest: off, one tap in Settings)
+    habitsLite: true,
     // Habit ticks: "date|habit id|person" → true (one tick), [0/1 × 5] (prayers) or 1–6 (water drops). Kept 5 weeks.
     habitMarks: {},
     // 🎒 School, per kid (see cleanSchool): kid id → { info, grades, tasks, reviews, seesaw }
@@ -785,6 +793,7 @@ function cleanData(d) {
   // (📱 "screen": a removed feature's switch is kept as it was, never shown)
   if (d.features && typeof d.features === "object") [...FEATURES.map(([k]) => k), "screen"].forEach(k => { if (typeof d.features[k] === "boolean") clean.features[k] = d.features[k]; });
   clean.featuresChosen = d.featuresChosen === true;
+  clean.habitsLite = d.habitsLite === true;   // (a family from before v257: false, so nothing changes for them)
   // 👂 ⏰ (kids) and 🍳 (parents) were added later: older saved lists get them once (removing them later is kept)
   if (d.habitsV2 !== true) {
     NEW_KID_HABITS.forEach(([id, emoji, name]) => { if (!clean.habits.some(h => h.id === id)) clean.habits.push({ id, emoji, name, kind: "single", off: [] }); });
