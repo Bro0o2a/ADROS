@@ -135,15 +135,15 @@ $("daySame").addEventListener("click", () => {
 // The calculated free time of one person for each day, listed under the "My day" boxes,
 // with the flexible activities the SAVED plan put inside it (nothing is re-planned here)
 // and the free time left after them (and their get ready / break).
-let freeWho = DAD;   // whose free time is showing (only on this screen, not saved)
+let freeWho = null;   // (v257: starts as the person using the app)   // whose free time is showing (only on this screen, not saved)
 function drawFreeTime() {
-  if (!data.users.some(u => u.id === freeWho)) freeWho = DAD;
+  if (!data.users.some(u => u.id === freeWho)) freeWho = exists(me) ? me : DAD;
   const who = userById(freeWho);
   $("freeTitle").textContent = `${who.name}'s free time (calculated)`;
   $("freeWho").innerHTML = data.users.map(x => {
     const c = colorsOf(x);
     return `<button type="button" class="chip ${x.id === freeWho ? "on" : ""}" data-freewho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"
-      ${x.id === freeWho ? `aria-current="true"` : ""}><span class="e">${safe(x.emoji)}</span>${safe(x.name)}</button>`;
+      ${x.id === freeWho ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${safe(x.name)}</button>`;
   }).join("");
   const days = planDays();   // the saved plan (null = no plan yet)
   $("freeRows").innerHTML = DAYS.map((d, i) => {

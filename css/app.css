@@ -5258,3 +5258,5 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 .rps-quiet { margin: 8px 4px 2px; color: #8a6d5c; font-size: 14px; font-weight: 600; line-height: 1.4; }
 /* v257: why getting the curriculum failed (stays until it works) */
 .st-maperr { margin: 8px 2px 0; padding: 10px 12px; border-radius: 12px; background: #fde2df; color: #9b2c22; font-weight: 700; font-size: 14px; line-height: 1.4; }
+/* v257: My day chips show each person's own character */
+.chip .dy-whopic { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; margin-right: 4px; vertical-align: middle; }

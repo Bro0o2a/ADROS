@@ -423,11 +423,11 @@ function openDiary(who) {
 function drawDiary() {
   if (!diaryWho || !exists(diaryWho) || !canSeeMood(diaryWho)) diaryWho = me;
   const who = diaryWho, mine = who === me, u = userById(who), today = todayYmd();
-  $("diaryTitle").textContent = mine ? "📔 My day" : `📔 ${u.emoji} ${u.name}'s days`;
+  $("diaryTitle").textContent = mine ? "📔 My day" : `📔 ${u.name}'s days`;
   // 👨‍👩‍👧 A parent: chips to look at a kid's days
   const kids = isParentViewer() ? kidsList() : [];
   const chips = kids.length ? `<div class="chips dy-who">${[userById(me), ...kids].map(x => { const c = colorsOf(x); return `<button class="chip ${x.id === who ? "on" : ""}"
-    data-dywho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"><span class="e">${safe(x.emoji)}</span>${x.id === me ? "Me" : safe(x.name)}</button>`; }).join("")}</div>` : "";
+    data-dywho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}">${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${x.id === me ? "Me" : safe(x.name)}</button>`; }).join("")}</div>` : "";
   // 📅 the last 14 days, with the mood on each
   // (📅 v257: last week + this week, 7 a row, starting on the app's week day (Saturday); days still to come are greyed)
   const wk0 = addDaysYmd(pointsWeekOf(new Date()), -7);
@@ -475,7 +475,7 @@ function diaryFormHtml(e) {
       <input type="text" id="dy-${k}" maxlength="120" value="${safe(val(k))}" placeholder="🎤 ${label}…">`).join("")}
     ${parent ? `<p class="hint">🔒 Your days are just for you.</p>` : `<label class="checkline"><input type="checkbox" id="dyPrivate" ${priv ? "checked" : ""}> 🔒 Just for me (your parents still see the face)</label>`}
     <div class="err" id="dyErr"></div>
-    <div class="btnrow"><button class="primary" data-dysave>💾 Save${e && e.pts ? "" : ` (+${DIARY_POINTS} ⭐)`}</button></div></div>`;
+    <div class="btnrow"><button class="primary" data-dysave>💾 Save${e && e.pts || isParentId(me) ? "" : ` (+${DIARY_POINTS} ⭐)`}</button></div></div>`;
 }
 function saveDiary(button) {
   const today = todayYmd(), key = `${today}|${me}`, old = data.points.diary[key];
@@ -493,7 +493,7 @@ function saveDiary(button) {
   dropDiaryDraft();   // (saved: the typed copy isn't needed any more)
   const r = button.getBoundingClientRect();
   celebrate(r.left + r.width / 2, r.top + r.height / 2, colorsOf(u).color, false);
-  toast(old && old.pts ? "📔 Saved!" : `📔 Saved! +${DIARY_POINTS} ⭐`, 2400, colorsOf(u).color);
+  toast(old && old.pts || isParentId(me) ? "📔 Saved!" : `📔 Saved! +${DIARY_POINTS} ⭐`, 2400, colorsOf(u).color);   // (v257: parents get no stars)
 }
 
 // =====================================================================
