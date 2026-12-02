@@ -5220,3 +5220,30 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 .dy-mood { border-color: transparent !important; background: #fffaf3 !important; }
 .dy-mood.on { background: #fde9d6 !important; box-shadow: 0 0 0 3px #e8a982 inset !important; }
 .dy-mood.on .mood-clay { transform: scale(1.08); }
+/* 🎨 v257: Kids' work today = clay score cards + still-to-do strips + a butter note */
+.kw2-h { margin: 14px 2px 8px; font-size: 16px; color: #4a3428; }
+.kw2-cards { display: flex; flex-direction: column; gap: 12px; }
+.kw2-card { display: grid !important; grid-template-columns: 58px minmax(0, 1fr) minmax(70px, 34%) 14px; align-items: center; gap: 12px; width: 100%; margin: 0;
+  padding: 12px 12px !important; text-align: left; white-space: normal; border-radius: 20px !important; background: #fffaf2 !important; color: #4a3428 !important;
+  box-shadow: 0 5px 0 #eadfce, 0 9px 16px rgba(120, 90, 60, .12) !important; }
+.kw2-face { position: relative; width: 58px; height: 58px; border-radius: 50%; background: var(--soft); }
+.kw2-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.kw2-emo { display: grid; place-items: center; width: 100%; height: 100%; font-size: 30px; }
+.kw2-mood { position: absolute; right: -6px; bottom: -6px; width: 26px; height: 26px; }
+.kw2-mood svg { width: 100%; height: 100%; display: block; }
+.kw2-mid { display: flex; flex-direction: column; min-width: 0; }
+.kw2-mid b { font-size: 18px; overflow-wrap: anywhere; }
+.kw2-mid small { font-size: 13px; font-weight: 700; color: #8a6d5c; }
+.kw2-mid .kw2-more { font-size: 12px; font-weight: 600; }
+.kw2-bar { height: 12px; border-radius: 999px; background: #eee3d4; overflow: hidden; }
+.kw2-bar i { display: block; height: 100%; border-radius: 999px; background: var(--c); opacity: .65; }
+.kw2-go { font-size: 22px; font-weight: 800; opacity: .45; }
+.kw2-todos { display: flex; flex-direction: column; gap: 10px; }
+.kw2-todo { --bh: #f6c7a8; --bd: #d9a184; position: relative; padding: 11px 14px; border-radius: 14px; background: var(--bh); color: #4a3428; font-weight: 800;
+  font-size: 15px; text-align: center; box-shadow: 0 4px 0 var(--bd), 0 7px 10px rgba(120, 90, 60, .12); overflow-wrap: anywhere; }
+.kw2-todo::before { content: ""; position: absolute; left: 8px; right: 8px; top: 3px; height: 5px; border-radius: 4px; background: rgba(255, 255, 255, .5); }
+.kw2-todo small { font-weight: 700; opacity: .75; }
+.kw2-todo[data-hue=green] { --bh: #b3d4ad; --bd: #93b78d; } .kw2-todo[data-hue=blue] { --bh: #b4d3f0; --bd: #93b4d6; } .kw2-todo[data-hue=lilac] { --bh: #d8c6ee; --bd: #b9a6d2; }
+.kw2-moreleft { margin: 2px; text-align: center; color: #8a6d5c; font-weight: 700; }
+.kw2-note { position: relative; margin: 16px 0 6px; padding: 13px 14px; border-radius: 14px; background: #f8df8e; color: #4a3428; font-weight: 800; text-align: center;
+  box-shadow: 0 4px 0 #d9bd68, 0 7px 10px rgba(120, 90, 60, .12); }

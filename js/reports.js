@@ -378,14 +378,41 @@ function kwCardHtml(k, items) {
         return `${safe(x.name)} ${ok ? "✅" : "⏳"}${at ? ` <small>${kwTime(at)}</small>` : ""}`; }).join(", ")})` : "none today"}</span>
     <span class="kw-line kw-counts">⭐ Habits ${habits}${hasPrayers ? ` · 🕌 Prayers ${prayers}/5` : ""}${duties ? ` · 🧹 Duties ${duties}` : ""}${feat("diary") ? ` · 📔 Mood ${face || "–"}` : ""}</span></button>`;
 }
+// 🎨 v257 (Broo2a's design): the summary = "Today's score" (a clay card per kid: face, "3 of 5 done", a bar),
+// "Still to do today" (pastel strips) and one butter line at the end. Tap a kid → their details (as before).
+const KW_TODO_HUES = ["green", "blue", "lilac", "peach"];
+function kwSummaryHtml(kids, items) {
+  const date = todayYmd(), todo = [];
+  let all = 0, doneAll = 0;
+  const cards = kids.map(k => {
+    const c = colorsOf(k), acts = todayItems(k.id), done = acts.filter(x => isDone(date, x.id, k.id));
+    all += acts.length; doneAll += done.length;
+    acts.filter(x => !done.includes(x)).forEach(x => todo.push({ k, x }));
+    const pct = acts.length ? Math.round(done.length / acts.length * 100) : 0, pic = charPic(k, done.length && done.length === acts.length ? "jump" : "happy");
+    const mine = items.filter(x => x.kid === k.id), mood = (data.points.diary[`${date}|${k.id}`] || {}).mood;
+    const habits = mine.filter(x => x.cat === "habit").length, prayers = mine.filter(x => x.cat === "prayer").length;
+    const hasPrayers = habitsFor(k.id).some(h => h.kind === "prayers");
+    return `<button class="kw2-card" data-kwdetail="${safe(k.id)}" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
+      <span class="kw2-face">${pic ? `<img src="${pic}" alt="">` : `<span class="kw2-emo">${safe(k.emoji)}</span>`}${mood && moodClay(mood) ? `<span class="kw2-mood">${moodClay(mood)}</span>` : ""}</span>
+      <span class="kw2-mid"><b>${safe(k.name)}</b><small>${acts.length ? `${done.length} of ${acts.length} done` : "Nothing planned today"}</small>
+        <small class="kw2-more">⭐ Habits ${habits}${hasPrayers ? ` · 🕌 ${prayers}/5` : ""}</small></span>
+      <span class="kw2-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="kw2-go" aria-hidden="true">›</span></button>`;
+  }).join("");
+  const left = todo.slice(0, 6).map((t, i) => `<div class="kw2-todo" data-hue="${KW_TODO_HUES[i % KW_TODO_HUES.length]}">${safe(t.x.name)} <small>· ${safe(t.k.name.split(" ")[0])}</small></div>`).join("")
+    + (todo.length > 6 ? `<p class="kw2-moreleft">+ ${todo.length - 6} more</p>` : "");
+  const note = !all ? "Nothing planned today. Enjoy the day! 🌿" : doneAll === all ? "Everyone finished today. Well done! 🎉"
+    : doneAll * 2 >= all ? `More than half done. ${all - doneAll} to go! 💪` : `${all - doneAll} things left today. Keep going! 💪`;
+  return `<h3 class="kw2-h">Today's score</h3><div class="kw2-cards">${cards}</div>
+    ${todo.length ? `<h3 class="kw2-h">Still to do today</h3><div class="kw2-todos">${left}</div>` : ""}
+    <div class="kw2-note">${note}</div>`;
+}
 let kwDetail = null;   // the kid whose details are open, or null (the summary)
 function drawKidsWork() {
   if (!isParentDevice()) return go("home");
   const kids = kidsList(), items = kidsWorkItems();
   if (kwDetail && !kids.some(k => k.id === kwDetail)) kwDetail = null;
   if (!kwDetail) {
-    $("kidsWorkBody").innerHTML = kids.length ? `<div class="kw-cards">${kids.map(k => kwCardHtml(k, items)).join("")}</div>`
-      : `<div class="card"><p class="sc-empty">No kids yet.</p></div>`;
+    $("kidsWorkBody").innerHTML = kids.length ? kwSummaryHtml(kids, items) : `<div class="card"><p class="sc-empty">No kids yet.</p></div>`;
     return;
   }
   // One kid: the card on top, then everything they did today (folded until opened)
