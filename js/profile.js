@@ -528,7 +528,7 @@ function tidyBars() {
 }
 // 👋 v241 (Broo2a): an empty card ("No worksheets yet", "Nothing today" …) gets my character waving, instead of plain words
 function waveOnEmpty() {
-  const src = typeof charPic === "function" ? charPic(userById(me), "wave") : "";
+  const src = typeof charPic === "function" ? charPic(userById(typeof buddyId === "function" ? buddyId() : me), "stand") : "";
   if (!src) return;
   document.querySelectorAll(".screen:not([hidden]) .card > p.sc-empty:not(.emp-wave)").forEach(p => {
     p.classList.add("emp-wave"); p.insertAdjacentHTML("afterbegin", `<img class="emp-pic" src="${src}" alt="">`);

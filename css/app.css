@@ -5150,7 +5150,7 @@ body:has(#scr-home:not([hidden]) .kid-bar) .toast { bottom: calc(100px + env(saf
 .rp4-today { margin: 12px 6px 0; font-weight: 700; color: #7a6656; font-size: 14px; }
 /* 👋 v241: empty cards show my character waving above the words */
 p.sc-empty.emp-wave { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.emp-pic { width: 86px; height: 86px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .14)); }
+.emp-pic { width: 120px; height: 140px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .14)); }
 
 /* v244 (Broo2a 29 Nov): phone night mode must NEVER change the app: every screen stays light.
    Phones (Chrome, the Android app, Samsung) paint a page dark when it says "I am light only".

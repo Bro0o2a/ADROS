@@ -19,7 +19,8 @@ const PAGE_MOODS = { home: "wave", mine: "point", school: "reading", points: "pr
   diary: "happy", report: "proud", kidswork: "think", kid: "wave", extra: "happy", setup: "point" };
 // 🌈 v233 (Broo2a's colourful pictures): the banner shows the page's kid on the left and again on the right (another feeling); home: a brother/sister
 const RIGHT_MOODS = { mine: "jump", school: "jump", points: "confetti", me: "proud", report: "jump", kid: "jump", diary: "wave" };
-const buddyId = () => screen === "school" && typeof schoolKid !== "undefined" && exists(schoolKid) ? schoolKid : me;
+const buddyId = () => screen === "school" && typeof schoolKid !== "undefined" && exists(schoolKid) ? schoolKid
+  : screen === "me" && typeof meWho !== "undefined" && exists(meWho) ? meWho : me;   // (v257: someone's profile shows THEIR character)
 const otherKids = id => data.users.filter(u => !isParentId(u.id) && u.id !== id && charPic(u));
 const puffDeco = mood => { const id = buddyId(), src = charPic(userById(id), mood || PAGE_MOODS[screen] || "happy"), sib = otherKids(id)[0];
   // (Broo2a 27 Nov: a kid's pages show ONLY that kid's character, in 2 feelings; the home page may show the whole family)
