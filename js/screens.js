@@ -287,3 +287,23 @@ window.addEventListener("popstate", e => {
 setInterval(() => {
   try { if (document.hidden || typeof data === "undefined" || !data || hasDraft()) return; maybeDecideStar(); maybeShowStar(); maybeShowLevelUp(); } catch (e) {}
 }, 30000);
+
+// 🎨 v257: the main buttons get a pastel colour by their job (the button's words decide):
+// lilac = print / PDF / report / upload, green = save / yes / done, blue = AI / worksheets / topics / allow / open, peach = add / new / the rest
+function btnJobHue(t) {
+  t = (t || "").trim();
+  if (/📄|🖨|⬇|📊|📤|📰|PDF|Print|Download|[Rr]eport|Upload/.test(t)) return "lilac";
+  if (/💾|✅|🕌|\bSave\b|\bYes\b|\bOK\b|\bDone\b|Approve|I agree|Sign in|Let's go|Yay|Check it|Answer now/.test(t)) return "green";
+  if (/🤖|📖|✏️|📝|🔔|🔗|🎒|🎯|\bAI\b|[Ww]orksheet|[Tt]opics|curriculum|Allow|\bOpen\b|Explain/.test(t)) return "blue";
+  return "peach";
+}
+function tagBtnHues() {
+  document.querySelectorAll("button.primary").forEach(b => { const h = btnJobHue(b.textContent); if (b.dataset.hue !== h) b.dataset.hue = h; });
+}
+let btnHueQueued = false;
+new MutationObserver(() => {
+  if (btnHueQueued) return;
+  btnHueQueued = true;
+  requestAnimationFrame(() => { btnHueQueued = false; tagBtnHues(); });
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+tagBtnHues();

@@ -5190,3 +5190,15 @@ body { color: var(--text, #492d15); }
 /* 🎒 v256 (Broo2a): School is a plain round button (like Calendar) except on the School page; kid home hides it (big SCHOOL button there) */
 #scr-home.kid-home .bar .sch-plain { display: none; }
 .bar.bar3 .rb.sch-plain:not([data-signout]):not(.bell-btn):not(.cal-btn) { background: none !important; box-shadow: none !important; }
+/* 🎨 v257: main buttons = pastel clay strips, colour by job (data-hue set by tagBtnHues in screens.js), dark text, shiny strip on top */
+button.primary { --bh: #f6c7a8; --bd: #d9a184; position: relative; background: var(--bh) !important; border: 0 !important; color: #4a3428 !important;
+  font-size: 15px !important; font-weight: 800 !important; min-height: 44px !important; padding: 8px 14px !important; border-radius: 14px !important;
+  box-shadow: 0 4px 0 var(--bd), 0 7px 10px rgba(120, 90, 60, .14) !important; }
+button.primary:hover { background: var(--bh) !important; filter: brightness(1.03); }
+button.primary:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--bd), 0 4px 6px rgba(120, 90, 60, .12) !important; }
+button.primary::after { content: ""; position: absolute; left: 8px; right: 8px; top: 3px; height: 5px; border-radius: 4px; background: rgba(255, 255, 255, .5); pointer-events: none; }
+button.primary[data-hue=green] { --bh: #b3d4ad; --bd: #93b78d; }
+button.primary[data-hue=blue] { --bh: #b4d3f0; --bd: #93b4d6; }
+button.primary[data-hue=lilac] { --bh: #d8c6ee; --bd: #b9a6d2; }
+button.primary[data-hue=peach] { --bh: #f6c7a8; --bd: #d9a184; }
+button.primary:disabled { opacity: .55; filter: grayscale(.3); }
