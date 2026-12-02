@@ -285,7 +285,7 @@ document.addEventListener("click", e => {
   if (d.qaonce != null) qa.once = d.qaonce === "1";
   if ("qamore" in d) { const p = qa.mode; qaFill(); addOpen = { fx: false, fl: false, rt: false, ty: false, [p]: true }; addWho = null; drawAddSections(); $(p + "Form").hidden = false; $(p + "Form").scrollIntoView({ block: "start" }); return; }
   if (d.qat != null) { const i = Number(d.qat); qa.t = qa.t === i ? -1 : i; }
-  if (d.qawho) qa.who = qa.who.includes(d.qawho) ? qa.who.filter(x => x !== d.qawho) : [...qa.who, d.qawho];
+  if (d.qawho && !(qa.who.length === 1 && qa.who[0] === d.qawho)) qa.who = qa.who.includes(d.qawho) ? qa.who.filter(x => x !== d.qawho) : [...qa.who, d.qawho];   // (v257: the last one picked stays picked)
   if (d.qaday != null) { const n = Number(d.qaday); qa.days = qa.days.includes(n) ? qa.days.filter(x => x !== n) : [...qa.days, n]; }
   if (d.qamode) qa.mode = d.qamode;
   if (d.qadur) qa.dur = Number(d.qadur);
