@@ -139,7 +139,7 @@ document.addEventListener("click", e => {
   if ("movecancel" in ds) return closeMoveBox();
   // Save bar and the "Save your changes?" box
   if ("savechanges" in ds) return saveChanges();
-  if ("cancelchanges" in ds) return cancelChanges();
+  if ("cancelchanges" in ds) return hasDraft() ? leaveDraft(() => {}) : undefined;   // (v257: ask first: 💾 Save / Don't save / Stay)
   if (ds.leave) return answerLeave(ds.leave);
   // Leaving the page: ask first if there are unsaved changes
   if ("viewall" in ds) return openViewAll();

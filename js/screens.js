@@ -262,7 +262,7 @@ function answerLeave(choice) {
   afterLeave = null;
   if (choice === "stay" || !then) return;
   if (choice === "save") { if (!saveChanges()) return; }   // (⏱️ not enough time: not saved, so stay here)
-  else cancelChanges(true);
+  else { cancelChanges(true); toast("↩ Changes thrown away."); }
   then();
 }
 // The phone's/browser's Back button: go to the previous screen (and ask first if there are unsaved changes)
