@@ -5281,3 +5281,9 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 #mineActions .cal-main-btns .cal-big img, #mineActions .cal-main-btns .cal-big .e { width: 20px !important; height: 20px !important; font-size: 16px !important; flex: none; }
 #mineActions .cal-main-btns .cal-big { gap: 4px !important; overflow: hidden; }
 #mineActions .cal-main-btns .cal-big { flex: 0 1 auto !important; padding: 8px 10px !important; overflow: visible; }
+/* v257: kid picker = the whole standing character on the name pill (not cut off) */
+:is(#schoolKids, #scr-report .rp-kids) .kp3-char.kp3-stand { width: 64px; height: 96px; margin-bottom: -6px; object-position: center bottom; }
+:is(#schoolKids, #scr-report .rp-kids) .chip.on .kp3-char.kp3-stand { width: 76px; height: 116px; }
+/* v257: subject stars bigger and gold */
+.sc-subs2 .sc-tile2 .sc-stars, .sc-subs2 .sc-stars { font-size: 18px !important; letter-spacing: 1px; color: #f2b632 !important; opacity: 1 !important; text-shadow: 0 1px 0 rgba(120, 80, 0, .18); }
+.sc-subs2 .sc-tile2 .sc-stars.none, .sc-subs2 .sc-stars.none { color: #e3c77d !important; }

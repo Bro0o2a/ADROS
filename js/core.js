@@ -1646,7 +1646,8 @@ function avatarSrc(id, mood = "happy") {
 // a person's character picture in a mood ("" when they haven't picked a character)
 const charPic = (u, mood) => u && isCharId(u.avatar) ? avatarSrc(u.avatar, mood) : "";
 // 🧸 v241 (Broo2a's design): kid picker = the kid's character standing on their name pill; the chosen kid waves
-const kidPickPic = (u, on) => charPic(u) ? `<img class="kp3-char" src="${charPic(u, on ? "wave" : "happy")}" alt="">` : `<span class="kp3-char kp3-emo">${safe(u.emoji)}</span>`;
+// (v257: the whole standing body, so it is never cut off behind the pill)
+const kidPickPic = (u, on) => charPic(u) ? `<img class="kp3-char kp3-stand" src="${charPic(u, "stand")}" alt="">` : `<span class="kp3-char kp3-emo">${safe(u.emoji)}</span>`;
 const faceAvatar = u => u && AVATAR_IDS.includes(u.avatar) ? u.avatar : "";
 const facePhoto = u => u && isParentId(u.id) && typeof u.photo === "string" && u.photo.startsWith("data:image/jpeg;base64,") ? u.photo : "";
 const faceHtml = u => facePhoto(u) ? `<img class="face-img" src="${u.photo}" alt="${safe(u.name)}">`
