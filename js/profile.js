@@ -950,17 +950,21 @@ function drawPoints() {
   $("ptsMine").innerHTML = mine ? myStarsHtml(me) : "";
   $("ptsHabits").innerHTML = mine ? myHabitsHtml(me) : "";   // 🌱 v252: habits go under the score
   const totals = pointsByUser(), acts = activityPointsByUser(), star = stars(), from = data.points.week, to = weekEnd();
-  $("ptsWeek").textContent = `${weekLabel(data.points.week)} · ✅ Tasks: activities, school work, duties · ⭐ Habits: good habits, prayers, My day · 🧩 Fun: wishes · only kids are scored · starts again every ${DAYS[(starTime().day + 1) % 7]} (after the ⭐ on ${DAYS[starTime().day]})`;
+  $("ptsWeek").textContent = `${weekLabel(data.points.week)} · a new week every ${DAYS[(starTime().day + 1) % 7]}`;   // (v257: one short line)
   // ⭐ The order and the bar: the OVERALL score (see SCORE); the old points stay in ✅ · ⭐ · 🧩
   const fi = fairInfo(), fair = Object.fromEntries(Object.entries(fi).map(([id, x]) => [id, x.fair]));
   const sorted = fairOrder(fair);
   const medals = ["🥇", "🥈", "🥉"];
+  // 🎭 v257 (Broo2a): the kid's own character, feeling how the score is going (⭐ star = confetti · 80%+ proud · 50%+ happy · some = think · none yet = wave)
+  const ptFeelPic = (u, sc, mx, isStar) => { const r = mx ? sc / mx : 0;
+    const pic = charPic(u, isStar ? "confetti" : r >= .8 ? "proud" : r >= .5 ? "happy" : r > 0 ? "think" : "wave");
+    return pic ? `<img class="pt-feel" src="${pic}" alt="">` : safe(u.emoji); };
   $("ptsList").innerHTML = sorted.map((u, rank) => {   // (a tie: whoever reached it first is higher)
     const c = colorsOf(u), max = plannedCount(u.id) * POINTS_EACH, pct = fair[u.id];
     const kinds = pointKinds(u.id, from, to, acts[u.id]);
     return `<div class="pt-row${star.includes(u.id) ? " is-star" : ""}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">
       <div class="pt-rank">${fair[u.id] > 0 && rank < 3 ? `${medals[rank]}<small>${ordinal(rank + 1)}</small>` : `<small>${ordinal(rank + 1)}</small>`}</div>
-      <div class="face">${safe(u.emoji)}${starBadge(u.id)}</div>
+      <div class="face">${ptFeelPic(u, pct, fi[u.id].max, star.includes(u.id))}${starBadge(u.id)}</div>
       <div>
         <div class="pt-top"><span class="pt-name"><span class="pt-nameline">${buddyMiniHtml(u.id)}<span>${safe(u.name)}</span></span>${star.includes(u.id) ? `<span class="star-label">Shining Star of the Week!</span>` : ""}</span>
           ${wantChipHtml(u.id, star.includes(u.id))}<span class="pt-num pt-fair" aria-label="Score ${pct} of ${fi[u.id].max}"><small>⭐ Score</small> ${pct}<small> / ${fi[u.id].max}</small></span></div>

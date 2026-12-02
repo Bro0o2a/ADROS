@@ -5263,3 +5263,10 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 /* v257: tour cards show clay pictures */
 .tour-e:has(.tour-clay) { display: flex; justify-content: center; }
 .tour-e .tour-clay { width: 88px; height: 88px; object-fit: contain; }
+/* v257: Points page: one small week line; the 1st / 2nd / 3rd badge sits inside the card's top-left corner */
+.pt-week { margin: 2px 2px 12px; color: #8a6d5c; font-size: 14px; font-weight: 700; }
+.pt-row { position: relative; grid-template-columns: 84px minmax(0, 1fr) !important; }
+.pt-row .pt-rank { position: absolute; top: 10px; left: 10px; z-index: 2; font-size: 13px !important; padding: 3px 9px !important; }
+.pt-row .pt-rank small { display: inline; font-size: 13px; }
+@media (max-width: 380px) { .pt-row { grid-template-columns: 64px minmax(0, 1fr) !important; } }
+.pt-row .face .pt-feel { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
