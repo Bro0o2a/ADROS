@@ -290,7 +290,9 @@ function saveCalBox(d) {
   if (d.nightsOwn) data.weekendNights = [...d.nights].sort(); else delete data.weekendNights;   // 🌙 v231
   const old = data.myDay.days || DAYS.map((_, i) => ({ start: clock24(dayWindow(i)[0]), end: clock24(dayWindow(i)[1]) }));
   const days = old.map((x, i) => { const s = d.weekend.includes(i) ? d.start.we : d.start.wd;
-    return { start: s, end: toMin(x.end) > toMin(s) ? x.end : "23:00" }; });
+    // (🌙 v257 one day end: the bedtime of that night, the latest one if a kid has their own later time)
+    const we = d.nights.includes(i), beds = [d.all, ...Object.values(d.kids).filter(Boolean)].map(b => toMin(we ? b.we : b.wd)).filter(m => m > toMin(s));
+    return { start: s, end: beds.length ? clock24(Math.max(...beds)) : toMin(x.end) > toMin(s) ? x.end : "23:00" }; });
   data.myDay = { ...data.myDay, start: days[0].start, end: days[0].end, weekendOwn: days[5].start !== days[0].start || days[5].end !== days[0].end,
                  weekendStart: days[5].start, weekendEnd: days[5].end, days };
   data.bedAll = { ...d.all };
