@@ -775,7 +775,7 @@ function showSync() {
   // showing while the cloud's fresh copy is on its way: 🔄 Syncing… (v241: it used to say Offline then, online too)
   const offline = !navigator.onLine || (!cloud.fb && !!cloud.fbFailed);
   const busy = !cloud.fb || !cloud.ready || snaps.some(s => s.metadata.hasPendingWrites || s.metadata.fromCache);
-  pill.hidden = false;
+  pill.hidden = !offline && !busy;   // (v257: all saved = no sign at all, so it never sits on top of the page; it shows only while syncing or offline)
   pill.textContent = offline ? "📴 Offline" : busy ? "🔄 Syncing…" : "☁️ Synced";
   pill.classList.toggle("off", offline);
 }
