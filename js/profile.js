@@ -410,7 +410,7 @@ function encMessages() {
     out.push({ text: `Get ${need} more points and ${u.sparkName || "your Spark"} grows to Lv ${L + 1}! ✨`, go: "spark" });
   }
   if (stars().includes(me)) out.push({ text: `You're the ⭐ Shining Star this week, ${first(u.name)}! 🌟`, go: "points" });
-  else if (totals[me] > 0 && rank === 1 && !starDecided()) out.push({ text: `🔥 You're in the lead, ${first(u.name)}! Keep going till ${starWhenText()} ⭐`, go: "points" });
+  else if (totals[me] > 0 && rank === 1 && !starDecided() && kidsList().length > 1) out.push({ text: `🔥 You're in the lead, ${first(u.name)}! Keep going till ${DAYS[starTime().day]} ⭐`, go: "points" });   // (v257: only with 2+ kids; the day, no time)
   else if (rank > 1) out.push({ text: `You're ${ordinal(rank)} on the board, the ⭐ is so close!`, go: "points" });
   if (stars().includes(me) && !wantItem(me)) out.push({ text: "You're the ⭐ Shining Star! Choose your gift 🎁", go: "prize" });
   const left = scored ? todayItems(me).filter(x => !isDone(todayYmd(), x.id, me)).length : 0;
@@ -435,8 +435,11 @@ function updateEncLines() {
   const m = list.length ? list[Math.floor(encPick * list.length) % list.length] : null;
   document.querySelectorAll(".enc-line").forEach(el => {
     el.hidden = !m;
+    el.classList.toggle("enc-parent", isParentId(me));
     if (!m) return;
-    const html = `<button class="enc-go" data-encgo="${m.go}">${safe(m.text)}</button><button class="enc-x" data-encx aria-label="Hide for today">✕ Hide</button>`;
+    const u = userById(me), pic = charPic(u, "wave");   // (🎨 v257: a warm clay strip with the person's own face)
+    const face = pic ? `<img class="enc-face" src="${pic}" alt="">` : `<span class="enc-face enc-emo">${safe((u && u.emoji) || "🙂")}</span>`;
+    const html = `<button class="enc-go" data-encgo="${m.go}">${face}<span class="enc-t">${safe(m.text)}</span><span class="enc-chev" aria-hidden="true">›</span></button><button class="enc-x" data-encx aria-label="Hide for today">✕</button>`;
     if (el.innerHTML !== html) el.innerHTML = html;
   });
 }

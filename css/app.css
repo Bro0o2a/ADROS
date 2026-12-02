@@ -5202,3 +5202,15 @@ button.primary[data-hue=blue] { --bh: #b4d3f0; --bd: #93b4d6; }
 button.primary[data-hue=lilac] { --bh: #d8c6ee; --bd: #b9a6d2; }
 button.primary[data-hue=peach] { --bh: #f6c7a8; --bd: #d9a184; }
 button.primary:disabled { opacity: .55; filter: grayscale(.3); }
+/* 🎨 v257: the encouraging line = a warm clay strip (kids peach, parents butter), the person's face, › and a round ✕ */
+.enc-line { gap: 6px; margin: -6px 0 14px !important; padding: 5px 6px 5px 6px !important; border-radius: 18px !important; position: relative;
+  background: #f8cbb0 !important; box-shadow: 0 4px 0 #dca88b, 0 8px 12px rgba(120, 90, 60, .14) !important; }
+.enc-line::before { content: ""; position: absolute; left: 14px; right: 14px; top: 3px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .5); pointer-events: none; }
+.enc-line.enc-parent { background: #f8df8e !important; box-shadow: 0 4px 0 #d9bd68, 0 8px 12px rgba(120, 90, 60, .14) !important; }
+.enc-go { display: flex !important; align-items: center; gap: 8px; color: #4a3428 !important; font-size: 14px !important; font-weight: 800; text-decoration: none !important; }
+.enc-face { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: rgba(255, 255, 255, .55); }
+.enc-emo { display: grid; place-items: center; font-size: 22px; }
+.enc-t { flex: 1; min-width: 0; }
+.enc-chev { flex: none; font-size: 22px; font-weight: 800; opacity: .6; }
+.enc-x { width: 30px !important; min-width: 30px !important; min-height: 30px !important; height: 30px; padding: 0 !important; border-radius: 50% !important;
+  background: rgba(255, 255, 255, .55) !important; color: #6b5242 !important; font-size: 13px !important; }
