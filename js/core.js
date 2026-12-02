@@ -1566,7 +1566,9 @@ function daysBetween(a, b) { return Math.round((fromYmd(b) - fromYmd(a)) / 86400
 function weekdayOf(s) { return (fromYmd(s).getDay() + 6) % 7; }   // 0 = Monday
 // 📅 The calendar's 12 dates (5 back, today, 6 ahead) · the plan's window (today + 6) · the 7 days up to today · a Mon–Sun week
 // 📅 v203: the weekday the week calendar starts on (0 = Monday … 6 = Sunday; ⚙️ Settings, default Sunday)
-const calWeekStartOf = () => (data && Number.isInteger(data.calWeekStart) ? data.calWeekStart : 6);
+// 📅 v257 (Broo2a: ONE week everywhere): the week starts the day after the Shining Star day (default Friday → Saturday),
+// the same week as the points, home chart and report (⚙️ "Week starts on" moves the Shining Star day with it)
+const calWeekStartOf = () => { let ann = 4; try { if (data && data.starAt) ann = data.starAt.day; } catch (e) {} return (ann + 1) % 7; };
 // The 7 dates of the week calendar: the week (from its start day) that has today, moved by shift weeks
 function calWeekDates(shift = 0) {
   const t = todayYmd(), back = (weekdayOf(t) - calWeekStartOf() + 7) % 7, first = addDaysYmd(t, shift * 7 - back);

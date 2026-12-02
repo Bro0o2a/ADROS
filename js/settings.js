@@ -285,6 +285,7 @@ function redrawBedBox() { document.querySelectorAll(".bed-box").forEach(b => b.o
 // 💾 Save: the week, the weekend, every day's start (📅 My day), the kids' bedtimes and the 🏫 School activity
 function saveCalBox(d) {
   data.calWeekStart = d.weekStart;
+  if (d.weekStart !== calWeekStartOf()) { data.starAt = { ...data.starAt, day: (d.weekStart + 6) % 7 }; data.points.week = pointsWeekOf(new Date()); }   // (v257: one week: the ⭐ is on its last day)
   data.weekendDays = [...d.weekend].sort();
   if (d.nightsOwn) data.weekendNights = [...d.nights].sort(); else delete data.weekendNights;   // 🌙 v231
   const old = data.myDay.days || DAYS.map((_, i) => ({ start: clock24(dayWindow(i)[0]), end: clock24(dayWindow(i)[1]) }));

@@ -429,8 +429,11 @@ function drawDiary() {
   const chips = kids.length ? `<div class="chips dy-who">${[userById(me), ...kids].map(x => { const c = colorsOf(x); return `<button class="chip ${x.id === who ? "on" : ""}"
     data-dywho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"><span class="e">${safe(x.emoji)}</span>${x.id === me ? "Me" : safe(x.name)}</button>`; }).join("")}</div>` : "";
   // 📅 the last 14 days, with the mood on each
-  const strip = Array.from({ length: DIARY_DAYS }, (_, i) => { const dt = new Date(); dt.setDate(dt.getDate() - (DIARY_DAYS - 1 - i)); return ymd(dt); }).map(date => {
+  // (📅 v257: last week + this week, 7 a row, starting on the app's week day (Saturday); days still to come are greyed)
+  const wk0 = addDaysYmd(pointsWeekOf(new Date()), -7);
+  const strip = Array.from({ length: DIARY_DAYS }, (_, i) => addDaysYmd(wk0, i)).map(date => {
     const e = diaryOf(who, date), on = (diaryDay || today) === date;
+    if (date > today) return `<span class="dy-day dy-later" aria-hidden="true"><small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">·</span><small>${fromYmd(date).getDate()}</small></span>`;
     return `<button class="dy-day ${on ? "on" : ""}" data-dyday="${date}" aria-label="${safe(shortDate(date))}${e ? ": " + moodWord(e.mood) : ""}">
       <small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">${e ? moodFace(e.mood) : "·"}</span><small>${fromYmd(date).getDate()}</small></button>`;
   }).join("");
