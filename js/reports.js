@@ -99,6 +99,7 @@ function rpSummaryHtml(kid) {
     const st = x.d > today ? "" : x.all && x.done === x.all ? "full" : x.d === today && x.all ? "part" : x.all ? "miss" : "free";
     return `<span class="rpw-day ${x.d === today ? "today" : ""}"><span class="rpw-c ${st}" style="--col:${col}" title="${safe(dayHead(x.d))}: ${x.done} of ${x.all}">${
       st === "full" ? "✓" : st === "part" || st === "miss" ? `${x.done}/${x.all}` : ""}</span><small>${L}</small></span>`; };
+  const quiet = [];   // (v257: subjects with nothing yet this week)
   const need = [];   // 🎭 v241: per subject, what needs a look (missed sessions · low marks)
   const subs = subjectList(schoolOf(kid)).map((f, i) => {
     const missedN = wk.filter(x => x.d < today).reduce((n, x) => n + x.list.filter(it => it.type === "study" && (sameSubject(it.name, f.name) || String(it.name).toLowerCase().includes(String(f.name).toLowerCase())) && !isDone(x.d, it.actId, kid)).length, 0);
@@ -109,13 +110,14 @@ function rpSummaryHtml(kid) {
     if (missedN) need.push({ f, sad: true, n: missedN, score: 100 + missedN });
     else if (x.avg != null && x.avg < 60) need.push({ f, sad: false, avg: x.avg, score: 60 - x.avg });
     const col = RP_DAY_COLS[i % 7];
+    if (!study.length && !x.sheetsN) { quiet.push(f.name); return ""; }   // (v257: a subject with nothing this week: named in one line at the end)
     return `<button class="rps-row" data-rpsub="${safe(f.id)}"><span class="rps-ic" style="--col:${col}">${ico3d(subjectIcon3d(f.name), "rps-i")}</span>
       <span class="rps-t"><b>${safe(f.name)}</b><small>${safe(line)}</small></span><span class="rps-bar" style="--col:${col}"><i style="width:${pct}%"></i><small>${pct}%</small></span></button>`; }).join("");
   // 🎭 v241 (Broo2a's design): the week so far decides the feeling: 80%+ proud · 50-79% happy · under 50% think · nothing yet happy
   const soFar = wk.filter(x => x.d <= today), sAll = soFar.reduce((n, x) => n + x.all, 0), sDone = soFar.reduce((n, x) => n + x.done, 0);
   const wPct = sAll ? Math.round(sDone / sAll * 100) : null, wMood = wPct == null ? "happy" : wPct >= 80 ? "proud" : wPct >= 50 ? "happy" : "think";
   const wHead = wPct == null ? `A fresh week, ${u.name}` : wPct >= 80 ? `Great week, ${u.name}` : wPct >= 50 ? `Good week, ${u.name}` : `Let's catch up, ${u.name}`;
-  const wSub = wPct == null ? "Nothing to tick yet this week." : `${sDone} of ${sAll} tasks finished so far`;
+  const wSub = wPct == null ? "Nothing to tick yet this week." : `This week: ${sDone} of ${sAll} done so far`;   // (v257: says "this week", so it never clashes with "Today")
   const stars = soFar.reduce((n, x) => n + (typeof dayStarPts === "function" ? dayStarPts(kid, x.d) : 0), 0);
   if (!need.length) {   // (study sessions whose name matches no subject: still a missed session, shown by its own name)
     const byName = {}; wk.filter(x => x.d < today).forEach(x => x.list.filter(it => it.type === "study" && !isDone(x.d, it.actId, kid)).forEach(it => { byName[it.name] = (byName[it.name] || 0) + 1; }));
@@ -132,9 +134,10 @@ function rpSummaryHtml(kid) {
       <div class="kc-mid">${pic ? `<img class="kc-big" src="${pic}" alt="">` : `<span class="kc-big kc-bigface">${faceHtml(u)}</span>`}<div class="kc-bub"><span class="kc-bubtxt"><b>${safe(wHead)}</b><small>${safe(wSub)}</small></span></div></div></div>
     <div class="rp4-boxes"><div class="rp4-box done"><small>DONE</small><b>${sDone}<i> of ${sAll}</i></b></div><div class="rp4-box stars"><small>STARS</small><b>+${stars}</b></div></div>
     ${needCard}
-    <p class="rp4-today">Today: ${safe(head)}. ${safe(sub)}</p>
+    <p class="rp4-today"><b class="rp4-tag">Today</b> ${safe(head.replace(/ today/g, ""))}. ${safe(sub.replace(/ today/g, ""))}</p>
     <div class="card rp3-week"><div class="rp3-h">${ico3d("calendar", "rp3-ic")}<b>This week</b><small>${wDone} of ${wAll} done</small></div><div class="rpw-row">${wk.map(circle).join("")}</div></div>
-    ${subs ? `<div class="card rp3-subs"><div class="rp3-h">${ico3d("study", "rp3-ic")}<b>Subjects</b><small>this week</small></div>${subs}</div>` : ""}
+    ${subs || quiet.length ? `<div class="card rp3-subs"><div class="rp3-h">${ico3d("study", "rp3-ic")}<b>Subjects</b><small>this week</small></div>${subs}${quiet.length
+      ? `<p class="rps-quiet">${subs ? "Nothing yet this week: " : "Nothing studied yet this week: "}${safe(quiet.join(", "))}</p>` : ""}</div>` : ""}
     <div class="rp3-btns"><button class="rp3-full" data-rpfull aria-expanded="${rpFull}">${ico3d("excellent", "rp3-bi")}${rpFull ? "Hide full report" : "Full report"}</button>
       <button class="rp3-share" data-rppdf>${ico3d("rainbow", "rp3-bi")}Share with family</button></div>`;
 }
