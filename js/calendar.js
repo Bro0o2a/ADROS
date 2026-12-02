@@ -696,7 +696,9 @@ function weekRowsHtml(dayParts, headHtml, whole = wholeWeek, bars = [], dates = 
     // (📅 the hour grid: a label on each full hour only, and a thin line across the week)
     if (grid) { if (t % 60 === 0) html += `<div class="k-time k-hour" style="grid-row:${r + 2 + B}"><span class="k-tpill">${rowTime(t)}</span></div>
       <div class="k-hline" style="grid-column:2 / -1;grid-row:${r + 2 + B}" aria-hidden="true"></div>`; return; }
-    html += `<div class="k-time ${used ? "" : "not-sel"}" style="grid-row:${r + 2 + B}">${t === null ? "" : `<span class="k-tpill">${rowTime(t)}</span>`}</div>`;
+    // (🕌 v257: the label shows the exact time of what starts in this row, e.g. 12:11 for a prayer, not the 15-minute row 12:15)
+    const exact = used ? Math.min(...days[viewDay].items.filter(it => it.r0 === r && it.start >= 0).map(it => it.start)) : NaN;
+    html += `<div class="k-time ${used ? "" : "not-sel"}" style="grid-row:${r + 2 + B}">${t === null ? "" : `<span class="k-tpill">${rowTime(Number.isFinite(exact) ? exact : t)}</span>`}</div>`;
   });
   return html + `</div></div>`;
 }
