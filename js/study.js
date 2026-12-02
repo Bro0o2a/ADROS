@@ -178,7 +178,7 @@ function compareHtml(kid, s, f, parent) {
   const m = s.map[f.id], who = safe(kidNameOf(kid));
   if (!m || !m.list.length) return `<div class="card bd-card st-cmp"><h2>📊 Compare</h2>
     <p class="hint">First we need the official ${safe(f.name)} curriculum for ${who}'s year. It comes once, then the app compares it with what the school taught.</p>
-    ${parent ? `<div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">📖 Get the official curriculum</button></div>`
+    ${parent ? `<div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get the official curriculum"}</button></div>${mapErrHtml(kid, f.id)}`
       : `<p class="hint">🙋 Ask Mum or Dad to get it (📖 This year's topics).</p>`}</div>`;
   const { units, extra } = compareRows(kid, s, f), all = units.flatMap(u => u.parts);
   stCmpPick = stCmpPick.filter(t => all.some(p => p.title === t));
@@ -791,15 +791,24 @@ const WHOLE_SCHOOL = /\b(eid|holiday|break|closed|closure|national|union|flag|ce
 const mapLabel = kid => { const c = curriculumOf(kid) || "", y = parseInt(String(gradeOf(kid) || "").replace(/\D+/g, " ").trim(), 10);
   if (c && !/igcse|british/i.test(c)) return c;
   return y >= 10 ? "IGCSE" : "British"; };
+// ⚠️ v257: why getting a subject's topics failed ("kid|subject" → words), shown under its button until it works
+const mapErr = {};
+const mapErrHtml = (kid, sid) => mapErr[kid + "|" + sid] ? `<p class="st-maperr">⚠️ ${safe(mapErr[kid + "|" + sid])}</p>` : "";
 async function loadMap(kid, sid) {
   const s = schoolOf(kid), f = s.subjects[sid];
   if (!f || !isParentDevice()) return;
   const syl = s.syllabus;
+  delete mapErr[kid + "|" + sid]; render();
   const r = await callAi("topics", { ...kidInfo(kid), subject: f.name, today: todayYmd(), ...(syl && syl.text ? { syllabus: syl.text } : {}) }, "map|" + sid);
   const list = (r && Array.isArray(r.topics) ? r.topics : []).map(t => ({ title: aiTxt(t.title, 80), term: aiTxt(t.term, 20), now: t.now === true,
     ...(Array.isArray(t.parts) && t.parts.length ? { parts: t.parts.map(x => aiTxt(x, 80)).filter(Boolean).slice(0, 8) } : {}) })).filter(t => t.title).slice(0, 30);
   // (v231: never silent. No answer at all → callAi already said why; an empty answer → say so)
-  if (!list.length) { if (r) toast(`📖 No topics came back for ${f.name}. Check the curriculum and year in 🏫 School settings, then try again.`, 6000); return; }
+  if (!list.length) {   // (v257: the reason stays in the box, with 🔁 Try again, not only a quick pop-up)
+    mapErr[kid + "|" + sid] = r ? `No topics came back for ${f.name}. Check the curriculum and year in 🏫 School settings, then try again.`
+      : (aiFail && aiFail.key === "map|" + sid ? aiFail.text : "The AI helper didn't answer. Please try again in a minute.");
+    if (r) toast(`📖 ${mapErr[kid + "|" + sid]}`, 6000);
+    return render();
+  }
   schoolFor(kid).map[sid] = { at: new Date().toISOString(), list };
   writeData();
   render();
@@ -824,7 +833,7 @@ async function mapPractice(kid, sid) {
 function mapCardHtml(kid, f) {
   const s = schoolOf(kid), m = s.map[f.id], b = s.bench[f.id], sys = curriculumOf(kid) || "the school's", year = gradeOf(kid) || "", label = mapLabel(kid);
   if (!m) return `<p class="hint">Everything ${safe(kidNameOf(kid))} should learn in ${safe(f.name)}${year ? ` in ${safe(year)}` : " this year"} (${safe(label)} curriculum). Get it once, then you see what's done and what's left.</p>
-    <div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">📖 Get this year's topics</button></div>`;
+    <div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get this year's topics"}</button></div>${mapErrHtml(kid, f.id)}`;
   const chip = t => { const on = stMapPick.includes(t); return `<button class="ph-chip ${on ? "on" : ""}" data-stmappick="${safe(encodeURIComponent(t))}" aria-pressed="${on}">${safe(t)}${on ? ` <b class="ph-tick" aria-hidden="true">✓</b>` : ""}</button>`; };
   const ul = list => list.length ? `<ul class="st-blist">${list.map(t => `<li>${safe(t)}</li>`).join("")}</ul>` : `<p class="hint">None.</p>`;
   return `${curBriefHtml(kid, f)}<details class="cur-tools"><summary>🛠️ More: the full list, 📊 Benchmark, pick your own topics</summary><p class="hint">${safe(sys)}${year ? ` · ${safe(year)}` : ""} · ${m.list.length} topics</p>
