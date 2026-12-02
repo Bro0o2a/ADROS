@@ -258,7 +258,7 @@ function actIcon3d(name, type, cls = "k-ic") {
 // What a block shows: big title, colors, and a smaller line underneath.
 function blockInfo(b) {
   const withDad = b.helper ? ` · ${withText(b)}` : "";   // (🤝 with the helping parent)
-  const subject = findSubject(b.name), te = actTypeInfo(b.type || "activity")[1];   // (⭐ the type's emoji next to the name)
+  const subject = findSubject(b.name), te = actEmoji(b.name, b.type);   // (⭐ the type's emoji next to the name)
   // Fixed activities (School, Gym, Work …) and shared ones (several people): soft grey, with a small colored dot
   // for each person, so each person's own lessons stand out in their color.
   if (b.fixed || b.users.length > 1) {
@@ -391,7 +391,7 @@ function weekHtml(days, opts) {
       const sameBtn = same ? `<button class="k-same" data-same="${safe(same)}" title="${safe(same)}" aria-label="${safe(same)}">⇄</button>` : "";
       // Narrow card (side by side): a short title (emoji + name) instead of the full one.
       // Fixed or shared: just the colored dots, not everyone's names (tap the card for the full details).
-      const subject = findSubject(b.name), te = actTypeInfo(b.type || "activity")[1];
+      const subject = findSubject(b.name), te = actEmoji(b.name, b.type);
       // (as HTML: a parent's 🖼️ photo instead of their emoji)
       // (🫧 v160: the 3D icon is the only picture: no type emoji next to it)
       const nm = safe(b.fixed || !subject ? b.name : subject.name);
@@ -1720,7 +1720,7 @@ document.addEventListener("click", e => {
 let allFilter = "all";     // (older) "all" or one person
 // The activity's name for View all plan: "🏫 School", "🔢 Math", "Gym_kids" (no names list, no "with …")
 function viewTitle(b) {
-  const subject = !b.fixed && findSubject(b.name), te = actTypeInfo(b.type || "activity")[1];   // (⭐ the type's emoji next to the name)
+  const subject = !b.fixed && findSubject(b.name), te = actEmoji(b.name, b.type);   // (⭐ the type's emoji next to the name)
   return `${te} ${subject ? subject.name : b.name}`;
 }
 // 📅 Week summary: rows = people, columns = Mon–Sun. Each cell: that person's activities as one-line chips

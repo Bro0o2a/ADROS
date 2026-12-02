@@ -506,6 +506,8 @@ const clayOrEmoji = e => CLAY_EMOJI[e] ? `<img class="rb-clay" src="icons/3d/${C
 function tidyBars() {
   document.querySelectorAll(".screen .bar").forEach(bar => {
     bar.classList.add("bar3");
+    // 🎒 v256 (Broo2a): School is a plain round button like Calendar/News; it is the big yellow pill ONLY on the School page
+    if (!bar.closest("#scr-school")) bar.querySelectorAll("button.sch-btn").forEach(b => b.classList.replace("sch-btn", "sch-plain"));
     bar.querySelectorAll("button.sch-btn:not(.rb-clayed)").forEach(b => { b.classList.add("rb-clayed"); b.innerHTML = b.innerHTML.replace("🎒", clayOrEmoji("🎒")); });
     bar.querySelectorAll("button.pill").forEach(b => {
       if (b.classList.contains("rb-done") || b.hasAttribute("data-navback") || b.classList.contains("sch-btn")) return;

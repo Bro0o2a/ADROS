@@ -5186,3 +5186,7 @@ body { color: var(--text, #492d15); }
 .slot-card .qa3-tile b { font-size: 11px; }
 /* 🕘 v253: when a news item / a kid's ask happened */
 .news-item small.news-when, .ask-time { color: #b5651d; font-weight: 700; }
+
+/* 🎒 v256 (Broo2a): School is a plain round button (like Calendar) except on the School page; kid home hides it (big SCHOOL button there) */
+#scr-home.kid-home .bar .sch-plain { display: none; }
+.bar.bar3 .rb.sch-plain:not([data-signout]):not(.bell-btn):not(.cal-btn) { background: none !important; box-shadow: none !important; }

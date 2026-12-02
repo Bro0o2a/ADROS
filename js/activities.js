@@ -217,8 +217,8 @@ const QA_PRESETS = [["Sport", "sport", "basketball"], ["Quran", "activity", "qur
   ["Clubs", "activity", "palette"], ["Music", "activity", "music"], ["Play", "free", "blocks"]];
 let qa = null;
 function qaFresh() {
-  const today = (new Date().getDay() + 6) % 7;   // (0 = Mon, like fxDays)
-  return { t: -1, name: "", who: newFormWho(), days: [today], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "" };
+  // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
+  return { t: -1, name: "", who: newFormWho(), days: [], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "" };
 }
 function drawQuick() {
   if (!qa) qa = qaFresh();
@@ -260,12 +260,16 @@ function qaSave(win) {
   const p = qa.mode;
   if (!qaFill()) { qa.err = "Pick a type or type a name."; return drawQuick(); }
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
+  if (p === "fx" && !qa.days.length) { qa.err = "Pick a day."; return drawQuick(); }
   if (win) fxWinPending = true;
   $(p + "Err").textContent = "";
   $(p + "Add").click();
   const err = $(p + "Err").innerHTML.replace(/data-fxwin/g, "data-qawin");
   if (err) { qa.err = err; return drawQuick(); }
-  const keep = { mode: qa.mode, who: qa.who }; qa = Object.assign(qaFresh(), keep); drawQuick();
+  const slot = qa.slot, keep = { mode: qa.mode, who: qa.who }; qa = Object.assign(qaFresh(), keep); drawQuick();
+  // 💾 v256 (Broo2a): "Save activity" really saves (it was only a draft, with a 2nd 💾 Save at the top). A kid's ask is
+  // already sent (askParent); a free time's "Add here" saves in slotSave (calendar.js).
+  if (isParentId(me) && !slot && saveChanges()) toast("✅ Saved", 2500, "#16a34a");
 }
 function qaRead() {
   if (!$("qaName")) return;
