@@ -2066,7 +2066,7 @@ function mistakesNode(w, c) {
     h("div", { class: "mist-row ok" }, h("span", null, "Correct answer"), h("b", null, wq.answer || "—")),
     q.explanation || q.note ? h("p", { class: "mist-why" }, "💡 " + (q.explanation || q.note)) : null,
     q.fixed ? h("p", { class: "ws-fixed" }, `✓ Checked by ${fixerName(q)}`)
-      : isParentDevice() ? null : q.ask ? h("p", { class: "ws-fixed" }, `⏳ ${askNames(q)} will check this answer`)
+      : isParentDevice() ? null : q.ask ? h("p", { class: "ws-fixed" }, wsAskLine(q))
       : askButtonsNode(q.number),
     h("div", { class: "btnrow", dir: "ltr" },
       i < wrong.length - 1 ? h("button", { class: "primary", data: { wsact: "mistnext" } }, `Next mistake ➡️ (${i + 2} of ${wrong.length})`) : null,
@@ -2115,11 +2115,20 @@ function wsResTopNode(w, c, pct) {
     h("div", { class: "ws-ring3" }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
       h("div", null, h("b", null, "Checked!"), h("small", null, `${pct}%. ${wrong ? "Your mistakes are below." : "No mistakes at all."}`)))];
 }
+// 🙋 v260 (Broo2a): on the question itself, for the kid AND the parents: who was asked to check it and when, then who checked it
+// "⏳ Waiting for Bro2a to check · asked Fri 4 Dec · 12:06 PM" → "✓ Bro2a checked Q5: right"
+function wsAskLine(q) {
+  if (q.ask && !q.fixed) { const who = askedMe(q) && isParentDevice() ? "you" : askNames(q), at = whenText(q.askAt);
+    return `⏳ Waiting for ${who} to check${at ? " · asked " + at : ""}`; }
+  if (q.fixed) return `✓ ${q.fixedBy === me ? "You" : fixerName(q)} checked Q${q.number}: ${q.fixed === "part" ? `${num(q.points)} ${q.points === 1 ? "point" : "points"} (part marks)` : q.fixed === "right" ? "right" : "wrong"}`;
+  return "";
+}
 function wsAnsListNode(w, c) {
   return h("div", { class: "ws-alist" }, c.questions.map(q => {
     const wq = w.questions.find(x => x.number === q.number) || {}, t = String(wq.prompt || `Question ${q.number}`), part = !q.correct && q.points > 0;
     return h("div", { class: "ws-arow" }, h("span", { class: "ws-anum" }, String(q.number)),
-      h("div", { class: "ws-atxt" }, h("b", null, t.length > 70 ? t.slice(0, 68) + "…" : t), h("small", null, "Your answer: " + (q.your_answer || "—"))),
+      h("div", { class: "ws-atxt" }, h("b", null, t.length > 70 ? t.slice(0, 68) + "…" : t), h("small", null, "Your answer: " + (q.your_answer || "—")),
+        wsAskLine(q) ? h("small", { class: "ws-askline" + (q.fixed ? " done" : "") }, wsAskLine(q)) : null),
       h("span", { class: "ws-amk " + (q.correct ? "ok" : part ? "part" : "no"), "aria-label": q.correct ? "Right" : part ? "Part marks" : "Not right yet" }, q.correct ? "✓" : part ? "½" : "✕"));
   }));
 }
@@ -2129,7 +2138,8 @@ function wsAskedNode(w, c) {
   if (!list.length) return null;
   const most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), parent = isParentDevice();
   return h("div", { class: "card ws-askbox" },
-    h("b", null, parent ? `🙋 ${kidNameOf(w.kid)} asks you to check` : "🙋 You asked a parent to check"),
+    h("b", null, parent ? (list.every(askedMe) ? `🙋 ${kidNameOf(w.kid)} asks you to check` : `🙋 ${kidNameOf(w.kid)} asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)
+      : `🙋 You asked ${[...new Set(list.map(askNames))].join(" and ")} to check`),
     list.map(q => { const wq = w.questions.find(x => x.number === q.number) || {}, t = String(wq.prompt || `Question ${q.number}`);
       return h("div", { class: "ws-askq" },
         h("p", null, h("b", null, `Q${q.number} `), t.length > 140 ? t.slice(0, 138) + "…" : t),
@@ -2139,7 +2149,7 @@ function wsAskedNode(w, c) {
             partMarksNode(q, most[q.number]),
             h("button", { class: "pill", data: { wsqfix: `${q.number}|wrong` } }, "✕ Keep it wrong"))
           : h("small", null, `${askNames(q)} will check this.`))
-        : h("small", null, `⏳ ${askNames(q)} will check this answer`)); }));
+        : h("small", null, wsAskLine(q))); }));
 }
 // The score big, the notes, then the mistakes one by one (parents: "See all answers" for ✓ / ✗ on every question)
 function resultNode(w) {
