@@ -1483,6 +1483,7 @@ const notHere = () => `<div class="card"><p class="sc-empty">${cloud.user ? "It 
 function aiLinksNode(d) {
   const yt = d.youtube_searches || [], pr = d.printable_searches || [];
   if (!yt.length && !pr.length) return null;
+  if (isKidDevice()) return null;   // (🔒 v259: open web searches (YouTube, Google) only on parents' phones: kids' apps rules)
   const link = (href, text, cls) => h("a", { class: "ai-link " + cls, href, target: "_blank", rel: "noopener noreferrer" }, text);
   return h("div", { class: "card bd-card ai-links ai-narrow" },
     yt.length ? [h("h2", null, "▶️ Watch on YouTube"), h("div", { class: "ai-linkrow" },
