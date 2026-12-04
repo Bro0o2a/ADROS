@@ -24,5 +24,38 @@ await new TwaGenerator().createTwaProject(out, manifest, new ConsoleLog('adros')
 // Google Play asks new apps to aim at the newest Android (API 36 = Android 16).
 const gradleFile = path.join(out, 'app', 'build.gradle');
 fs.writeFileSync(gradleFile, fs.readFileSync(gradleFile, 'utf8').replace(/targetSdkVersion \d+/, 'targetSdkVersion 36'));
+// ☀️ ADROS is ALWAYS light (Broo2a 29 Nov): the browser must not follow the phone's dark theme.
+// The helper library opens the app with "follow the phone" (COLOR_SCHEME_SYSTEM); we change that to LIGHT,
+// so the phone's night mode never reaches the app (no dark page, no dark bars).
+const launcher = path.join(out, 'app', 'src', 'main', 'java', ...json.packageId.split('.'), 'LauncherActivity.java');
+let la = fs.readFileSync(launcher, 'utf8');
+la = la.replace(/(package [^;]+;)/, `$1
+
+import androidx.browser.customtabs.CustomTabsCallback;
+import androidx.browser.customtabs.CustomTabsIntent;
+import androidx.browser.trusted.TrustedWebActivityIntentBuilder;
+import com.google.androidbrowserhelper.trusted.TwaLauncher;
+import com.google.androidbrowserhelper.trusted.splashscreens.SplashScreenStrategy;`);
+la = la.replace(/\}\s*$/, `
+    // Always open ADROS in the LIGHT look, whatever the phone's theme is.
+    @Override
+    protected TwaLauncher createTwaLauncher() {
+        return new TwaLauncher(this) {
+            @Override
+            public void launch(TrustedWebActivityIntentBuilder twaBuilder,
+                               CustomTabsCallback customTabsCallback,
+                               SplashScreenStrategy splashScreenStrategy,
+                               Runnable completionCallback,
+                               TwaLauncher.FallbackStrategy fallbackStrategy) {
+                twaBuilder.setColorScheme(CustomTabsIntent.COLOR_SCHEME_LIGHT);
+                super.launch(twaBuilder, customTabsCallback, splashScreenStrategy,
+                        completionCallback, fallbackStrategy);
+            }
+        };
+    }
+}
+`);
+if (!la.includes('COLOR_SCHEME_LIGHT')) { console.error('Could not add the always-light code to LauncherActivity.java'); process.exit(1); }
+fs.writeFileSync(launcher, la);
 fs.writeFileSync(path.join(out, 'twa-manifest.json'), JSON.stringify(manifest.toJson(), null, 2));
 console.log('Android project ready in ' + out + ' (version ' + json.appVersionName + ', code ' + json.appVersionCode + ')');
