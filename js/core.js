@@ -356,11 +356,11 @@ function liteHabitsFor(kidId) {
 }
 const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
-// A new family: all on except 🧹 Home duties.
+// A new family: all on except 🧹 Home duties and 🕌 Prayer times (v262 Broo2a: a parent picks it in ✨ Make the app yours).
 const FEATURES = [["coach", "🎒", "School coach"], ["newsletter", "📰", "Newsletter"], ["riddles", "🧩", "Riddles"], ["diary", "📔", "My day"],
                   ["buddy", "✨", "Spark levels"], ["parentPoints", "👨‍👩‍👧", "Parent points"], ["wishes", "💌", "Kids' wishes"], ["prayer", "🕌", "Prayer times"],
                   ["chores", "🧹", "Home duties"], ["meeting", "🏡", "Our Community"]];   // (🏡 keeps the old key "meeting")   // (📗 Quran & Arabic, 📱 Screen time: removed)
-const FEATURES_OFF = ["chores"];
+const FEATURES_OFF = ["chores", "prayer"];
 const defaultFeatures = () => Object.fromEntries(FEATURES.map(([k]) => [k, !FEATURES_OFF.includes(k)]));
 const feat = k => !!(data && data.features && data.features[k]);
 // 📗 The surahs on the tracker: Al-Fatiha and Juz 'Amma (shown from An-Nas up)
@@ -800,6 +800,8 @@ function cleanData(d) {
   // ⚙️ Features (older saved data has none: the defaults, so 🧹 Home duties is off)
   // (📱 "screen": a removed feature's switch is kept as it was, never shown)
   if (d.features && typeof d.features === "object") [...FEATURES.map(([k]) => k), "screen"].forEach(k => { if (typeof d.features[k] === "boolean") clean.features[k] = d.features[k]; });
+  // (🕌 v262: only NEW families start with prayer times off; saved data from before, with no prayer switch, keeps them on as it was)
+  if (!(d.features && typeof d.features.prayer === "boolean")) clean.features.prayer = true;
   clean.featuresChosen = d.featuresChosen === true;
   clean.habitsLite = d.habitsLite === true;   // (a family from before v257: false, so nothing changes for them)
   // 👂 ⏰ (kids) and 🍳 (parents) were added later: older saved lists get them once (removing them later is kept)
