@@ -252,7 +252,7 @@ const ACT_ICONS = [[/break|get ready|lunch|dinner|breakfast|meal|bed|sleep|showe
   [/football|sport|gym|swim|karate|run|exercise|club|basket|tennis/i, "basketball"],
   [/study|revision|revise|practi[cs]e|lesson|tutor/i, "study"], [/pray|salah/i, "consistency"], [/puzzle|riddle|sudoku|chess/i, "puzzle"], [/park|outside|outdoor|garden|bike|cycl/i, "pinwheel"], [/play|game|lego|toy/i, "blocks"]];
 function actIcon3d(name, type, cls = "k-ic") {
-  const hit = ACT_ICONS.find(([re]) => re.test(name || "")), n = hit ? hit[1] : type === "study" ? "study" : type === "schoolapp" ? "laptop" : type === "sport" ? "basketball" : type === "routine" ? "time" : type === "family" ? "house" : type === "free" ? "kite" : type === "activity" ? "blocks" : type === "other" ? "puzzle" : "goal";
+  const hit = ACT_ICONS.find(([re]) => re.test(name || "")), n = hit ? hit[1] : type === "study" ? "study" : type === "schoolapp" ? "laptop" : type === "school" ? "school" : type === "sport" ? "basketball" : type === "routine" ? "time" : type === "family" ? "house" : type === "free" ? "kite" : type === "activity" ? "blocks" : type === "other" ? "puzzle" : "goal";
   return ico3d(n, cls);
 }
 // What a block shows: big title, colors, and a smaller line underneath.
@@ -533,7 +533,7 @@ function slotQuickHtml() {
 }
 function slotSave(win) {
   qaRead();
-  const s = qa.slot, P = QA_PRESETS[qa.t], name = (qa.name.trim() || (P ? P[0] : "")).slice(0, 40), err = t => { qa.err = t; drawQuick(); };
+  const s = qa.slot, P = qaPresets()[qa.t], name = (qa.name.trim() || (P ? P[0] : "")).slice(0, 40), err = t => { qa.err = t; drawQuick(); };
   if (!name) return err("Pick a type or type a name.");
   if (!qa.who.length) return err("Tap who it is for.");
   if (!isHm(qa.from) || !isHm(qa.to) || toMin(qa.to) <= toMin(qa.from)) return err("The end time must be after the start time.");

@@ -1194,7 +1194,7 @@ const DEFAULT_SUBJECTS = {
 // 🏫 📚 🎓 The school basics saved on the kid (in 👤 the profile), in the order a missing one is asked
 const BASIC_KEYS = ["school", "curriculum", "year"];
 // ⭐ An activity's TYPE for the score (see SCORE): [key, emoji, word]. "other" is never scored.
-const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["activity", "⚽", "Activity"], ["sport", "🏅", "Sports"],
+const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["school", "🏫", "School"], ["activity", "⚽", "Activity"], ["sport", "🏅", "Sports"],
   ["family", "👨‍👩‍👧", "Family time"], ["free", "🎈", "Free time"], ["other", "🗂️", "Other"]];   // (🎈 v182 Broo2a: free time, the person picks what to do; not scored)
 // (💻 🏊 👨‍👩‍👧 v213 Broo2a: School app = online study in the school's app, ticked ✅ like Study; Sports ticked like Activity; Family time not scored)
 // 🏷️ v213 (Broo2a) the family's own types (data.actTypes, set while loading in cleanData): [{ key "c-…", emoji, name, scored }]
@@ -1206,9 +1206,13 @@ const ACT_TYPE_KEYS = ACT_TYPES.map(t => t[0]);
 // everything else → "activity". An unknown type → "activity". (Hoisted: cleanData uses it while loading.)
 function isMustDate(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v); }   // (⭐ v191 an activity's Must-do: the date it started)
 function defaultActType(a) {
+  const nm = String((a && a.name) || ""), isSchool = /school/i.test(nm) && !/school\s*app/i.test(nm);
+  // 🏫 v262 (Broo2a): School has its own type (on the calendar, not scored); "Other" is for real other things.
+  // (an activity named "school" that was put in "Other" automatically before is moved to 🏫 School)
+  if (a && a.type === "other" && isSchool) return "school";
   if (a && (ACT_TYPE_KEYS.includes(a.type) || customActTypes.some(t => t.key === a.type))) return a.type;
   if (a && a.type != null) return "activity";
-  return /school/i.test(String((a && a.name) || "")) ? "other" : "activity";
+  return isSchool ? "school" : /school\s*app/i.test(nm) ? "schoolapp" : "activity";
 }
 // 🎒 School points (✅ Tasks, see SCHOOL POINTS): 🤖 an explanation read · 📤 answers uploaded
 const STUDY_POINTS = { ex: 5, up: 5 };
