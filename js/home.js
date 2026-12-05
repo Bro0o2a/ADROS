@@ -106,14 +106,14 @@ function drawKidHome(u) {
   const tile3 = (cls, attr, icon, title, sub2) => `<button class="kt3 ${cls}" ${attr}><span class="kt3-ic">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   const d0 = todayYmd(), bedM = bedUsual(u.id, todayIndex());
   const row = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id;
-    return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clock(x.start)} - ${clock(x.end)}` : "Any time"}</small></span>${
+    return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.start >= 0 ? clockSpan(x.start, x.end) : "Any time"}</small></span>${
       ok ? `<span class="kd3-ok" aria-label="Done">✓</span>` : isNext && x.start >= 0 ? `<span class="kd3-at">${clock(x.start, true).toUpperCase()}</span>` : `<span class="kd3-todo"></span>`}</button>`; };
   // 🌈 v239 (Broo2a's kid-home design, 28 Nov): hero (standing me · date pill · Hi Name! · today's line · 🔥 days · ★ +N this week · ✨ Lv) ·
   //   MY SCORE + TODAY cards · My day list · 3 tiles (My Stars · School · Calendar). ⭐ points and 🎯 score stay apart (two different numbers).
   const streak = dayStreak(u.id), pts = pointsByUser()[u.id] || 0, scored = scoredUsers().some(x => x.id === u.id);
   const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
-    const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start)}` : `${clock(x.start)}${len ? ` · ${len} min` : ""}`) : isNext && !ok ? "Next up · any time" : "Any time";
+    const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start, true).toUpperCase()}` : len ? clockSpan(x.start, x.end) : clock(x.start, true).toUpperCase()) : isNext && !ok ? "Next up · any time" : "Any time";
     return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span><span class="kh6-box ${ok ? "ok" : ""}" aria-label="${ok ? "Done" : "Not done yet"}">${ok ? ico3d("c-check", "kh6-ck") : ""}</span></button>`; };
   const tile6 = (cls, attr, icon, title, sub2) => `<button class="kh6-tile ${cls}" ${attr}><span class="kh6-ti">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   $("homeBig").innerHTML = `${homeLogoHtml()}<div class="kh6-hero" style="--soft:${c.soft};--c:${c.color}">${SPARKLES}${calTileHtml()}
@@ -456,7 +456,7 @@ function kidTodayHtml(k) {
     ${all.length ? all.map(x => { const on = isDone(d, x.id, k.id), lock = !on && tickTimeLock(d, x.start) != null;
       return `<div class="td-row ${on ? "done" : ""}"><button class="k-check td-check ${on ? "on" : ""} ${lock ? "time-lock" : ""}" data-check="${d}|${safe(x.id)}|${safe(k.id)}" style="--c:${c.color}"
         aria-pressed="${on}" aria-label="${safe(`${on ? "Done" : lock ? `Locked until ${clock(x.start, true)}` : "Tap when done"}: ${x.name}`)}">${on ? "✓" : lock ? "🔒" : ""}</button>
-        <span class="td-what"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clock(x.start)} – ${clock(x.end)}` : "All day"}</small></span></div>`; }).join("")
+        <span class="td-what"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clockSpan(x.start, x.end)}` : "All day"}</small></span></div>`; }).join("")
       : `<p class="sc-empty">Nothing today. 🎈</p>`}
     <div class="td-more"><button class="linkbtn" data-viewcal="${safe(k.id)}">📅 The week (tick earlier days) ›</button></div></div>`;
 }
@@ -932,21 +932,32 @@ const TOUR_PARENT = [["📅", "Family calendar", "Everyone's week in one place. 
 // (v257: clay pictures instead of emoji: the 📅 emoji showed a wrong date, "July 17")
 const TOUR_CLAY = { "📅": "c-calendar", "🎒": "c-backpack", "⭐": "c-star", "⚙️": "c-shield", "✅": "c-check", "📔": "c-book", "✨": "c-rocket" };
 let tourShown = false;   // (once per opening of the app)
+// 🤫 v261 (Broo2a): a person's FIRST day on this device (the day their tour showed) is quiet: only the tour (with the 🕌 prayer
+// question as its last card) and, for parents, ✨ Make the app yours. The ⭐ Shining Star, 🧩 riddle and 📔 mood pop-ups wait a day.
+const FIRSTDAY_KEY = SAVE_KEY + ".firstDay.";
+function firstDayHere() {
+  const u = exists(me) && userById(me); if (u && !u.toured) return true;   // (the tour is still to come)
+  try { return localStorage.getItem(FIRSTDAY_KEY + me) === todayYmd(); } catch (e) { return false; }
+}
 function maybeShowTour() {
   const u = userById(me);
   if (tourShown || !u || u.toured || !(!cloud.enabled || cloud.ready)) return;
   tourShown = true;
+  try { if (!localStorage.getItem(FIRSTDAY_KEY + me)) localStorage.setItem(FIRSTDAY_KEY + me, todayYmd()); } catch (e) {}
   setTimeout(showTour, 400);
 }
 function showTour() {
   if (document.querySelector(".tour")) return;
-  const cards = isParentId(me) && !isKidDevice() ? TOUR_PARENT : TOUR_KID, c = colorsOf(userById(me));
+  const u0 = userById(me), askPray = feat("prayer") && typeof u0.showPrayer !== "boolean";   // (🕌 v261: the prayer question = the last card)
+  const cards = [...(isParentId(me) && !isKidDevice() ? TOUR_PARENT : TOUR_KID), ...(askPray ? [["🕌", "Prayer times?", "Show prayer times on your calendar? A thin line with the time. It doesn't move any activities."]] : [])];
+  const c = colorsOf(u0);
   const box = document.createElement("div");
   box.className = "tour";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "How the app works");
   box.innerHTML = `<div class="tour-box" style="--c:${c.color};--soft:${c.soft}">
-    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${TOUR_CLAY[e] ? ico3d(TOUR_CLAY[e], "tour-clay") : e}</div><h2>${title}</h2><p>${text}</p>
+    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${TOUR_CLAY[e] ? ico3d(TOUR_CLAY[e], "tour-clay") : e}</div><h2>${title}</h2><p>${text}</p>${
+      askPray && i === cards.length - 1 ? `<div class="btnrow tour-pray"><button class="primary" data-tourpray="1">🕌 Yes</button><button data-tourpray="0">No thanks</button></div>` : ""}
       <small>${i + 1} / ${cards.length}</small></div>`).join("")}</div>
     <div class="tour-dots">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>
     <div class="btnrow"><button data-tourskip>Skip</button><button class="primary" data-tournext>Next ›</button></div></div>`;
@@ -957,6 +968,7 @@ function showTour() {
   track.addEventListener("scroll", () => requestAnimationFrame(show), { passive: true });
   box.addEventListener("click", e => {
     if (e.target.closest("[data-tourskip]")) return close();
+    const pr = e.target.closest("[data-tourpray]"); if (pr) { answerPrayer(pr.dataset.tourpray === "1"); return close(); }
     if (e.target.closest("[data-tournext]")) { const i = at(); if (i >= cards.length - 1) return close(); track.scrollTo({ left: (i + 1) * track.clientWidth, behavior: "smooth" }); }
   });
   document.body.appendChild(box);

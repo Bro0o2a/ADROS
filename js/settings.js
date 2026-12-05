@@ -429,6 +429,7 @@ function maybeAskPrayer() {
   const u = exists(me) && userById(me);
   const ready = !cloud.enabled || cloud.ready;
   if (!u || !feat("prayer") || typeof u.showPrayer === "boolean" || !ready || screen === "start" || !$("prayAsk").hidden) return;
+  if (!u.toured || firstDayHere() || document.querySelector(".tour")) return;   // (🤫 v261: a new person gets it as the tour's last card)
   if (!$("syncModal").hidden || !$("loginScreen").hidden) return;
   $("prayAsk").hidden = false;
   $("prayYes").focus();
@@ -453,6 +454,7 @@ function moodAskNeeds() {
 }
 function maybeAskMood() {
   if (!$("moodAsk").hidden || !$("prayAsk").hidden || screen === "start" || screen === "diary" || (cloud.enabled && !cloud.ready)) return;
+  if (firstDayHere()) return;   // (🤫 v261: not on a person's first day here)
   if (rdPop || !$("riddleModal").hidden) return;   // (v186: never on top of the 🧩 riddle pop-up: it asks right after it closes)
   if (!$("syncModal").hidden || !$("loginScreen").hidden || document.querySelector(".tour")) return;
   const need = moodAskNeeds();

@@ -1538,6 +1538,13 @@ function clock(min, ampm) {
   const h = Math.floor(min / 60), m = min % 60;
   return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (ampm ? (h >= 12 ? " pm" : " am") : "");
 }
+// ⏰ v261 (Broo2a): from–to on the cards, with AM/PM so it never reads backwards ("10:25 - 10:00" was 10:25 AM to 10:00 PM)
+// 990, 1035 → "4:30 – 5:15 PM" · 625, 1320 → "10:25 AM – 10:00 PM"
+function clockSpan(s, e) {
+  const half = m => (Math.floor(m / 60) % 24) >= 12 ? "PM" : "AM";
+  const t = m => (Math.floor(m / 60) % 12 || 12) + ":" + String(m % 60).padStart(2, "0");
+  return half(s) === half(e) ? `${t(s)} – ${t(e)} ${half(e)}` : `${t(s)} ${half(s)} – ${t(e)} ${half(e)}`;
+}
 // A flexible activity's "Only between" time in minutes: [960, 1200], or null (= any free time)
 function onlyWindow(act) { return act.between ? [toMin(act.between.from), toMin(act.between.to)] : null; }
 // { from: "16:00", to: "20:00" } → "4:00–8:00 PM" ("11:00 AM–2:00 PM" when it crosses noon)

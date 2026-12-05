@@ -694,6 +694,7 @@
   .tour-card h2 { margin: 8px 0 6px; font-size: 24px; }
   .tour-card p { margin: 0 0 6px; font-size: 17px; line-height: 1.4; }
   .tour-card small { color: var(--muted); font-weight: 700; }
+  .tour-pray { justify-content: center; margin: 10px 0 8px; }
   .tour-dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 12px; }
   .tour-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
   .tour-dots i.on { background: var(--c); }
@@ -5293,3 +5294,24 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 /* v257 point 36: Points page week = Sat–Fri like home (days to come faded) + what it counts */
 .ms-bar.later i { opacity: .35; } .ms-bar.later small { opacity: .5; }
 .ms-what { margin: 8px 0 0; text-align: center; font: 700 12.5px Nunito, sans-serif; color: #9a7f6a; }
+
+/* ⭐ v261 (Broo2a, laptop): the Shining Star pop-up starts at the top (centred only when there's room), so its top is never cut off;
+   on a short screen (a laptop) the picture and the star are smaller so it all fits */
+.k-modal.star-pop > .k-card#kCard { justify-content: flex-start; }
+.k-modal.star-pop > .k-card#kCard > :first-child { margin-top: auto; }
+.k-modal.star-pop > .k-card#kCard > :last-child { margin-bottom: auto; }
+@media (max-height: 860px) {
+  .star-pop .sp3-star { width: 72px; height: 72px; margin-top: 16px; } .star-pop .sp3-star img { width: 56px; height: 56px; }
+  .star-pop .sp3-star::before { inset: -30px; }
+  .star-pop .sp3-title { font-size: 24px; margin-top: 10px; }
+  .star-pop .sp3-stage .sp3-char { height: min(30vh, 240px); }
+  .star-pop .sp3-stage:has(.sp3-char + .sp3-char) .sp3-char { height: min(26vh, 200px); }
+  .star-pop .sp3-name { font-size: 34px; margin-top: 8px; }
+  .star-pop .sp3-row { padding: 6px 0; }
+}
+@media (max-height: 760px) {
+  .star-pop .sp3-stage .sp3-char { height: min(24vh, 200px); }
+  .star-pop .sp3-hip, .star-pop .sp3-sub { margin: 2px 0 4px; }
+  .star-pop .sp3-face { width: 36px; height: 36px; } .star-pop .sp3-row { padding: 4px 0; }
+  .star-pop .sp3-note { margin: 6px 4px; }
+}
