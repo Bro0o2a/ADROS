@@ -1013,7 +1013,7 @@ function makePlan(mode = "replan") {
   }); });
 
   // STEP B: Put fixed activities at their exact times, on the dates of their weekdays that can get new things.
-  // (Today: only if it isn't there yet and isn't over.)
+  // (Today: only if it isn't there yet. ✅ v261 Broo2a: one that is already over stays on today too, so a late kid can still tick it.)
   for (const f of data.fixed) {
     const people = peopleOf(f);
     for (const [d, day] of days.entries()) {
@@ -1021,7 +1021,7 @@ function makePlan(mode = "replan") {
       const once = fixedOnOf(day.date, f.id);   // (🏫 v180: changed for this date only)
       if (once && once.off) continue;
       const s = toMin(once ? once.start : f.start), e = toMin(once ? once.end : f.end);
-      if (day.items.some(it => it.kept && it.actId === f.id) || (day.date === today && e <= now)) continue;   // (already there, or over)
+      if (day.items.some(it => it.kept && it.actId === f.id)) continue;   // (already there)
       // ⭐ v195 (Broo2a): a fixed activity comes first. A flexible session already on that date at the same time for the
       // same person (not ticked, not started, not allowed together) makes room: it's taken off and STEP C places it again
       // (later that day or on another day).
