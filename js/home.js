@@ -106,14 +106,14 @@ function drawKidHome(u) {
   const tile3 = (cls, attr, icon, title, sub2) => `<button class="kt3 ${cls}" ${attr}><span class="kt3-ic">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   const d0 = todayYmd(), bedM = bedUsual(u.id, todayIndex());
   const row = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id;
-    return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clock(x.start)} - ${clock(x.end)}` : "Any time"}</small></span>${
+    return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.start >= 0 ? clockSpan(x.start, x.end) : "Any time"}</small></span>${
       ok ? `<span class="kd3-ok" aria-label="Done">✓</span>` : isNext && x.start >= 0 ? `<span class="kd3-at">${clock(x.start, true).toUpperCase()}</span>` : `<span class="kd3-todo"></span>`}</button>`; };
   // 🌈 v239 (Broo2a's kid-home design, 28 Nov): hero (standing me · date pill · Hi Name! · today's line · 🔥 days · ★ +N this week · ✨ Lv) ·
   //   MY SCORE + TODAY cards · My day list · 3 tiles (My Stars · School · Calendar). ⭐ points and 🎯 score stay apart (two different numbers).
   const streak = dayStreak(u.id), pts = pointsByUser()[u.id] || 0, scored = scoredUsers().some(x => x.id === u.id);
   const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
-    const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start)}` : `${clock(x.start)}${len ? ` · ${len} min` : ""}`) : isNext && !ok ? "Next up · any time" : "Any time";
+    const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start, true).toUpperCase()}` : len ? clockSpan(x.start, x.end) : clock(x.start, true).toUpperCase()) : isNext && !ok ? "Next up · any time" : "Any time";
     return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span><span class="kh6-box ${ok ? "ok" : ""}" aria-label="${ok ? "Done" : "Not done yet"}">${ok ? ico3d("c-check", "kh6-ck") : ""}</span></button>`; };
   const tile6 = (cls, attr, icon, title, sub2) => `<button class="kh6-tile ${cls}" ${attr}><span class="kh6-ti">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   $("homeBig").innerHTML = `${homeLogoHtml()}<div class="kh6-hero" style="--soft:${c.soft};--c:${c.color}">${SPARKLES}${calTileHtml()}
@@ -456,7 +456,7 @@ function kidTodayHtml(k) {
     ${all.length ? all.map(x => { const on = isDone(d, x.id, k.id), lock = !on && tickTimeLock(d, x.start) != null;
       return `<div class="td-row ${on ? "done" : ""}"><button class="k-check td-check ${on ? "on" : ""} ${lock ? "time-lock" : ""}" data-check="${d}|${safe(x.id)}|${safe(k.id)}" style="--c:${c.color}"
         aria-pressed="${on}" aria-label="${safe(`${on ? "Done" : lock ? `Locked until ${clock(x.start, true)}` : "Tap when done"}: ${x.name}`)}">${on ? "✓" : lock ? "🔒" : ""}</button>
-        <span class="td-what"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clock(x.start)} – ${clock(x.end)}` : "All day"}</small></span></div>`; }).join("")
+        <span class="td-what"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clockSpan(x.start, x.end)}` : "All day"}</small></span></div>`; }).join("")
       : `<p class="sc-empty">Nothing today. 🎈</p>`}
     <div class="td-more"><button class="linkbtn" data-viewcal="${safe(k.id)}">📅 The week (tick earlier days) ›</button></div></div>`;
 }

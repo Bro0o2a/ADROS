@@ -421,7 +421,7 @@ function weekHtml(days, opts) {
                  style="--soft:${info.soft};--ink:${info.ink};--line-c:${info.line}">
         ${mark}${pin}<span class="k-checks">${checks}${done ? `<span class="k-donetag">Done!</span>` : ""}</span>
         <span class="who">${sameBtn}${actIcon3d(b.name, b.type)}<span class="t-full">${b.fixed || b.users.length > 1 ? nm : info.titleHtml}</span><span class="t-short">${shortHtml}</span></span>
-        <span class="k-sub">${b.second ? `<span class="k-2nd" title="The 2nd session today">2nd</span> ` : ""}<span class="when">${clock(b.start)} - ${clock(b.end)}</span>${info.dots ? " " + dotsHtml(info.dots) : ""}${whatHtml
+        <span class="k-sub">${b.second ? `<span class="k-2nd" title="The 2nd session today">2nd</span> ` : ""}<span class="when">${clockSpan(b.start, b.end)}</span>${info.dots ? " " + dotsHtml(info.dots) : ""}${whatHtml
           ? ` <span class="what">${whatHtml}</span>` : ""}</span>${sessHtml ? `<span class="k-sessrow">${sessHtml}</span>` : ""}${praysIn(b).map(p => prayLineHtml(p, true)).join("")}</div>` });
     });
     // 🕗 Only that day's time (Day starts at … Day ends at): anything wholly before or after it isn't drawn
@@ -1561,7 +1561,7 @@ function pathHtml(wdays, who, subj) {
   const rows = wdays.map((d, i) => {
     const list = itemsOf(d), seen = new Set(), uniq = list.filter(it => !seen.has(it.name) && seen.add(it.name)), wd = weekdayOf(d.date);
     const card = `<button class="gp-card" data-glopen="${d.date}" style="--t:${GL_TINTS[wd]}"><b class="gp-dn">${SHORT[wd]}</b>${uniq.length
-      ? uniq.slice(0, 3).map(it => `<span class="gp-act">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${clock(it.start)}</small></span>`).join("")
+      ? uniq.slice(0, 3).map(it => `<span class="gp-act">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${clockSpan(it.start, it.end)}</small></span>`).join("")
         + (uniq.length > 3 ? `<small class="gp-more">+${uniq.length - 3} more</small>` : "")
       : `<span class="gp-free">Free day!</span>`}</button>`;
     const isT = d.date === today, pic = isT ? charPic(u, "point") : "";   // (👉 v241 Broo2a: the kid's character points at today)
