@@ -278,7 +278,7 @@ function calTileHtml() {
 const homeLogoHtml = () => `<div class="home-logo"><img src="icons/logo-adros.webp" alt="ADROS"></div>`;
 function homeHeroHtml(u) {
   const pic = charPic(u, "happy") || charPic(u, "wave");   // v239: just the face
-  return homeLogoHtml() + `<div class="ph5-hero ph6">${SPARKLES}${pic ? `<img class="ph6-pic" src="${pic}" alt="">` : `<span class="ph6-pic ph6-emo">${safe(u.emoji || "🙂")}</span>`}
+  return homeLogoHtml() + `<div class="ph5-hero ph6">${SPARKLES}${pic ? `<img class="ph6-pic" src="${pic}" alt="">` : `<button class="ph6-pic ph6-emo k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji || "🙂")}</button>`}
     <div class="ph5-r">${calTileHtml()}<h1 class="ph5-hi">Hi <em>${safe(u.name)}</em>!</h1><p class="ph5-sub">${kidsList().length ? "The kids are waiting for you" : "Let's set up your family"}</p>
       <div class="ph5-say">${sayBoxHtml(u)}</div></div></div>`;
 }
