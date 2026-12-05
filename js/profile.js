@@ -678,7 +678,12 @@ function maybeShowStar() {
     <button class="k-ok sp3-yay" id="kOk"><img src="icons/3d/c-star.png" alt=""> Yay!</button>`;
   $("kModal").classList.add("star-pop");
   $("kModal").hidden = false;
+  // ⏱️ v261 (Broo2a): it closes by itself after 5 seconds (Yay or a tap still close it sooner)
+  clearTimeout(starTimer);
+  starTimer = setTimeout(() => { if (!$("kModal").hidden && $("kModal").classList.contains("star-pop")) closeCard(); }, STAR_CLOSE_MS);
 }
+const STAR_CLOSE_MS = 5000;
+let starTimer = null;
 // 🎉 v233 (Broo2a) Level up! When a kid's level in a subject goes up (🎚️ 1–10, see levelNow), that kid sees a small pop-up
 // once (remembered on this device, only for a NEW highest level; the first time a subject is seen nothing pops up), and the parents get a 🔔 News line.
 function maybeShowLevelUp() {
