@@ -694,6 +694,7 @@
   .tour-card h2 { margin: 8px 0 6px; font-size: 24px; }
   .tour-card p { margin: 0 0 6px; font-size: 17px; line-height: 1.4; }
   .tour-card small { color: var(--muted); font-weight: 700; }
+  .tour-pray { justify-content: center; margin: 10px 0 8px; }
   .tour-dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 12px; }
   .tour-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
   .tour-dots i.on { background: var(--c); }

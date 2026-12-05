@@ -932,21 +932,32 @@ const TOUR_PARENT = [["📅", "Family calendar", "Everyone's week in one place. 
 // (v257: clay pictures instead of emoji: the 📅 emoji showed a wrong date, "July 17")
 const TOUR_CLAY = { "📅": "c-calendar", "🎒": "c-backpack", "⭐": "c-star", "⚙️": "c-shield", "✅": "c-check", "📔": "c-book", "✨": "c-rocket" };
 let tourShown = false;   // (once per opening of the app)
+// 🤫 v261 (Broo2a): a person's FIRST day on this device (the day their tour showed) is quiet: only the tour (with the 🕌 prayer
+// question as its last card) and, for parents, ✨ Make the app yours. The ⭐ Shining Star, 🧩 riddle and 📔 mood pop-ups wait a day.
+const FIRSTDAY_KEY = SAVE_KEY + ".firstDay.";
+function firstDayHere() {
+  const u = exists(me) && userById(me); if (u && !u.toured) return true;   // (the tour is still to come)
+  try { return localStorage.getItem(FIRSTDAY_KEY + me) === todayYmd(); } catch (e) { return false; }
+}
 function maybeShowTour() {
   const u = userById(me);
   if (tourShown || !u || u.toured || !(!cloud.enabled || cloud.ready)) return;
   tourShown = true;
+  try { if (!localStorage.getItem(FIRSTDAY_KEY + me)) localStorage.setItem(FIRSTDAY_KEY + me, todayYmd()); } catch (e) {}
   setTimeout(showTour, 400);
 }
 function showTour() {
   if (document.querySelector(".tour")) return;
-  const cards = isParentId(me) && !isKidDevice() ? TOUR_PARENT : TOUR_KID, c = colorsOf(userById(me));
+  const u0 = userById(me), askPray = feat("prayer") && typeof u0.showPrayer !== "boolean";   // (🕌 v261: the prayer question = the last card)
+  const cards = [...(isParentId(me) && !isKidDevice() ? TOUR_PARENT : TOUR_KID), ...(askPray ? [["🕌", "Prayer times?", "Show prayer times on your calendar? A thin line with the time. It doesn't move any activities."]] : [])];
+  const c = colorsOf(u0);
   const box = document.createElement("div");
   box.className = "tour";
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-label", "How the app works");
   box.innerHTML = `<div class="tour-box" style="--c:${c.color};--soft:${c.soft}">
-    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${TOUR_CLAY[e] ? ico3d(TOUR_CLAY[e], "tour-clay") : e}</div><h2>${title}</h2><p>${text}</p>
+    <div class="tour-track">${cards.map(([e, title, text], i) => `<div class="tour-card"><div class="tour-e">${TOUR_CLAY[e] ? ico3d(TOUR_CLAY[e], "tour-clay") : e}</div><h2>${title}</h2><p>${text}</p>${
+      askPray && i === cards.length - 1 ? `<div class="btnrow tour-pray"><button class="primary" data-tourpray="1">🕌 Yes</button><button data-tourpray="0">No thanks</button></div>` : ""}
       <small>${i + 1} / ${cards.length}</small></div>`).join("")}</div>
     <div class="tour-dots">${cards.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>
     <div class="btnrow"><button data-tourskip>Skip</button><button class="primary" data-tournext>Next ›</button></div></div>`;
@@ -957,6 +968,7 @@ function showTour() {
   track.addEventListener("scroll", () => requestAnimationFrame(show), { passive: true });
   box.addEventListener("click", e => {
     if (e.target.closest("[data-tourskip]")) return close();
+    const pr = e.target.closest("[data-tourpray]"); if (pr) { answerPrayer(pr.dataset.tourpray === "1"); return close(); }
     if (e.target.closest("[data-tournext]")) { const i = at(); if (i >= cards.length - 1) return close(); track.scrollTo({ left: (i + 1) * track.clientWidth, behavior: "smooth" }); }
   });
   document.body.appendChild(box);

@@ -215,7 +215,7 @@ function riddlePopCanShow() {
     && !document.querySelector(".tour, .lvl-up, .k-modal:not([hidden])") && !(screen === "school" && schoolView === "worksheet");
 }
 function maybeRiddlePop() {
-  if (!riddleOpen || rdPop || !feat("riddles") || !exists(me) || isParentDevice() || isParentId(me)) return;   // (🧩 kids only)
+  if (!riddleOpen || rdPop || !feat("riddles") || !exists(me) || isParentDevice() || isParentId(me) || firstDayHere()) return;   // (🧩 kids only; 🤫 v261 not on their first day)
   if (!riddlePopCanShow()) { if (!rdRetry) rdRetry = setTimeout(() => { rdRetry = null; maybeRiddlePop(); }, 1500); return; }
   const queue = riddleQueue();
   if (!queue.length) { if (riddlesOf(me).length) riddleOpen = false; return; }   // (none made yet: wait for them)

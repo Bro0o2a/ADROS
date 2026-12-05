@@ -658,7 +658,7 @@ function maybeDecideStar() {
 // 📣 The announcement pop-up: once on every device, for everyone, when a new ⭐ Shining Star was announced
 function maybeShowStar() {
   const w = starWeek(), rec = data.points.prizeMsg[w];
-  if (!exists(me) || !rec || !rec.board || !$("kModal").hidden || screen === "start") return;
+  if (!exists(me) || !rec || !rec.board || !$("kModal").hidden || screen === "start" || firstDayHere()) return;   // (🤫 v261 not on a person's first day here)
   let seen = ""; try { seen = localStorage.getItem("starSeen") || ""; } catch (e) {}
   if (seen === w) return;
   try { localStorage.setItem("starSeen", w); } catch (e) { return; }   // (no storage: never pop up again and again)
