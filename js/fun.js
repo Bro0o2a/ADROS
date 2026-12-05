@@ -30,8 +30,9 @@ function habitsCardHtml(who) {
     const v = mark(h), full = habitDone(h, v);
     const head = `<span class="hb-emoji">${habitPic(h)}</span><span class="hb-name">${safe(h.name)}</span>`;
     if (h.kind === "prayers") return `<div class="hb-row multi ${full ? "done" : ""}">${head}<span class="hb-parts">${PRAYERS.map((p, i) => {
-        const on = Array.isArray(v) && !!v[i];
-        return `<span class="hb-part">${tick(h, i, on, on ? "✓" : "", p)}<small>${p}</small></span>`;
+        const on = Array.isArray(v) && !!v[i], lock = !on && canTick ? prayerLockAt(date, i) : null;   // (🔒 v261: not before its adhan time)
+        return `<span class="hb-part">${tick(h, i, on, on ? "✓" : lock != null ? "🔒" : "", lock != null ? `${p}: you can tick it at ${clock(lock, true).toUpperCase()}` : p)
+          .replace('class="k-check hb-check', lock != null ? 'class="k-check hb-check time-lock' : 'class="k-check hb-check')}<small>${p}</small></span>`;
       }).join("")}</span></div>`;
     if (h.kind === "water") return `<div class="hb-row multi ${full ? "done" : ""}">${head}<span class="hb-parts">${Array.from({ length: WATER_DROPS }, (_, i) => {
         const on = (v || 0) > i;
@@ -60,6 +61,14 @@ function popButton(sel) {
   requestAnimationFrame(() => { const b = document.querySelector(sel); if (b) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } });
 }
 
+// 🕌 v261 (Broo2a): a prayer can be ticked from its adhan time (today only; earlier days and late ticks are fine).
+// → its time (minutes on this device's clock) while it's still locked, else null (also when the prayer times aren't known)
+function prayerLockAt(date, part) {
+  if (date !== todayYmd()) return null;
+  const now = new Date(), min = now.getHours() * 60 + now.getMinutes();
+  const p = prayerTimes(now).find(x => x.key === (PRAYERS_LIST[part] || [])[0]);
+  return p && p.start > min ? p.start : null;
+}
 // Tapping a habit tick. part = which prayer (0–4) or which water drop (0–5); 0 for one-tick habits.
 function toggleHabit(who, habitId, part, button) {
   if (editMode) return toast("Tap ✅ Done first, then you can tick.");
@@ -71,6 +80,8 @@ function toggleHabit(who, habitId, part, button) {
   const date = ymd(dayDate(habitDay)), key = habitKey(date, habitId, who), old = data.habitMarks[key];
   let now;
   if (h.kind === "prayers") {
+    const lockAt = !(Array.isArray(old) && old[part]) ? prayerLockAt(date, part) : null;
+    if (lockAt != null) return toast(`⏰ You can tick ${PRAYERS[part]} at ${clock(lockAt, true).toUpperCase()}`, 2800);
     now = Array.isArray(old) ? [...old] : PRAYERS.map(() => 0);
     now[part] = now[part] ? 0 : 1;
     if (!now.some(Boolean)) now = undefined;
