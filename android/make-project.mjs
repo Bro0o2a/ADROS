@@ -40,7 +40,13 @@ la = la.replace(/\}\s*$/, `
     // Always open ADROS in the LIGHT look, whatever the phone's theme is.
     @Override
     protected TwaLauncher createTwaLauncher() {
-        return new TwaLauncher(this) {
+        // Open in Chrome when the phone has it: Samsung Internet paints every page dark in dark mode
+        // and ignores "always light"; Chrome keeps ADROS light.
+        String browser = null;
+        for (String p : new String[] {"com.android.chrome", "com.chrome.beta"}) {
+            try { getPackageManager().getPackageInfo(p, 0); browser = p; break; } catch (Exception e) { }
+        }
+        return new TwaLauncher(this, browser) {
             @Override
             public void launch(TrustedWebActivityIntentBuilder twaBuilder,
                                CustomTabsCallback customTabsCallback,
@@ -55,6 +61,16 @@ la = la.replace(/\}\s*$/, `
     }
 }
 `);
+// (Android 11+ only lets the app see Chrome if it says so here)
+const mf = path.join(out, 'app', 'src', 'main', 'AndroidManifest.xml');
+let mx = fs.readFileSync(mf, 'utf8');
+if (!mx.includes('com.android.chrome')) mx = mx.replace(/(<application\b)/, `<queries>
+        <package android:name="com.android.chrome" />
+        <package android:name="com.chrome.beta" />
+    </queries>
+
+    $1`);
+fs.writeFileSync(mf, mx);
 if (!la.includes('COLOR_SCHEME_LIGHT')) { console.error('Could not add the always-light code to LauncherActivity.java'); process.exit(1); }
 fs.writeFileSync(launcher, la);
 fs.writeFileSync(path.join(out, 'twa-manifest.json'), JSON.stringify(manifest.toJson(), null, 2));
