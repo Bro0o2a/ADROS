@@ -133,9 +133,6 @@ function drawAdd() {
   $("fxPickWrap").hidden = $("flPickWrap").hidden = !isParentId(me);
   drawFixedList();
   drawFlexibleList();
-  // ⏱️ Enough time? (parents, live: it changes with every edit)
-  $("addTime").hidden = true;   // (🧭 v267 Broo2a: no "flexible activities in the next 7 days …" line any more)
-  if (isParentId(me)) $("addTime").innerHTML = `⏱️ ${timeLineHtml()}`;
   // Routines: parents only
   if (isParentId(me)) { if (!$("rtForm").hidden) drawWho("rt"); drawRoutineList(); }
   drawAddSections();
@@ -153,41 +150,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const [k, key] = b.dataset.ty3.split("|"), sel = $(k + "Type"); sel.value = key; typeTouched[k] = true; sel.dispatchEvent(new Event("change", { bubbles: true })); typeTiles(k); });
 // ---------- ✏️ ADD PAGE: closed and simple, three big buttons with counts, each opens its list (accordion) ----------
 // A list's "➕ New …" or a tap on a row opens the form (the forms are hidden otherwise). Opening the page: all closed.
-let addOpen = { fx: false, fl: false, rt: false, ty: false };
-// 🏷️ v213 (Broo2a) ACTIVITY TYPES: the built-in ones, and the family's own (data.actTypes: { key, emoji, name, scored }).
-// A parent adds one (emoji + name + ⭐ counts in the score?) or deletes their own (its activities become ⚽ Activity).
-function drawTypes() {
-  const own = data.actTypes || [];
-  $("tyCard").innerHTML = `<p class="hint">Every activity has a type. ⭐ = counts in the score when it's ticked.</p>
-    <div class="ty4-grid">${allActTypes().map(([k, e, w]) => { const mine = own.find(t => t.key === k);   // (🎨 v236 Broo2a: picture tiles)
-      return `<div class="ty4-tile${isScoredType(k) ? " sc" : ""}">${mine ? `<span class="ty4-e">${safe(e)}</span>` : actIcon3d("", k, "ty4-img")}<b>${safe(w)}</b>
-        <small>${isScoredType(k) ? "⭐ scored" : "not scored"}</small>
-        ${mine ? `<button type="button" class="ty4-del" data-tydel="${safe(k)}" aria-label="Delete ${safe(w)}">✕</button>` : ""}</div>`; }).join("")}</div>
-    <div class="ty-new"><b>➕ New type</b>
-      <div class="row"><div style="flex:0 0 84px"><label class="small" for="tyEmoji">Emoji</label><input type="text" id="tyEmoji" maxlength="8" placeholder="🎹"></div>
-        <div><label class="small" for="tyName">Name</label><input type="text" id="tyName" maxlength="24" placeholder="Piano"></div></div>
-      <label class="checkline"><input type="checkbox" id="tyScored" checked> ⭐ Counts in the score when it's ticked</label>
-      <div class="btnrow"><button type="button" class="primary" data-tyadd>➕ Add this type</button></div></div>`;
-}
-document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("#tyCard [data-tyadd], #tyCard [data-tydel]");
-  if (!b || !isParentId(me)) return;
-  if ("tyadd" in b.dataset) {
-    const name = $("tyName").value.trim().slice(0, 24), emoji = $("tyEmoji").value.trim().slice(0, 8) || "🏷️";
-    if (!name) return toast("Type a name for the new type.", 2500);
-    if (allActTypes().some(([, , w]) => w.toLowerCase() === name.toLowerCase())) return toast(`“${name}” is already a type.`, 2500);
-    data.actTypes = [...(data.actTypes || []), { key: "c-" + newId(), emoji, name, scored: $("tyScored").checked }].slice(0, 20);
-    customActTypes = data.actTypes;
-  } else {
-    const k = b.dataset.tydel, t = (data.actTypes || []).find(x => x.key === k); if (!t) return;
-    const used = allActs().filter(a => a.type === k);
-    if (!confirm(`Delete the type “${t.name}”?${used.length ? ` ${used.length} ${used.length === 1 ? "activity becomes" : "activities become"} ⚽ Activity.` : ""}`)) return;
-    used.forEach(a => a.type = "activity");
-    data.actTypes = data.actTypes.filter(x => x.key !== k); customActTypes = data.actTypes;
-  }
-  changed(); drawTypes(); drawAddSections();
-  ["fx", "fl"].forEach(p => { const sel = $(p + "Type"); if (sel) { const v = sel.value; fillTypeSelect(p); sel.value = v; } });
-});
+let addOpen = { fx: false, fl: false, rt: false };
 // 👤 v213 (Broo2a): a button per person on top; tap one = ALL their activities (📌 fixed and 🔄 flexible) in one list
 let addWho = null;   // null = All (the 3 sections as usual)
 // 👤 v231: who a NEW activity is for at first: the person picked on top, else (a parent) the first kid, else me
@@ -381,7 +344,7 @@ document.addEventListener("click", e => {
   qaRead(); qa.err = "";
   if ("qasave" in d) return qa.slot ? slotSave(false) : qaSave(false);
   if ("qawin" in d) return qa.slot ? slotSave(true) : qaSave(true);
-  if ("qamore" in d) { const p = qa.mode; qaFill(); addOpen = { fx: false, fl: false, rt: false, ty: false, [p]: true }; addWho = null; drawAddSections(); $(p + "Form").hidden = false; $(p + "Form").scrollIntoView({ block: "start" }); return; }
+  if ("qamore" in d) { const p = qa.mode; qaFill(); addOpen = { fx: false, fl: false, rt: false, [p]: true }; addWho = null; drawAddSections(); $(p + "Form").hidden = false; $(p + "Form").scrollIntoView({ block: "start" }); return; }
   if (d.qat != null) { const i = Number(d.qat); qa.t = qa.t === i ? -1 : i; }
   if (d.qawho && !(qa.who.length === 1 && qa.who[0] === d.qawho)) qa.who = qa.who.includes(d.qawho) ? qa.who.filter(x => x !== d.qawho) : [...qa.who, d.qawho];   // (v257: the last one picked stays picked)
   if (d.qawhen) { qa.when = d.qawhen; qa.repeat = d.qawhen === "every"; }
@@ -401,19 +364,15 @@ function drawAddSections() {
   const parent = isParentId(me);
   if (!$("addWho")) $("scr-add").querySelector(".add-secs").insertAdjacentHTML("beforebegin", `<div id="qa3" class="qa3"></div><div id="addAsks"></div><h2 class="qa3-h" id="addListsH">Your events</h2><div id="addWho"></div>`);
   drawQuick();
-  if ($("addTime").previousElementSibling !== $("addListsH")) $("addListsH").after($("addTime"));
   $("addAsks").innerHTML = asksCardHtml();
   if (addWho && !data.users.some(u => u.id === addWho)) addWho = null;
   $("addWho").innerHTML = addWhoHtml() + (addWho ? addWhoListHtml(addWho) : "");
   $("scr-add").querySelector(".add-secs").hidden = !!addWho;
   $("fxCount").textContent = `(${listFor(data.fixed).length})`;
   $("flCount").textContent = `(${listFor(data.flexible).length})`;
-  $("rtCount").textContent = `(${data.routines.length})`;
   // 🧭 v267 (Broo2a): only 📌 Fixed and ✨ ADROS picks the time here. 🧺 Routines live in ⚙️ Settings (Week settings group); no Event types page.
-  $("secRtBtn").hidden = $("secTyBtn").hidden = $("tyCard").hidden = true; addOpen.rt = addOpen.ty = false;
+  addOpen.rt = false;
   ["fx", "fl"].forEach(p => { const sel = $(p + "Type"), v = sel.value; if (sel.options.length !== allActTypes().length) { fillTypeSelect(p); sel.value = v; } });
-  $("tyCount").textContent = `(${allActTypes().length})`;
-  if (addOpen.ty) drawTypes();
   [["fx", "secFxBtn", "secFx"], ["fl", "secFlBtn", "secFl"]].forEach(([k, btn, panel]) => {
     $(panel).hidden = !addOpen[k];
     $(btn).classList.toggle("on", addOpen[k]);

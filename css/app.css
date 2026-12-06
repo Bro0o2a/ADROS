@@ -1643,8 +1643,6 @@
   .goal-warn { margin: 6px 0 0; color: var(--danger); font-weight: 700; }
   .goal-set select { max-width: 200px; }
   /* ⏱️ Enough time: the live line on ✏️ Add activities, and the "Not saved" box */
-  .add-time { margin: -4px 0 14px; font-weight: 700; color: var(--muted); }
-  .add-time .over { color: var(--danger); }
   .time-short { margin: 8px 18px; text-align: left; }
   .time-short ul { margin: 6px 0 0; padding-left: 20px; }
   /* 📌 One-day event on the calendar */
@@ -2542,31 +2540,6 @@
   .v-dbtn .ph, .v-arrow .ph { display: none; }   /* the phone's short "Mon / 5" and ‹ › (see the PHONE part) */
   .k-week.rows .k-dayname.v-who { background: var(--soft); color: var(--ink); box-shadow: inset 0 -3px 0 var(--c); font-size: 14px; }
   .v-shared { font-size: 11px; }
-  .vs-scroll { overflow-x: auto; background: #fff; border-radius: 22px; box-shadow: var(--shadow); -webkit-overflow-scrolling: touch; }
-  .vs-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 980px; font-size: 13px; }
-  .vs-table th, .vs-table td { padding: 6px; vertical-align: top; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); }
-  .vs-table thead th { background: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; text-align: center; }
-  .vs-table thead th.today { background: #fdf3d3; color: #6b4f05; }
-  .vs-table tr > :first-child { border-left: none; }
-  .vs-table tbody tr:last-child > * { border-bottom: none; }
-  /* The person's name stays visible when the table scrolls sideways */
-  .vs-who, .vs-corner { position: sticky; left: 0; z-index: 1; }
-  .vs-corner { background: #fff; }
-  .vs-who { background: var(--soft); color: var(--ink); box-shadow: inset 5px 0 0 var(--c); text-align: left; white-space: nowrap;
-            font-size: 15px; font-weight: 800; padding-left: 12px !important; }
-  .vs-chip { background: var(--soft); color: var(--ink); border-left: 3px solid var(--c); border-radius: 6px; padding: 1px 6px; margin: 0 0 3px;
-             font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-  .vs-chip.done { opacity: .6; }
-  .vs-total { white-space: nowrap; font-weight: 800; color: var(--ink); vertical-align: middle !important; }
-  /* Printed Week summary: fits one landscape page, the text sized with the page */
-  #printArea .vs-scroll { overflow: visible; box-shadow: none; border-radius: 0; border: .4mm solid var(--ink); }
-  #printArea .vs-table { min-width: 0; table-layout: fixed; font-size: calc(var(--fs, 13pt) * .8); }
-  #printArea .vs-table thead th { font-size: calc(var(--fs, 13pt) * .85); }
-  #printArea .vs-table .vs-corner { width: 13%; }
-  #printArea .vs-table thead th:last-child { width: 11%; }
-  #printArea .vs-who { font-size: calc(var(--fs, 13pt) * .9); }
-  #printArea .vs-chip { max-width: none; font-size: calc(var(--fs, 13pt) * .72); white-space: normal; }   /* on paper: the full name */
-  #printArea .vs-total { white-space: normal; }
   /* Phone: the same compact size; the week scrolls sideways with narrower days */
   @media (max-width: 699px) {
     .k-week.rows.one-day { gap: 4px 0; }
@@ -3566,12 +3539,6 @@ button.k-dayhours:hover { background: #fff; color: var(--ink, #3b2f2a); }
 .qe-popcard.cal-popcard { width: min(440px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; text-align: left; }
 .cal-popcard .qe-poptitle { text-align: center; }
 .cal-popcard .qe-popbtns { margin-top: 8px; }
-.ty-list { margin: 0 0 12px; }
-.ty-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px dashed #ecdccb; }
-.ty-e { font-size: 22px; width: 30px; text-align: center; }
-.ty-n { flex: 1; font-weight: 800; }
-.ty-s, .ty-built { font-size: 13px; color: var(--muted, #8a7a70); }
-.ty-new { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: #fbf3e9; }
 /* 👥 v213 Family profiles: a card per person on top of the profile page; 🔒 view-only line */
 .me-people { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
 .me-person { flex: 1 0 64px; max-width: 110px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 18px;
@@ -4734,15 +4701,6 @@ button.kh3-spark { position: relative; flex: none; width: 84px; height: 84px; pa
 .ks-in { position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1; }
 .ks-in b { font: 800 20px/1 Fredoka, Nunito, sans-serif; color: #7b4cbc; margin: 1px 0; }
 .ks-in small { font: 800 10px/1.1 Nunito, sans-serif; color: #9a7cc0; }
-/* v236 (Broo2a): activity types as picture tiles */
-.ty4-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 14px; }
-.ty4-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 4px 10px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.06); text-align: center; }
-.ty4-tile .ty4-img { width: 50px; height: 50px; object-fit: contain; }
-.ty4-e { font-size: 38px; line-height: 50px; height: 50px; }
-.ty4-tile b { font: 800 13px/1.15 Nunito, sans-serif; color: #3b2a1e; }
-.ty4-tile small { font: 700 11px/1.1 Nunito, sans-serif; color: #a8927f; }
-.ty4-tile.sc small { color: #b07a10; }
-button.ty4-del { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 0; background: #fbdcdc; color: #9a2a22; font: 800 12px/1 Nunito, sans-serif; box-shadow: none; }
 
 /* v237 (Broo2a): phones in night (dark) mode made the app look strange: the app always stays light */
 /* The page SAYS it handles night mode itself (so phones do not paint it dark), and then everything inside stays in the light colours */

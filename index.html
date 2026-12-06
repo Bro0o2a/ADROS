@@ -85,7 +85,6 @@
   <h1 class="page-title" id="addTitle"></h1>
   <p class="lead" id="addSub"></p>
   <!-- ⏱️ Enough time? Each kid's need vs free time this week, live while editing (parents) -->
-  <p class="add-time" id="addTime" hidden></p>
 
   <!-- ✏️ Closed and simple: three big buttons (📌 Fixed · 🔄 Flexible · 🧺 Routines for parents), each opens its list (accordion).
        A list's "➕ New …" or a row opens the form (only then); the form has 💾 Save · Cancel · 🗑️ Delete. See ADD PAGE. -->
@@ -180,7 +179,6 @@
     </div>
 
   <!-- Routines (parents only): daily things like eating and shower -->
-  <button class="add-sec" id="secRtBtn" data-addsec="rt" aria-expanded="false" aria-controls="rtCard"><span class="e">🧺</span><b>Routines</b><span class="add-count" id="rtCount"></span></button>
   <div class="card add-panel" id="rtCard" hidden>
     <p class="hint">Daily things like eating, shower and getting ready. Nothing else is planned on top of them. No points.</p>
     <b class="add-new-label">➕ New routine:</b>
@@ -206,9 +204,6 @@
     </div>
     <ul class="list add-list" id="rtList"></ul>
   </div>
-  <!-- 🏷️ v213 Activity types: the built-in ones + the family's own (parents add: emoji, name, counts in the score?). Filled by drawTypes (activities.js) -->
-  <button class="add-sec" id="secTyBtn" data-addsec="ty" aria-expanded="false" aria-controls="tyCard"><span class="e">🏷️</span><b>Event types</b><span class="add-count" id="tyCount"></span></button>
-  <div class="card add-panel" id="tyCard" hidden></div>
   </div>
   <!-- Save bar: changes on this page are a draft until you tap Save -->
   <div class="savebar">

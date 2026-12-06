@@ -444,7 +444,7 @@ document.addEventListener("click", e => {
   }
   const k = b.dataset.addopen;
   // (🧭 v267: 📌 / ✨ open the Add your Event wizard with that plan picked)
-  go("add"); addOpen = { fx: false, fl: false, rt: false, ty: false }; addWho = null; qa = Object.assign(qaFresh(), { mode: k === "fl" ? "fl" : "fx" }); drawAddSections();
+  go("add"); addOpen = { fx: false, fl: false, rt: false }; addWho = null; qa = Object.assign(qaFresh(), { mode: k === "fl" ? "fl" : "fx" }); drawAddSections();
   setTimeout(() => { const w = $("qa3"); if (w) w.scrollIntoView({ block: "start" }); }, 50);
 });
 // 💬 v213 Ask us: an email to the app's support address (the phone's email app opens)
