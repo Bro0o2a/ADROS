@@ -4638,6 +4638,7 @@ button.sp3-yay img { width: 30px; height: 30px; }
 /* ➕ v236 Quick "Add an activity" card (Broo2a's picture) */
 .qa3 { margin: 6px 0 18px; }
 .qa3-h { font: 800 17px/1.2 Nunito, sans-serif; color: #3b2a1e; margin: 14px 2px 8px; }
+.qa3-opt { font: 600 13px/1.2 Nunito, sans-serif; color: #8a7766; }
 #addListsH { margin-top: 22px; }
 .qa3-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 button.qa3-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; padding: 10px 4px 8px; border-radius: 20px; background: #fff; border: 3px solid transparent; box-shadow: 0 3px 0 rgba(0,0,0,.06); color: #3b2a1e; }

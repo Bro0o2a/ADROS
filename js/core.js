@@ -690,6 +690,9 @@ function cleanData(d) {
   // "Only between 4:00 and 8:00 pm" (flexible only; older saved data has none = any free time)
   const betweenOf = f => f.between && isTime(f.between.from) && isTime(f.between.to) && toMin(f.between.to) > toMin(f.between.from)
     ? { between: { from: f.between.from, to: f.between.to } } : {};
+  // 📅 v262 (Broo2a): "Which days?" the weekdays (0 = Monday) a parent picked for it; none = any day
+  const flDaysOf = f => { const d = Array.isArray(f.onDays) ? [...new Set(f.onDays.filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
+    return d.length && d.length < 7 ? { onDays: d } : {}; };
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.
@@ -826,6 +829,7 @@ function cleanData(d) {
                users, ...helpOf(f, users, true), ...padsOf(f), ...betweenOf(f),   // (🤝 helper · ⭐ type · 📚 study details)
                ...(f.twice === false ? { twice: false } : {}),   // (⏱️ "make one day's session longer" switched off)
                ...(f.twiceDay === true ? { twiceDay: true } : {}),   // (2️⃣ v181: may have a 2nd session on the same day)
+               ...flDaysOf(f),   // (📅 v262: only on these weekdays)
                ...(isMustDate(f.must) ? { must: f.must } : {}),   // (⭐ v191: Must-do since that date, see mustMissed)
                oldCanOverlap: f.canOverlap === true };
     });
