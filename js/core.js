@@ -356,7 +356,7 @@ function liteHabitsFor(kidId) {
 }
 const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
-// A new family: all on except 🧹 Home duties and 🕌 Prayer times (v262 Broo2a: a parent picks it in ✨ Make the app yours).
+// A new family: all on except 🧹 Home duties and 🕌 Prayer times (v264 Broo2a: a parent picks it in ✨ Make the app yours).
 const FEATURES = [["coach", "🎒", "School coach"], ["newsletter", "📰", "Newsletter"], ["riddles", "🧩", "Riddles"], ["diary", "📔", "My day"],
                   ["buddy", "✨", "Spark levels"], ["parentPoints", "👨‍👩‍👧", "Parent points"], ["wishes", "💌", "Kids' wishes"], ["prayer", "🕌", "Prayer times"],
                   ["chores", "🧹", "Home duties"], ["meeting", "🏡", "Our Community"]];   // (🏡 keeps the old key "meeting")   // (📗 Quran & Arabic, 📱 Screen time: removed)
@@ -800,7 +800,7 @@ function cleanData(d) {
   // ⚙️ Features (older saved data has none: the defaults, so 🧹 Home duties is off)
   // (📱 "screen": a removed feature's switch is kept as it was, never shown)
   if (d.features && typeof d.features === "object") [...FEATURES.map(([k]) => k), "screen"].forEach(k => { if (typeof d.features[k] === "boolean") clean.features[k] = d.features[k]; });
-  // (🕌 v262: only NEW families start with prayer times off; saved data from before, with no prayer switch, keeps them on as it was)
+  // (🕌 v264: only NEW families start with prayer times off; saved data from before, with no prayer switch, keeps them on as it was)
   if (!(d.features && typeof d.features.prayer === "boolean")) clean.features.prayer = true;
   clean.featuresChosen = d.featuresChosen === true;
   clean.habitsLite = d.habitsLite === true;   // (a family from before v257: false, so nothing changes for them)
@@ -1207,7 +1207,7 @@ const ACT_TYPE_KEYS = ACT_TYPES.map(t => t[0]);
 function isMustDate(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v); }   // (⭐ v191 an activity's Must-do: the date it started)
 function defaultActType(a) {
   const nm = String((a && a.name) || ""), isSchool = /school/i.test(nm) && !/school\s*app/i.test(nm);
-  // 🏫 v262 (Broo2a): School has its own type (on the calendar, not scored); "Other" is for real other things.
+  // 🏫 v264 (Broo2a): School has its own type (on the calendar, not scored); "Other" is for real other things.
   // (an activity named "school" that was put in "Other" automatically before is moved to 🏫 School)
   if (a && a.type === "other" && isSchool) return "school";
   if (a && (ACT_TYPE_KEYS.includes(a.type) || customActTypes.some(t => t.key === a.type))) return a.type;
