@@ -279,7 +279,6 @@ function wizardHtml() {
   const step = (n, t) => `<h3 class="wz-h"><span class="wz-n">${n}</span>${t}</h3>`;
   // (🎨 v267 Broo2a: small round icons with a name under them, like "Who")
   const circ = (attr, v, on, pic, t) => `<button type="button" class="qa3-face${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}"><span class="qa3-ring">${pic}</span><small>${t}</small></button>`;
-  const kinds = qaPresets().map(([w, key], i) => [w, key, i]).filter(([, key]) => key !== "study");
   const subs = qaSubjects(), all = qa.subs.includes(ALL_SUBJECTS), helpers = data.users.filter(u => isParentId(u.id) && !qa.who.includes(u.id));
   const ed = qa.edit && (qa.edit.mode === "fx" ? data.fixed : data.flexible).find(a => a.id === qa.edit.id);
   return `<div class="wz${ed ? " wz-edit" : ""}">
@@ -291,7 +290,6 @@ function wizardHtml() {
     ${study ? `<p class="wz-lbl">Subjects <small>(one or more)</small></p><div class="wz-chips">${subs.length
         ? chip("data-qasub", ALL_SUBJECTS, all, `${ico3d("k-study", "wz-pic")}Free study`) + subs.map(x => chip("data-qasub", safe(x.id), !all && qa.subs.includes(x.id), `${ico3d(subjectIcon3d(x.name), "wz-pic")}${safe(x.name)}`)).join("")
         : `<span class="hint">${qa.who.some(id => !isParentId(id)) || !parent ? "No subjects yet. Add them in 🎒 School." : "Tap a kid in “Who?” to see their subjects."}</span>`}</div>` : ""}
-    ${qa.kind === "act" ? `<p class="wz-lbl">What kind? <small>(optional)</small></p><div class="wz-chips">${kinds.map(([w, key, i]) => chip("data-qat", i, qa.t === i, `${actIcon3d("", key, "wz-pic")}${safe(w)}`)).join("")}</div>` : ""}
     ${qa.kind ? `<label class="wz-lbl" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${study ? "e.g. Maths practice" : "e.g. Swimming, Dentist"}" value="${safe(qa.name)}">` : ""}
     ${step(3, "Who")}
     ${parent ? `<div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
