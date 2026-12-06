@@ -5367,3 +5367,11 @@ button.wz-big small { display: block; font: 600 12px/1.25 Nunito, sans-serif; co
 .wz-edhead b { font: 800 15px/1.2 Nunito, sans-serif; color: #3b2a1e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wz-edhead .linkish, .wz .wz-del { min-height: 0; background: none; box-shadow: none; border: 0; padding: 4px 6px; font-weight: 800; color: #7a6656; }
 .wz .wz-del { display: block; margin: 10px auto 0; color: #b3261e; }
+.wz-circs { gap: 14px; }
+.wz-circs .qa3-ring .e { font-size: 28px; }
+.wz-circs .qa3-ring .wz-cimg { width: 40px; height: 40px; object-fit: contain; }
+.wz-circs .qa3-face small { max-width: 84px; }
+.wz-circs { gap: 14px; }
+.wz-circs .qa3-ring .e { font-size: 28px; }
+.wz-circs .qa3-ring .wz-cimg { width: 40px; height: 40px; object-fit: contain; }
+.wz-circs .qa3-face small { max-width: 84px; }

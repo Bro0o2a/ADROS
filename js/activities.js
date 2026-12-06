@@ -265,18 +265,17 @@ function wizardHtml() {
         return `<button type="button" class="qa3-day${on ? " on" : ""}" data-qadate="${ds}" aria-pressed="${on}"><b>${SHORT[weekdayOf(ds)]}</b><small>${fromYmd(ds).getDate()}</small></button>`; }).join("")}</div>`).join("");
   const chip = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
   const step = (n, t) => `<h3 class="wz-h"><span class="wz-n">${n}</span>${t}</h3>`;
-  const big = (attr, v, on, pic, t, sub) => `<button type="button" class="wz-big${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${pic}<span><b>${t}</b><small>${sub}</small></span></button>`;
+  // (🎨 v267 Broo2a: small round icons with a name under them, like "Who")
+  const circ = (attr, v, on, pic, t) => `<button type="button" class="qa3-face${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}"><span class="qa3-ring">${pic}</span><small>${t}</small></button>`;
   const kinds = qaPresets().map(([w, key], i) => [w, key, i]).filter(([, key]) => key !== "study");
   const subs = qaSubjects(), all = qa.subs.includes(ALL_SUBJECTS), helpers = data.users.filter(u => isParentId(u.id) && !qa.who.includes(u.id));
   const ed = qa.edit && (qa.edit.mode === "fx" ? data.fixed : data.flexible).find(a => a.id === qa.edit.id);
   return `<div class="wz${ed ? " wz-edit" : ""}">
     ${ed ? `<div class="wz-edhead"><b>✏️ Editing: ${safe(ed.name)}</b><button type="button" class="linkish" data-wzcancel>✕ Cancel</button></div>` : ""}
-    ${step(1, "Plan")}<div class="wz-two">
-      ${big("data-qamode", "fx", fx, `<span class="wz-e">📌</span>`, "Fixed time", "You choose the day and the time")}
-      ${big("data-qamode", "fl", !fx, `<span class="wz-e">✨</span>`, "ADROS picks the time", "You choose the days and how long. ADROS finds free time")}</div>
-    ${step(2, "Event type")}<div class="wz-two">
-      ${big("data-qakind", "study", study, actIcon3d("", "study", "wz-img"), "Study", "Pick the subjects")}
-      ${big("data-qakind", "act", qa.kind === "act", actIcon3d("", "activity", "wz-img"), "Activity / Appointment", "Sports, family, school, doctor …")}</div>
+    ${step(1, "Plan")}<div class="qa3-who wz-circs">${circ("data-qamode", "fx", fx, `<span class="e">📌</span>`, "Fixed time")}${circ("data-qamode", "fl", !fx, `<span class="e">✨</span>`, "ADROS picks")}</div>
+    <small class="wz-note">${fx ? "📌 You choose the days and the start and end time." : "✨ You choose the days and how long. ADROS finds free time."}</small>
+    ${step(2, "Event type")}<div class="qa3-who wz-circs">${circ("data-qakind", "study", study, actIcon3d("", "study", "wz-cimg"), "Study")}${circ("data-qakind", "act", qa.kind === "act", actIcon3d("", "activity", "wz-cimg"), "Activity")}</div>
+    ${qa.kind ? `<small class="wz-note">${study ? "📚 Study: pick the subjects below." : "🎯 Activity or appointment: sports, family, school, doctor …"}</small>` : ""}
     ${study ? `<p class="wz-lbl">Subjects <small>(one or more)</small></p><div class="wz-chips">${subs.length
         ? chip("data-qasub", ALL_SUBJECTS, all, "📚 Free study") + subs.map(x => chip("data-qasub", safe(x.id), !all && qa.subs.includes(x.id), `${safe(x.emoji)} ${safe(x.name)}`)).join("")
         : `<span class="hint">${qa.who.some(id => !isParentId(id)) || !parent ? "No subjects yet. Add them in 🎒 School." : "Tap a kid in “Who?” to see their subjects."}</span>`}</div>` : ""}
