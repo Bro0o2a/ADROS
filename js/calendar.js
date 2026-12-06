@@ -476,26 +476,43 @@ function slotPicks() {
   return data.flexible.filter(a => peopleOf(a).includes(s.who)).map(a => {
     const mine = planItemsOn(s.ds).filter(it => !it.fixed && baseActId(it.actId) === a.id);
     const stuck = mine.find(it => ticked(it.actId) || (s.ds === today && it.start <= now));   // (done or started: stays where it is)
-    if (stuck) return { a, why: "done" };
-    const day = missDayCtx(s.ds), pre = a.getReady || 0, post = a.breakAfter || 0, len = pre + a.duration + post;
-    day.items = day.items.filter(it => it.fixed || baseActId(it.actId) !== a.id);   // (its own session that day can move here)
-    for (let st = Math.ceil(s.gs / 5) * 5; st + len <= s.ge; st += 5)
-      if (fitsAt(day, st, st + len, { ...a, duration: len }, "empty")) return { a, at: st + pre, move: mine.length > 0 };
-    return { a, why: "long" };
+    // 2️⃣ v262 (Broo2a): "Can be twice a day" → a 2nd session here, even when the 1st one is done
+    const second = a.twiceDay === true && mine.length === 1;
+    if (!second && stuck) return { a, why: mine.length > 1 ? "twice" : "done" };
+    if (mine.length > 1 && !second) return { a, why: "twice" };
+    const day = missDayCtx(s.ds), pre = a.getReady || 0, post = a.breakAfter || 0, only = onlyWindow(a);
+    if (!second) day.items = day.items.filter(it => it.fixed || baseActId(it.actId) !== a.id);   // (its own session that day can move here)
+    const span = len => ({ ...a, duration: pre + len + post, ...(only ? { lo: only[0] - pre, hi: only[1] + post } : {}) });
+    const first = (act, len) => { for (let st = Math.ceil(s.gs / 5) * 5; st + pre + len + post <= s.ge; st += 5)
+      if (fitsAt(day, st, st + pre + len + post, act, "empty")) return st + pre; return null; };
+    const base = { a, move: !second && mine.length > 0, second, id: second ? a.id + "~2" : a.id };
+    let at = first(span(a.duration), a.duration);
+    if (at != null) return { ...base, at, len: a.duration };
+    // ✂️ too long for this free time: a shorter session that fills it (its own length that day), at least 15 min
+    const room = s.ge - Math.ceil(s.gs / 5) * 5 - pre - post, short = Math.floor(Math.min(room, a.duration - 5) / 5) * 5;
+    if (short >= 15 && (at = first(span(short), short)) != null) return { ...base, at, len: short, short: true };
+    // Why not? (said on the button)
+    const h = helperOf(a);
+    if (h && first({ ...span(a.duration), helper: "" }, a.duration) != null) return { a, why: "helper", who: h.name };
+    if (only && first({ ...span(a.duration), lo: undefined, hi: undefined }, a.duration) != null) return { a, why: "only" };
+    return { a, why: room < 15 ? "long" : "busy" };
   });
 }
 function slotPickHtml() {
   const list = slotPicks(); if (!list.length) return "";
+  const whyText = x => x.why === "done" ? "already done that day" : x.why === "twice" ? "already on that day (tick 2️⃣ Can be twice a day for a 2nd one)"
+    : x.why === "helper" ? `${safe(x.who)} is busy then (🤝 helps)` : x.why === "only" ? `only between ${safe(betweenText(x.a.between))}`
+    : x.why === "long" ? `${x.a.duration} min is too long for this free time` : "doesn't fit here";
   return `<h3 class="qa3-h">Already added</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
-      ? `<button type="button" class="qa3-pick" data-slotpick="${i}">${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.a.duration} min · ${clock(x.at, true)}${x.move ? " · moves here" : ""}</small></span></button>`
-      : `<button type="button" class="qa3-pick off" disabled>${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.why === "done" ? "already done that day" : "doesn't fit here"}</small></span></button>`).join("")}</div>
+      ? `<button type="button" class="qa3-pick" data-slotpick="${i}">${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.len} min · ${clock(x.at, true)}${x.second ? " · 2nd session" : x.move ? " · moves here" : ""}${x.short ? ` · shorter (${x.a.duration} min doesn't fit)` : ""}</small></span></button>`
+      : `<button type="button" class="qa3-pick off" disabled>${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${whyText(x)}</small></span></button>`).join("")}</div>
     <h3 class="qa3-h qa3-or">Or make a new one</h3>`;
 }
 function slotPickSave(i) {
   const x = slotPicks()[i]; if (!x || x.at == null) return;
   const { ds } = qa.slot, day = data.plan.dates[ds] = data.plan.dates[ds] || { items: [] };
-  day.items = day.items.filter(it => it.fixed || baseActId(it.actId) !== x.a.id);
-  day.items.push({ actId: x.a.id, fixed: false, start: x.at, end: x.at + x.a.duration, pinned: true });
+  if (!x.second) day.items = day.items.filter(it => it.fixed || baseActId(it.actId) !== x.a.id);
+  day.items.push({ actId: x.id, fixed: false, start: x.at, end: x.at + x.len, pinned: true, ...(x.short ? { ownLen: true } : {}) });
   day.items.sort((p, q) => p.start - q.start);
   closeSlotAdd(); writeData(); render();
   toast(`📌 ${x.a.name} on ${dayName(ds)} at ${clock(x.at, true)}.`, 3000, "#16a34a");
