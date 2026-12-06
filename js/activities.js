@@ -217,7 +217,7 @@ document.addEventListener("click", e => {
 // ➕ v236 (Broo2a's picture): QUICK "Add an activity" card on top: picture tiles for the type, who (character circles),
 // when (day chips with dates), from–to, 📌 Fixed / 🔄 Flexible, one big Save. It fills the usual fixed/flexible form and
 // presses its ➕ Add, so every rule (clashes, kids ask a parent, 🤝 helper …) stays the same. "More options" = the full form.
-// 🏷️ v264 (Broo2a): the picture tiles = the real activity types (the same list as everywhere: built-in + the family's own),
+// 🏷️ v265 (Broo2a): the picture tiles = the real activity types (the same list as everywhere: built-in + the family's own),
 // so what you tap is exactly the type that is scored (Quran used to become "Activity" quietly). [word, type key]
 const qaPresets = () => allActTypes().map(([key, , w]) => [w.replace(/\s*\(online\)$/, ""), key]);
 let qa = null;
