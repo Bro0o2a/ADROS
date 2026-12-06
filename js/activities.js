@@ -264,7 +264,7 @@ function wizardHtml() {
     ${step(3, "Who")}
     ${parent ? `<div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
       return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : `<p class="hint">You</p>`}
-    ${helpers.length ? `<div class="wz-help"><div class="wz-seg">${chip("data-qahow", "sole", qa.how === "sole", "🙋 Alone")}${chip("data-qahow", "assisted", qa.how === "assisted", "🤝 With a parent")}</div>
+    ${study && helpers.length ? `<div class="wz-help"><div class="wz-seg">${chip("data-qahow", "sole", qa.how === "sole", "🙋 Alone")}${chip("data-qahow", "assisted", qa.how === "assisted", "🤝 With assistance")}</div>
       ${qa.how === "assisted" ? `<div class="wz-chips">${helpers.map(u => chip("data-qahelper", safe(u.id), qa.helper === u.id, `${faceHtml(u)} ${safe(u.name)}`)).join("")}</div>
       <small class="wz-note">The parent must be free at this time too.</small>` : ""}</div>` : ""}
     ${step(4, "When")}
@@ -311,9 +311,9 @@ function qaFill() {
   $(p + "Type").value = P ? P[1] : defaultActType({ name }); typeTouched[p] = true; typeTiles(p);
   if (isParentId(me)) drawWho(p, qa.who);
   const wz = !qa.slot && qa.kind;   // (🧭 v267 the wizard: its subjects, alone/with a parent, no get ready/break, one time per picked day)
-  drawStudy(p, wz ? { subjectIds: qa.subs.length ? qa.subs : [ALL_SUBJECTS], studyMode: qa.how, helper: qa.how === "assisted" ? qa.helper : "" }
+  drawStudy(p, wz ? { subjectIds: qa.subs.length ? qa.subs : [ALL_SUBJECTS], studyMode: qa.kind === "study" ? qa.how : "sole", helper: qa.kind === "study" && qa.how === "assisted" ? qa.helper : "" }
     : { subjectIds: [ALL_SUBJECTS], studyMode: "sole", helper: "" });
-  if (wz && qa.kind !== "study") $(p + "Helper").value = qa.how === "assisted" ? qa.helper : "";
+  if (wz && qa.kind !== "study") $(p + "Helper").value = "";   // (🤝 v267 Broo2a: assistance is for Study only)
   if (wz) { $(p + "Ready").value = "0"; $(p + "Break").value = "0"; }
   if (p === "fx") { $("fxDays").querySelectorAll("input").forEach(c => c.checked = qa.days.includes(Number(c.value))); $("fxStart").value = qa.from; $("fxEnd").value = qa.to; }
   else { $("flDur").value = qa.dur; $("flTimes").value = wz ? Math.max(1, qa.days.length) : qa.times; flDaysSet(qa.days); }
@@ -326,7 +326,7 @@ function qaSave(win) {
   if (!qaFill()) { qa.err = "Pick a type or type a name."; return drawQuick(); }
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
   if ((p === "fx" || !qa.slot) && !qa.days.length) { qa.err = "Pick a day."; return drawQuick(); }
-  if (!qa.slot && qa.how === "assisted" && !qa.helper && data.users.some(u => isParentId(u.id) && !qa.who.includes(u.id))) { qa.err = "🤝 With a parent: tap who helps."; return drawQuick(); }
+  if (!qa.slot && qa.kind === "study" && qa.how === "assisted" && !qa.helper && data.users.some(u => isParentId(u.id) && !qa.who.includes(u.id))) { qa.err = "🤝 With assistance: tap who helps."; return drawQuick(); }
   if (win) fxWinPending = true;
   $(p + "Err").textContent = "";
   qaWeek = !qa.slot && !qa.repeat ? { from: todayYmd(), until: addDaysYmd(todayYmd(), 6) } : null;
