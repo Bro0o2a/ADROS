@@ -341,6 +341,10 @@ function useWsForSession(key, wsId) {
   render();
   toast(`📝 Saved: ${Math.round(100 * w.check.score / w.check.max_score)}% for ${userById(x.person).name}'s ${x.subject} session`, 3000);
 }
+// 🧸 v264 (Broo2a: "3D, matching the theme"): the rating buttons show the KID's own character in a feeling (emoji when none)
+const RATE_MOODS = { 20: "sad", 40: "think", 60: "happy", 80: "proud", 100: "jump" };
+const rateBtnsHtml = (x, u) => RATES.map(([p, e]) => { const pic = charPic(u, RATE_MOODS[p]);
+  return `<button data-sessrate="${safe(x.key)}|${p}" aria-label="${p}%">${pic ? `<img class="rate-pic" src="${pic}" alt="">` : `<span class="e">${e}</span>`}<b>${p}</b></button>`; }).join("");
 const RATES = [[20, "😟"], [40, "🙁"], [60, "🙂"], [80, "😀"], [100, "🤩"]];
 // Saves a session's result (0–100 %). 🧒 A kid's device: only that kid's own sessions.
 function saveSession(key, pct, extra = {}) {
@@ -374,7 +378,7 @@ function rateCardsHtml() {
   return list.map(x => { const u = userById(x.person), id = x.key.replace(/[^A-Za-z0-9_-]/g, "_");
     return `<div class="card rate-card" style="--c:${colorsOf(u).color}"><h2>⭐ Rate ${safe(u.name)}'s ${safe(x.subject)} session</h2>
       <p class="hint">${x.date === todayYmd() ? "Today" : dayLong(x.date)} · ${clock(x.start, true)}–${clock(x.end, true)} · ${x.minutes} min · 🤝 with you</p>
-      <div class="rate-btns">${RATES.map(([p, e]) => `<button data-sessrate="${safe(x.key)}|${p}" aria-label="${p}%"><span class="e">${e}</span><b>${p}</b></button>`).join("")}
+      <div class="rate-btns">${rateBtnsHtml(x, u)}
         <button class="miss-btn" data-sessmiss="${safe(x.key)}" aria-label="Didn't happen"><span class="e">❌</span><b>Didn't happen</b></button></div>
       <input type="text" id="rateNote-${id}" maxlength="80" placeholder="A short note (optional)"></div>`; }).join("")
     // 📖 Sole study that ended with no worksheet: the parent decides (v264): ⭐ rate it, 📝 use one of the kid's checked worksheets
@@ -383,7 +387,7 @@ function rateCardsHtml() {
       return `<div class="card rate-card" style="--c:${colorsOf(u).color}"><h2>📚 ${safe(u.name)}'s ${safe(x.subject)} session · no worksheet</h2>
         <p class="hint">${x.date === todayYmd() ? "Today" : dayLong(x.date)} · ${clock(x.start, true)}–${clock(x.end, true)} · ${x.minutes} min · How did it go?</p>
         ${ws.length ? `<div class="rate-ws">${ws.map(w => `<button class="pill small" data-sessws="${safe(x.key)}|${safe(w.id)}">📝 Use ${safe(w.title)} · ${num(w.score)}/${num(w.max)} (${w.pct}%)</button>`).join("")}</div>` : ""}
-        <div class="rate-btns">${RATES.map(([p, e]) => `<button data-sessrate="${safe(x.key)}|${p}" aria-label="${p}%"><span class="e">${e}</span><b>${p}</b></button>`).join("")}
+        <div class="rate-btns">${rateBtnsHtml(x, u)}
           <button class="miss-btn" data-sessmiss="${safe(x.key)}" aria-label="Didn't happen"><span class="e">❌</span><b>Didn't happen</b></button></div>
         <input type="text" id="rateNote-${id}" maxlength="80" placeholder="A short note (optional)"></div>`; }).join("");
 }
