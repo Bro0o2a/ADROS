@@ -231,6 +231,7 @@ function calDraftNow() {
     const w = i => (i == null ? null : dayWindow(i)), sc = schoolActs();
     bedDraft = { sec: null, all: { ...(data.bedAll || (first && first.bed) || { wd: "20:30", we: "21:30" }) }, weekend: [...off], open: null, kids: {},
       nights: [...weekendNightsOf()], nightsOwn: Array.isArray(data.weekendNights),   // (🌙 v231 picked by the parents; else they follow the weekend days)
+      rest: [...restDaysOf()],   // (🛌 v262 the weekend days the parents ticked as rest days)
       weekStart: calWeekStartOf(),
       start: { wd: clock24(w(work) ? w(work)[0] : 8 * 60), we: clock24(w(rest) ? w(rest)[0] : 8 * 60) },
       school: { on: !!sc.main, start: sc.main ? sc.main.start : "07:30", end: sc.main ? sc.main.end : "14:30",
@@ -247,6 +248,7 @@ function calBoxHtml() {
   const dayBtns = (attr, on, list = order) => `<div class="bed-days">${list.map(i => `<button type="button" class="bed-day ${on(i) ? "on" : ""}" ${attr}="${i}" aria-pressed="${on(i)}">${SHORT[i]}</button>`).join("")}</div>`;
   const schoolDays = order.filter(i => !d.weekend.includes(i)), names = l => l.map(i => SHORT[i]).join(", ") || "none";
   const nightsOf = we => order.filter(i => d.nights.includes(i) === we);   // (🌙 v231 the weekend nights the parents picked)
+  const weekendOrd = order.filter(i => d.weekend.includes(i)), restOrd = weekendOrd.filter(i => d.rest.includes(i));   // (🛌 v262)
   // (🗂️ v213 Broo2a: each part is a title line with its answer; tap it to open, one part open at a time)
   const sec = (key, title, sum, body) => `<div class="bed-sec ${d.sec === key ? "open" : ""}"><button type="button" class="bed-sechead" data-calsec="${key}" aria-expanded="${d.sec === key}">
       <span class="bed-sect">${title}</span><span class="bed-secsum">${sum}</span><span class="bed-chev">${d.sec === key ? "▾" : "›"}</span></button>
@@ -260,9 +262,11 @@ function calBoxHtml() {
           : `<button type="button" class="pill small" data-bedown="${safe(k.id)}">✏️ Give ${safe(k.name)} own times</button>`}</div>` : ""}</div>`; }).join("");
   const sc = d.school;
   return `<div class="bed-box"><p class="hint">Tap a line to change it.</p>
-    ${sec("week", "📅 Week", `starts ${SHORT[d.weekStart]} · weekend ${names(order.filter(i => d.weekend.includes(i)))}`,
+    ${sec("week", "📅 Week", `starts ${SHORT[d.weekStart]} · weekend ${names(weekendOrd)} · rest ${names(restOrd)}`,
       `<div class="bed-lab">Week starts on</div>${dayBtns("data-calweek", i => i === d.weekStart)}
-       <div class="bed-lab">🎉 Weekend days <small>(days off school: rest days, the planner puts no flexible activities there and they don't lower the score)</small></div>${dayBtns("data-bedwe", i => d.weekend.includes(i))}`)}
+       <div class="bed-lab">🎉 Weekend days <small>(days off school)</small></div>${dayBtns("data-bedwe", i => d.weekend.includes(i))}
+       <div class="bed-lab">🛌 Rest days <small>(tap one to make it a rest day: no activities planned there)</small></div>
+       ${weekendOrd.length ? dayBtns("data-bedrest", i => d.rest.includes(i), weekendOrd) : `<p class="hint">Pick weekend days first.</p>`}`)}
     ${sec("start", "☀️ Day starts", `${hm(d.start.wd)} · weekend ${hm(d.start.we)}`,
       `<div class="bed-lab">📚 School days <small>(${names(schoolDays)})</small></div>${step("start|wd", d.start.wd)}
        <div class="bed-lab">🎉 Weekend days <small>(${names(order.filter(i => d.weekend.includes(i)))})</small></div>${step("start|we", d.start.we)}`)}
@@ -287,6 +291,7 @@ function saveCalBox(d) {
   if (d.weekStart !== calWeekStartOf()) { data.starAt = { ...data.starAt, day: (d.weekStart + 6) % 7 }; data.points.week = pointsWeekOf(new Date()); }   // (v257: one week: the ⭐ is on its last day)
   data.weekendDays = [...d.weekend].sort();
   if (d.nightsOwn) data.weekendNights = [...d.nights].sort(); else delete data.weekendNights;   // 🌙 v231
+  data.restDays = d.rest.filter(i => d.weekend.includes(i)).sort();   // 🛌 v262
   const old = data.myDay.days || DAYS.map((_, i) => ({ start: clock24(dayWindow(i)[0]), end: clock24(dayWindow(i)[1]) }));
   const days = old.map((x, i) => { const s = d.weekend.includes(i) ? d.start.we : d.start.wd;
     // (🌙 v257 one day end: the bedtime of that night, the latest one if a kid has their own later time)
@@ -312,7 +317,7 @@ function saveCalBox(d) {
   data.calSetup = true;
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-calsec], [data-bedstep], [data-bedwe], [data-bednight], [data-calweek], [data-calshort], [data-calschool], [data-bedkid], [data-bedown], [data-bedsame], [data-bedsave]");
+  const b = e.target.closest && e.target.closest("[data-calsec], [data-bedstep], [data-bedwe], [data-bedrest], [data-bednight], [data-calweek], [data-calshort], [data-calschool], [data-bedkid], [data-bedown], [data-bedsame], [data-bedsave]");
   if (!b || !b.closest(".bed-box") || !isParentId(me)) return;
   const d = calDraftNow(), ds = b.dataset;
   if (ds.bedstep) {
@@ -322,7 +327,9 @@ document.addEventListener("click", e => {
     o[which] = clock24(Math.max(lo, Math.min(hi, toMin(o[which]) + Number(n))));
   }
   if (ds.bedwe) { const i = Number(ds.bedwe); d.weekend = d.weekend.includes(i) ? d.weekend.filter(x => x !== i) : [...d.weekend, i].sort();
-    if (!d.nightsOwn) d.nights = DAYS.map((_, n) => n).filter(n => d.weekend.includes((n + 1) % 7)); }   // (not picked yet: the nights before the days off)
+    if (!d.nightsOwn) d.nights = DAYS.map((_, n) => n).filter(n => d.weekend.includes((n + 1) % 7));   // (not picked yet: the nights before the days off)
+    if (!d.weekend.includes(i)) d.rest = d.rest.filter(x => x !== i); }   // (🛌 not a weekend day any more: not a rest day either)
+  if (ds.bedrest) { const i = Number(ds.bedrest); d.rest = d.rest.includes(i) ? d.rest.filter(x => x !== i) : [...d.rest, i].sort(); }
   if (ds.bednight) { const i = Number(ds.bednight); d.nights = d.nights.includes(i) ? d.nights.filter(x => x !== i) : [...d.nights, i].sort(); d.nightsOwn = true; }
   if (ds.calweek) d.weekStart = Number(ds.calweek);
   if (ds.calshort) d.school.short = d.school.short === Number(ds.calshort) ? null : Number(ds.calshort);
@@ -429,6 +436,7 @@ function maybeAskPrayer() {
   const u = exists(me) && userById(me);
   const ready = !cloud.enabled || cloud.ready;
   if (!u || !feat("prayer") || typeof u.showPrayer === "boolean" || !ready || screen === "start" || !$("prayAsk").hidden) return;
+  if (!u.toured || firstDayHere() || document.querySelector(".tour")) return;   // (🤫 v261: a new person gets it as the tour's last card)
   if (!$("syncModal").hidden || !$("loginScreen").hidden) return;
   $("prayAsk").hidden = false;
   $("prayYes").focus();
@@ -453,6 +461,7 @@ function moodAskNeeds() {
 }
 function maybeAskMood() {
   if (!$("moodAsk").hidden || !$("prayAsk").hidden || screen === "start" || screen === "diary" || (cloud.enabled && !cloud.ready)) return;
+  if (firstDayHere()) return;   // (🤫 v261: not on a person's first day here)
   if (rdPop || !$("riddleModal").hidden) return;   // (v186: never on top of the 🧩 riddle pop-up: it asks right after it closes)
   if (!$("syncModal").hidden || !$("loginScreen").hidden || document.querySelector(".tour")) return;
   const need = moodAskNeeds();

@@ -409,6 +409,9 @@
   .rate-btns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
   .rate-btns button { display: flex; flex-direction: column; align-items: center; padding: 8px 0; min-height: 64px; border-radius: 16px; }
   .rate-btns .e { font-size: 26px; line-height: 1.1; }
+  .rate-btns .rate-pic { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.12)); }
+  .rate-ws { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+  .rate-ws .pill { white-space: normal; text-align: left; }
   .rate-card input { width: 100%; }
   .k-sess { display: inline-flex; margin-top: 4px; font-size: 13px; padding: 3px 10px; min-height: 30px; border-radius: 999px; white-space: nowrap; }
   .k-sesstag { font-weight: 800; font-size: 13px; white-space: nowrap; }
@@ -694,6 +697,7 @@
   .tour-card h2 { margin: 8px 0 6px; font-size: 24px; }
   .tour-card p { margin: 0 0 6px; font-size: 17px; line-height: 1.4; }
   .tour-card small { color: var(--muted); font-weight: 700; }
+  .tour-pray { justify-content: center; margin: 10px 0 8px; }
   .tour-dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 12px; }
   .tour-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
   .tour-dots i.on { background: var(--c); }
@@ -4221,6 +4225,8 @@ button.primary, .tile.primary { background: var(--kc, var(--coral)) !important; 
 .ws-anum { width: 30px; height: 30px; flex: none; border-radius: 50%; background: #f3ebe2; display: grid; place-items: center; font: 800 14px Nunito, sans-serif; color: #8a7666; }
 .ws-atxt { flex: 1; min-width: 0; }
 .ws-atxt b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 800 16px/1.3 Nunito, sans-serif; color: #3b2a1e; }
+.ws-atxt .ws-askline { margin-top: 4px; color: #b5651d; font-weight: 800; }
+.ws-atxt .ws-askline.done { color: #3f8f4a; }
 .ws-atxt small { display: block; font: 600 13px/1.35 Nunito, sans-serif; color: #7a6656; overflow-wrap: anywhere; }
 .ws-amk { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 900 17px Nunito, sans-serif; }
 .ws-amk.ok { background: #6cc070; } .ws-amk.no { background: #ee8a7d; } .ws-amk.part { background: #f2b84b; }
@@ -4635,6 +4641,7 @@ button.sp3-yay img { width: 30px; height: 30px; }
 /* ➕ v236 Quick "Add an activity" card (Broo2a's picture) */
 .qa3 { margin: 6px 0 18px; }
 .qa3-h { font: 800 17px/1.2 Nunito, sans-serif; color: #3b2a1e; margin: 14px 2px 8px; }
+.qa3-opt { font: 600 13px/1.2 Nunito, sans-serif; color: #8a7766; }
 #addListsH { margin-top: 22px; }
 .qa3-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 button.qa3-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; padding: 10px 4px 8px; border-radius: 20px; background: #fff; border: 3px solid transparent; box-shadow: 0 3px 0 rgba(0,0,0,.06); color: #3b2a1e; }
@@ -5291,3 +5298,37 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
 /* v257 point 36: Points page week = Sat–Fri like home (days to come faded) + what it counts */
 .ms-bar.later i { opacity: .35; } .ms-bar.later small { opacity: .5; }
 .ms-what { margin: 8px 0 0; text-align: center; font: 700 12.5px Nunito, sans-serif; color: #9a7f6a; }
+
+/* ⭐ v261 (Broo2a, laptop): the Shining Star pop-up starts at the top (centred only when there's room), so its top is never cut off;
+   on a short screen (a laptop) the picture and the star are smaller so it all fits */
+.k-modal.star-pop > .k-card#kCard { justify-content: flex-start; }
+.k-modal.star-pop > .k-card#kCard > :first-child { margin-top: auto; }
+.k-modal.star-pop > .k-card#kCard > :last-child { margin-bottom: auto; }
+@media (max-height: 860px) {
+  .star-pop .sp3-star { width: 72px; height: 72px; margin-top: 16px; } .star-pop .sp3-star img { width: 56px; height: 56px; }
+  .star-pop .sp3-star::before { inset: -30px; }
+  .star-pop .sp3-title { font-size: 24px; margin-top: 10px; }
+  .star-pop .sp3-stage .sp3-char { height: min(30vh, 240px); }
+  .star-pop .sp3-stage:has(.sp3-char + .sp3-char) .sp3-char { height: min(26vh, 200px); }
+  .star-pop .sp3-name { font-size: 34px; margin-top: 8px; }
+  .star-pop .sp3-row { padding: 6px 0; }
+}
+@media (max-height: 760px) {
+  .star-pop .sp3-stage .sp3-char { height: min(24vh, 200px); }
+  .star-pop .sp3-hip, .star-pop .sp3-sub { margin: 2px 0 4px; }
+  .star-pop .sp3-face { width: 36px; height: 36px; } .star-pop .sp3-row { padding: 4px 0; }
+  .star-pop .sp3-note { margin: 6px 4px; }
+}
+/* 📚 v262 "Already added": the kid's activities in the free time's pop-up */
+.qa3-picks { display: grid; grid-template-columns: 1fr; gap: 8px; }
+button.qa3-pick { display: flex; align-items: center; gap: 10px; min-height: 0; padding: 8px 12px; border-radius: 18px; background: #fff; border: 2px solid #cfe9c9; box-shadow: 0 3px 0 rgba(0,0,0,.06); color: #3b2a1e; text-align: left; width: 100%; }
+button.qa3-pick:hover { border-color: #6cc070; background: #f3faf0; }
+button.qa3-pick.off { opacity: .5; border-color: #eadfd2; cursor: default; }
+.qa3-pick .qa3-pic { width: 40px; height: 40px; object-fit: contain; flex: 0 0 auto; font-size: 30px; line-height: 40px; text-align: center; }
+.qa3-pick span { display: flex; flex-direction: column; min-width: 0; }
+.qa3-pick b { font: 800 16px/1.2 Nunito, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qa3-pick small { font: 600 13px/1.2 Nunito, sans-serif; color: #7a6656; }
+.qa3-or { margin-top: 18px; padding-top: 12px; border-top: 2px dashed #eadfd2; }
+/* 🧑 v265 (Broo2a): a new parent with no character yet: their emoji big in the middle of the circle (it was a tiny emoji at the top
+   of an empty circle); a tap = choose your character */
+button.ph6-pic.ph6-emo { display: grid !important; place-items: center; padding: 0; font-size: 44px !important; line-height: 1; background: #fffaf3; }

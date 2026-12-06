@@ -102,7 +102,11 @@ const weekendNightsOf = () => (data && Array.isArray(data.weekendNights) ? data.
 const isWeekendNight = wd => weekendNightsOf().includes(wd);
 // 🏖️ v231 (Broo2a): a weekend day ("2026-11-28") = a rest day: the planner puts no flexible activities on it (a parent may move
 // one there by hand), missed ⭐ must-dos and missed activities there don't lower the score; a tick there still gives points.
-const isRestDay = ymd => weekendDaysOf().includes(weekdayOf(ymd));
+// 🛌 v262 (Broo2a: "all Sundays we do big study work"): the parents may pick WHICH weekend days are rest days (📅 Calendar setup).
+// Weekend days = no school, but the planner DOES put flexible activities there. Only a weekend day the parents tick as 🛌 rest day
+// gets none (and misses there don't lower the score). None ticked = no rest days.
+const restDaysOf = () => (data && Array.isArray(data.restDays) ? data.restDays.filter(i => weekendDaysOf().includes(i)) : []);
+const isRestDay = ymd => restDaysOf().includes(weekdayOf(ymd));
 // 🌙 v193: a "Bedtime routine" (or any routine named bed / sleep) counts as bedtime too: nothing for that person after it ends
 const isBedRoutine = r => /\b(bed|sleep)/i.test(String(r && r.name || ""));
 function routineBed(person, wd) {
@@ -352,11 +356,11 @@ function liteHabitsFor(kidId) {
 }
 const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
-// A new family: all on except 🧹 Home duties.
+// A new family: all on except 🧹 Home duties and 🕌 Prayer times (v265 Broo2a: a parent picks it in ✨ Make the app yours).
 const FEATURES = [["coach", "🎒", "School coach"], ["newsletter", "📰", "Newsletter"], ["riddles", "🧩", "Riddles"], ["diary", "📔", "My day"],
                   ["buddy", "✨", "Spark levels"], ["parentPoints", "👨‍👩‍👧", "Parent points"], ["wishes", "💌", "Kids' wishes"], ["prayer", "🕌", "Prayer times"],
                   ["chores", "🧹", "Home duties"], ["meeting", "🏡", "Our Community"]];   // (🏡 keeps the old key "meeting")   // (📗 Quran & Arabic, 📱 Screen time: removed)
-const FEATURES_OFF = ["chores"];
+const FEATURES_OFF = ["chores", "prayer"];
 const defaultFeatures = () => Object.fromEntries(FEATURES.map(([k]) => [k, !FEATURES_OFF.includes(k)]));
 const feat = k => !!(data && data.features && data.features[k]);
 // 📗 The surahs on the tracker: Al-Fatiha and Juz 'Amma (shown from An-Nas up)
@@ -686,6 +690,9 @@ function cleanData(d) {
   // "Only between 4:00 and 8:00 pm" (flexible only; older saved data has none = any free time)
   const betweenOf = f => f.between && isTime(f.between.from) && isTime(f.between.to) && toMin(f.between.to) > toMin(f.between.from)
     ? { between: { from: f.between.from, to: f.between.to } } : {};
+  // 📅 v262 (Broo2a): "Which days?" the weekdays (0 = Monday) a parent picked for it; none = any day
+  const flDaysOf = f => { const d = Array.isArray(f.onDays) ? [...new Set(f.onDays.filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
+    return d.length && d.length < 7 ? { onDays: d } : {}; };
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.
@@ -793,6 +800,8 @@ function cleanData(d) {
   // ⚙️ Features (older saved data has none: the defaults, so 🧹 Home duties is off)
   // (📱 "screen": a removed feature's switch is kept as it was, never shown)
   if (d.features && typeof d.features === "object") [...FEATURES.map(([k]) => k), "screen"].forEach(k => { if (typeof d.features[k] === "boolean") clean.features[k] = d.features[k]; });
+  // (🕌 v265: only NEW families start with prayer times off; saved data from before, with no prayer switch, keeps them on as it was)
+  if (!(d.features && typeof d.features.prayer === "boolean")) clean.features.prayer = true;
   clean.featuresChosen = d.featuresChosen === true;
   clean.habitsLite = d.habitsLite === true;   // (a family from before v257: false, so nothing changes for them)
   // 👂 ⏰ (kids) and 🍳 (parents) were added later: older saved lists get them once (removing them later is kept)
@@ -822,6 +831,7 @@ function cleanData(d) {
                users, ...helpOf(f, users, true), ...padsOf(f), ...betweenOf(f),   // (🤝 helper · ⭐ type · 📚 study details)
                ...(f.twice === false ? { twice: false } : {}),   // (⏱️ "make one day's session longer" switched off)
                ...(f.twiceDay === true ? { twiceDay: true } : {}),   // (2️⃣ v181: may have a 2nd session on the same day)
+               ...flDaysOf(f),   // (📅 v262: only on these weekdays)
                ...(isMustDate(f.must) ? { must: f.must } : {}),   // (⭐ v191: Must-do since that date, see mustMissed)
                oldCanOverlap: f.canOverlap === true };
     });
@@ -937,6 +947,7 @@ function cleanData(d) {
   if (d.bedAll && BED_TIME.test(d.bedAll.wd || "") && BED_TIME.test(d.bedAll.we || "")) clean.bedAll = { wd: d.bedAll.wd, we: d.bedAll.we };   // 🌙 v213 one time for all kids
   if (Array.isArray(d.weekendNights) && d.weekendNights.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendNights = [...new Set(d.weekendNights)].sort();   // 🌙 v231
   if (Array.isArray(d.weekendDays) && d.weekendDays.length <= 4 && d.weekendDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendDays = [...new Set(d.weekendDays)].sort();   // 🎉 v213
+  if (Array.isArray(d.restDays) && d.restDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.restDays = [...new Set(d.restDays)].sort();   // 🛌 v262
   if (d.calSetup === true) clean.calSetup = true;   // (📅 v213 the Calendar setup box was saved once)
   if (Number.isInteger(d.calWeekStart) && d.calWeekStart >= 0 && d.calWeekStart <= 6) clean.calWeekStart = d.calWeekStart;
   if (d.fixedOn && typeof d.fixedOn === "object" && !Array.isArray(d.fixedOn))   // 🏫 v180 (only the newest 100)
@@ -1183,7 +1194,7 @@ const DEFAULT_SUBJECTS = {
 // 🏫 📚 🎓 The school basics saved on the kid (in 👤 the profile), in the order a missing one is asked
 const BASIC_KEYS = ["school", "curriculum", "year"];
 // ⭐ An activity's TYPE for the score (see SCORE): [key, emoji, word]. "other" is never scored.
-const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["activity", "⚽", "Activity"], ["sport", "🏅", "Sports"],
+const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["school", "🏫", "School"], ["activity", "⚽", "Activity"], ["sport", "🏅", "Sports"],
   ["family", "👨‍👩‍👧", "Family time"], ["free", "🎈", "Free time"], ["other", "🗂️", "Other"]];   // (🎈 v182 Broo2a: free time, the person picks what to do; not scored)
 // (💻 🏊 👨‍👩‍👧 v213 Broo2a: School app = online study in the school's app, ticked ✅ like Study; Sports ticked like Activity; Family time not scored)
 // 🏷️ v213 (Broo2a) the family's own types (data.actTypes, set while loading in cleanData): [{ key "c-…", emoji, name, scored }]
@@ -1195,9 +1206,13 @@ const ACT_TYPE_KEYS = ACT_TYPES.map(t => t[0]);
 // everything else → "activity". An unknown type → "activity". (Hoisted: cleanData uses it while loading.)
 function isMustDate(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v); }   // (⭐ v191 an activity's Must-do: the date it started)
 function defaultActType(a) {
+  const nm = String((a && a.name) || ""), isSchool = /school/i.test(nm) && !/school\s*app/i.test(nm);
+  // 🏫 v265 (Broo2a): School has its own type (on the calendar, not scored); "Other" is for real other things.
+  // (an activity named "school" that was put in "Other" automatically before is moved to 🏫 School)
+  if (a && a.type === "other" && isSchool) return "school";
   if (a && (ACT_TYPE_KEYS.includes(a.type) || customActTypes.some(t => t.key === a.type))) return a.type;
   if (a && a.type != null) return "activity";
-  return /school/i.test(String((a && a.name) || "")) ? "other" : "activity";
+  return isSchool ? "school" : /school\s*app/i.test(nm) ? "schoolapp" : "activity";
 }
 // 🎒 School points (✅ Tasks, see SCHOOL POINTS): 🤖 an explanation read · 📤 answers uploaded
 const STUDY_POINTS = { ex: 5, up: 5 };
@@ -1537,6 +1552,13 @@ function whenText(iso) {
 function clock(min, ampm) {
   const h = Math.floor(min / 60), m = min % 60;
   return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (ampm ? (h >= 12 ? " pm" : " am") : "");
+}
+// ⏰ v261 (Broo2a): from–to on the cards, with AM/PM so it never reads backwards ("10:25 - 10:00" was 10:25 AM to 10:00 PM)
+// 990, 1035 → "4:30 – 5:15 PM" · 625, 1320 → "10:25 AM – 10:00 PM"
+function clockSpan(s, e) {
+  const half = m => (Math.floor(m / 60) % 24) >= 12 ? "PM" : "AM";
+  const t = m => (Math.floor(m / 60) % 12 || 12) + ":" + String(m % 60).padStart(2, "0");
+  return half(s) === half(e) ? `${t(s)} – ${t(e)} ${half(e)}` : `${t(s)} ${half(s)} – ${t(e)} ${half(e)}`;
 }
 // A flexible activity's "Only between" time in minutes: [960, 1200], or null (= any free time)
 function onlyWindow(act) { return act.between ? [toMin(act.between.from), toMin(act.between.to)] : null; }

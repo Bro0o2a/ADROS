@@ -3,6 +3,10 @@
 // =====================================================================
 $("fxDays").innerHTML = SHORT.map((d, i) =>
   `<label><input type="checkbox" value="${i}" ${i < 5 ? "checked" : ""}><span>${d}</span></label>`).join(""); // Mon–Fri ticked at first
+// 📅 v262 a flexible activity's "Which days?" (none ticked = any day)
+$("flDays").innerHTML = SHORT.map((d, i) => `<label><input type="checkbox" value="${i}"><span>${d}</span></label>`).join("");
+const flDaysPicked = () => [...$("flDays").querySelectorAll("input:checked")].map(c => Number(c.value));
+const flDaysSet = days => $("flDays").querySelectorAll("input").forEach(c => c.checked = (days || []).includes(Number(c.value)));
 
 // "Get ready before" / "Break after" choices: No, 10, 15, 20, 30 min
 document.querySelectorAll(".pad-pick").forEach(sel =>
@@ -202,7 +206,7 @@ function addWhoListHtml(id) {
   const fixed = data.fixed.filter(has).sort((a, b) => (Math.min(...a.days) - Math.min(...b.days)) || toMin(a.start) - toMin(b.start));
   const flex = data.flexible.filter(has).sort((a, b) => a.name.localeCompare(b.name));
   const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 fixed · ${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(toMin(f.end))}`)),
-                ...flex.map(f => addRowHtml(f, "flex", false, `🔄 flexible · ${f.duration} min × ${f.times} a week${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`))];
+                ...flex.map(f => addRowHtml(f, "flex", false, `🔄 flexible · ${f.duration} min × ${f.times} a week${f.onDays ? ` · 📅 ${daysText(f.onDays)}` : ""}${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`))];
   return `<div class="card add-who-list"><h3>${faceHtml(u)} ${safe(u.name)}: ${rows.length} ${rows.length === 1 ? "activity" : "activities"}</h3>
     <ul class="list add-list">${rows.join("") || `<li class="empty">Nothing here yet.</li>`}</ul></div>`;
 }
@@ -213,8 +217,9 @@ document.addEventListener("click", e => {
 // ➕ v236 (Broo2a's picture): QUICK "Add an activity" card on top: picture tiles for the type, who (character circles),
 // when (day chips with dates), from–to, 📌 Fixed / 🔄 Flexible, one big Save. It fills the usual fixed/flexible form and
 // presses its ➕ Add, so every rule (clashes, kids ask a parent, 🤝 helper …) stays the same. "More options" = the full form.
-const QA_PRESETS = [["Sport", "sport", "basketball"], ["Quran", "activity", "quran"], ["Study", "study", "k-study"],
-  ["Clubs", "activity", "palette"], ["Music", "activity", "music"], ["Play", "free", "blocks"]];
+// 🏷️ v265 (Broo2a): the picture tiles = the real activity types (the same list as everywhere: built-in + the family's own),
+// so what you tap is exactly the type that is scored (Quran used to become "Activity" quietly). [word, type key]
+const qaPresets = () => allActTypes().map(([key, , w]) => [w.replace(/\s*\(online\)$/, ""), key]);
 let qa = null;
 function qaFresh() {
   // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
@@ -228,15 +233,16 @@ function drawQuick() {
   const dayChips = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(now.getDate() + i); const wd = (d.getDay() + 6) % 7;
     return `<button type="button" class="qa3-day${qa.days.includes(wd) ? " on" : ""}" data-qaday="${wd}" aria-pressed="${qa.days.includes(wd)}"><b>${SHORT[wd]}</b><small>${d.getDate()}</small></button>`; }).join("");
   const chip = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
-  box.innerHTML = `<h3 class="qa3-h">Activity type</h3>
-    <div class="qa3-types">${QA_PRESETS.map(([w, , ic], i) => `<button type="button" class="qa3-tile${qa.t === i ? " on" : ""}" data-qat="${i}" aria-pressed="${qa.t === i}">${ico3d(ic, "qa3-img")}<b>${w}</b></button>`).join("")}</div>
-    <label class="small" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${qa.t >= 0 ? QA_PRESETS[qa.t][0] : "e.g. Swimming"}" value="${safe(qa.name)}">
+  box.innerHTML = `${qa.slot ? slotPickHtml() : ""}<h3 class="qa3-h">Activity type</h3>
+    <div class="qa3-types">${qaPresets().map(([w, key], i) => `<button type="button" class="qa3-tile${qa.t === i ? " on" : ""}" data-qat="${i}" aria-pressed="${qa.t === i}">${actIcon3d("", key, "qa3-img")}<b>${w}</b></button>`).join("")}</div>
+    <label class="small" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${qa.t >= 0 && qaPresets()[qa.t] ? qaPresets()[qa.t][0] : "e.g. Swimming"}" value="${safe(qa.name)}">
     ${parent ? `<h3 class="qa3-h">Who?</h3><div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
       return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : ""}
     ${qa.slot ? slotQuickHtml() : `<div class="qa3-mode">${chip("data-qamode", "fx", fx, "📌 Fixed")}${chip("data-qamode", "fl", !fx, "🔄 Flexible")}</div>
     ${fx ? `<h3 class="qa3-h">When?</h3><div class="qa3-days">${dayChips}</div>
       <div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="From"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="To"></div>`
     : `<p class="hint">Flexible: the plan finds the best free time for it.</p>
+      <h3 class="qa3-h">Which days? <small class="qa3-opt">(none = any day)</small></h3><div class="qa3-days">${dayChips}</div>
       <h3 class="qa3-h">How long?</h3><div class="qa3-row">${[15, 30, 45, 60, 90].map(m => chip("data-qadur", m, qa.dur === m, `${m} min`)).join("")}</div>
       <h3 class="qa3-h">Times a week</h3><div class="qa3-row">${[1, 2, 3, 4, 5, 6, 7].map(n => chip("data-qatimes", n, qa.times === n, n)).join("")}</div>`}`}
     <div class="qa3-err" id="qaErr" role="alert">${qa.err}</div>
@@ -245,14 +251,14 @@ function drawQuick() {
 }
 // Copy the quick card into the usual form (fx or fl), ready for its ➕ Add
 function qaFill() {
-  const p = qa.mode, P = QA_PRESETS[qa.t], name = qa.name.trim() || (P ? P[0] : "");
+  const p = qa.mode, P = qaPresets()[qa.t], name = qa.name.trim() || (P ? P[0] : "");
   if (p === "fx") resetFixedForm(); else resetFlexForm();
   $(p + "Name").value = name; fillPads(p);
   $(p + "Type").value = P ? P[1] : defaultActType({ name }); typeTouched[p] = true; typeTiles(p);
   if (isParentId(me)) drawWho(p, qa.who);
   drawStudy(p, { subjectIds: [ALL_SUBJECTS], studyMode: "sole", helper: "" });
   if (p === "fx") { $("fxDays").querySelectorAll("input").forEach(c => c.checked = qa.days.includes(Number(c.value))); $("fxStart").value = qa.from; $("fxEnd").value = qa.to; }
-  else { $("flDur").value = qa.dur; $("flTimes").value = qa.times; }
+  else { $("flDur").value = qa.dur; $("flTimes").value = qa.times; flDaysSet(qa.days); }
   return name;
 }
 function qaSave(win) {
@@ -278,7 +284,7 @@ function qaRead() {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#qa3 button, #qa3s button"); if (!b || !qa) return;
-  const d = b.dataset; if ("slotmove" in d) return;   // (calendar.js)
+  const d = b.dataset; if ("slotmove" in d || "slotpick" in d) return;   // (calendar.js)
   qaRead(); qa.err = "";
   if ("qasave" in d) return qa.slot ? slotSave(false) : qaSave(false);
   if ("qawin" in d) return qa.slot ? slotSave(true) : qaSave(true);
@@ -553,8 +559,11 @@ $("flAdd").onclick = () => {
   const between = from ? { from, to } : null;
   if (help.err) return $("flErr").textContent = help.err;
   const twice = $("flTwice").checked;   // (2️⃣ off = never twice on one day)
+  const onDays = flDaysPicked().length < 7 ? flDaysPicked() : [];   // (📅 v262 none or all = any day)
+  if (onDays.length && times > onDays.length * (twiceDay ? 2 : 1))
+    return $("flErr").textContent = `You picked ${onDays.length} day${onDays.length > 1 ? "s" : ""}, but ${times} times a week. Pick more days or fewer times.`;
 
-  if (!isParentId(me)) return askParent("fl", putHelp({ name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(between ? { between } : {}),
+  if (!isParentId(me)) return askParent("fl", putHelp({ name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(between ? { between } : {}), ...(onDays.length ? { onDays } : {}),
     ...(twice ? {} : { twice: false }), ...(twiceDay ? { twiceDay: true } : {}) }, help), old ? old.id : null, resetFlexForm);   // (🙋 v231 a kid asks first)
   let id = editingFlex;
   if (old) {                                                                       // update the existing one
@@ -562,9 +571,10 @@ $("flAdd").onclick = () => {
     if (between) old.between = between; else delete old.between;
     if (twice) delete old.twice; else old.twice = false;
     if (twiceDay) old.twiceDay = true; else delete old.twiceDay;
+    if (onDays.length) old.onDays = onDays; else delete old.onDays;
   } else {                                                                         // add a new one
     id = newId();
-    data.flexible.push(putHelp({ id, name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(between ? { between } : {}), ...(twice ? {} : { twice: false }), ...(twiceDay ? { twiceDay: true } : {}) }, help));
+    data.flexible.push(putHelp({ id, name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(between ? { between } : {}), ...(onDays.length ? { onDays } : {}), ...(twice ? {} : { twice: false }), ...(twiceDay ? { twiceDay: true } : {}) }, help));
   }
   if (isParentId(me)) syncPartners(id, overlapWith); // keep it two-way
   resetFlexForm();
@@ -583,6 +593,7 @@ function startEditFlex(id) {
   $("flTimes").value = f.times;
   $("flTwice").checked = f.twice !== false;
   $("flTwiceDay").checked = f.twiceDay === true; $("flTimes").max = f.twiceDay ? 14 : 7;
+  flDaysSet(f.onDays);
   $("flReady").value = String(f.getReady || 0);
   $("flBreak").value = String(f.breakAfter || 0);
   $("flFrom").value = f.between ? f.between.from : "";
@@ -607,6 +618,7 @@ function resetFlexForm() {
   $("flTimes").value = 3;
   $("flTwice").checked = true;
   $("flTwiceDay").checked = false; $("flTimes").max = 7;
+  flDaysSet([]);   // (📅 any day)
   $("flFrom").value = $("flTo").value = "";   // any free time
   padTouched.fl = false;
   fillPads("fl");          // automatic times
@@ -625,7 +637,7 @@ $("flAnyTime").onclick = () => { $("flFrom").value = $("flTo").value = ""; };
 function drawFlexibleList() {
   const mine = listFor(data.flexible);
   $("flList").innerHTML = mine.length ? mine.map(f => addRowHtml(f, "flex", f.id === editingFlex,
-      `${f.duration} min × ${f.times} a week${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`)).join("")
+      `${f.duration} min × ${f.times} a week${f.onDays ? ` · 📅 ${daysText(f.onDays)}` : ""}${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`)).join("")
     : `<li class="empty">Nothing here yet.</li>`;
   drawPickList("flOverlapList", editingFlex);
   if ($("flCount")) $("flCount").textContent = `(${mine.length})`;
@@ -965,6 +977,12 @@ function spreadDay(day) {
 // A deleted activity's items stay on the days that are gone, and today if they started or were ticked (history).
 // Fixed activities and routines go by weekday (a Monday activity is on every Monday date).
 // 📌 One-day events keep their people busy (nothing is planned on top), and an activity "removed for that day" isn't put back on that date.
+// 📅 v262 (Broo2a): may the planner put this flexible activity on that date? Picked days ("Which days?") = only those, even a
+// 🛌 rest day (the parent chose it). None picked = any day except a rest day.
+function onDayOk(act, ymd) {
+  const wd = weekdayOf(ymd);
+  return Array.isArray(act.onDays) && act.onDays.length ? act.onDays.includes(wd) : !isRestDay(ymd);
+}
 function makePlan(mode = "replan") {
   const warnings = [], moved = [];   // (moved: flexible sessions that made room for a fixed activity)
   const old = hasPlan() ? data.plan : null, today = todayYmd(), now = dubaiMinutes(), dates = aheadDates();
@@ -1013,7 +1031,7 @@ function makePlan(mode = "replan") {
   }); });
 
   // STEP B: Put fixed activities at their exact times, on the dates of their weekdays that can get new things.
-  // (Today: only if it isn't there yet and isn't over.)
+  // (Today: only if it isn't there yet. ✅ v261 Broo2a: one that is already over stays on today too, so a late kid can still tick it.)
   for (const f of data.fixed) {
     const people = peopleOf(f);
     for (const [d, day] of days.entries()) {
@@ -1021,7 +1039,7 @@ function makePlan(mode = "replan") {
       const once = fixedOnOf(day.date, f.id);   // (🏫 v180: changed for this date only)
       if (once && once.off) continue;
       const s = toMin(once ? once.start : f.start), e = toMin(once ? once.end : f.end);
-      if (day.items.some(it => it.kept && it.actId === f.id) || (day.date === today && e <= now)) continue;   // (already there, or over)
+      if (day.items.some(it => it.kept && it.actId === f.id)) continue;   // (already there)
       // ⭐ v195 (Broo2a): a fixed activity comes first. A flexible session already on that date at the same time for the
       // same person (not ticked, not started, not allowed together) makes room: it's taken off and STEP C places it again
       // (later that day or on another day).
@@ -1111,7 +1129,7 @@ function makePlan(mode = "replan") {
         for (let d = 0; d < days.length; d++) {
           if (usedDays.includes(d)) continue;                             // rule: never twice on the same date
           if (skippedOn(days[d].date, act.id)) continue;                  // (📌 removed for that day by a one-day event)
-          if (isRestDay(days[d].date)) continue;                          // (🏖️ v231 weekend days: rest, only by hand)
+          if (!onDayOk(act0, days[d].date)) continue;                     // (📅 v262 only its picked days; 🏖️ no rest days unless picked)
           const start = earliestStart(days[d], act, mode);
           if (start === null) continue;                                   // doesn't fit this day
           // Score the day: emptier days win (balance),
@@ -1207,7 +1225,7 @@ function planKey() {
     fx: data.fixed.map(f => [f.id, f.days, f.start, f.end, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f)]),
     // (the "Only between" time only when it's set, so plans made before it existed still count as up to date)
     fl: data.flexible.map(f => [f.id, f.duration, f.times, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f),
-                                ...(f.between ? [{ only: [f.between.from, f.between.to] }] : []), ...(f.twice === false ? [{ once: true }] : []), ...(f.twiceDay ? [{ two: true }] : [])]),
+                                ...(f.between ? [{ only: [f.between.from, f.between.to] }] : []), ...(f.twice === false ? [{ once: true }] : []), ...(f.twiceDay ? [{ two: true }] : []), ...(f.onDays ? [{ on: f.onDays }] : [])]),
     day: [data.myDay.start, data.myDay.end, data.myDay.weekendOwn, data.myDay.weekendStart, data.myDay.weekendEnd],
     // (🕗 each day's own hours: only when they're set, so a plan made before still counts as up to date)
     ...(data.myDay.days ? { days: data.myDay.days.map(x => [x.start, x.end]) } : {}),
@@ -1218,6 +1236,7 @@ function planKey() {
     ...(data.bedAll ? { bedAll: [data.bedAll.wd, data.bedAll.we] } : {}),
     ...(Array.isArray(data.weekendDays) ? { we: data.weekendDays } : {}),
     ...(Array.isArray(data.weekendNights) ? { wn: data.weekendNights } : {}),   // (🌙 v231 the weekend nights the parents picked)
+    rd: restDaysOf(),   // (🛌 v262 the rest days the parents ticked; always here, so older plans (weekends left empty) are planned again)
     ...(data.routines.length ? { rt: data.routines.map(r => [r.id, r.days, r.start, r.duration, r.users]) } : {})
   });
 }
@@ -1295,7 +1314,7 @@ function missDayCtx(ds) {
 }
 // The first start (every 5 minutes) where the activity (with its get ready / break) fits that day, or null
 function missFitOn(ds, act, len) {
-  if (isRestDay(ds)) return null;   // (🏖️ v231 not on a weekend day)
+  if (!onDayOk(act, ds)) return null;   // (📅 v262 its picked days; 🏖️ not on a rest day unless picked)
   const day = missDayCtx(ds); if (!day.window) return null;
   const pre = act.getReady || 0, post = act.breakAfter || 0, only = onlyWindow(act);
   const a = { ...act, duration: pre + len + post, ...(only ? { lo: only[0] - pre, hi: only[1] + post } : {}) };
@@ -1399,7 +1418,7 @@ function askParent(kind, act, of, reset, del = false) {
   toast(del ? `🙋 Sent to Mum or Dad. “${act.name}” is deleted when they say yes.` : `🙋 Sent to Mum or Dad. “${act.name}” goes on your calendar when they say yes.`, 4500);
 }
 const askWhen = a => a.kind === "fx" ? `📌 ${daysText(a.act.days)} · ${clock(toMin(a.act.start), true)}–${clock(toMin(a.act.end), true)}`
-  : `🔄 ${showDuration(a.act.duration)} × ${a.act.times} a week`;
+  : `🔄 ${showDuration(a.act.duration)} × ${a.act.times} a week${a.act.onDays ? ` · 📅 ${daysText(a.act.onDays)}` : ""}`;
 function asksMine() { const all = data.asks || []; return isParentId(me) ? all : all.filter(a => a.by === me); }
 function asksCardHtml() {
   const list = asksMine(), parent = isParentId(me);
