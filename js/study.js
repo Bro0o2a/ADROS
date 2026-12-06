@@ -1809,6 +1809,7 @@ function wsGuard(ws) {
       if (q.kind === "multiple_choice" && wsChoiceBroken(opts, q.answer)) return wsChoiceToWrite(q, opts, write);
       return opts.length === q.options.length ? q : { ...q, options: opts };
     }
+    if (isOrderQ(q) && orderKey(q)) return { ...q, numbox: true };   // (🔢 v266: numbers in boxes, see wsOrderMarks)
     if (q.kind === "matching") { const fixed = wsMatchKeyFix(q, isArabicWs(ws)), m = matchCols(fixed, isArabicWs(ws)); if (!m) return write(); return wsMatchToBox(fixed, m, isArabicWs(ws)); }
     return q;
   });
@@ -1920,9 +1921,11 @@ function wsSheetNode(w, showAns, compact = false) {
         q.question_ar && !rtl ? h("div", { class: "ws-ar", dir: "rtl", lang: "ar" }, q.question_ar) : null,
         q.picture && typeof wsPicNode === "function" ? wsPicNode(q.picture) : null,   // (🖼️)
         match || (q.options.length ? h("ul", { class: "ws-opts" }, q.options.map((o, i) => h("li", { class: "ws-opt" },
-          (isChoiceQ(q) || isOrderQ(q)) ? h("b", { class: "ws-letter" }, `${OPT_LETTERS[i] || i + 1})`)
+          q.numbox && isOrderQ(q) ? [h("span", { class: "ws-numbox", "aria-label": "Write a number" }, showAns && orderKey(q) ? String(orderKey(q).indexOf(OPT_LETTERS[i]) + 1) : ""), h("b", { class: "ws-letter" }, `${OPT_LETTERS[i]})`)]
+          : (isChoiceQ(q) || isOrderQ(q)) ? h("b", { class: "ws-letter" }, `${OPT_LETTERS[i] || i + 1})`)
             : h("span", { class: "ws-circle" + (q.kind === "ordering" || q.kind === "matching" ? " ws-box" : "") }), h("span", null, o)))) : null),
-        isOrderQ(q) ? h("div", { class: "ws-to-order" }, compact ? "On the answer sheet: write the letters in the right order (1st, 2nd, 3rd …)." : "Write the letters in the right order (1st, 2nd, 3rd …).") : null,
+        isOrderQ(q) && q.numbox ? h("div", { class: "ws-to-order" }, compact ? "On the answer sheet: write 1, 2, 3 … under each letter (1 = first). Use each number once." : "Write 1, 2, 3 … in the boxes (1 = first). Use each number once.")
+        : isOrderQ(q) ? h("div", { class: "ws-to-order" }, compact ? "On the answer sheet: write the letters in the right order (1st, 2nd, 3rd …)." : "Write the letters in the right order (1st, 2nd, 3rd …).") : null,
         match || compact ? null : Array.from({ length: q.answer_lines }, () => h("div", { class: "ws-line" })),
         showAns && !match ? h("div", { class: "ws-ans" }, "✓ " + (q.answer || "—")) : null),
       h("span", { class: "ws-pts" }, marksText(q.points)))]; })),
@@ -1946,6 +1949,11 @@ function wsAnswerSheetNode(w) {
         h("table", { class: "as-mtab" }, h("tbody", null,
           h("tr", null, Array.from({ length: k }, (_, i) => h("th", null, String(i + 1)))),
           h("tr", null, Array.from({ length: k }, () => h("td", null))))))); }
+    if (q.kind === "ordering" && q.numbox) return h("div", { class: "as-q as-wide" }, n, h("div", null,
+      h("div", { class: "as-how" }, "Write 1, 2, 3 … under each letter (1 = first):"),
+      h("table", { class: "as-mtab" }, h("tbody", null,
+        h("tr", null, q.options.map((_, i) => h("th", null, OPT_LETTERS[i]))),
+        h("tr", null, q.options.map(() => h("td", null)))))));
     if (q.kind === "ordering") return h("div", { class: "as-q as-wide" }, n, h("div", null,
       h("div", { class: "as-how" }, "Write the letters in order:"),
       h("span", { class: "as-bubbles" }, q.options.map((_, i) => h("span", { class: "as-pair" }, ORDINALS[i] || `${i + 1}.`, h("i", { class: "as-box" }))))));
@@ -2509,6 +2517,30 @@ function wsSureRight(w, c) {
   c.score = score;
   return c;
 }
+// 🔢 v266 (Broo2a: one wrong step cost 3 marks): PUT IN ORDER is marked by the APP: each step in its right place earns its share of
+// the marks (4 steps, 3 marks, 3 right → 2.5). Only ever ADDS marks to the AI's, never takes any away.
+// The kid's answer as the letters in order: "A-2, B-1, C-4, D-3" (numbers in boxes) · "1st C, 2nd A …" / "C, A, B, D" (old style)
+function wsOrderSeq(said, n) {
+  const t = String(said || ""), L = OPT_LETTERS.slice(0, n).split("");
+  if (!/\d\s*(?:st|nd|rd|th)\b/i.test(t)) {
+    const pos = {}; t.replace(/(?<!\p{L})([A-Ja-j])\s*[-–:=→)]?\s*(\d{1,2})(?!\d)/gu, (m, l, d) => { pos[l.toUpperCase()] = Number(d); });
+    if (L.every(l => pos[l] >= 1 && pos[l] <= n)) { const seq = []; L.forEach(l => { seq[pos[l] - 1] = seq[pos[l] - 1] ? "?" : l; }); return seq.map(x => x || "?"); }
+    const nums = t.match(/\d{1,2}/g);   // (only the numbers, in letter order: "2, 1, 4, 3")
+    if (nums && nums.length === n && !/[A-Ja-j](?!\p{L})/u.test(t.replace(/\d+/g, ""))) { const seq = []; nums.forEach((d, i) => { const k = Number(d) - 1; seq[k] = seq[k] ? "?" : L[i]; }); return seq.map(x => x || "?"); }
+  }
+  return wsLetters(t).split("");
+}
+function wsOrderMarks(w, c) {
+  c.questions.forEach(q => {
+    const wq = w.questions.find(x => x.number === q.number), k = wq && isOrderQ(wq) && orderKey(wq);
+    if (!k || q.correct || q.fixed) return;
+    const seq = wsOrderSeq(q.your_answer, k.length), right = k.filter((l, i) => seq[i] === l).length;
+    const pts = Math.round(wq.points * right / k.length * 2) / 2;
+    if (right === k.length) Object.assign(q, { correct: true, points: wq.points, note: "Right ✓" });
+    else if (pts > (q.points || 0)) Object.assign(q, { points: pts, note: `${right} of ${k.length} steps in the right place. ${q.note || ""}`.trim() });
+  });
+  return c;
+}
 // 🔢 v191 the check's total is ALWAYS the worksheet's own total (the "Total: __ / N" on the paper), and the score is the sum of
 // the questions' points, each between 0 and that question's marks (a right one = full marks). Before, the AI's own sums could differ.
 function wsSameTotal(w, c) {
@@ -2542,7 +2574,9 @@ async function checkWorksheetNow(wsId) {
   // (✏️ the PDF's ANSWER SHEET: the kid writes the question number + the letter of a choice, so the key says the letter too)
   // (each choice question also sends its choices WITH the letters printed on the paper, so the checker never has to guess them)
   const lettered = q => q.options.map((o, i) => `${OPT_LETTERS[i] || i + 1}) ${o}`);
-  const keyOf = q => { if (isOrderQ(q)) { const k = orderKey(q); return k ? `${k.join(", ")} (letters in order: ${q.answer})` : q.answer; }
+  const keyOf = q => { if (isOrderQ(q)) { const k = orderKey(q);
+      if (k && q.numbox) return `${q.options.map((_, i) => `${OPT_LETTERS[i]}-${k.indexOf(OPT_LETTERS[i]) + 1}`).join(", ")} (the child writes a NUMBER by each letter, 1 = first; give your_answer the same way, e.g. "A-2, B-1, C-4, D-3". In order: ${q.answer})`;
+      return k ? `${k.join(", ")} (letters in order: ${q.answer})` : q.answer; }
     if (q.kind === "matching") { const m = matchCols(q, isArabicWs(w)), ks = m ? Object.keys(m.key) : [];   // (🔗 the letters printed on the paper)
       // (v249: also the WORDS of both columns as printed, so the checker can solve the pairs itself and spot a wrong key:
       //  before, it only saw letters, e.g. Arabic 1. سعيد … أ. فرحان with a key that had 1 and 2 swapped → a right kid got 2/4)
@@ -2561,7 +2595,7 @@ async function checkWorksheetNow(wsId) {
                                        ...(q.picture ? { picture: q.picture.alt || q.picture.title || q.picture.type } : {}) })), files }, "check|" + wsId);
   if (!r) { schoolFresh = true; return render(); }   // (⚠️ the reason shows under the button)
   const c = cleanCheck({ ...r, at: todayYmd() }, wsTotal(w));
-  if (c) { wsSureRight(w, c); wsSameTotal(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
+  if (c) { wsSureRight(w, c); wsOrderMarks(w, c); wsSameTotal(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
   if (!c) { aiFail = { key: "check|" + wsId, text: "🤖 The check came back empty. Please try again.", at: Date.now() }; schoolFresh = true; render(); return toast("🤖 The check came back empty. Please try again.", 4000); }
   c.aiScore = c.score;
   const now = aiDocs.worksheets[wsId] || w;
