@@ -409,6 +409,8 @@
   .rate-btns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
   .rate-btns button { display: flex; flex-direction: column; align-items: center; padding: 8px 0; min-height: 64px; border-radius: 16px; }
   .rate-btns .e { font-size: 26px; line-height: 1.1; }
+  .rate-ws { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+  .rate-ws .pill { white-space: normal; text-align: left; }
   .rate-card input { width: 100%; }
   .k-sess { display: inline-flex; margin-top: 4px; font-size: 13px; padding: 3px 10px; min-height: 30px; border-radius: 999px; white-space: nowrap; }
   .k-sesstag { font-weight: 800; font-size: 13px; white-space: nowrap; }

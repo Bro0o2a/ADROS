@@ -324,6 +324,23 @@ function studyWeekOf(list) {
 const sessionByKey = key => { const [date, , who] = String(key).split("|"); return isYmd(date) ? sessionsIn(who || "", [date]).find(x => x.key === key) || null : null; };
 // May I rate this 🤝 session? Its helper, or any parent when the helper isn't a parent of the family any more (a parent's device)
 const canRate = x => x.mode === "assisted" && isParentId(me) && !isKidDevice() && (x.helper === me || !isParentId(x.helper));
+// 📖 v264 (Broo2a: "let the parent decide"): a parent may also rate a 📖 sole session that ended with no result (no worksheet)
+const canRateSole = x => x.mode === "sole" && x.ended && !x.result && isParentId(me) && !isKidDevice();
+// 📝 The kid's checked worksheets in that subject from the session's date on, not part of another session (a parent may use one's result)
+function soleWsChoices(x) {
+  const same = t => String(t || "").trim().toLowerCase() === String(x.subject || "").trim().toLowerCase();
+  return Object.entries((typeof aiDocs !== "undefined" && aiDocs.worksheets) || {}).filter(([, w]) => w && w.kid === x.person && w.check && w.check.max_score > 0
+      && same(w.subject) && (w.date || "") >= x.date && (!w.session || w.session === x.key))
+    .map(([id, w]) => ({ id, title: w.title || w.subject, date: w.date, score: w.check.score, max: w.check.max_score, pct: Math.round(100 * w.check.score / w.check.max_score) }))
+    .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
+}
+function useWsForSession(key, wsId) {
+  const x = sessionByKey(key), w = typeof aiDocs !== "undefined" && aiDocs.worksheets[wsId];
+  if (!x || !canRateSole(x) || !w || !w.check || !(w.check.max_score > 0)) return;
+  saveSession(key, 100 * w.check.score / w.check.max_score, { ws: wsId, used: true });
+  render();
+  toast(`📝 Saved: ${Math.round(100 * w.check.score / w.check.max_score)}% for ${userById(x.person).name}'s ${x.subject} session`, 3000);
+}
 const RATES = [[20, "😟"], [40, "🙁"], [60, "🙂"], [80, "😀"], [100, "🤩"]];
 // Saves a session's result (0–100 %). 🧒 A kid's device: only that kid's own sessions.
 function saveSession(key, pct, extra = {}) {
@@ -343,7 +360,7 @@ function sessionTagText(x) {
 // ⭐ The helper rates a 🤝 session (its % = the result)
 function rateSession(key, pct) {
   const x = sessionByKey(key);
-  if (!x || !canRate(x) || !RATES.some(r => r[0] === pct)) return;
+  if (!x || !(canRate(x) || canRateSole(x)) || !RATES.some(r => r[0] === pct)) return;
   const note = (($("rateNote-" + key.replace(/[^A-Za-z0-9_-]/g, "_")) || {}).value || "").trim().slice(0, 80);
   saveSession(key, pct, note ? { note } : {});
   render();
@@ -360,11 +377,15 @@ function rateCardsHtml() {
       <div class="rate-btns">${RATES.map(([p, e]) => `<button data-sessrate="${safe(x.key)}|${p}" aria-label="${p}%"><span class="e">${e}</span><b>${p}</b></button>`).join("")}
         <button class="miss-btn" data-sessmiss="${safe(x.key)}" aria-label="Didn't happen"><span class="e">❌</span><b>Didn't happen</b></button></div>
       <input type="text" id="rateNote-${id}" maxlength="80" placeholder="A short note (optional)"></div>`; }).join("")
-    // 📖 Sole study that ended with no worksheet: the parent can say it didn't happen too
-    + kidsList().flatMap(k => sessionsIn(k.id, recentDates())).filter(x => x.mode === "sole" && x.ended && !x.result && !sessionWsIds(x.key).length).map(x => { const u = userById(x.person);
+    // 📖 Sole study that ended with no worksheet: the parent decides (v264): ⭐ rate it, 📝 use one of the kid's checked worksheets
+    // in that subject (e.g. made after the session's time), or ❌ it didn't happen
+    + kidsList().flatMap(k => sessionsIn(k.id, recentDates())).filter(x => canRateSole(x) && !sessionWsIds(x.key).length).map(x => { const u = userById(x.person), id = x.key.replace(/[^A-Za-z0-9_-]/g, "_"), ws = soleWsChoices(x);
       return `<div class="card rate-card" style="--c:${colorsOf(u).color}"><h2>📚 ${safe(u.name)}'s ${safe(x.subject)} session · no worksheet</h2>
-        <p class="hint">${x.date === todayYmd() ? "Today" : dayLong(x.date)} · ${clock(x.start, true)}–${clock(x.end, true)} · ${x.minutes} min</p>
-        <div class="rate-btns"><button class="miss-btn" data-sessmiss="${safe(x.key)}" aria-label="Didn't happen"><span class="e">❌</span><b>Didn't happen</b></button></div></div>`; }).join("");
+        <p class="hint">${x.date === todayYmd() ? "Today" : dayLong(x.date)} · ${clock(x.start, true)}–${clock(x.end, true)} · ${x.minutes} min · How did it go?</p>
+        ${ws.length ? `<div class="rate-ws">${ws.map(w => `<button class="pill small" data-sessws="${safe(x.key)}|${safe(w.id)}">📝 Use ${safe(w.title)} · ${num(w.score)}/${num(w.max)} (${w.pct}%)</button>`).join("")}</div>` : ""}
+        <div class="rate-btns">${RATES.map(([p, e]) => `<button data-sessrate="${safe(x.key)}|${p}" aria-label="${p}%"><span class="e">${e}</span><b>${p}</b></button>`).join("")}
+          <button class="miss-btn" data-sessmiss="${safe(x.key)}" aria-label="Didn't happen"><span class="e">❌</span><b>Didn't happen</b></button></div>
+        <input type="text" id="rateNote-${id}" maxlength="80" placeholder="A short note (optional)"></div>`; }).join("");
 }
 // ---------- ❌ A SESSION DIDN'T HAPPEN (parents): 📅 Move it to another day, or ⏭️ Skip it ----------
 // Skip: it leaves that day's plan, so it doesn't count in the kid's 📚 Study at all (no booked minutes, no 0 %); nobody loses points.
@@ -416,10 +437,11 @@ function takeOffDay(x, why) {
   data.skips = { ...(data.skips || {}), [`${x.date}|${x.actId}`]: { by: me, at: new Date().toISOString(), why } };
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-sessmiss], [data-missmove], [data-missskip], [data-missok], [data-missnext]");
+  const b = e.target.closest && e.target.closest("[data-sessmiss], [data-sessws], [data-missmove], [data-missskip], [data-missok], [data-missnext]");
   if (!b || !isParentDevice()) return;
   const ds = b.dataset;
   if (ds.sessmiss) return askMissed(ds.sessmiss);
+  if (ds.sessws) { const i = ds.sessws.lastIndexOf("|"); return useWsForSession(ds.sessws.slice(0, i), ds.sessws.slice(i + 1)); }
   const x = miss && sessionByKey(miss.key);
   if (!x || !hasPlan()) { closeCard(); return; }
   if ("missskip" in ds) {
