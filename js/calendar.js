@@ -1499,9 +1499,7 @@ function drawMine() {
     ${needPlan ? `<button class="pill primary cal-plan" data-plan>✨ Plan my week</button>` : ""}
     ${parent && calMore ? `<div class="cal-more">
       ${real && !needPlan ? `<button class="pill" data-plan>✨ Plan my week</button>` : ""}
-      ${real ? `<button class="pill" data-newplan>🔄 Make a new plan</button>` : ""}
-      <button class="pill" data-onedaynew>📌 One-day event</button>
-      <button class="pill" data-pactnew>👨‍👩‍👧 My own activity (work, travel)</button>
+      ${""/* 🧭 v267 (Broo2a): no 🔄 Make a new plan, 📌 One-day event or 👨‍👩‍👧 My own activity here: the Add your Event wizard does it all */}
       ${isParentId(me) ? `<button class="pill" data-printmenu>🖨️ Schedules to tick</button>` : ""}<button class="pill" data-printcal>🖨️ Print this calendar</button></div>` : ""}`;
   // ⚠ The plan's notes (parents, on Everyone) / "not in the plan yet" (kids)
   let top = "";

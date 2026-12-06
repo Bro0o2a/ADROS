@@ -403,8 +403,7 @@ function familyRowHtml() {
       ...(dad && hasPlan() ? (m => [{ attr: "data-missed", label: "Missed sessions", sub: m ? "Didn't fit this week: see how to fit them" : "Everything fit this week 🎉", badge: m ? `${m} missing` : "" }])(missedSessions().reduce((n, x) => n + x.missing, 0)) : []),
       { label: "➕ Add your Event", sub: "Study, school, clubs, sports, appointments", opts: [['data-addopen="fx"', "📌 Fixed time"], ['data-addopen="fl"', "✨ ADROS picks"],
         ...(dad ? [['data-rtopen', "🧺 Routines"]] : [])] },
-      ...(dad ? [{ plan: true, label: "Plan my week", sub: "Fit all the activities together" }] : []),
-      { attr: "data-onedaynew", label: "One-day event", sub: "Something on one date only" }]],   // (🔄 Make a new plan: on top of the calendar)
+      ...(dad ? [{ plan: true, label: "Plan my week", sub: "Fit all the activities together" }] : [])]],   // (🧭 v267 Broo2a: no One-day event: the wizard's "Pick dates" does it)   // (🔄 Make a new plan: on top of the calendar)
     ["The kids", [...(dad ? [{ attr: "data-schoolset", label: "🏫 School settings", sub: "School, curriculum, year, worksheets a day" }] : []), { attr: "data-report", label: "How are my kids doing?", sub: "Scores, study and habits" },
       { attr: 'data-go="kidswork"', label: "Kids' work today", sub: "Live, as they do it" },
       { attr: 'data-go="points"', label: "Points and leaderboard", sub: "This week's scores" },
