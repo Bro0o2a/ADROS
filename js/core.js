@@ -693,6 +693,8 @@ function cleanData(d) {
   // 📅 v262 (Broo2a): "Which days?" the weekdays (0 = Monday) a parent picked for it; none = any day
   const flDaysOf = f => { const d = Array.isArray(f.onDays) ? [...new Set(f.onDays.filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
     return d.length && d.length < 7 ? { onDays: d } : {}; };
+  // 📅 v267 (Broo2a): "Repeat every week" NOT ticked = only for the 7 days it was made in: from .. until (dates). None = every week.
+  const weekOf = f => isMustDate(f.from) && isMustDate(f.until) && f.until >= f.from ? { from: f.from, until: f.until } : {};
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.
@@ -725,7 +727,7 @@ function cleanData(d) {
       return { id: String(f.id || newId()), name: String(f.name),
                days: f.days.map(Number).filter(x => x >= 0 && x <= LAST_DAY), start: f.start, end: f.end,
                overlapWith: Array.isArray(f.overlapWith) ? f.overlapWith.map(String) : [], // older data had no list: start empty
-               users, ...helpOf(f, users, false), ...padsOf(f), ...(isMustDate(f.must) ? { must: f.must } : {}) };   // (🤝 helper · ⭐ type · 📚 study details · ⭐ v191 Must-do)
+               users, ...helpOf(f, users, false), ...padsOf(f), ...weekOf(f), ...(isMustDate(f.must) ? { must: f.must } : {}) };   // (🤝 helper · ⭐ type · 📚 study details · ⭐ v191 Must-do)
     });
 
   // Routines (older saved data has none)
@@ -832,6 +834,7 @@ function cleanData(d) {
                ...(f.twice === false ? { twice: false } : {}),   // (⏱️ "make one day's session longer" switched off)
                ...(f.twiceDay === true ? { twiceDay: true } : {}),   // (2️⃣ v181: may have a 2nd session on the same day)
                ...flDaysOf(f),   // (📅 v262: only on these weekdays)
+               ...weekOf(f),     // (📅 v267: this week only)
                ...(isMustDate(f.must) ? { must: f.must } : {}),   // (⭐ v191: Must-do since that date, see mustMissed)
                oldCanOverlap: f.canOverlap === true };
     });
@@ -1202,6 +1205,9 @@ let customActTypes = [];
 const allActTypes = () => [...ACT_TYPES, ...customActTypes.map(t => [t.key, t.emoji, t.name])];
 const isScoredType = k => ["study", "schoolapp", "activity", "sport", "habit"].includes(k) || customActTypes.some(t => t.key === k && t.scored);
 const ACT_TYPE_KEYS = ACT_TYPES.map(t => t[0]);
+// 📅 v267 (Broo2a): is this activity on that date? An activity made "for this week only" has from..until; others: every week.
+function actOnDate(a, ymd) { return !a || !a.until || (ymd >= (a.from || "") && ymd <= a.until); }
+function actEnded(a) { return !!(a && a.until && a.until < todayYmd()); }
 // An activity saved before types existed gets one, once (then it's kept): a name with "school" → "other" (on the calendar, no score),
 // everything else → "activity". An unknown type → "activity". (Hoisted: cleanData uses it while loading.)
 function isMustDate(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v); }   // (⭐ v191 an activity's Must-do: the date it started)

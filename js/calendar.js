@@ -11,7 +11,7 @@ function oneDayClashes(e) {
   const s = toMin(e.from), t = toMin(e.to), hits = it => it.start < t && s < it.end && it.people.some(p => e.who.includes(p));
   if (hasPlan() && data.plan.dates[e.date]) return planDay(e.date).items.filter(it => !it.gone && hits(it))
     .map(it => ({ actId: it.actId, name: it.name, fixed: !!it.fixed, start: it.start, end: it.end, users: it.users }));
-  return data.fixed.filter(f => f.days.includes(weekdayOf(e.date))).map(f => ({ actId: f.id, name: f.name, fixed: true, start: toMin(f.start), end: toMin(f.end), users: f.users, people: peopleOf(f) }))
+  return data.fixed.filter(f => f.days.includes(weekdayOf(e.date)) && actOnDate(f, e.date)).map(f => ({ actId: f.id, name: f.name, fixed: true, start: toMin(f.start), end: toMin(f.end), users: f.users, people: peopleOf(f) }))
     .filter(hits);
 }
 let od = null;   // the open form: { id (null = new), title, who, date, from, to, clashes? }

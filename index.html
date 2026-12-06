@@ -24,7 +24,7 @@
      This section only controls colors, sizes and spacing.
      ============================================================ -->
 <!-- THE LOOK (all the CSS) is in css/app.css -->
-<link rel="stylesheet" href="css/app.css?v=266">
+<link rel="stylesheet" href="css/app.css?v=267">
 </head>
 <body>
 <!-- ============================================================
@@ -91,7 +91,7 @@
        A list's "➕ New …" or a row opens the form (only then); the form has 💾 Save · Cancel · 🗑️ Delete. See ADD PAGE. -->
   <div class="add-secs">
     <!-- Fixed activities: same time every week -->
-    <button class="add-sec" id="secFxBtn" data-addsec="fx" aria-expanded="false" aria-controls="secFx"><span class="e">📌</span><b>Fixed activities</b><span class="add-count" id="fxCount"></span></button>
+    <button class="add-sec" id="secFxBtn" data-addsec="fx" aria-expanded="false" aria-controls="secFx"><span class="e">📌</span><b>Fixed events</b><span class="add-count" id="fxCount"></span></button>
     <div class="card add-panel" id="secFx" hidden>
       <p class="hint">Same time every week, like school or gym. You choose the days and the time.</p>
       <div class="btnrow"><button class="primary" data-addnew="fx">➕ New fixed activity</button></div>
@@ -131,7 +131,7 @@
     </div>
 
     <!-- Flexible activities: the plan finds the time -->
-    <button class="add-sec" id="secFlBtn" data-addsec="fl" aria-expanded="false" aria-controls="secFl"><span class="e">🔄</span><b>Flexible activities</b><span class="add-count" id="flCount"></span></button>
+    <button class="add-sec" id="secFlBtn" data-addsec="fl" aria-expanded="false" aria-controls="secFl"><span class="e">✨</span><b>ADROS picks the time</b><span class="add-count" id="flCount"></span></button>
     <div class="card add-panel" id="secFl" hidden>
       <p class="hint">Like a lesson 3 times a week. The plan finds good times.</p>
       <div class="btnrow"><button class="primary" data-addnew="fl">➕ New flexible activity</button></div>
@@ -207,7 +207,7 @@
     <ul class="list add-list" id="rtList"></ul>
   </div>
   <!-- 🏷️ v213 Activity types: the built-in ones + the family's own (parents add: emoji, name, counts in the score?). Filled by drawTypes (activities.js) -->
-  <button class="add-sec" id="secTyBtn" data-addsec="ty" aria-expanded="false" aria-controls="tyCard"><span class="e">🏷️</span><b>Activity types</b><span class="add-count" id="tyCount"></span></button>
+  <button class="add-sec" id="secTyBtn" data-addsec="ty" aria-expanded="false" aria-controls="tyCard"><span class="e">🏷️</span><b>Event types</b><span class="add-count" id="tyCount"></span></button>
   <div class="card add-panel" id="tyCard" hidden></div>
   </div>
   <!-- Save bar: changes on this page are a draft until you tap Save -->
@@ -954,23 +954,23 @@
 <!-- 🕌 adhan: works out the prayer times on the device (sw.js keeps a copy, so it also works offline) -->
 <script src="https://cdn.jsdelivr.net/npm/adhan@4.4.3/lib/bundles/adhan.umd.min.js"></script>
 <!-- THE BRAIN: the app's JavaScript, split by feature in the js/ folder (they load in this order; see CLAUDE.md) -->
-<script src="js/core.js?v=266"></script>
-<script src="js/screens.js?v=266"></script>
-<script src="js/points.js?v=266"></script>
-<script src="js/fun.js?v=266"></script>
-<script src="js/reports.js?v=266"></script>
-<script src="js/profile.js?v=266"></script>
-<script src="js/home.js?v=266"></script>
-<script src="js/activities.js?v=266"></script>
-<script src="js/calendar.js?v=266"></script>
-<script src="js/school.js?v=266"></script>
-<script src="js/ai.js?v=266"></script>
-<script src="js/pictures.js?v=266"></script>
-<script src="js/study.js?v=266"></script>
-<script src="js/settings.js?v=266"></script>
-<script src="js/taps.js?v=266"></script>
-<script src="js/cloud.js?v=266"></script>
-<script src="js/news.js?v=266"></script>
-<script src="js/start.js?v=266"></script>
+<script src="js/core.js?v=267"></script>
+<script src="js/screens.js?v=267"></script>
+<script src="js/points.js?v=267"></script>
+<script src="js/fun.js?v=267"></script>
+<script src="js/reports.js?v=267"></script>
+<script src="js/profile.js?v=267"></script>
+<script src="js/home.js?v=267"></script>
+<script src="js/activities.js?v=267"></script>
+<script src="js/calendar.js?v=267"></script>
+<script src="js/school.js?v=267"></script>
+<script src="js/ai.js?v=267"></script>
+<script src="js/pictures.js?v=267"></script>
+<script src="js/study.js?v=267"></script>
+<script src="js/settings.js?v=267"></script>
+<script src="js/taps.js?v=267"></script>
+<script src="js/cloud.js?v=267"></script>
+<script src="js/news.js?v=267"></script>
+<script src="js/start.js?v=267"></script>
 </body>
 </html>

@@ -121,11 +121,12 @@ document.addEventListener("click", e => {
 });
 
 function drawAdd() {
-  $("addTitle").textContent = "Add an activity";   // (➕ v236 Broo2a's picture; the lists are below "Your activities")
+  $("addTitle").textContent = "Add your Event";   // (➕ v236 Broo2a's picture; the lists are below "Your activities")
   $("addSub").textContent = isParentId(me) ? "" : `Shared activities (like School) can only be changed by ${dadName()}.`;
   $("addSub").hidden = isParentId(me);
   // Only Dad picks who an activity is for
   $("fxWhoWrap").hidden = $("flWhoWrap").hidden = !isParentId(me);
+  ["fxReady", "flReady"].forEach(id => $(id).closest(".row").hidden = true);   // (🧭 v267 Broo2a: no "get ready before / break after" any more)
   if (isParentId(me)) { drawWho("fx"); drawWho("fl"); }
   drawStudy("fx"); drawStudy("fl");   // (📚 Study details · 🤝 the helper)
   // "Can be done at the same time as" is only for Dad (it changes other people's activities too)
@@ -133,7 +134,7 @@ function drawAdd() {
   drawFixedList();
   drawFlexibleList();
   // ⏱️ Enough time? (parents, live: it changes with every edit)
-  $("addTime").hidden = !isParentId(me) || !kidsList().length;
+  $("addTime").hidden = true;   // (🧭 v267 Broo2a: no "flexible activities in the next 7 days …" line any more)
   if (isParentId(me)) $("addTime").innerHTML = `⏱️ ${timeLineHtml()}`;
   // Routines: parents only
   if (isParentId(me)) { if (!$("rtForm").hidden) drawWho("rt"); drawRoutineList(); }
@@ -223,7 +224,57 @@ const qaPresets = () => allActTypes().map(([key, , w]) => [w.replace(/\s*\(onlin
 let qa = null;
 function qaFresh() {
   // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
-  return { t: -1, name: "", who: newFormWho(), days: [], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "" };
+  return { t: -1, name: "", who: newFormWho(), days: [], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "",
+           kind: "", subs: [], how: "sole", helper: "", repeat: false };   // (🧭 v267 wizard: kind study|act, subjects, alone/with a parent, ↻ every week)
+}
+// 🧭 v267 (Broo2a): ONE "Add your Event" wizard. 1 Plan (📌 Fixed time / ✨ ADROS picks the time) · 2 Type (📚 Study / 🎯 Activity or
+// appointment, the other kinds inside it) · 3 Who + alone/with a parent · 4 Days, times (or how long) and ↻ Repeat every week.
+// No ↻ = only for the 7 days shown (from..until). No "get ready"/"break" any more. It fills the usual form and presses Save (same rules).
+const qaIdx = key => qaPresets().findIndex(([, k]) => k === key);
+function qaSubjects() {
+  const out = [];
+  qa.who.filter(id => !isParentId(id)).forEach(id =>
+    subjectList(schoolOf(id)).forEach(x => { if (!out.some(y => sameSubject(y.name, x.name))) out.push(x); }));
+  if (!isParentId(me)) subjectList(schoolOf(me)).forEach(x => { if (!out.some(y => sameSubject(y.name, x.name))) out.push(x); });
+  return out;
+}
+let qaWeek = null;   // (🧭 the dates a "this week only" event gets when its Save is pressed: { from, until })
+function wizardHtml() {
+  const parent = isParentId(me), now = new Date(), fx = qa.mode === "fx", study = qa.kind === "study";
+  const first = todayYmd(), last = addDaysYmd(first, 6), dm = ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`;
+  const dayChips = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(now.getDate() + i); const wd = (d.getDay() + 6) % 7;
+    return `<button type="button" class="qa3-day${qa.days.includes(wd) ? " on" : ""}" data-qaday="${wd}" aria-pressed="${qa.days.includes(wd)}"><b>${SHORT[wd]}</b><small>${d.getDate()}</small></button>`; }).join("");
+  const chip = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
+  const step = (n, t) => `<h3 class="wz-h"><span class="wz-n">${n}</span>${t}</h3>`;
+  const big = (attr, v, on, pic, t, sub) => `<button type="button" class="wz-big${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${pic}<span><b>${t}</b><small>${sub}</small></span></button>`;
+  const kinds = qaPresets().map(([w, key], i) => [w, key, i]).filter(([, key]) => key !== "study");
+  const subs = qaSubjects(), all = qa.subs.includes(ALL_SUBJECTS), helpers = data.users.filter(u => isParentId(u.id) && !qa.who.includes(u.id));
+  return `<div class="wz">
+    ${step(1, "Plan")}<div class="wz-two">
+      ${big("data-qamode", "fx", fx, `<span class="wz-e">📌</span>`, "Fixed time", "You choose the day and the time")}
+      ${big("data-qamode", "fl", !fx, `<span class="wz-e">✨</span>`, "ADROS picks the time", "You choose the days and how long. ADROS finds free time")}</div>
+    ${step(2, "Event type")}<div class="wz-two">
+      ${big("data-qakind", "study", study, actIcon3d("", "study", "wz-img"), "Study", "Pick the subjects")}
+      ${big("data-qakind", "act", qa.kind === "act", actIcon3d("", "activity", "wz-img"), "Activity / Appointment", "Sports, family, school, doctor …")}</div>
+    ${study ? `<p class="wz-lbl">Subjects <small>(one or more)</small></p><div class="wz-chips">${subs.length
+        ? chip("data-qasub", ALL_SUBJECTS, all, "📚 Free study") + subs.map(x => chip("data-qasub", safe(x.id), !all && qa.subs.includes(x.id), `${safe(x.emoji)} ${safe(x.name)}`)).join("")
+        : `<span class="hint">${qa.who.some(id => !isParentId(id)) || !parent ? "No subjects yet. Add them in 🎒 School." : "Tap a kid in “Who?” to see their subjects."}</span>`}</div>` : ""}
+    ${qa.kind === "act" ? `<p class="wz-lbl">What kind? <small>(optional)</small></p><div class="wz-chips">${kinds.map(([w, key, i]) => chip("data-qat", i, qa.t === i, `${safe(w)}`)).join("")}</div>` : ""}
+    ${qa.kind ? `<label class="wz-lbl" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${study ? "e.g. Maths practice" : "e.g. Swimming, Dentist"}" value="${safe(qa.name)}">` : ""}
+    ${step(3, "Who")}
+    ${parent ? `<div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
+      return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : `<p class="hint">You</p>`}
+    ${helpers.length ? `<div class="wz-help"><div class="wz-seg">${chip("data-qahow", "sole", qa.how === "sole", "🙋 Alone")}${chip("data-qahow", "assisted", qa.how === "assisted", "🤝 With a parent")}</div>
+      ${qa.how === "assisted" ? `<div class="wz-chips">${helpers.map(u => chip("data-qahelper", safe(u.id), qa.helper === u.id, `${faceHtml(u)} ${safe(u.name)}`)).join("")}</div>
+      <small class="wz-note">The parent must be free at this time too.</small>` : ""}</div>` : ""}
+    ${step(4, "When")}
+    <div class="qa3-days">${dayChips}</div>
+    <label class="wz-rep"><input type="checkbox" id="qaRepeat" ${qa.repeat ? "checked" : ""}> <span><b>↻ Repeat every week</b><small>${qa.repeat ? "It stays in the calendar every week." : `Not ticked: only this week (${dm(first)} – ${dm(last)}).`}</small></span></label>
+    ${fx ? `<div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="Start"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="End"></div>`
+      : `<p class="wz-lbl">How long each time?</p><div class="qa3-row">${[15, 30, 45, 60, 90].map(m => chip("data-qadur", m, qa.dur === m, `${m} min`)).join("")}</div>
+      <small class="wz-note">One time on each day you picked${qa.days.length ? ` (${qa.days.length} a week)` : ""}.</small>`}
+    <div class="qa3-err" id="qaErr" role="alert">${qa.err}</div>
+    <button type="button" class="qa3-save" data-qasave>Save event</button></div>`;
 }
 function drawQuick() {
   if (!qa) qa = qaFresh();
@@ -233,6 +284,7 @@ function drawQuick() {
   const dayChips = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(now.getDate() + i); const wd = (d.getDay() + 6) % 7;
     return `<button type="button" class="qa3-day${qa.days.includes(wd) ? " on" : ""}" data-qaday="${wd}" aria-pressed="${qa.days.includes(wd)}"><b>${SHORT[wd]}</b><small>${d.getDate()}</small></button>`; }).join("");
   const chip = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
+  if (!qa.slot) { box.innerHTML = wizardHtml(); return; }   // (🧭 v267 the Add page: the wizard)
   box.innerHTML = `${qa.slot ? slotPickHtml() : ""}<h3 class="qa3-h">Activity type</h3>
     <div class="qa3-types">${qaPresets().map(([w, key], i) => `<button type="button" class="qa3-tile${qa.t === i ? " on" : ""}" data-qat="${i}" aria-pressed="${qa.t === i}">${actIcon3d("", key, "qa3-img")}<b>${w}</b></button>`).join("")}</div>
     <label class="small" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${qa.t >= 0 && qaPresets()[qa.t] ? qaPresets()[qa.t][0] : "e.g. Swimming"}" value="${safe(qa.name)}">
@@ -251,33 +303,44 @@ function drawQuick() {
 }
 // Copy the quick card into the usual form (fx or fl), ready for its ➕ Add
 function qaFill() {
+  if (!qa.slot && qa.kind === "study") qa.t = qaIdx("study");
+  if (!qa.slot && qa.kind === "act" && (qa.t < 0 || qa.t === qaIdx("study"))) qa.t = qaIdx("activity");
   const p = qa.mode, P = qaPresets()[qa.t], name = qa.name.trim() || (P ? P[0] : "");
   if (p === "fx") resetFixedForm(); else resetFlexForm();
   $(p + "Name").value = name; fillPads(p);
   $(p + "Type").value = P ? P[1] : defaultActType({ name }); typeTouched[p] = true; typeTiles(p);
   if (isParentId(me)) drawWho(p, qa.who);
-  drawStudy(p, { subjectIds: [ALL_SUBJECTS], studyMode: "sole", helper: "" });
+  const wz = !qa.slot && qa.kind;   // (🧭 v267 the wizard: its subjects, alone/with a parent, no get ready/break, one time per picked day)
+  drawStudy(p, wz ? { subjectIds: qa.subs.length ? qa.subs : [ALL_SUBJECTS], studyMode: qa.how, helper: qa.how === "assisted" ? qa.helper : "" }
+    : { subjectIds: [ALL_SUBJECTS], studyMode: "sole", helper: "" });
+  if (wz && qa.kind !== "study") $(p + "Helper").value = qa.how === "assisted" ? qa.helper : "";
+  if (wz) { $(p + "Ready").value = "0"; $(p + "Break").value = "0"; }
   if (p === "fx") { $("fxDays").querySelectorAll("input").forEach(c => c.checked = qa.days.includes(Number(c.value))); $("fxStart").value = qa.from; $("fxEnd").value = qa.to; }
-  else { $("flDur").value = qa.dur; $("flTimes").value = qa.times; flDaysSet(qa.days); }
+  else { $("flDur").value = qa.dur; $("flTimes").value = wz ? Math.max(1, qa.days.length) : qa.times; flDaysSet(qa.days); }
   return name;
 }
 function qaSave(win) {
   qaRead();
   const p = qa.mode;
+  if (!qa.slot && !qa.kind) { qa.err = "Pick the event type: Study or Activity."; return drawQuick(); }
   if (!qaFill()) { qa.err = "Pick a type or type a name."; return drawQuick(); }
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
-  if (p === "fx" && !qa.days.length) { qa.err = "Pick a day."; return drawQuick(); }
+  if ((p === "fx" || !qa.slot) && !qa.days.length) { qa.err = "Pick a day."; return drawQuick(); }
+  if (!qa.slot && qa.how === "assisted" && !qa.helper && data.users.some(u => isParentId(u.id) && !qa.who.includes(u.id))) { qa.err = "🤝 With a parent: tap who helps."; return drawQuick(); }
   if (win) fxWinPending = true;
   $(p + "Err").textContent = "";
-  $(p + "Add").click();
+  qaWeek = !qa.slot && !qa.repeat ? { from: todayYmd(), until: addDaysYmd(todayYmd(), 6) } : null;
+  try { $(p + "Add").click(); } finally { qaWeek = null; }
   const err = $(p + "Err").innerHTML.replace(/data-fxwin/g, "data-qawin");
   if (err) { qa.err = err; return drawQuick(); }
-  const slot = qa.slot, keep = { mode: qa.mode, who: qa.who }; qa = Object.assign(qaFresh(), keep); drawQuick();
+  const slot = qa.slot, keep = { mode: qa.mode, who: qa.who, kind: qa.kind, repeat: qa.repeat }; qa = Object.assign(qaFresh(), keep); drawQuick();
   // 💾 v256 (Broo2a): "Save activity" really saves (it was only a draft, with a 2nd 💾 Save at the top). A kid's ask is
   // already sent (askParent); a free time's "Add here" saves in slotSave (calendar.js).
   if (isParentId(me) && !slot && saveChanges()) toast("✅ Saved", 2500, "#16a34a");
 }
+document.addEventListener("change", e => { if (e.target.id === "qaRepeat" && qa) { qaRead(); drawQuick(); } });
 function qaRead() {
+  if ($("qaRepeat")) qa.repeat = $("qaRepeat").checked;
   if (!$("qaName")) return;
   qa.name = $("qaName").value;
   if ($("qaFrom")) { qa.from = $("qaFrom").value || qa.from; qa.to = $("qaTo").value || qa.to; }
@@ -294,13 +357,17 @@ document.addEventListener("click", e => {
   if (d.qawho && !(qa.who.length === 1 && qa.who[0] === d.qawho)) qa.who = qa.who.includes(d.qawho) ? qa.who.filter(x => x !== d.qawho) : [...qa.who, d.qawho];   // (v257: the last one picked stays picked)
   if (d.qaday != null) { const n = Number(d.qaday); qa.days = qa.days.includes(n) ? qa.days.filter(x => x !== n) : [...qa.days, n]; }
   if (d.qamode) qa.mode = d.qamode;
+  if (d.qakind) { if (qa.kind !== d.qakind) { qa.kind = d.qakind; qa.t = -1; } }
+  if (d.qasub) { const x = d.qasub; qa.subs = x === ALL_SUBJECTS ? (qa.subs.includes(x) ? [] : [x]) : qa.subs.filter(y => y !== ALL_SUBJECTS && y !== x).concat(qa.subs.includes(x) ? [] : [x]); }
+  if (d.qahow) qa.how = d.qahow;
+  if (d.qahelper) qa.helper = qa.helper === d.qahelper ? "" : d.qahelper;
   if (d.qadur) qa.dur = Number(d.qadur);
   if (d.qatimes) qa.times = Number(d.qatimes);
   drawQuick();
 });
 function drawAddSections() {
   const parent = isParentId(me);
-  if (!$("addWho")) $("scr-add").querySelector(".add-secs").insertAdjacentHTML("beforebegin", `<div id="qa3" class="qa3"></div><div id="addAsks"></div><h2 class="qa3-h" id="addListsH">Your activities</h2><div id="addWho"></div>`);
+  if (!$("addWho")) $("scr-add").querySelector(".add-secs").insertAdjacentHTML("beforebegin", `<div id="qa3" class="qa3"></div><div id="addAsks"></div><h2 class="qa3-h" id="addListsH">Your events</h2><div id="addWho"></div>`);
   drawQuick();
   if ($("addTime").previousElementSibling !== $("addListsH")) $("addListsH").after($("addTime"));
   $("addAsks").innerHTML = asksCardHtml();
@@ -339,7 +406,7 @@ document.addEventListener("click", e => {
 function addRowHtml(f, kind, editing, what) {
   const [, te, tw] = actTypeInfo(actTypeOf(f));   // (⭐ its type, e.g. "📚 Study")
   const sub = actTypeOf(f) === "study" && actSubjectsText(f);   // (📚 its subjects, or "All my subjects")
-  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}</small></span>`;
+  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.until ? ` · ${actEnded(f) ? "✔️ ended" : `📅 this week only (to ${SHORT[weekdayOf(f.until)]} ${fromYmd(f.until).getDate()})`}` : ""}</small></span>`;
   return `<li class="${editing ? "editing" : ""}">${can ? `<button class="add-row" data-edit-${kind}="${f.id}" aria-label="Edit ${safe(f.name)}">${inner}<span class="add-go" aria-hidden="true">✏️</span></button>`
     : `<div class="add-row look">${inner}<span class="tag">👀 shared</span></div>`}</li>`;
 }
@@ -389,7 +456,7 @@ function listFor(list) { return isParentId(me) ? list : list.filter(f => f.users
 function findFixedOverlaps(act, ignoreId) {
   const a = { ...act, start: toMin(act.start), end: toMin(act.end) }, mine = peopleOf(act), found = [];
   for (const other of data.fixed) {
-    if (other.id === ignoreId || act.overlapWith.includes(other.id)) continue;
+    if (other.id === ignoreId || act.overlapWith.includes(other.id) || actEnded(other)) continue;
     const both = peopleOf(other).filter(p => mine.includes(p));
     if (!both.length) continue;                                     // different people: no problem
     const b = { ...other, start: toMin(other.start), end: toMin(other.end) };
@@ -403,7 +470,7 @@ function findFixedOverlaps(act, ignoreId) {
 // ⭐ v196 (Broo2a): the other FIXED activities a new/changed one clashes with → [{ other, days: the shared weekdays }]
 function fixedClashes(act, ignoreId) {
   const s = toMin(act.start), e = toMin(act.end), mine = peopleOf(act);
-  return data.fixed.filter(o => o.id !== ignoreId && !act.overlapWith.includes(o.id) && peopleOf(o).some(p => mine.includes(p))
+  return data.fixed.filter(o => o.id !== ignoreId && !actEnded(o) && !act.overlapWith.includes(o.id) && peopleOf(o).some(p => mine.includes(p))
     && s < toMin(o.end) && toMin(o.start) < e && act.days.some(d => o.days.includes(d)))
     .map(other => ({ other, days: act.days.filter(d => other.days.includes(d)) }));
 }
@@ -467,10 +534,10 @@ $("fxAdd").onclick = () => {
   }
 
   // 🙋 v231 (Broo2a): a kid's new or changed activity waits for a parent's ✅ (see askParent)
-  if (!isParentId(me)) return askParent("fx", putHelp({ name, days, start, end, overlapWith, users, getReady, breakAfter, type }, help), old ? old.id : null, resetFixedForm);
+  if (!isParentId(me)) return askParent("fx", putHelp({ name, days, start, end, overlapWith, users, getReady, breakAfter, type, ...(old ? {} : qaWeek || {}) }, help), old ? old.id : null, resetFixedForm);
   let id = editingFixed;
   if (old) putHelp(Object.assign(old, { name, days, start, end, overlapWith, users, getReady, breakAfter, type }), help);   // update the existing one
-  else { id = newId(); data.fixed.push(putHelp({ id, name, days, start, end, overlapWith, users, getReady, breakAfter, type }, help)); } // add a new one
+  else { id = newId(); data.fixed.push(putHelp({ id, name, days, start, end, overlapWith, users, getReady, breakAfter, type, ...(qaWeek || {}) }, help)); } // add a new one (📅 v267 this week only?)
   if (isParentId(me)) syncPartners(id, overlapWith); // keep it two-way
   resetFixedForm();
   changed();
@@ -563,7 +630,7 @@ $("flAdd").onclick = () => {
   if (onDays.length && times > onDays.length * (twiceDay ? 2 : 1))
     return $("flErr").textContent = `You picked ${onDays.length} day${onDays.length > 1 ? "s" : ""}, but ${times} times a week. Pick more days or fewer times.`;
 
-  if (!isParentId(me)) return askParent("fl", putHelp({ name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(between ? { between } : {}), ...(onDays.length ? { onDays } : {}),
+  if (!isParentId(me)) return askParent("fl", putHelp({ name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(old ? {} : qaWeek || {}), ...(between ? { between } : {}), ...(onDays.length ? { onDays } : {}),
     ...(twice ? {} : { twice: false }), ...(twiceDay ? { twiceDay: true } : {}) }, help), old ? old.id : null, resetFlexForm);   // (🙋 v231 a kid asks first)
   let id = editingFlex;
   if (old) {                                                                       // update the existing one
@@ -574,7 +641,7 @@ $("flAdd").onclick = () => {
     if (onDays.length) old.onDays = onDays; else delete old.onDays;
   } else {                                                                         // add a new one
     id = newId();
-    data.flexible.push(putHelp({ id, name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(between ? { between } : {}), ...(onDays.length ? { onDays } : {}), ...(twice ? {} : { twice: false }), ...(twiceDay ? { twiceDay: true } : {}) }, help));
+    data.flexible.push(putHelp({ id, name, duration, times, overlapWith, users, getReady, breakAfter, type, ...(qaWeek || {}), ...(between ? { between } : {}), ...(onDays.length ? { onDays } : {}), ...(twice ? {} : { twice: false }), ...(twiceDay ? { twiceDay: true } : {}) }, help));
   }
   if (isParentId(me)) syncPartners(id, overlapWith); // keep it two-way
   resetFlexForm();
@@ -786,10 +853,10 @@ function dayWindow(i) {
 
 // The free time of one person on day i: the day minus the fixed activities that keep them busy.
 // A fixed activity you allowed to share time with one of their flexible activities still counts as free.
-function freeFor(i, person) {
+function freeFor(i, person, ymd) {
   // A kid's fixed activities (like School) always block the kid. Only a parent's can be shared with a lesson they allowed.
   const blocks = f => !isParentId(person) ||!f.overlapWith.some(id => data.flexible.some(x => x.id === id && peopleOf(x).includes(person)));
-  const busy = data.fixed.filter(f => f.days.includes(i) && peopleOf(f).includes(person) && blocks(f))
+  const busy = data.fixed.filter(f => f.days.includes(i) && (ymd ? actOnDate(f, ymd) : !actEnded(f)) && peopleOf(f).includes(person) && blocks(f))
     .map(f => [toMin(f.start), toMin(f.end)]);
   routinesOn(i).filter(r => r.users.includes(person)).forEach(r => busy.push([r.start, r.end]));  // routines aren't free time
   const bed = bedUsual(person, i); if (bed != null) busy.push([bed, 24 * 60]);   // 🌙 after bedtime: no free time
@@ -981,6 +1048,7 @@ function spreadDay(day) {
 // 🛌 rest day (the parent chose it). None picked = any day except a rest day.
 function onDayOk(act, ymd) {
   const wd = weekdayOf(ymd);
+  if (!actOnDate(act, ymd)) return false;   // (📅 v267 made for one week only: not on other dates)
   return Array.isArray(act.onDays) && act.onDays.length ? act.onDays.includes(wd) : !isRestDay(ymd);
 }
 function makePlan(mode = "replan") {
@@ -999,7 +1067,7 @@ function makePlan(mode = "replan") {
     const w = dayWindow(weekdayOf(ds)), s = ds === today ? Math.max(w[0], Math.ceil(now / 5) * 5) : w[0];
     return { date: ds, items: [], window: !open(ds) || s >= w[1] ? null : [s, w[1]] };
   });
-  const capacity = dates.map(ds => Object.fromEntries(data.users.map(u => [u.id, totalLength(freeFor(weekdayOf(ds), u.id))])));
+  const capacity = dates.map(ds => Object.fromEntries(data.users.map(u => [u.id, totalLength(freeFor(weekdayOf(ds), u.id, ds))])));
 
   // STEP A2: the saved items of the kept dates, as they are
   const keptOf = {};   // flexible activity id → the days (0 = today) it's already on (they count towards its "times a week")
@@ -1035,7 +1103,7 @@ function makePlan(mode = "replan") {
   for (const f of data.fixed) {
     const people = peopleOf(f);
     for (const [d, day] of days.entries()) {
-      if (!f.days.includes(weekdayOf(day.date)) || !open(day.date) || skippedOn(day.date, f.id)) continue;
+      if (!f.days.includes(weekdayOf(day.date)) || !actOnDate(f, day.date) || !open(day.date) || skippedOn(day.date, f.id)) continue;
       const once = fixedOnOf(day.date, f.id);   // (🏫 v180: changed for this date only)
       if (once && once.off) continue;
       const s = toMin(once ? once.start : f.start), e = toMin(once ? once.end : f.end);
