@@ -225,11 +225,11 @@ let qa = null;
 function qaFresh() {
   // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
   return { t: -1, name: "", who: newFormWho(), days: [], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "",
-           kind: "", subs: [], how: "sole", helper: "", repeat: false };   // (🧭 v267 wizard: kind study|act, subjects, alone/with a parent, ↻ every week)
+           kind: "", subs: [], how: "sole", helper: "", repeat: false, dates: [] };   // (🧭 v267 wizard: kind study|act, subjects, alone/with a parent, ↻ every week)
 }
 // 🧭 v267 (Broo2a): ONE "Add your Event" wizard. 1 Plan (📌 Fixed time / ✨ ADROS picks the time) · 2 Type (📚 Study / 🎯 Activity or
 // appointment, the other kinds inside it) · 3 Who + alone/with a parent · 4 Days, times (or how long) and ↻ Repeat every week.
-// No ↻ = only for the 7 days shown (from..until). No "get ready"/"break" any more. It fills the usual form and presses Save (same rules).
+// No ↻ = only on the dates picked (this week's days to come, + next week from Wednesday). No "get ready"/"break". It fills the usual form and presses Save (same rules).
 const qaIdx = key => qaPresets().findIndex(([, k]) => k === key);
 function qaSubjects() {
   const out = [];
@@ -238,18 +238,39 @@ function qaSubjects() {
   if (!isParentId(me)) subjectList(schoolOf(me)).forEach(x => { if (!out.some(y => sameSubject(y.name, x.name))) out.push(x); });
   return out;
 }
-let qaWeek = null;   // (🧭 the dates a "this week only" event gets when its Save is pressed: { from, until })
+function wzEdit(mode, id) {
+  const a = (mode === "fx" ? data.fixed : data.flexible).find(x => x.id === baseActId(id));
+  if (!a || !canEdit(a)) return;
+  const type = actTypeOf(a), study = type === "study", t = todayYmd();
+  qa = Object.assign(qaFresh(), { edit: { mode, id: a.id }, mode, kind: study ? "study" : "act", t: qaIdx(type), name: a.name, who: [...a.users],
+    subs: study ? subjectIdsOf(a).filter(Boolean) : [], how: a.studyMode === "assisted" ? "assisted" : "sole", helper: a.helper || "",
+    repeat: !a.dates, dates: a.dates ? a.dates.filter(ds => ds >= t) : [], days: mode === "fx" ? [...a.days] : [...(a.onDays || [])],
+    from: a.start || "16:00", to: a.end || "17:00", dur: a.duration || 45 });
+  addWho = null; drawAddSections();
+  setTimeout(() => { const b = $("qa3"); if (b) b.scrollIntoView({ block: "start" }); }, 30);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("#qa3 [data-wzcancel], #qa3 [data-wzdel]"); if (!b || !qa || !qa.edit) return;
+  const ed = qa.edit;
+  if ("wzdel" in b.dataset) { deleteActivity(ed.id, ed.mode === "fx", false); if ((ed.mode === "fx" ? data.fixed : data.flexible).some(a => a.id === ed.id)) return; }
+  qa = null; resetFixedForm(); resetFlexForm(); drawAddSections();
+});
+let qaWeek = null;   // (🧭 the dates a "this week only" event gets when its Save is pressed: { dates })
 function wizardHtml() {
   const parent = isParentId(me), now = new Date(), fx = qa.mode === "fx", study = qa.kind === "study";
-  const first = todayYmd(), last = addDaysYmd(first, 6), dm = ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`;
-  const dayChips = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(now.getDate() + i); const wd = (d.getDay() + 6) % 7;
-    return `<button type="button" class="qa3-day${qa.days.includes(wd) ? " on" : ""}" data-qaday="${wd}" aria-pressed="${qa.days.includes(wd)}"><b>${SHORT[wd]}</b><small>${d.getDate()}</small></button>`; }).join("");
+  const order = [...Array(7)].map((_, i) => (calWeekStartOf() + i) % 7);
+  const dayChips = qa.repeat   // (↻ every week: weekdays only · not ticked: the dates still to come, this week (+ next week from Wednesday))
+    ? `<div class="qa3-days">${order.map(wd => `<button type="button" class="qa3-day${qa.days.includes(wd) ? " on" : ""}" data-qaday="${wd}" aria-pressed="${qa.days.includes(wd)}"><b>${SHORT[wd]}</b><small>every</small></button>`).join("")}</div>`
+    : eventDateRows().map(([label, list]) => `<p class="wz-row">${label}</p><div class="qa3-days wz-dates">${list.map(ds => { const on = qa.dates.includes(ds);
+        return `<button type="button" class="qa3-day${on ? " on" : ""}" data-qadate="${ds}" aria-pressed="${on}"><b>${SHORT[weekdayOf(ds)]}</b><small>${fromYmd(ds).getDate()}</small></button>`; }).join("")}</div>`).join("");
   const chip = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
   const step = (n, t) => `<h3 class="wz-h"><span class="wz-n">${n}</span>${t}</h3>`;
   const big = (attr, v, on, pic, t, sub) => `<button type="button" class="wz-big${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${pic}<span><b>${t}</b><small>${sub}</small></span></button>`;
   const kinds = qaPresets().map(([w, key], i) => [w, key, i]).filter(([, key]) => key !== "study");
   const subs = qaSubjects(), all = qa.subs.includes(ALL_SUBJECTS), helpers = data.users.filter(u => isParentId(u.id) && !qa.who.includes(u.id));
-  return `<div class="wz">
+  const ed = qa.edit && (qa.edit.mode === "fx" ? data.fixed : data.flexible).find(a => a.id === qa.edit.id);
+  return `<div class="wz${ed ? " wz-edit" : ""}">
+    ${ed ? `<div class="wz-edhead"><b>✏️ Editing: ${safe(ed.name)}</b><button type="button" class="linkish" data-wzcancel>✕ Cancel</button></div>` : ""}
     ${step(1, "Plan")}<div class="wz-two">
       ${big("data-qamode", "fx", fx, `<span class="wz-e">📌</span>`, "Fixed time", "You choose the day and the time")}
       ${big("data-qamode", "fl", !fx, `<span class="wz-e">✨</span>`, "ADROS picks the time", "You choose the days and how long. ADROS finds free time")}</div>
@@ -268,13 +289,14 @@ function wizardHtml() {
       ${qa.how === "assisted" ? `<div class="wz-chips">${helpers.map(u => chip("data-qahelper", safe(u.id), qa.helper === u.id, `${faceHtml(u)} ${safe(u.name)}`)).join("")}</div>
       <small class="wz-note">The parent must be free at this time too.</small>` : ""}</div>` : ""}
     ${step(4, "When")}
-    <div class="qa3-days">${dayChips}</div>
-    <label class="wz-rep"><input type="checkbox" id="qaRepeat" ${qa.repeat ? "checked" : ""}> <span><b>↻ Repeat every week</b><small>${qa.repeat ? "It stays in the calendar every week." : `Not ticked: only this week (${dm(first)} – ${dm(last)}).`}</small></span></label>
+    ${dayChips}
+    <label class="wz-rep"><input type="checkbox" id="qaRepeat" ${qa.repeat ? "checked" : ""}> <span><b>↻ Repeat every week</b><small>${qa.repeat ? "It stays in the calendar every week, on these days." : "Not ticked: only on the dates you pick."}</small></span></label>
     ${fx ? `<div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="Start"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="End"></div>`
       : `<p class="wz-lbl">How long each time?</p><div class="qa3-row">${[15, 30, 45, 60, 90].map(m => chip("data-qadur", m, qa.dur === m, `${m} min`)).join("")}</div>
-      <small class="wz-note">One time on each day you picked${qa.days.length ? ` (${qa.days.length} a week)` : ""}.</small>`}
+      <small class="wz-note">One time on each day you picked${(qa.repeat ? qa.days : qa.dates).length ? ` (${(qa.repeat ? qa.days : qa.dates).length} ${qa.repeat ? "a week" : "in all"})` : ""}.</small>`}
     <div class="qa3-err" id="qaErr" role="alert">${qa.err}</div>
-    <button type="button" class="qa3-save" data-qasave>Save event</button></div>`;
+    <button type="button" class="qa3-save" data-qasave>${ed ? "Save changes" : "Save event"}</button>
+    ${ed ? `<button type="button" class="linkish wz-del" data-wzdel>🗑️ Delete this event</button>` : ""}</div>`;
 }
 function drawQuick() {
   if (!qa) qa = qaFresh();
@@ -306,17 +328,20 @@ function qaFill() {
   if (!qa.slot && qa.kind === "study") qa.t = qaIdx("study");
   if (!qa.slot && qa.kind === "act" && (qa.t < 0 || qa.t === qaIdx("study"))) qa.t = qaIdx("activity");
   const p = qa.mode, P = qaPresets()[qa.t], name = qa.name.trim() || (P ? P[0] : "");
-  if (p === "fx") resetFixedForm(); else resetFlexForm();
-  $(p + "Name").value = name; fillPads(p);
+  const ed = !qa.slot && qa.edit && qa.edit.mode === p ? qa.edit : null;   // (✏️ editing in the wizard: the form gets ALL its saved details first)
+  if (ed) { if (p === "fx") formEditFixed(ed.id, true); else formEditFlex(ed.id, true); }
+  else if (p === "fx") resetFixedForm(); else resetFlexForm();
+  $(p + "Name").value = name; if (!ed) fillPads(p);
   $(p + "Type").value = P ? P[1] : defaultActType({ name }); typeTouched[p] = true; typeTiles(p);
   if (isParentId(me)) drawWho(p, qa.who);
   const wz = !qa.slot && qa.kind;   // (🧭 v267 the wizard: its subjects, alone/with a parent, no get ready/break, one time per picked day)
   drawStudy(p, wz ? { subjectIds: qa.subs.length ? qa.subs : [ALL_SUBJECTS], studyMode: qa.kind === "study" ? qa.how : "sole", helper: qa.kind === "study" && qa.how === "assisted" ? qa.helper : "" }
     : { subjectIds: [ALL_SUBJECTS], studyMode: "sole", helper: "" });
-  if (wz && qa.kind !== "study") $(p + "Helper").value = "";   // (🤝 v267 Broo2a: assistance is for Study only)
+  if (wz && qa.kind !== "study" && !ed) $(p + "Helper").value = "";   // (🤝 v267 Broo2a: assistance is for Study only)
   if (wz) { $(p + "Ready").value = "0"; $(p + "Break").value = "0"; }
+  if (wz && !qa.repeat) qa.days = [...new Set(qa.dates.map(weekdayOf))];   // (📅 the picked dates' weekdays; the dates are saved too, see qaWeek)
   if (p === "fx") { $("fxDays").querySelectorAll("input").forEach(c => c.checked = qa.days.includes(Number(c.value))); $("fxStart").value = qa.from; $("fxEnd").value = qa.to; }
-  else { $("flDur").value = qa.dur; $("flTimes").value = wz ? Math.max(1, qa.days.length) : qa.times; flDaysSet(qa.days); }
+  else { $("flDur").value = qa.dur; $("flTimes").value = wz ? Math.min(7, Math.max(1, qa.repeat ? qa.days.length : qa.dates.length)) : qa.times; flDaysSet(qa.days); }
   return name;
 }
 function qaSave(win) {
@@ -325,15 +350,23 @@ function qaSave(win) {
   if (!qa.slot && !qa.kind) { qa.err = "Pick the event type: Study or Activity."; return drawQuick(); }
   if (!qaFill()) { qa.err = "Pick a type or type a name."; return drawQuick(); }
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
-  if ((p === "fx" || !qa.slot) && !qa.days.length) { qa.err = "Pick a day."; return drawQuick(); }
+  if (!qa.slot && !(qa.repeat ? qa.days : qa.dates).length) { qa.err = "Pick at least one day."; return drawQuick(); }
+  if (qa.slot && p === "fx" && !qa.days.length) { qa.err = "Pick a day."; return drawQuick(); }
   if (!qa.slot && qa.kind === "study" && qa.how === "assisted" && !qa.helper && data.users.some(u => isParentId(u.id) && !qa.who.includes(u.id))) { qa.err = "🤝 With assistance: tap who helps."; return drawQuick(); }
   if (win) fxWinPending = true;
   $(p + "Err").textContent = "";
-  qaWeek = !qa.slot && !qa.repeat ? { from: todayYmd(), until: addDaysYmd(todayYmd(), 6) } : null;
+  const qaWeek0 = !qa.slot && !qa.repeat ? { dates: [...qa.dates].sort() } : null; qaWeek = qaWeek0;
   try { $(p + "Add").click(); } finally { qaWeek = null; }
   const err = $(p + "Err").innerHTML.replace(/data-fxwin/g, "data-qawin");
   if (err) { qa.err = err; return drawQuick(); }
-  const slot = qa.slot, keep = { mode: qa.mode, who: qa.who, kind: qa.kind, repeat: qa.repeat }; qa = Object.assign(qaFresh(), keep); drawQuick();
+  if (qa.edit && !qa.slot && isParentId(me)) {   // (✏️ wizard edit: its dates; a changed plan (📌 ↔ ✨) = the new one replaces the old one)
+    const ed = qa.edit, sameKind = ed.mode === p, list = p === "fx" ? data.fixed : data.flexible;
+    const a = sameKind ? list.find(x => x.id === ed.id) : list[list.length - 1];
+    if (a) { if (qaWeek0) a.dates = qaWeek0.dates; else delete a.dates; }
+    if (!sameKind) deleteActivity(ed.id, ed.mode === "fx", true);
+    changed();
+  }
+  const slot = qa.slot, keep = { mode: qa.mode, who: qa.who, kind: qa.edit ? "" : qa.kind, repeat: qa.edit ? false : qa.repeat }; qa = Object.assign(qaFresh(), keep); drawQuick();
   // 💾 v256 (Broo2a): "Save activity" really saves (it was only a draft, with a 2nd 💾 Save at the top). A kid's ask is
   // already sent (askParent); a free time's "Add here" saves in slotSave (calendar.js).
   if (isParentId(me) && !slot && saveChanges()) toast("✅ Saved", 2500, "#16a34a");
@@ -355,6 +388,7 @@ document.addEventListener("click", e => {
   if ("qamore" in d) { const p = qa.mode; qaFill(); addOpen = { fx: false, fl: false, rt: false, ty: false, [p]: true }; addWho = null; drawAddSections(); $(p + "Form").hidden = false; $(p + "Form").scrollIntoView({ block: "start" }); return; }
   if (d.qat != null) { const i = Number(d.qat); qa.t = qa.t === i ? -1 : i; }
   if (d.qawho && !(qa.who.length === 1 && qa.who[0] === d.qawho)) qa.who = qa.who.includes(d.qawho) ? qa.who.filter(x => x !== d.qawho) : [...qa.who, d.qawho];   // (v257: the last one picked stays picked)
+  if (d.qadate) { const x = d.qadate; qa.dates = qa.dates.includes(x) ? qa.dates.filter(y => y !== x) : [...qa.dates, x]; }
   if (d.qaday != null) { const n = Number(d.qaday); qa.days = qa.days.includes(n) ? qa.days.filter(x => x !== n) : [...qa.days, n]; }
   if (d.qamode) qa.mode = d.qamode;
   if (d.qakind) { if (qa.kind !== d.qakind) { qa.kind = d.qakind; qa.t = -1; } }
@@ -377,13 +411,12 @@ function drawAddSections() {
   $("fxCount").textContent = `(${listFor(data.fixed).length})`;
   $("flCount").textContent = `(${listFor(data.flexible).length})`;
   $("rtCount").textContent = `(${data.routines.length})`;
-  $("secRtBtn").hidden = !parent;
-  if (!parent) addOpen.rt = false;
-  $("secTyBtn").hidden = !parent; if (!parent) addOpen.ty = false;
+  // 🧭 v267 (Broo2a): only 📌 Fixed and ✨ ADROS picks the time here. 🧺 Routines live in ⚙️ Settings (Week settings group); no Event types page.
+  $("secRtBtn").hidden = $("secTyBtn").hidden = $("tyCard").hidden = true; addOpen.rt = addOpen.ty = false;
   ["fx", "fl"].forEach(p => { const sel = $(p + "Type"), v = sel.value; if (sel.options.length !== allActTypes().length) { fillTypeSelect(p); sel.value = v; } });
   $("tyCount").textContent = `(${allActTypes().length})`;
   if (addOpen.ty) drawTypes();
-  [["fx", "secFxBtn", "secFx"], ["fl", "secFlBtn", "secFl"], ["rt", "secRtBtn", "rtCard"], ["ty", "secTyBtn", "tyCard"]].forEach(([k, btn, panel]) => {
+  [["fx", "secFxBtn", "secFx"], ["fl", "secFlBtn", "secFl"]].forEach(([k, btn, panel]) => {
     $(panel).hidden = !addOpen[k];
     $(btn).classList.toggle("on", addOpen[k]);
     $(btn).setAttribute("aria-expanded", String(addOpen[k]));
@@ -406,7 +439,7 @@ document.addEventListener("click", e => {
 function addRowHtml(f, kind, editing, what) {
   const [, te, tw] = actTypeInfo(actTypeOf(f));   // (⭐ its type, e.g. "📚 Study")
   const sub = actTypeOf(f) === "study" && actSubjectsText(f);   // (📚 its subjects, or "All my subjects")
-  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.until ? ` · ${actEnded(f) ? "✔️ ended" : `📅 this week only (to ${SHORT[weekdayOf(f.until)]} ${fromYmd(f.until).getDate()})`}` : ""}</small></span>`;
+  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.dates ? ` · ${actEnded(f) ? "✔️ ended" : `📅 only ${f.dates.filter(ds => ds >= todayYmd()).map(ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`).join(", ")}`}` : ""}</small></span>`;
   return `<li class="${editing ? "editing" : ""}">${can ? `<button class="add-row" data-edit-${kind}="${f.id}" aria-label="Edit ${safe(f.name)}">${inner}<span class="add-go" aria-hidden="true">✏️</span></button>`
     : `<div class="add-row look">${inner}<span class="tag">👀 shared</span></div>`}</li>`;
 }
@@ -546,7 +579,10 @@ $("fxAdd").onclick = () => {
 };
 
 // Fill the form with an activity's values so you can change them
-function startEditFixed(id) {
+// ✏️ 🧭 v267 (Broo2a): editing opens the SAME wizard (wzEdit); the old form is only filled quietly, so every saved detail stays
+function startEditFixed(id) { return wzEdit("fx", id); }
+function startEditFlex(id) { return wzEdit("fl", id); }
+function formEditFixed(id, quiet) {
   const f = data.fixed.find(x => x.id === id);
   if (!f || !canEdit(f)) return;
   editingFixed = id;
@@ -563,6 +599,7 @@ function startEditFixed(id) {
   $("fxFormTitle").textContent = `✏️ Edit: ${f.name}`;
   $("fxDel").hidden = false; $("fxDel").dataset.delFixed = id;   // (🗑️ goes through the usual delete: same rules as before)
   $("fxErr").textContent = "";
+  if (quiet) return drawPickList("fxOverlapList", editingFixed, f.overlapWith);
   addOpen.fx = true; addWho = null; drawAddSections();
   $("fxForm").hidden = false;
   drawFixedList();
@@ -650,7 +687,7 @@ $("flAdd").onclick = () => {
   cardReturn(id);   // (↩️ came from the calendar card: save + back there)
 };
 
-function startEditFlex(id) {
+function formEditFlex(id, quiet) {
   const f = data.flexible.find(x => x.id === baseActId(id));
   if (!f || !canEdit(f)) return;
   editingFlex = id;
@@ -671,6 +708,7 @@ function startEditFlex(id) {
   $("flFormTitle").textContent = `✏️ Edit: ${f.name}`;
   $("flDel").hidden = false; $("flDel").dataset.delFlex = id;   // (🗑️ goes through the usual delete: same rules as before)
   $("flErr").textContent = "";
+  if (quiet) return drawPickList("flOverlapList", editingFlex, f.overlapWith);
   addOpen.fl = true; addWho = null; drawAddSections();
   $("flForm").hidden = false;
   drawFlexibleList();
@@ -1290,10 +1328,10 @@ function planKey() {
   // 🤝 the helper as the older "Needs Dad" was (Bro2a → true, nobody → false), so plans made before still count as up to date
   const helps = f => f.helper === DAD ? true : f.helper || false;
   return JSON.stringify({
-    fx: data.fixed.map(f => [f.id, f.days, f.start, f.end, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f)]),
+    fx: data.fixed.map(f => [f.id, f.days, f.start, f.end, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f), ...(f.dates ? [{ dates: f.dates }] : [])]),   // (📅 v267 its dates)
     // (the "Only between" time only when it's set, so plans made before it existed still count as up to date)
     fl: data.flexible.map(f => [f.id, f.duration, f.times, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f),
-                                ...(f.between ? [{ only: [f.between.from, f.between.to] }] : []), ...(f.twice === false ? [{ once: true }] : []), ...(f.twiceDay ? [{ two: true }] : []), ...(f.onDays ? [{ on: f.onDays }] : [])]),
+                                ...(f.between ? [{ only: [f.between.from, f.between.to] }] : []), ...(f.twice === false ? [{ once: true }] : []), ...(f.twiceDay ? [{ two: true }] : []), ...(f.dates ? [{ dates: f.dates }] : []), ...(f.onDays ? [{ on: f.onDays }] : [])]),
     day: [data.myDay.start, data.myDay.end, data.myDay.weekendOwn, data.myDay.weekendStart, data.myDay.weekendEnd],
     // (🕗 each day's own hours: only when they're set, so a plan made before still counts as up to date)
     ...(data.myDay.days ? { days: data.myDay.days.map(x => [x.start, x.end]) } : {}),

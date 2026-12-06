@@ -693,8 +693,10 @@ function cleanData(d) {
   // 📅 v262 (Broo2a): "Which days?" the weekdays (0 = Monday) a parent picked for it; none = any day
   const flDaysOf = f => { const d = Array.isArray(f.onDays) ? [...new Set(f.onDays.filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
     return d.length && d.length < 7 ? { onDays: d } : {}; };
-  // 📅 v267 (Broo2a): "Repeat every week" NOT ticked = only for the 7 days it was made in: from .. until (dates). None = every week.
-  const weekOf = f => isMustDate(f.from) && isMustDate(f.until) && f.until >= f.from ? { from: f.from, until: f.until } : {};
+  // 📅 v267 (Broo2a): "Repeat every week" NOT ticked = only on these dates (this week's days still to come, + next week from Wednesday).
+  // None = every week on its weekdays.
+  const weekOf = f => { const d = Array.isArray(f.dates) ? [...new Set(f.dates.filter(isMustDate))].sort().slice(0, 60) : [];
+    return d.length ? { dates: d } : {}; };
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.
@@ -1205,9 +1207,15 @@ let customActTypes = [];
 const allActTypes = () => [...ACT_TYPES, ...customActTypes.map(t => [t.key, t.emoji, t.name])];
 const isScoredType = k => ["study", "schoolapp", "activity", "sport", "habit"].includes(k) || customActTypes.some(t => t.key === k && t.scored);
 const ACT_TYPE_KEYS = ACT_TYPES.map(t => t[0]);
-// 📅 v267 (Broo2a): is this activity on that date? An activity made "for this week only" has from..until; others: every week.
-function actOnDate(a, ymd) { return !a || !a.until || (ymd >= (a.from || "") && ymd <= a.until); }
-function actEnded(a) { return !!(a && a.until && a.until < todayYmd()); }
+// 📅 v267 (Broo2a): is this activity on that date? One made without "Repeat every week" has its dates; others: every week.
+function actOnDate(a, ymd) { return !a || !Array.isArray(a.dates) || !a.dates.length || a.dates.includes(ymd); }
+function actEnded(a) { return !!(a && Array.isArray(a.dates) && a.dates.length && a.dates[a.dates.length - 1] < todayYmd()); }
+// 📅 v267 the dates the wizard offers (not ticked "Repeat every week"): this week's days still to come (week = calendar week,
+// Sat–Fri by default); from Wednesday on (3 days or fewer left) the whole next week too. → [[label, [dates]], …]
+function eventDateRows() {
+  const t = todayYmd(), left = calWeekDates(0).filter(ds => ds >= t);
+  return [["This week", left], ...(left.length <= 3 ? [["Next week", calWeekDates(1)]] : [])];
+}
 // An activity saved before types existed gets one, once (then it's kept): a name with "school" → "other" (on the calendar, no score),
 // everything else → "activity". An unknown type → "activity". (Hoisted: cleanData uses it while loading.)
 function isMustDate(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v); }   // (⭐ v191 an activity's Must-do: the date it started)

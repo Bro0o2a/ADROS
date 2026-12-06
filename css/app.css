@@ -5360,3 +5360,10 @@ button.wz-big small { display: block; font: 600 12px/1.25 Nunito, sans-serif; co
 .wz-rep input { width: 22px; height: 22px; margin: 1px 0 0; flex: 0 0 auto; accent-color: #6cc070; }
 .wz-rep b { display: block; font: 800 15px/1.2 Nunito, sans-serif; color: #3b2a1e; }
 .wz-rep small { display: block; font: 600 12px/1.3 Nunito, sans-serif; color: #7a6656; }
+.wz-row { font: 800 12px/1.2 Nunito, sans-serif; color: #8a7766; margin: 8px 2px 4px; text-transform: uppercase; letter-spacing: .04em; }
+.wz-dates { flex-wrap: nowrap; }
+.wz-dates button.qa3-day { flex: 0 0 calc((100% - 30px) / 7); }
+.wz-edhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0 0; padding: 8px 12px; border-radius: 16px; background: #fdf1d8; }
+.wz-edhead b { font: 800 15px/1.2 Nunito, sans-serif; color: #3b2a1e; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wz-edhead .linkish, .wz .wz-del { min-height: 0; background: none; box-shadow: none; border: 0; padding: 4px 6px; font-weight: 800; color: #7a6656; }
+.wz .wz-del { display: block; margin: 10px auto 0; color: #b3261e; }

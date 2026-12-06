@@ -48,6 +48,7 @@ const SET_GROUPS = [
     ["userList", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} in the plan`; }],
     ["@school", "school", "#e1ecfa", "School settings", "Curriculum, year, subjects"],
     ["bed-set", "k-calendar", "#fbf0d4", "Week settings", () => data.bedAll && data.bedAll.wd ? `Bedtime ${clock(toMin(data.bedAll.wd), true)} · weekend, school hours` : "Week, weekend, bedtimes, school hours"],
+    ["rtSetCard", "c-clock", "#e1ecfa", "Routines", "Meals, shower, bedtime routine"],
     ["exportBtn", "svg:save", "#efe6fb", "Save a copy", "Save or bring back a backup file"]]],
   ["More settings", [["dayHours", "svg:sun", "#fdeacc", "My day", "When each day starts and ends"], ["maxTogether", "svg:list", "#e1ecfa", "Planning", "How many things at once"],
     ["starCard", "svg:star", "#fbf0d4", "Shining Star and extras", "Day, time, extra worksheets"], ["prMine", "svg:moon", "#e3e0f7", "Prayer times", "City and times"],
@@ -62,6 +63,9 @@ const setRowInner = (ic, bg, title, sub, extra = "") => `${setIcon(ic, bg)}<span
 const setOpen = new Set();
 function settingsMenu() {
   const scr = $("scr-settings");
+  // 🧺 v267 (Broo2a): the Routines list moves here from the Add page (parents only); same form, same 💾 Save bar
+  if (!$("rtSetCard") && $("rtCard")) { scr.insertAdjacentHTML("beforeend", `<div class="card" id="rtSetCard"></div>`); const rc = $("rtCard"); rc.classList.remove("card", "add-panel"); rc.hidden = false; $("rtSetCard").appendChild(rc); }
+  if ($("rtSetCard")) { $("rtSetCard").hidden = !isParentDevice(); if (isParentDevice()) drawRoutineList(); }
   const cardOf = key => { const el = $(key) || scr.querySelector("." + key); return el && (el.classList.contains("card") ? el : el.closest(".card")); };
   if (!scr.querySelector(".set3-top")) {
     scr.querySelector("h1.page-title").insertAdjacentHTML("afterend", `<div class="set3-top"><h2>Settings</h2><small>backup, privacy, help, sign out</small></div><div class="set3-buddy" id="set3Buddy"></div>`
