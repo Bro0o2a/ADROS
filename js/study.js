@@ -1819,13 +1819,15 @@ function wsGuard(ws) {
 // next to a) b) c), not letters, so a wrong letter key can't happen and the checker marks by meaning.
 // "📦 Word box: Chasing animals for meat · Picking berries and nuts · …" (shuffled) · "a) Hunting: ____" · key "a) Chasing animals for meat; …"
 function wsMatchToBox(q, m, ar) {
-  const abc = "abcdefgh", box = [...m.right].sort((x, y) => hash36(x + "|" + q.number).localeCompare(hash36(y + "|" + q.number)));
-  const ans = m.left.map((_, i) => { const L = m.key[i + 1], k = m.letters.indexOf(L); return k >= 0 && m.right[k] ? `${abc[i]}) ${m.right[k]}` : ""; });
-  if (ans.some(a => !a)) return { ...q, kind: "short_answer", options: [], left: undefined, right: undefined, answer_lines: Math.max(q.answer_lines || 0, 2) };
-  const head = ar ? "اختر من الكلمات التالية واكتب ما يناسب كل واحدة:" : "Write the words that go with each one. Choose from the following words:";
-  const prompt = `${head}\n${box.map(x => ("★ " + x).replace(/ /g, "\u00a0")).join("      ")}\n` + m.left.map((x, i) => `${abc[i]}) ${x}: ____`).join("\n");   // (Broo2a: no "Word box" label, the words in one line with spaces)
+  // (v266 Broo2a: the SHORT words go up in the list, the long sentences go down with a blank: the kid writes one word per sentence)
+  const abc = "abcdefgh", words = [...m.left].sort((x, y) => hash36(x + "|" + q.number).localeCompare(hash36(y + "|" + q.number)));
+  const wordOf = m.right.map((_, k) => { const n = Object.keys(m.key).find(n => m.key[n] === m.letters[k]); return n ? m.left[n - 1] : ""; });
+  const rows = m.right.map((x, k) => ({ x, w: wordOf[k] })).filter(r => r.w);   // (an extra sentence that matches nothing is left out)
+  if (rows.length !== m.left.length) return { ...q, kind: "short_answer", options: [], left: undefined, right: undefined, answer_lines: Math.max(q.answer_lines || 0, 2) };
+  const head = ar ? "اختر من الكلمات التالية واكتب الكلمة المناسبة في كل فراغ:" : "Fill in each blank with a word. Choose from the following words:";
+  const prompt = `${head}\n${words.map(x => ("★ " + x).replace(/ /g, "\u00a0")).join("      ")}\n` + rows.map((r, i) => `${abc[i]}) ____ : ${r.x}`).join("\n");
   const { left, right, ...rest } = q;
-  return { ...rest, kind: "fill_blank", options: [], prompt, answer: ans.join("; "), answer_lines: 0 };
+  return { ...rest, kind: "fill_blank", options: [], prompt, answer: rows.map((r, i) => `${abc[i]}) ${r.w}`).join("; "), answer_lines: 0 };
 }
 // 🛡️ v255 (Broo2a's photo: "Which one is written correctly?" A) the cat sat on the mat.  B) The cat sat on the mat → NO right choice):
 // a multiple choice question needs 3 or more choices, and when choices differ ONLY in capitals or punctuation, the answer must be
