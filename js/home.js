@@ -205,10 +205,39 @@ function needsItems() {
   if (noSchool.length) out.push({ key: "noschool", text: `🏫 Add ${noSchool.map(k => k.name).join(", ")}'s school`,
     html: `<div class="card"><p class="hint">${safe(noSchool.map(k => k.name).join(" and "))} ${noSchool.length === 1 ? "has" : "have"} no school set yet. Add it, so school dates from a newsletter go on the right kids' calendars.</p>
       <div class="btnrow"><button class="primary" data-schoolset="${safe(noSchool[0].id)}">🏫 Add ${safe(noSchool[0].name)}'s school</button></div></div>` });
+  // 🧭 v267 (Broo2a): events made without "↻ Repeat every week": ended (last 7 days) → add again / every week; a short one tomorrow;
+  // and ✨ the ones ADROS couldn't fit
+  if (isParentId(me)) {
+    const t = todayYmd(), tm = addDaysYmd(t, 1), wk = addDaysYmd(t, -7), d1 = ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`;
+    const evs = [...data.fixed.map(a => ["fx", a]), ...data.flexible.map(a => ["fl", a])].filter(([, a]) => a.dates && a.dates.length);
+    const ended = evs.filter(([, a]) => { const l = a.dates[a.dates.length - 1]; return l < t && l >= wk; });
+    ended.forEach(([k, a]) => { const l = a.dates[a.dates.length - 1];
+      out.push({ key: "evend-" + a.id, text: `🔚 ${a.name} (${namesOf(a.users)}) ended on ${d1(l)}`,
+        html: `<div class="card"><p>🔚 <b>${safe(a.name)}</b> (${safe(namesOf(a.users))}) ended on ${d1(l)}. Add it again for next week?</p>
+          <div class="btnrow"><button class="primary" data-evagain="${k}|${safe(a.id)}">➕ Add next week</button><button data-evevery="${k}|${safe(a.id)}">↻ Every week</button></div></div>` }); });
+    const soon = evs.filter(([k, a]) => k === "fx" && a.dates.length <= 3 && a.dates.includes(tm));
+    soon.forEach(([, a]) => out.push({ key: "evsoon-" + a.id, text: `📅 ${a.name} (${namesOf(a.users)}) is tomorrow at ${clock(toMin(a.start), true)}`,
+      html: `<div class="card"><p>📅 <b>${safe(a.name)}</b> (${safe(namesOf(a.users))}) is tomorrow, ${d1(tm)}, ${clock(toMin(a.start), true)}–${clock(toMin(a.end), true)}.</p>
+        <div class="btnrow"><button data-go="mine">📅 See the calendar</button></div></div>` }));
+    const nofit = hasPlan() ? missedSessions() : [];   // (✨ ADROS suggests the fixes: one longer session, twice that day …)
+    if (nofit.length) out.push({ key: "nofit", text: nofit.length === 1 ? `✨ ${nofit[0].act.name} (${namesOf(nofit[0].act.users)}) didn't fit. ADROS has ideas` : `✨ ${nofit.length} events didn't fit this week`,
+      html: `<div class="card">${nofit.map(x => `<p>✨ <b>${safe(x.act.name)}</b> (${safe(namesOf(x.act.users))}): ${x.missing} ${x.missing === 1 ? "time" : "times"} didn't fit this week.</p>`).join("")}
+        <div class="btnrow"><button class="primary" data-missed>See ADROS ideas (longer session, twice a day …)</button></div></div>` });
+  }
   const nl = newsletterDue();
   if (nl.length) out.push({ key: "nl", text: `📰 Newsletter for ${nl.map(k => k.name).join(", ")}`, html: newsletterNudgeHtml() });
   return out;
 }
+// 🔚 v267 an ended "this week only" event: ➕ again on the next date of each of its weekdays, or ↻ every week from now
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-evagain], [data-evevery]"); if (!b || !isParentId(me)) return;
+  const [k, id] = (b.dataset.evagain || b.dataset.evevery).split("|"), a = (k === "fx" ? data.fixed : data.flexible).find(x => x.id === id); if (!a) return;
+  if ("evevery" in b.dataset) delete a.dates;
+  else { const t = todayYmd(), wds = [...new Set(a.dates.map(weekdayOf))];
+    a.dates = wds.map(wd => addDaysYmd(t, (wd - weekdayOf(t) + 7) % 7)).sort(); }
+  if (saveChanges()) toast("evevery" in b.dataset ? `↻ ${a.name}: every week now` : `➕ ${a.name}: added for the coming days`, 3000, "#16a34a");
+  render();
+});
 // ✕ v212 (Broo2a): a "Needs you" line can be closed (this device only). It comes back when its text changes (something new).
 const NEEDS_HIDE_KEY = SAVE_KEY + ".needsHidden";
 function needsHidden() { try { return JSON.parse(localStorage.getItem(NEEDS_HIDE_KEY)) || {}; } catch (e) { return {}; } }
@@ -372,10 +401,9 @@ function familyRowHtml() {
       ...(dad ? [{ attr: "data-calsetopen", label: "⚙️ Calendar settings", sub: safe(calSetupSummary()) }] : []),
       // 🔍 v180: the sessions the plan couldn't fit, with fixes to tap
       ...(dad && hasPlan() ? (m => [{ attr: "data-missed", label: "Missed sessions", sub: m ? "Didn't fit this week: see how to fit them" : "Everything fit this week 🎉", badge: m ? `${m} missing` : "" }])(missedSessions().reduce((n, x) => n + x.missing, 0)) : []),
-      { label: "➕ Add activities", sub: "School, clubs, work, sports", opts: [['data-addopen="fx"', "📌 Fixed"], ['data-addopen="fl"', "🔄 Flexible"],
-        ...(dad ? [['data-addopen="rt"', "🧺 Routines"], ['data-addopen="ty"', "🏷️ Types"]] : [])] },
-      ...(dad ? [{ plan: true, label: "Plan my week", sub: "Fit all the activities together" }] : []),
-      { attr: "data-onedaynew", label: "One-day event", sub: "Something on one date only" }]],   // (🔄 Make a new plan: on top of the calendar)
+      { label: "➕ Add your Event", sub: "Study, school, clubs, sports, appointments", opts: [['data-addopen="fx"', "📌 Fixed time"], ['data-addopen="fl"', "✨ ADROS picks"],
+        ...(dad ? [['data-rtopen', "🧺 Routines"]] : [])] },
+      ...(dad ? [{ plan: true, label: "Plan my week", sub: "Fit all the activities together" }] : [])]],   // (🧭 v267 Broo2a: no One-day event: the wizard's "Pick dates" does it)   // (🔄 Make a new plan: on top of the calendar)
     ["The kids", [...(dad ? [{ attr: "data-schoolset", label: "🏫 School settings", sub: "School, curriculum, year, worksheets a day" }] : []), { attr: "data-report", label: "How are my kids doing?", sub: "Scores, study and habits" },
       { attr: 'data-go="kidswork"', label: "Kids' work today", sub: "Live, as they do it" },
       { attr: 'data-go="points"', label: "Points and leaderboard", sub: "This week's scores" },
@@ -405,7 +433,8 @@ function calSetupSummary() {
   return `Week starts ${SHORT[calWeekStartOf()]} · Day ${clock(st, true)}${bed ? `–${clock(toMin(bed.wd), true)}` : ""}${sc ? ` · School ${clock(toMin(sc.start), true)}–${clock(toMin(sc.end), true)}` : ""}`;
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-calsetopen], [data-addopen]"); if (!b || !isParentId(me)) return;
+  const b = e.target.closest && e.target.closest("[data-calsetopen], [data-addopen], [data-rtopen]"); if (!b || !isParentId(me)) return;
+  if ("rtopen" in b.dataset) { setOpen.add("rtSetCard"); go("settings"); settingsMenu(); return setTimeout(() => { const c = $("rtSetCard"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }   // (🧺 v267 Routines live in ⚙️ Settings)
   if ("calsetopen" in b.dataset) {
     bedDraft = null;
     qePop("⚙️ Calendar settings", "", [["Close", null]]);
@@ -414,8 +443,9 @@ document.addEventListener("click", e => {
     return;
   }
   const k = b.dataset.addopen;
-  go("add"); addOpen = { fx: false, fl: false, rt: false, ty: false, [k]: true }; addWho = null; drawAddSections();
-  const btn = $({ fx: "secFxBtn", fl: "secFlBtn", rt: "secRtBtn", ty: "secTyBtn" }[k]); if (btn) setTimeout(() => btn.scrollIntoView({ block: "start" }), 50);
+  // (🧭 v267: 📌 / ✨ open the Add your Event wizard with that plan picked)
+  go("add"); addOpen = { fx: false, fl: false, rt: false }; addWho = null; qa = Object.assign(qaFresh(), { mode: k === "fl" ? "fl" : "fx" }); drawAddSections();
+  setTimeout(() => { const w = $("qa3"); if (w) w.scrollIntoView({ block: "start" }); }, 50);
 });
 // 💬 v213 Ask us: an email to the app's support address (the phone's email app opens)
 document.addEventListener("click", e => {

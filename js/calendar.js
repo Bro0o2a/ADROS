@@ -11,7 +11,7 @@ function oneDayClashes(e) {
   const s = toMin(e.from), t = toMin(e.to), hits = it => it.start < t && s < it.end && it.people.some(p => e.who.includes(p));
   if (hasPlan() && data.plan.dates[e.date]) return planDay(e.date).items.filter(it => !it.gone && hits(it))
     .map(it => ({ actId: it.actId, name: it.name, fixed: !!it.fixed, start: it.start, end: it.end, users: it.users }));
-  return data.fixed.filter(f => f.days.includes(weekdayOf(e.date))).map(f => ({ actId: f.id, name: f.name, fixed: true, start: toMin(f.start), end: toMin(f.end), users: f.users, people: peopleOf(f) }))
+  return data.fixed.filter(f => f.days.includes(weekdayOf(e.date)) && actOnDate(f, e.date)).map(f => ({ actId: f.id, name: f.name, fixed: true, start: toMin(f.start), end: toMin(f.end), users: f.users, people: peopleOf(f) }))
     .filter(hits);
 }
 let od = null;   // the open form: { id (null = new), title, who, date, from, to, clashes? }
@@ -459,8 +459,9 @@ const slotHm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m
 function openSlotAdd(ds, who, gs, ge) {
   if (!isParentDevice()) return;
   if (hasDraft()) return toast("💾 Save your changes first, then add here.", 3500);
-  qa = Object.assign(qaFresh(), { who: exists(who) ? [who] : [], days: [weekdayOf(ds)], from: slotHm(gs), to: slotHm(Math.min(gs + 60, ge)),
-    mode: "fx", once: true, slot: { ds, who, gs, ge } });
+  // (🧭 v267: the Add your Event wizard, ready for this date and free time: 📌 Fixed time, only this date)
+  qa = Object.assign(qaFresh(), { who: exists(who) ? [who] : [], dates: [ds], days: [weekdayOf(ds)], from: slotHm(gs), to: slotHm(Math.min(gs + 60, ge)),
+    mode: "fx", slot: { ds, who, gs, ge } });
   closeCard();
   $("slotTitle").textContent = `➕ Add on ${DAYS[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`;
   $("slotModal").hidden = false;
@@ -522,33 +523,10 @@ function slotPickSave(i) {
   closeSlotAdd(); writeData(); render();
   toast(`📌 ${x.a.name} on ${dayName(ds)} at ${clock(x.at, true)}.`, 3000, "#16a34a");
 }
-// the pop-up's part of the card: the free time, "How often?" and the time (instead of Fixed/Flexible and the day chips)
-function slotQuickHtml() {
-  const s = qa.slot, wd = weekdayOf(s.ds), u = userById(s.who);
-  const chip = (v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" data-qaonce="${v}" aria-pressed="${on}">${label}</button>`;
-  return `<h3 class="qa3-h">How often?</h3><div class="qa3-mode">${chip(1, qa.once, `Only ${SHORT[wd]} ${fromYmd(s.ds).getDate()}`)}${chip(0, !qa.once, `Every ${DAYS[wd]}`)}</div>
-    <p class="hint">${qa.once ? "Only on that date, with a 📌. It isn't scored." : `A fixed activity, every ${DAYS[wd]}.`}</p>
-    <h3 class="qa3-h">Time</h3><div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="From"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="To"></div>
-    ${u && !isParentId(u.id) && hasPlan() ? `<button type="button" class="linkish qa3-more" data-slotmove>More choices for ${safe(u.name)}'s day</button>` : ""}`;
-}
 function slotSave(win) {
-  qaRead();
-  const s = qa.slot, P = qaPresets()[qa.t], name = (qa.name.trim() || (P ? P[0] : "")).slice(0, 40), err = t => { qa.err = t; drawQuick(); };
-  if (!name) return err("Pick a type or type a name.");
-  if (!qa.who.length) return err("Tap who it is for.");
-  if (!isHm(qa.from) || !isHm(qa.to) || toMin(qa.to) <= toMin(qa.from)) return err("The end time must be after the start time.");
-  if (qa.once) {   // 📌 a one-day event (its own clash step: move them / remove them for that day)
-    const ev = { id: null, title: name, who: [...qa.who], date: s.ds, from: qa.from, to: qa.to };
-    closeSlotAdd(); od = ev;
-    const clashes = oneDayClashes(od);
-    if (clashes.length) { od.clashes = clashes; drawOneDay(); $("odModal").hidden = false; return; }
-    return finishOneDay([], false);
-  }
-  qa.days = [weekdayOf(s.ds)]; qa.mode = "fx";
-  const keep = qa; qaSave(win);   // (the usual ➕ Add: the same clash checks and "Use this one instead")
-  if (qa === keep) return;   // not saved: the reason is on the card
+  const keep = qa; qaSave(win);   // (🧭 v267 the wizard's usual Save: the same clash checks and "Use this one instead"; it saves at once)
+  if (qa === keep) return;        // not saved: the reason is on the card
   closeSlotAdd();
-  saveChanges();   // (💾 straight away, so it's on the calendar now)
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-slotadd]"); if (!b || !isParentDevice()) return;
@@ -1516,15 +1494,13 @@ function drawMine() {
   const needPlan = isParentId(me) && (!real || planIsOld());
   $("mineActions").innerHTML = `<div class="cal-main-btns">
       ${isParentId(me) && real && !editMode ? `<button class="cal-big edit-cal-btn" data-editcal><span class="e">✏️</span>Edit calendar</button>` : ""}
-      <button class="cal-big" data-go="add"><span class="e">➕</span>Activities</button>
+      <button class="cal-big" data-go="add"><span class="e">➕</span>Add event</button>
       ${parent ? `<button class="cal-big ${calMore ? "on" : ""}" data-calmore aria-expanded="${calMore}"><span class="e">☰</span>More</button>` : ""}</div>
     ${needPlan ? `<button class="pill primary cal-plan" data-plan>✨ Plan my week</button>` : ""}
     ${parent && calMore ? `<div class="cal-more">
       ${real && !needPlan ? `<button class="pill" data-plan>✨ Plan my week</button>` : ""}
-      ${real ? `<button class="pill" data-newplan>🔄 Make a new plan</button>` : ""}
-      <button class="pill" data-onedaynew>📌 One-day event</button>
-      <button class="pill" data-pactnew>👨‍👩‍👧 My own activity (work, travel)</button>
-      ${isParentId(me) ? `<button class="pill" data-printmenu>🖨️ Schedules to tick</button>` : ""}<button class="pill" data-printcal>🖨️ Print this calendar</button></div>` : ""}`;
+      ${""/* 🧭 v267 (Broo2a): no 🔄 Make a new plan, 📌 One-day event or 👨‍👩‍👧 My own activity here: the Add your Event wizard does it all */}
+      <button class="pill" data-printcal>🖨️ Print calendar</button></div>` : ""}`;
   // ⚠ The plan's notes (parents, on Everyone) / "not in the plan yet" (kids)
   let top = "";
   if (isParentId(me) && all && real) {
@@ -1776,45 +1752,6 @@ document.addEventListener("click", e => {
 
 // (The old "Everyone's plan" and "View all plan" pages are now 📅 Calendar → Everyone. These are still read by older taps.)
 let allFilter = "all";     // (older) "all" or one person
-// The activity's name for View all plan: "🏫 School", "🔢 Math", "Gym_kids" (no names list, no "with …")
-function viewTitle(b) {
-  const subject = !b.fixed && findSubject(b.name), te = actEmoji(b.name, b.type);   // (⭐ the type's emoji next to the name)
-  return `${te} ${subject ? subject.name : b.name}`;
-}
-// 📅 Week summary: rows = people, columns = Mon–Sun. Each cell: that person's activities as one-line chips
-// ("7:30 🏫 School"), with ✓ on done ones. At the end of the row: "Done 12/20 ⭐ 60" (their own activities and points).
-function weekSummaryHtml(days, paper) {
-  const today = todayYmd(), pts = pointsByUser();
-  const head = `<tr><th class="vs-corner"></th>${days.map(day => `<th class="${day.date === today && !paper ? "today" : ""}">${dayHead(day.date)}</th>`).join("")}<th>This week</th></tr>`;
-  const body = data.users.map(u => {
-    const c = colorsOf(u);
-    let own = 0, done = 0;
-    const cells = days.map(day => {
-      const items = day.items.filter(it => it.people.includes(u.id)).sort((a, b) => a.start - b.start);
-      return `<td>${items.map(it => {
-        const mine = it.users.includes(u.id);
-        const ok = mine ? isDone(day.date, it.actId, u.id) : it.users.every(x => isDone(day.date, it.actId, x));
-        if (mine) { own++; if (ok) done++; }
-        return `<div class="vs-chip ${ok ? "done" : ""}" style="${blockColors(it)}" title="${safe(it.name)} · ${clock(it.start, true)}–${clock(it.end, true)}">${
-          ok ? "✓ " : ""}${clock(it.start)} ${safe(viewTitle(it))}</div>`;
-      }).join("")}</td>`;
-    }).join("");
-    return `<tr style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><th class="vs-who">${safe(u.emoji)} ${safe(u.name)}</th>${cells}
-      <td class="vs-total">${isParentId(u.id) ? "" : `Done ${done}/${own} ⭐ ${pts[u.id] || 0}`}</td></tr>`;   // (👨‍👩‍👧 parents: no ticks or points)
-  }).join("");
-  return `<div class="vs-scroll"><table class="vs-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
-}
-// 🖨️ Print from View all plan: the Week summary on one landscape page
-function summaryPage() {
-  return `<section class="p-page" style="--soft:#ede9fe;--ink:#4c1d95">
-    <div><div class="p-title">👨‍👩‍👧‍👦 Everyone's Week ⭐ ${weekRange()}</div>
-      <div class="p-sub">Each color is one person. ✓ = done.</div></div>
-    ${weekSummaryHtml(printDays(), true)}</section>`;
-}
-
-
-
-
 // =====================================================================
 //  PRINT: paper schedules — one A4 page (sideways) per person
 // =====================================================================
@@ -1975,26 +1912,6 @@ function printList() {
 // ---------- 🖨️ Print on the calendar pages: the whole week, in rows by time of day, on one landscape page ----------
 // who = one person's id, or "all" (everyone together, for "View all plan").
 // Always the whole week (Monday to Sunday), even on a phone that shows one day.
-function gridPage(who) {
-  const all = who === "all", u = all ? null : userById(who);
-  // The same rows by time as on screen; each activity keeps its colored block with ☐ boxes
-  const table = paperTable(who, (it, same) => {
-    const subject = findSubject(it.name);
-    const what = it.fixed ? `${isSchoolName(it.name) ? "🏫" : "📌"} ${it.name}` : subject ? `${subject.emoji} ${subject.name}` : it.name;
-    const who2 = all || it.users.some(id => id !== who) ? emojisOf(it.users) + " " : "";
-    const withDad = helperOf(it) && who !== it.helper ? ` · with ${helperOf(it).name}` : "";
-    const boxes = (all ? it.users : [who]).map(() => `<span class="p-box"></span>`).join("");
-    return `<div class="pg-ev" style="${blockColors(it)}">
-        <span class="pg-boxes">${boxes}</span><div><b>${clock(it.start)}–${clock(it.end)}</b> ${safe(who2 + what + withDad)}${pSame(same)}</div></div>`;
-  }, r => `<div class="pg-rt">${safe(r.emoji)} ${safe(r.name)}</div>`);
-  const c = all ? { soft: "#ede9fe", ink: "#4c1d95" } : colorsOf(u);
-  return `<section class="p-page" style="--soft:${c.soft};--ink:${c.ink}">
-    <div><div class="p-title">${all ? "👨‍👩‍👧‍👦 Everyone's Week" : `${safe(u.emoji)} ${safe(u.name)}'s Week`} ⭐ ${weekRange()}</div>
-      <div class="p-sub">Tick the box ☐ when you finish each activity!${all ? " Each color is one person." : ""}</div></div>
-    ${table}
-    ${all ? `<div class="p-legend">${data.users.map(x => `<span style="--c:${colorsOf(x).color}"><i></i>${safe(x.emoji)} ${safe(x.name)}</span>`).join("")}</div>` : ""}
-  </section>`;
-}
 // (🖨️ The Calendar print is ONLY the week calendar, one landscape page: this "Good habits" table isn't printed any more.)
 // The "Good habits" table for a kid's printout: habits as rows, Mon–Sun as columns, empty boxes to tick.
 // Split in two tables side by side so it stays small.
@@ -2010,12 +1927,11 @@ function habitsTableHtml(who) {
     <div class="hb-tables">${table(list.slice(0, half))}${table(list.slice(half))}</div></div>`;
 }
 
-// The calendar that's showing: one person's, or everyone's (📅 Calendar → Everyone)
+// 🖨️ v267 (Broo2a): ONE print = the calendar with ☐ boxes to tick. Parents pick who; a kid prints their own.
 function printCalendar() {
   if (!printDays()) return toast("There's no plan yet, so there's nothing to print.", 3500);
-  // Everyone: the Week summary table on one landscape page
-  buildPages([calWho === "all" ? summaryPage() : gridPage(calWho || me)]);
-  window.print();
+  if (isParentId(me)) return openPrintMenu();
+  printFor(me);
 }
 
 // ---------- 🖨️ Print family week (home page): everyone, clean and professional ----------

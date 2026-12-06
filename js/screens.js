@@ -21,7 +21,7 @@ function go(name, fromHistory) {
   if (name === "kidswork" && !isParentDevice()) name = "home";   // 👀 Your kids' work today: parents only
   if (name === "kid" && (!isParentDevice() || !exists(kidPage))) name = "home";   // 👧 the Kid page: parents only
   // ✏️ Add activities opens CLOSED and simple every time (no list or form open)
-  if (name === "add" && screen !== "add") { addOpen = { fx: false, fl: false, rt: false, ty: false }; resetFixedForm(); resetFlexForm(); closeRoutineForm(); }
+  if (name === "add" && screen !== "add") { addOpen = { fx: false, fl: false, rt: false }; resetFixedForm(); resetFlexForm(); closeRoutineForm(); }
   // 👤 This device is always the person signed in on it (no "Switch user" / "Who are you?"): see deviceMe
   if (!exists(me)) { const dm = deviceMe(); if (dm) me = dm; }
   if (name === "start" && exists(me)) name = "home";
@@ -219,7 +219,6 @@ function showTimeShort(short) {
 }
 // The small live line on ✏️ Add activities (parents), red when it doesn't fit
 // (v231 clearer words: "Layla: 2 h 30 min of flexible activities · 79 h free in the next 7 days")
-const timeLineHtml = () => "Flexible activities in the next 7 days: " + timeBudget().map(x => `<span class="${x.need > x.free ? "over" : ""}">${safe(x.kid.name)} ${x.need ? hmText(x.need) : "none yet"} <small>(${hmText(x.free)} free)</small></span>`).join(" · ");
 // The "Saved! ✓" box with "📅 See the calendar" under it (goes away by itself after a few seconds)
 let savedTimer = null;
 function showSaved() {
