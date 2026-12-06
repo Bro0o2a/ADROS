@@ -459,8 +459,9 @@ const slotHm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m
 function openSlotAdd(ds, who, gs, ge) {
   if (!isParentDevice()) return;
   if (hasDraft()) return toast("💾 Save your changes first, then add here.", 3500);
-  qa = Object.assign(qaFresh(), { who: exists(who) ? [who] : [], days: [weekdayOf(ds)], from: slotHm(gs), to: slotHm(Math.min(gs + 60, ge)),
-    mode: "fx", once: true, slot: { ds, who, gs, ge } });
+  // (🧭 v267: the Add your Event wizard, ready for this date and free time: 📌 Fixed time, only this date)
+  qa = Object.assign(qaFresh(), { who: exists(who) ? [who] : [], dates: [ds], days: [weekdayOf(ds)], from: slotHm(gs), to: slotHm(Math.min(gs + 60, ge)),
+    mode: "fx", slot: { ds, who, gs, ge } });
   closeCard();
   $("slotTitle").textContent = `➕ Add on ${DAYS[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`;
   $("slotModal").hidden = false;
@@ -522,33 +523,10 @@ function slotPickSave(i) {
   closeSlotAdd(); writeData(); render();
   toast(`📌 ${x.a.name} on ${dayName(ds)} at ${clock(x.at, true)}.`, 3000, "#16a34a");
 }
-// the pop-up's part of the card: the free time, "How often?" and the time (instead of Fixed/Flexible and the day chips)
-function slotQuickHtml() {
-  const s = qa.slot, wd = weekdayOf(s.ds), u = userById(s.who);
-  const chip = (v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" data-qaonce="${v}" aria-pressed="${on}">${label}</button>`;
-  return `<h3 class="qa3-h">How often?</h3><div class="qa3-mode">${chip(1, qa.once, `Only ${SHORT[wd]} ${fromYmd(s.ds).getDate()}`)}${chip(0, !qa.once, `Every ${DAYS[wd]}`)}</div>
-    <p class="hint">${qa.once ? "Only on that date, with a 📌. It isn't scored." : `A fixed activity, every ${DAYS[wd]}.`}</p>
-    <h3 class="qa3-h">Time</h3><div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="From"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="To"></div>
-    ${u && !isParentId(u.id) && hasPlan() ? `<button type="button" class="linkish qa3-more" data-slotmove>More choices for ${safe(u.name)}'s day</button>` : ""}`;
-}
 function slotSave(win) {
-  qaRead();
-  const s = qa.slot, P = qaPresets()[qa.t], name = (qa.name.trim() || (P ? P[0] : "")).slice(0, 40), err = t => { qa.err = t; drawQuick(); };
-  if (!name) return err("Pick a type or type a name.");
-  if (!qa.who.length) return err("Tap who it is for.");
-  if (!isHm(qa.from) || !isHm(qa.to) || toMin(qa.to) <= toMin(qa.from)) return err("The end time must be after the start time.");
-  if (qa.once) {   // 📌 a one-day event (its own clash step: move them / remove them for that day)
-    const ev = { id: null, title: name, who: [...qa.who], date: s.ds, from: qa.from, to: qa.to };
-    closeSlotAdd(); od = ev;
-    const clashes = oneDayClashes(od);
-    if (clashes.length) { od.clashes = clashes; drawOneDay(); $("odModal").hidden = false; return; }
-    return finishOneDay([], false);
-  }
-  qa.days = [weekdayOf(s.ds)]; qa.mode = "fx";
-  const keep = qa; qaSave(win);   // (the usual ➕ Add: the same clash checks and "Use this one instead")
-  if (qa === keep) return;   // not saved: the reason is on the card
+  const keep = qa; qaSave(win);   // (🧭 v267 the wizard's usual Save: the same clash checks and "Use this one instead"; it saves at once)
+  if (qa === keep) return;        // not saved: the reason is on the card
   closeSlotAdd();
-  saveChanges();   // (💾 straight away, so it's on the calendar now)
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-slotadd]"); if (!b || !isParentDevice()) return;

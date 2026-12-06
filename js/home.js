@@ -219,9 +219,10 @@ function needsItems() {
     soon.forEach(([, a]) => out.push({ key: "evsoon-" + a.id, text: `📅 ${a.name} (${namesOf(a.users)}) is tomorrow at ${clock(toMin(a.start), true)}`,
       html: `<div class="card"><p>📅 <b>${safe(a.name)}</b> (${safe(namesOf(a.users))}) is tomorrow, ${d1(tm)}, ${clock(toMin(a.start), true)}–${clock(toMin(a.end), true)}.</p>
         <div class="btnrow"><button data-go="mine">📅 See the calendar</button></div></div>` }));
-    const nofit = hasPlan() ? (data.plan.warnings || []).filter(w => / only fit /.test(w)) : [];
-    if (nofit.length) out.push({ key: "nofit", text: nofit.length === 1 ? `✨ ${nofit[0].split("(")[0].replace(/"/g, "").trim()} didn't fit. Pick another day?` : `✨ ${nofit.length} events didn't fit this week`,
-      html: `<div class="card">${nofit.map(w => `<p>✨ ${safe(w)}</p>`).join("")}<div class="btnrow"><button class="primary" data-missed>See how to fit them</button></div></div>` });
+    const nofit = hasPlan() ? missedSessions() : [];   // (✨ ADROS suggests the fixes: one longer session, twice that day …)
+    if (nofit.length) out.push({ key: "nofit", text: nofit.length === 1 ? `✨ ${nofit[0].act.name} (${namesOf(nofit[0].act.users)}) didn't fit. ADROS has ideas` : `✨ ${nofit.length} events didn't fit this week`,
+      html: `<div class="card">${nofit.map(x => `<p>✨ <b>${safe(x.act.name)}</b> (${safe(namesOf(x.act.users))}): ${x.missing} ${x.missing === 1 ? "time" : "times"} didn't fit this week.</p>`).join("")}
+        <div class="btnrow"><button class="primary" data-missed>See ADROS ideas (longer session, twice a day …)</button></div></div>` });
   }
   const nl = newsletterDue();
   if (nl.length) out.push({ key: "nl", text: `📰 Newsletter for ${nl.map(k => k.name).join(", ")}`, html: newsletterNudgeHtml() });

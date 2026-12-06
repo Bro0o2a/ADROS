@@ -1212,9 +1212,9 @@ function actOnDate(a, ymd) { return !a || !Array.isArray(a.dates) || !a.dates.le
 function actEnded(a) { return !!(a && Array.isArray(a.dates) && a.dates.length && a.dates[a.dates.length - 1] < todayYmd()); }
 // 📅 v267 the dates the wizard offers (not ticked "Repeat every week"): this week's days still to come (week = calendar week,
 // Sat–Fri by default); from Wednesday on (3 days or fewer left) the whole next week too. → [[label, [dates]], …]
-function eventDateRows() {
-  const t = todayYmd(), left = calWeekDates(0).filter(ds => ds >= t);
-  return [["This week", left], ...(left.length <= 3 ? [["Next week", calWeekDates(1)]] : [])];
+function eventDateRows(picked = []) {   // (picked: dates already chosen, e.g. an "Add here" next week, or an event being edited)
+  const t = todayYmd(), left = calWeekDates(0).filter(ds => ds >= t), next = calWeekDates(1);
+  return [["This week", left], ...(left.length <= 3 || picked.some(ds => ds >= next[0]) ? [["Next week", next.filter(ds => ds >= t)]] : [])];
 }
 // An activity saved before types existed gets one, once (then it's kept): a name with "school" → "other" (on the calendar, no score),
 // everything else → "activity". An unknown type → "activity". (Hoisted: cleanData uses it while loading.)
