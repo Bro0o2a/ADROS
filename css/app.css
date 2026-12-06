@@ -5316,3 +5316,13 @@ button.primary:disabled { opacity: .55; filter: grayscale(.3); }
   .star-pop .sp3-face { width: 36px; height: 36px; } .star-pop .sp3-row { padding: 4px 0; }
   .star-pop .sp3-note { margin: 6px 4px; }
 }
+/* 📚 v262 "Already added": the kid's activities in the free time's pop-up */
+.qa3-picks { display: grid; grid-template-columns: 1fr; gap: 8px; }
+button.qa3-pick { display: flex; align-items: center; gap: 10px; min-height: 0; padding: 8px 12px; border-radius: 18px; background: #fff; border: 2px solid #cfe9c9; box-shadow: 0 3px 0 rgba(0,0,0,.06); color: #3b2a1e; text-align: left; width: 100%; }
+button.qa3-pick:hover { border-color: #6cc070; background: #f3faf0; }
+button.qa3-pick.off { opacity: .5; border-color: #eadfd2; cursor: default; }
+.qa3-pick .qa3-pic { width: 40px; height: 40px; object-fit: contain; flex: 0 0 auto; font-size: 30px; line-height: 40px; text-align: center; }
+.qa3-pick span { display: flex; flex-direction: column; min-width: 0; }
+.qa3-pick b { font: 800 16px/1.2 Nunito, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qa3-pick small { font: 600 13px/1.2 Nunito, sans-serif; color: #7a6656; }
+.qa3-or { margin-top: 18px; padding-top: 12px; border-top: 2px dashed #eadfd2; }

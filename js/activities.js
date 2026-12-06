@@ -232,7 +232,7 @@ function drawQuick() {
   const dayChips = [...Array(7)].map((_, i) => { const d = new Date(now); d.setDate(now.getDate() + i); const wd = (d.getDay() + 6) % 7;
     return `<button type="button" class="qa3-day${qa.days.includes(wd) ? " on" : ""}" data-qaday="${wd}" aria-pressed="${qa.days.includes(wd)}"><b>${SHORT[wd]}</b><small>${d.getDate()}</small></button>`; }).join("");
   const chip = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
-  box.innerHTML = `<h3 class="qa3-h">Activity type</h3>
+  box.innerHTML = `${qa.slot ? slotPickHtml() : ""}<h3 class="qa3-h">Activity type</h3>
     <div class="qa3-types">${QA_PRESETS.map(([w, , ic], i) => `<button type="button" class="qa3-tile${qa.t === i ? " on" : ""}" data-qat="${i}" aria-pressed="${qa.t === i}">${ico3d(ic, "qa3-img")}<b>${w}</b></button>`).join("")}</div>
     <label class="small" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${qa.t >= 0 ? QA_PRESETS[qa.t][0] : "e.g. Swimming"}" value="${safe(qa.name)}">
     ${parent ? `<h3 class="qa3-h">Who?</h3><div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
@@ -283,7 +283,7 @@ function qaRead() {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#qa3 button, #qa3s button"); if (!b || !qa) return;
-  const d = b.dataset; if ("slotmove" in d) return;   // (calendar.js)
+  const d = b.dataset; if ("slotmove" in d || "slotpick" in d) return;   // (calendar.js)
   qaRead(); qa.err = "";
   if ("qasave" in d) return qa.slot ? slotSave(false) : qaSave(false);
   if ("qawin" in d) return qa.slot ? slotSave(true) : qaSave(true);
