@@ -696,7 +696,7 @@ function cleanData(d) {
   // 📅 v267 (Broo2a): "Repeat every week" NOT ticked = only on these dates (this week's days still to come, + next week from Wednesday).
   // None = every week on its weekdays.
   const weekOf = f => { const d = Array.isArray(f.dates) ? [...new Set(f.dates.filter(isMustDate))].sort().slice(0, 60) : [];
-    return d.length ? { dates: d } : {}; };
+    return { ...(d.length ? { dates: d } : {}), ...(f.allDay === true ? { allDay: true } : {}) }; };   // (📅 v267 All day too)
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.

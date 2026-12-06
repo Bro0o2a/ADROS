@@ -225,7 +225,7 @@ let qa = null;
 function qaFresh() {
   // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
   return { t: -1, name: "", who: newFormWho(), days: [], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "",
-           kind: "", subs: [], how: "sole", helper: "", repeat: false, dates: [] };   // (🧭 v267 wizard: kind study|act, subjects, alone/with a parent, ↻ every week)
+           kind: "", subs: [], how: "sole", helper: "", repeat: false, dates: [], when: "week", month: 0, allDay: false };   // (📅 when: week | dates | every)   // (🧭 v267 wizard: kind study|act, subjects, alone/with a parent, ↻ every week)
 }
 // 🧭 v267 (Broo2a): ONE "Add your Event" wizard. 1 Plan (📌 Fixed time / ✨ ADROS picks the time) · 2 Type (📚 Study / 🎯 Activity or
 // appointment, the other kinds inside it) · 3 Who + alone/with a parent · 4 Days, times (or how long) and ↻ Repeat every week.
@@ -245,7 +245,8 @@ function wzEdit(mode, id) {
   qa = Object.assign(qaFresh(), { edit: { mode, id: a.id }, mode, kind: study ? "study" : "act", t: qaIdx(type), name: a.name, who: [...a.users],
     subs: study ? subjectIdsOf(a).filter(Boolean) : [], how: a.studyMode === "assisted" ? "assisted" : "sole", helper: a.helper || "",
     repeat: !a.dates, dates: a.dates ? a.dates.filter(ds => ds >= t) : [], days: mode === "fx" ? [...a.days] : [...(a.onDays || [])],
-    from: a.start || "16:00", to: a.end || "17:00", dur: a.duration || 45 });
+    from: a.start || "16:00", to: a.end || "17:00", dur: a.duration || 45, allDay: a.allDay === true,
+    when: !a.dates ? "every" : a.dates.some(ds => !eventDateRows(a.dates).some(([, l]) => l.includes(ds))) ? "dates" : "week" });
   addWho = null; drawAddSections();
   setTimeout(() => { const b = $("qa3"); if (b) b.scrollIntoView({ block: "start" }); }, 30);
 }
@@ -255,6 +256,17 @@ document.addEventListener("click", e => {
   if ("wzdel" in b.dataset) { deleteActivity(ed.id, ed.mode === "fx", false); if ((ed.mode === "fx" ? data.fixed : data.flexible).some(a => a.id === ed.id)) return; }
   qa = null; resetFixedForm(); resetFlexForm(); drawAddSections();
 });
+// 📅 v267 (Broo2a) "Pick dates": a small month calendar (weeks start on the calendar's start day); tap future dates, ‹ › other months
+function monthPickHtml() {
+  const t = todayYmd(), base = fromYmd(t); base.setDate(1); base.setMonth(base.getMonth() + (qa.month || 0));
+  const first = ymd(base), back = (weekdayOf(first) - calWeekStartOf() + 7) % 7, start = addDaysYmd(first, -back);
+  const mon = base.getMonth(), order = [...Array(7)].map((_, i) => SHORT[(calWeekStartOf() + i) % 7]);
+  const cells = [...Array(42)].map((_, i) => addDaysYmd(start, i)).filter((ds, i, all) => i < 35 || fromYmd(all[35]).getMonth() === mon);
+  return `<div class="mp3"><div class="mp3-head"><button type="button" class="mp3-nav" data-qamonth="-1" ${qa.month > 0 ? "" : "disabled"} aria-label="Last month">‹</button>
+    <b>${base.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</b><button type="button" class="mp3-nav" data-qamonth="1" ${(qa.month || 0) < 11 ? "" : "disabled"} aria-label="Next month">›</button></div>
+    <div class="mp3-grid">${order.map(d => `<i>${d.slice(0, 2)}</i>`).join("")}${cells.map(ds => { const out = fromYmd(ds).getMonth() !== mon, past = ds < t, on = qa.dates.includes(ds);
+      return out ? `<span></span>` : `<button type="button" class="mp3-d${on ? " on" : ""}${ds === t ? " today" : ""}" data-qadate="${ds}" ${past ? "disabled" : ""} aria-pressed="${on}">${fromYmd(ds).getDate()}</button>`; }).join("")}</div></div>`;
+}
 let qaWeek = null;   // (🧭 the dates a "this week only" event gets when its Save is pressed: { dates })
 function wizardHtml() {
   const parent = isParentId(me), now = new Date(), fx = qa.mode === "fx", study = qa.kind === "study";
@@ -288,9 +300,12 @@ function wizardHtml() {
       ${qa.how === "assisted" ? `<div class="wz-chips">${helpers.map(u => chip("data-qahelper", safe(u.id), qa.helper === u.id, `${faceHtml(u)} ${safe(u.name)}`)).join("")}</div>
       <small class="wz-note">The parent must be free at this time too.</small>` : ""}</div>` : ""}
     ${step(4, "When")}
-    ${dayChips}
-    <label class="wz-rep"><input type="checkbox" id="qaRepeat" ${qa.repeat ? "checked" : ""}> ${ico3d("c-calendar", "wz-repic")}<span><b>Repeat every week</b><small>${qa.repeat ? "It stays in the calendar every week, on these days." : "Not ticked: only on the dates you pick."}</small></span></label>
-    ${fx ? `<div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="Start"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="End"></div>`
+    <div class="wz-seg wz-when">${chip("data-qawhen", "week", qa.when === "week", `${ico3d("c-day", "wz-pic")}This week`)}${chip("data-qawhen", "dates", qa.when === "dates", `${ico3d("c-calendar", "wz-pic")}Pick dates`)}${chip("data-qawhen", "every", qa.when === "every", `${ico3d("c-star", "wz-pic")}Every week`)}</div>
+    <small class="wz-note">${qa.when === "every" ? "It stays in the calendar every week, on these days." : qa.when === "dates" ? "Tap one or more dates, even weeks ahead." : "Only on the days you tap."}</small>
+    ${qa.when === "dates" ? monthPickHtml() : dayChips}
+    ${qa.when === "dates" && qa.dates.length ? `<small class="wz-note wz-picked">📅 ${[...qa.dates].sort().map(ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()} ${fromYmd(ds).toLocaleDateString("en-US", { month: "short" })}`).join(" · ")}</small>` : ""}
+    ${fx ? `<label class="wz-rep wz-allday"><input type="checkbox" id="qaAllDay" ${qa.allDay ? "checked" : ""}> ${ico3d("c-backpack", "wz-repic")}<span><b>All day</b><small>Like travel: busy the whole day, nothing else is planned for them.</small></span></label>
+      ${qa.allDay ? "" : `<div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="Start"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="End"></div>`}`
       : `<p class="wz-lbl">How long each time?</p><div class="qa3-row">${[15, 30, 45, 60, 90].map(m => chip("data-qadur", m, qa.dur === m, `${m} min`)).join("")}</div>
       <small class="wz-note">One time on each day you picked${(qa.repeat ? qa.days : qa.dates).length ? ` (${(qa.repeat ? qa.days : qa.dates).length} ${qa.repeat ? "a week" : "in all"})` : ""}.</small>`}
     <div class="qa3-err" id="qaErr" role="alert">${qa.err}</div>
@@ -322,7 +337,8 @@ function qaFill() {
   if (wz) { $(p + "Ready").value = "0"; $(p + "Break").value = "0"; }
   // (🧭 v267 Broo2a: no automatic "longer session" / "twice a day": when ADROS can't fit one, the parent is told and picks a fix, see missFixes)
   if (wz && p === "fl") { $("flTwice").checked = false; $("flTwiceDay").checked = false; }
-  if (wz && !qa.repeat) qa.days = [...new Set(qa.dates.map(weekdayOf))];   // (📅 the picked dates' weekdays; the dates are saved too, see qaWeek)
+  if (wz && !qa.repeat) qa.days = [...new Set(qa.dates.map(weekdayOf))];
+  if (wz && p === "fx" && qa.allDay) { qa.from = "00:00"; qa.to = "23:59"; }   // (📅 v267 All day: the planner keeps it to that day's hours)   // (📅 the picked dates' weekdays; the dates are saved too, see qaWeek)
   if (p === "fx") { $("fxDays").querySelectorAll("input").forEach(c => c.checked = qa.days.includes(Number(c.value))); $("fxStart").value = qa.from; $("fxEnd").value = qa.to; }
   else { $("flDur").value = qa.dur; $("flTimes").value = wz ? Math.min(7, Math.max(1, qa.repeat ? qa.days.length : qa.dates.length)) : qa.times; flDaysSet(qa.days); }
   return name;
@@ -337,25 +353,26 @@ function qaSave(win) {
   if (qa.kind === "study" && qa.how === "assisted" && !qa.helper && data.users.some(u => isParentId(u.id) && !qa.who.includes(u.id))) { qa.err = "🤝 With assistance: tap who helps."; return drawQuick(); }
   if (win) fxWinPending = true;
   $(p + "Err").textContent = "";
-  const qaWeek0 = !qa.repeat ? { dates: [...qa.dates].sort() } : null; qaWeek = qaWeek0;
+  const qaWeek0 = !qa.repeat || (qa.allDay && p === "fx") ? { ...(qa.repeat ? {} : { dates: [...qa.dates].sort() }), ...(qa.allDay && p === "fx" ? { allDay: true } : {}) } : null; qaWeek = qaWeek0;
   try { $(p + "Add").click(); } finally { qaWeek = null; }
   const err = $(p + "Err").innerHTML.replace(/data-fxwin/g, "data-qawin");
   if (err) { qa.err = err; return drawQuick(); }
   if (qa.edit && isParentId(me)) {   // (✏️ wizard edit: its dates; a changed plan (📌 ↔ ✨) = the new one replaces the old one)
     const ed = qa.edit, sameKind = ed.mode === p, list = p === "fx" ? data.fixed : data.flexible;
     const a = sameKind ? list.find(x => x.id === ed.id) : list[list.length - 1];
-    if (a) { if (qaWeek0) a.dates = qaWeek0.dates; else delete a.dates; }
+    if (a) { if (qaWeek0 && qaWeek0.dates) a.dates = qaWeek0.dates; else delete a.dates; if (qaWeek0 && qaWeek0.allDay) a.allDay = true; else delete a.allDay; }
     if (!sameKind) deleteActivity(ed.id, ed.mode === "fx", true);
     changed();
   }
-  const keep = { mode: qa.mode, who: qa.who, kind: qa.edit ? "" : qa.kind, repeat: qa.edit ? false : qa.repeat }; qa = Object.assign(qaFresh(), keep); drawQuick();
+  const keep = { mode: qa.mode, who: qa.who, kind: qa.edit ? "" : qa.kind, repeat: qa.edit ? false : qa.repeat, when: qa.edit ? "week" : qa.when }; qa = Object.assign(qaFresh(), keep); drawQuick();
   // 💾 v256 (Broo2a): "Save activity" really saves (it was only a draft, with a 2nd 💾 Save at the top). A kid's ask is
   // already sent (askParent); a free time's "Add here" saves in slotSave (calendar.js).
   if (isParentId(me) && saveChanges()) toast("✅ Saved", 2500, "#16a34a");   // (🧭 v267 an "Add here" too)
 }
-document.addEventListener("change", e => { if (e.target.id === "qaRepeat" && qa) { qaRead(); drawQuick(); } });
+document.addEventListener("change", e => { if ((e.target.id === "qaRepeat" || e.target.id === "qaAllDay") && qa) { qaRead(); drawQuick(); } });
 function qaRead() {
   if ($("qaRepeat")) qa.repeat = $("qaRepeat").checked;
+  if ($("qaAllDay")) qa.allDay = $("qaAllDay").checked;
   if (!$("qaName")) return;
   qa.name = $("qaName").value;
   if ($("qaFrom")) { qa.from = $("qaFrom").value || qa.from; qa.to = $("qaTo").value || qa.to; }
@@ -369,6 +386,8 @@ document.addEventListener("click", e => {
   if ("qamore" in d) { const p = qa.mode; qaFill(); addOpen = { fx: false, fl: false, rt: false, ty: false, [p]: true }; addWho = null; drawAddSections(); $(p + "Form").hidden = false; $(p + "Form").scrollIntoView({ block: "start" }); return; }
   if (d.qat != null) { const i = Number(d.qat); qa.t = qa.t === i ? -1 : i; }
   if (d.qawho && !(qa.who.length === 1 && qa.who[0] === d.qawho)) qa.who = qa.who.includes(d.qawho) ? qa.who.filter(x => x !== d.qawho) : [...qa.who, d.qawho];   // (v257: the last one picked stays picked)
+  if (d.qawhen) { qa.when = d.qawhen; qa.repeat = d.qawhen === "every"; }
+  if (d.qamonth) qa.month = Math.max(0, Math.min(11, (qa.month || 0) + Number(d.qamonth)));
   if (d.qadate) { const x = d.qadate; qa.dates = qa.dates.includes(x) ? qa.dates.filter(y => y !== x) : [...qa.dates, x]; }
   if (d.qaday != null) { const n = Number(d.qaday); qa.days = qa.days.includes(n) ? qa.days.filter(x => x !== n) : [...qa.days, n]; }
   if (d.qamode) qa.mode = d.qamode;
@@ -420,7 +439,7 @@ document.addEventListener("click", e => {
 function addRowHtml(f, kind, editing, what) {
   const [, te, tw] = actTypeInfo(actTypeOf(f));   // (⭐ its type, e.g. "📚 Study")
   const sub = actTypeOf(f) === "study" && actSubjectsText(f);   // (📚 its subjects, or "All my subjects")
-  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.dates ? ` · ${actEnded(f) ? "✔️ ended" : `📅 only ${f.dates.filter(ds => ds >= todayYmd()).map(ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`).join(", ")}`}` : ""}</small></span>`;
+  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.allDay ? " · all day" : ""}${f.dates ? ` · ${actEnded(f) ? "✔️ ended" : `📅 only ${f.dates.filter(ds => ds >= todayYmd()).map(ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`).join(", ")}`}` : ""}</small></span>`;
   return `<li class="${editing ? "editing" : ""}">${can ? `<button class="add-row" data-edit-${kind}="${f.id}" aria-label="Edit ${safe(f.name)}">${inner}<span class="add-go" aria-hidden="true">✏️</span></button>`
     : `<div class="add-row look">${inner}<span class="tag">👀 shared</span></div>`}</li>`;
 }
@@ -470,7 +489,7 @@ function listFor(list) { return isParentId(me) ? list : list.filter(f => f.users
 function findFixedOverlaps(act, ignoreId) {
   const a = { ...act, start: toMin(act.start), end: toMin(act.end) }, mine = peopleOf(act), found = [];
   for (const other of data.fixed) {
-    if (other.id === ignoreId || act.overlapWith.includes(other.id) || actEnded(other)) continue;
+    if (other.id === ignoreId || act.overlapWith.includes(other.id) || actEnded(other) || other.allDay) continue;
     const both = peopleOf(other).filter(p => mine.includes(p));
     if (!both.length) continue;                                     // different people: no problem
     const b = { ...other, start: toMin(other.start), end: toMin(other.end) };
@@ -484,7 +503,7 @@ function findFixedOverlaps(act, ignoreId) {
 // ⭐ v196 (Broo2a): the other FIXED activities a new/changed one clashes with → [{ other, days: the shared weekdays }]
 function fixedClashes(act, ignoreId) {
   const s = toMin(act.start), e = toMin(act.end), mine = peopleOf(act);
-  return data.fixed.filter(o => o.id !== ignoreId && !actEnded(o) && !act.overlapWith.includes(o.id) && peopleOf(o).some(p => mine.includes(p))
+  return data.fixed.filter(o => o.id !== ignoreId && !actEnded(o) && !o.allDay && !act.overlapWith.includes(o.id) && peopleOf(o).some(p => mine.includes(p))
     && s < toMin(o.end) && toMin(o.start) < e && act.days.some(d => o.days.includes(d)))
     .map(other => ({ other, days: act.days.filter(d => other.days.includes(d)) }));
 }
@@ -532,7 +551,7 @@ $("fxAdd").onclick = () => {
     if (left.length) other.days = left; else deleteActivity(other.id, true, true);
   });
   // Block clashes for the same person: say who is busy twice, and don't save.
-  const overlaps = findFixedOverlaps({ name, days, start, end, overlapWith, users, helper }, editingFixed);
+  const overlaps = qaWeek && qaWeek.allDay ? [] : findFixedOverlaps({ name, days, start, end, overlapWith, users, helper }, editingFixed);   // (📅 v267 All day: no clash check)
   if (overlaps.length) {
     const tip = "Please change the time or the days"
       + (helper ? `, or pick another parent in “🤝”` : "")
@@ -1125,7 +1144,8 @@ function makePlan(mode = "replan") {
       if (!f.days.includes(weekdayOf(day.date)) || !actOnDate(f, day.date) || !open(day.date) || skippedOn(day.date, f.id)) continue;
       const once = fixedOnOf(day.date, f.id);   // (🏫 v180: changed for this date only)
       if (once && once.off) continue;
-      const s = toMin(once ? once.start : f.start), e = toMin(once ? once.end : f.end);
+      let s = toMin(once ? once.start : f.start), e = toMin(once ? once.end : f.end);
+      if (f.allDay && !once) [s, e] = dayWindow(weekdayOf(day.date));   // (📅 v267 All day: that day's hours)
       if (day.items.some(it => it.kept && it.actId === f.id)) continue;   // (already there)
       // ⭐ v195 (Broo2a): a fixed activity comes first. A flexible session already on that date at the same time for the
       // same person (not ticked, not started, not allowed together) makes room: it's taken off and STEP C places it again
@@ -1196,7 +1216,7 @@ function makePlan(mode = "replan") {
     const pre = act0.getReady || 0, post = act0.breakAfter || 0;
     // "Only between" → where the whole span may be (lo–hi): the activity itself inside the time, get ready / break around it
     const only = onlyWindow(act0);
-    const act = { ...act0, duration: pre + act0.duration + post, ...(only ? { lo: only[0] - pre, hi: only[1] + post } : {}) };
+    const act = { ...act0, duration: pre + act0.duration + post, times: timesIn(act0, dates), ...(only ? { lo: only[0] - pre, hi: only[1] + post } : {}) };
     const people = peopleOf(act);
     const usedDays = [...(pinnedOf[act.id] || [])]; // days that already have this activity (never twice in one day)
 
@@ -1389,9 +1409,12 @@ function missedSessions() {
   return data.flexible.map(act => {
     // (a session the planner made LONGER counts as 2: it holds 2 sessions in one block)
     const placed = dates.reduce((n, ds) => n + planItemsOn(ds).filter(it => !it.fixed && baseActId(it.actId) === act.id).reduce((m, it) => m + (it.longer ? 2 : 1), 0), 0);
-    return { act, missing: Math.min(act.times, dates.length * (act.twiceDay ? 2 : 1)) - placed };
-  }).filter(x => x.missing > 0);
+    return { act, missing: Math.min(timesIn(act, dates), dates.length * (act.twiceDay ? 2 : 1)) - placed };
+  }).filter(x => x.missing > 0 && !hasOwn(data.skips || {}, missOkKey(x.act.id)));   // (✕ v267 "Skip it this week" tapped)
 }
+// 📅 v267 an event with picked dates: only as many times as its dates inside these dates (e.g. 3 dates over 3 weeks = 1 a week)
+function timesIn(act, dates) { return Array.isArray(act.dates) && act.dates.length ? Math.min(act.times, act.dates.filter(ds => dates.includes(ds)).length) : act.times; }
+const missOkKey = id => `${calWeekDates(0)[0]}|ok~${id}`;   // (✕ v267 the parent said "skip it this week": no more "missing" for it this week)
 // One date, ready for fitsAt: the plan's items + routines, get ready / break and 📌 one-day events (all keep their people busy)
 function missDayCtx(ds) {
   const pd = planDay(ds), today = todayYmd(), [ws, we] = dayWindow(weekdayOf(ds));
@@ -1459,6 +1482,10 @@ function missFixes(act) {
   const short = Math.max(20, Math.round(act.duration * 2 / 3 / 5) * 5);
   if (short < act.duration) for (const ds of free) { if (fixes.length >= 4 || fixes.some(f => f.ds === ds)) continue;
     const at = missFitOn(ds, act, short); if (at != null) { fixes.push({ kind: "short", ds, at, len: short }); break; } }
+  // 📅 v267 (Broo2a): still nothing? ANOTHER DAY with room (one that wasn't picked for it)
+  if (!fixes.length) { const any = { ...act, onDays: undefined, dates: undefined };
+    for (const ds of free) { if (fixes.length >= 2) break; const at = missFitOn(ds, any, act.duration); if (at != null) fixes.push({ kind: "other", ds, at, len: act.duration }); } }
+  fixes.push({ kind: "skip" });   // (✕ v267 and always: skip it this week)
   return fixes;
 }
 const clock24 = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
@@ -1470,6 +1497,8 @@ function openMissed() {
   dayFix = null; $("missTitle").textContent = "🔍 Missed sessions"; $("missHint").hidden = false;
   const list = missedSessions();
   const fixText = (f, act) => f.kind === "put" ? `➕ ${dayName(f.ds)} ${clock(f.at, true)}`
+    : f.kind === "other" ? `📅 ${dayName(f.ds)} ${clock(f.at, true)} · another day`
+    : f.kind === "skip" ? "✕ Skip it this week"
     : f.kind === "longer" ? `⏱️ ${dayName(f.ds)} ${clock(f.at, true)} · one longer session (${f.len} min instead of ${f.was})`
     : f.kind === "second" ? `2️⃣ ${dayName(f.ds)} ${clock(f.at, true)} · a 2nd session that day`
     : f.kind === "bed" ? `🌙 ${dayName(f.ds)} ${clock(f.at, true)} · bedtime ${f.plus} min later that night`
@@ -1477,7 +1506,7 @@ function openMissed() {
   $("missBody").innerHTML = !list.length ? `<p class="print-hint">🎉 Nothing is missing: every activity fit this week.</p>`
     : list.map(({ act, missing }) => { const fixes = missFixes(act);
       return `<div class="miss-row"><b>${safe(act.name)}</b> <span class="miss-who">· ${namesTag(act.users)}</span>
-        <small>${missing} of ${Math.min(act.times, 7)} ${missing === 1 ? "session" : "sessions"} missing this week</small>
+        <small>${missing} of ${Math.min(timesIn(act, aheadDates()), 7)} ${missing === 1 ? "session" : "sessions"} missing this week</small>
         <div class="miss-fixes">${fixes.length ? fixes.map(f => `<button class="pill small" data-missfix="${missList.push({ ...f, actId: act.id }) - 1}">${safe(fixText(f, act))}</button>`).join("")
           : `<span class="hint">No room on any day. Try a shorter time, fewer times a week, or a longer day in ⚙️ Settings.</span>`}</div></div>`; }).join("");
   $("missModal").hidden = false;
@@ -1487,6 +1516,7 @@ function applyMissFix(i) {
   if (f.kind === "bed") { data.bedOn = data.bedOn || {}; f.kids.forEach(p => data.bedOn[`${f.ds}|${p}`] = clock24(bedMin(p, f.ds) + f.plus)); }
   const day = data.plan.dates[f.ds] = data.plan.dates[f.ds] || { items: [] };
   const fa = data.flexible.find(a => a.id === f.actId);
+  if (f.kind === "skip") { data.skips = data.skips || {}; data.skips[missOkKey(f.actId)] = { by: me, at: new Date().toISOString(), why: "skip" }; writeData(); render(); return openMissed(); }
   if (f.kind === "longer") {   // (⏱️ v267 that day's session gets longer)
     const it = day.items.find(x => !x.fixed && x.actId === f.itemId && x.start === f.at);
     if (it) { it.end = f.at + f.len; it.longer = true; it.pinned = true; writeData(); render(); toast(`⏱️ ${dayName(f.ds)}: one longer session, ${f.len} min.`, 3000); }
