@@ -102,7 +102,11 @@ const weekendNightsOf = () => (data && Array.isArray(data.weekendNights) ? data.
 const isWeekendNight = wd => weekendNightsOf().includes(wd);
 // 🏖️ v231 (Broo2a): a weekend day ("2026-11-28") = a rest day: the planner puts no flexible activities on it (a parent may move
 // one there by hand), missed ⭐ must-dos and missed activities there don't lower the score; a tick there still gives points.
-const isRestDay = ymd => weekendDaysOf().includes(weekdayOf(ymd));
+// 🛌 v262 (Broo2a: "all Sundays we do big study work"): the parents may pick WHICH weekend days are rest days (📅 Calendar setup).
+// Weekend days = no school, but the planner DOES put flexible activities there. Only a weekend day the parents tick as 🛌 rest day
+// gets none (and misses there don't lower the score). None ticked = no rest days.
+const restDaysOf = () => (data && Array.isArray(data.restDays) ? data.restDays.filter(i => weekendDaysOf().includes(i)) : []);
+const isRestDay = ymd => restDaysOf().includes(weekdayOf(ymd));
 // 🌙 v193: a "Bedtime routine" (or any routine named bed / sleep) counts as bedtime too: nothing for that person after it ends
 const isBedRoutine = r => /\b(bed|sleep)/i.test(String(r && r.name || ""));
 function routineBed(person, wd) {
@@ -937,6 +941,7 @@ function cleanData(d) {
   if (d.bedAll && BED_TIME.test(d.bedAll.wd || "") && BED_TIME.test(d.bedAll.we || "")) clean.bedAll = { wd: d.bedAll.wd, we: d.bedAll.we };   // 🌙 v213 one time for all kids
   if (Array.isArray(d.weekendNights) && d.weekendNights.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendNights = [...new Set(d.weekendNights)].sort();   // 🌙 v231
   if (Array.isArray(d.weekendDays) && d.weekendDays.length <= 4 && d.weekendDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendDays = [...new Set(d.weekendDays)].sort();   // 🎉 v213
+  if (Array.isArray(d.restDays) && d.restDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.restDays = [...new Set(d.restDays)].sort();   // 🛌 v262
   if (d.calSetup === true) clean.calSetup = true;   // (📅 v213 the Calendar setup box was saved once)
   if (Number.isInteger(d.calWeekStart) && d.calWeekStart >= 0 && d.calWeekStart <= 6) clean.calWeekStart = d.calWeekStart;
   if (d.fixedOn && typeof d.fixedOn === "object" && !Array.isArray(d.fixedOn))   // 🏫 v180 (only the newest 100)

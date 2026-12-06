@@ -1218,6 +1218,7 @@ function planKey() {
     ...(data.bedAll ? { bedAll: [data.bedAll.wd, data.bedAll.we] } : {}),
     ...(Array.isArray(data.weekendDays) ? { we: data.weekendDays } : {}),
     ...(Array.isArray(data.weekendNights) ? { wn: data.weekendNights } : {}),   // (🌙 v231 the weekend nights the parents picked)
+    rd: restDaysOf(),   // (🛌 v262 the rest days the parents ticked; always here, so older plans (weekends left empty) are planned again)
     ...(data.routines.length ? { rt: data.routines.map(r => [r.id, r.days, r.start, r.duration, r.users]) } : {})
   });
 }
