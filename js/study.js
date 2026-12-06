@@ -1823,7 +1823,7 @@ function wsMatchToBox(q, m, ar) {
   const ans = m.left.map((_, i) => { const L = m.key[i + 1], k = m.letters.indexOf(L); return k >= 0 && m.right[k] ? `${abc[i]}) ${m.right[k]}` : ""; });
   if (ans.some(a => !a)) return { ...q, kind: "short_answer", options: [], left: undefined, right: undefined, answer_lines: Math.max(q.answer_lines || 0, 2) };
   const head = ar ? "اختر من الكلمات التالية واكتب ما يناسب كل واحدة:" : "Write the words that go with each one. Choose from the following words:";
-  const prompt = `${head}\n${box.join("        ")}\n` + m.left.map((x, i) => `${abc[i]}) ${x}: ____`).join("\n");   // (Broo2a: no "Word box" label, the words in one line with spaces)
+  const prompt = `${head}\n${box.map(x => ("★ " + x).replace(/ /g, "\u00a0")).join("      ")}\n` + m.left.map((x, i) => `${abc[i]}) ${x}: ____`).join("\n");   // (Broo2a: no "Word box" label, the words in one line with spaces)
   const { left, right, ...rest } = q;
   return { ...rest, kind: "fill_blank", options: [], prompt, answer: ans.join("; "), answer_lines: 0 };
 }
@@ -1920,8 +1920,8 @@ function wsSheetNode(w, showAns, compact = false) {
         h("div", { class: "ws-prompt" }, q.prompt),
         q.question_ar && !rtl ? h("div", { class: "ws-ar", dir: "rtl", lang: "ar" }, q.question_ar) : null,
         q.picture && typeof wsPicNode === "function" ? wsPicNode(q.picture) : null,   // (🖼️)
-        match || (q.options.length ? h("ul", { class: "ws-opts" }, q.options.map((o, i) => h("li", { class: "ws-opt" },
-          q.numbox && isOrderQ(q) ? [h("span", { class: "ws-numbox", "aria-label": "Write a number" }, showAns && orderKey(q) ? String(orderKey(q).indexOf(OPT_LETTERS[i]) + 1) : ""), h("b", { class: "ws-letter" }, `${OPT_LETTERS[i]})`)]
+        match || (q.options.length ? h("ul", { class: "ws-opts" + (isOrderQ(q) ? " ws-ordlist" : "") }, q.options.map((o, i) => h("li", { class: "ws-opt" },
+          q.numbox && isOrderQ(q) && !compact ? [h("span", { class: "ws-numbox", "aria-label": "Write a number" }, showAns && orderKey(q) ? String(orderKey(q).indexOf(OPT_LETTERS[i]) + 1) : ""), h("b", { class: "ws-letter" }, `${OPT_LETTERS[i]})`)]
           : (isChoiceQ(q) || isOrderQ(q)) ? h("b", { class: "ws-letter" }, `${OPT_LETTERS[i] || i + 1})`)
             : h("span", { class: "ws-circle" + (q.kind === "ordering" || q.kind === "matching" ? " ws-box" : "") }), h("span", null, o)))) : null),
         isOrderQ(q) && q.numbox ? h("div", { class: "ws-to-order" }, compact ? "On the answer sheet: write 1, 2, 3 … under each letter (1 = first). Use each number once." : "Write 1, 2, 3 … in the boxes (1 = first). Use each number once.")
