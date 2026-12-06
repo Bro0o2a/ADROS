@@ -5375,3 +5375,10 @@ button.wz-big small { display: block; font: 600 12px/1.25 Nunito, sans-serif; co
 .wz-circs .qa3-ring .e { font-size: 28px; }
 .wz-circs .qa3-ring .wz-cimg { width: 40px; height: 40px; object-fit: contain; }
 .wz-circs .qa3-face small { max-width: 84px; }
+/* 🎨 v267: the wizard in the app's own look (clay 3D pictures, Lilita One headings) */
+.wz-h { font: 400 21px/1.1 "Lilita One", Fredoka, Nunito, sans-serif; color: #6b3a1c; }
+.wz-n { font: 400 15px/1 "Lilita One", Fredoka, Nunito, sans-serif; }
+.wz-chips button.qa3-pill, .wz-seg button.qa3-pill { display: inline-flex; align-items: center; gap: 6px; }
+.wz .wz-pic { width: 24px; height: 24px; object-fit: contain; flex: 0 0 auto; }
+.wz-rep .wz-repic { width: 30px; height: 30px; object-fit: contain; flex: 0 0 auto; }
+.add-sec .e .i3d { width: 38px; height: 38px; object-fit: contain; vertical-align: middle; }

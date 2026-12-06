@@ -272,24 +272,24 @@ function wizardHtml() {
   const ed = qa.edit && (qa.edit.mode === "fx" ? data.fixed : data.flexible).find(a => a.id === qa.edit.id);
   return `<div class="wz${ed ? " wz-edit" : ""}">
     ${ed ? `<div class="wz-edhead"><b>✏️ Editing: ${safe(ed.name)}</b><button type="button" class="linkish" data-wzcancel>✕ Cancel</button></div>` : ""}
-    ${step(1, "Plan")}<div class="qa3-who wz-circs">${circ("data-qamode", "fx", fx, `<span class="e">📌</span>`, "Fixed time")}${circ("data-qamode", "fl", !fx, `<span class="e">✨</span>`, "ADROS picks")}</div>
-    <small class="wz-note">${fx ? "📌 You choose the days and the start and end time." : "✨ You choose the days and how long. ADROS finds free time."}</small>
+    ${step(1, "Plan")}<div class="qa3-who wz-circs">${circ("data-qamode", "fx", fx, ico3d("c-calendar", "wz-cimg"), "Fixed time")}${circ("data-qamode", "fl", !fx, ico3d("c-clock", "wz-cimg"), "ADROS picks")}</div>
+    <small class="wz-note">${fx ? "You choose the days and the start and end time." : "You choose the days and how long. ADROS finds free time."}</small>
     ${step(2, "Event type")}<div class="qa3-who wz-circs">${circ("data-qakind", "study", study, actIcon3d("", "study", "wz-cimg"), "Study")}${circ("data-qakind", "act", qa.kind === "act", actIcon3d("", "activity", "wz-cimg"), "Activity")}</div>
-    ${qa.kind ? `<small class="wz-note">${study ? "📚 Study: pick the subjects below." : "🎯 Activity or appointment: sports, family, school, doctor …"}</small>` : ""}
+    ${qa.kind ? `<small class="wz-note">${study ? "Pick the subjects below." : "Activity or appointment: sports, family, school, doctor …"}</small>` : ""}
     ${study ? `<p class="wz-lbl">Subjects <small>(one or more)</small></p><div class="wz-chips">${subs.length
-        ? chip("data-qasub", ALL_SUBJECTS, all, "📚 Free study") + subs.map(x => chip("data-qasub", safe(x.id), !all && qa.subs.includes(x.id), `${safe(x.emoji)} ${safe(x.name)}`)).join("")
+        ? chip("data-qasub", ALL_SUBJECTS, all, `${ico3d("k-study", "wz-pic")}Free study`) + subs.map(x => chip("data-qasub", safe(x.id), !all && qa.subs.includes(x.id), `${ico3d(subjectIcon3d(x.name), "wz-pic")}${safe(x.name)}`)).join("")
         : `<span class="hint">${qa.who.some(id => !isParentId(id)) || !parent ? "No subjects yet. Add them in 🎒 School." : "Tap a kid in “Who?” to see their subjects."}</span>`}</div>` : ""}
-    ${qa.kind === "act" ? `<p class="wz-lbl">What kind? <small>(optional)</small></p><div class="wz-chips">${kinds.map(([w, key, i]) => chip("data-qat", i, qa.t === i, `${safe(w)}`)).join("")}</div>` : ""}
+    ${qa.kind === "act" ? `<p class="wz-lbl">What kind? <small>(optional)</small></p><div class="wz-chips">${kinds.map(([w, key, i]) => chip("data-qat", i, qa.t === i, `${actIcon3d("", key, "wz-pic")}${safe(w)}`)).join("")}</div>` : ""}
     ${qa.kind ? `<label class="wz-lbl" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${study ? "e.g. Maths practice" : "e.g. Swimming, Dentist"}" value="${safe(qa.name)}">` : ""}
     ${step(3, "Who")}
     ${parent ? `<div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
       return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : `<p class="hint">You</p>`}
-    ${study && helpers.length ? `<div class="wz-help"><div class="wz-seg">${chip("data-qahow", "sole", qa.how === "sole", "🙋 Alone")}${chip("data-qahow", "assisted", qa.how === "assisted", "🤝 With assistance")}</div>
+    ${study && helpers.length ? `<div class="wz-help"><div class="wz-seg">${chip("data-qahow", "sole", qa.how === "sole", `${ico3d("h-happy", "wz-pic")}Alone`)}${chip("data-qahow", "assisted", qa.how === "assisted", `${ico3d("h-help", "wz-pic")}With assistance`)}</div>
       ${qa.how === "assisted" ? `<div class="wz-chips">${helpers.map(u => chip("data-qahelper", safe(u.id), qa.helper === u.id, `${faceHtml(u)} ${safe(u.name)}`)).join("")}</div>
       <small class="wz-note">The parent must be free at this time too.</small>` : ""}</div>` : ""}
     ${step(4, "When")}
     ${dayChips}
-    <label class="wz-rep"><input type="checkbox" id="qaRepeat" ${qa.repeat ? "checked" : ""}> <span><b>↻ Repeat every week</b><small>${qa.repeat ? "It stays in the calendar every week, on these days." : "Not ticked: only on the dates you pick."}</small></span></label>
+    <label class="wz-rep"><input type="checkbox" id="qaRepeat" ${qa.repeat ? "checked" : ""}> ${ico3d("c-calendar", "wz-repic")}<span><b>Repeat every week</b><small>${qa.repeat ? "It stays in the calendar every week, on these days." : "Not ticked: only on the dates you pick."}</small></span></label>
     ${fx ? `<div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="Start"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="End"></div>`
       : `<p class="wz-lbl">How long each time?</p><div class="qa3-row">${[15, 30, 45, 60, 90].map(m => chip("data-qadur", m, qa.dur === m, `${m} min`)).join("")}</div>
       <small class="wz-note">One time on each day you picked${(qa.repeat ? qa.days : qa.dates).length ? ` (${(qa.repeat ? qa.days : qa.dates).length} ${qa.repeat ? "a week" : "in all"})` : ""}.</small>`}
