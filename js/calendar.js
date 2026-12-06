@@ -486,25 +486,28 @@ function slotPicks() {
     const first = (act, len) => { for (let st = Math.ceil(s.gs / 5) * 5; st + pre + len + post <= s.ge; st += 5)
       if (fitsAt(day, st, st + pre + len + post, act, "empty")) return st + pre; return null; };
     const base = { a, move: !second && mine.length > 0, second, id: second ? a.id + "~2" : a.id };
-    let at = first(span(a.duration), a.duration);
-    if (at != null) return { ...base, at, len: a.duration };
     // ✂️ too long for this free time: a shorter session that fills it (its own length that day), at least 15 min
     const room = s.ge - Math.ceil(s.gs / 5) * 5 - pre - post, short = Math.floor(Math.min(room, a.duration - 5) / 5) * 5;
-    if (short >= 15 && (at = first(span(short), short)) != null) return { ...base, at, len: short, short: true };
-    // Why not? (said on the button)
+    const place = extra => { let at = first({ ...span(a.duration), ...extra }, a.duration);
+      if (at != null) return { at, len: a.duration };
+      if (short >= 15 && (at = first({ ...span(short), ...extra }, short)) != null) return { at, len: short, short: true };
+      return null; };
+    let got = place({});
+    if (got) return { ...base, ...got };
+    // 🤝 v263 (Broo2a: "Allow it anyway"): the helping parent is busy then → still allowed, the button says so
     const h = helperOf(a);
-    if (h && first({ ...span(a.duration), helper: "" }, a.duration) != null) return { a, why: "helper", who: h.name };
-    if (only && first({ ...span(a.duration), lo: undefined, hi: undefined }, a.duration) != null) return { a, why: "only" };
+    if (h && (got = place({ helper: "" }))) return { ...base, ...got, busy: h.name };
+    if (only && place({ lo: undefined, hi: undefined })) return { a, why: "only" };
     return { a, why: room < 15 ? "long" : "busy" };
   });
 }
 function slotPickHtml() {
   const list = slotPicks(); if (!list.length) return "";
   const whyText = x => x.why === "done" ? "already done that day" : x.why === "twice" ? "already on that day (tick 2️⃣ Can be twice a day for a 2nd one)"
-    : x.why === "helper" ? `${safe(x.who)} is busy then (🤝 helps)` : x.why === "only" ? `only between ${safe(betweenText(x.a.between))}`
+    : x.why === "only" ? `only between ${safe(betweenText(x.a.between))}`
     : x.why === "long" ? `${x.a.duration} min is too long for this free time` : "doesn't fit here";
   return `<h3 class="qa3-h">Already added</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
-      ? `<button type="button" class="qa3-pick" data-slotpick="${i}">${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.len} min · ${clock(x.at, true)}${x.second ? " · 2nd session" : x.move ? " · moves here" : ""}${x.short ? ` · shorter (${x.a.duration} min doesn't fit)` : ""}</small></span></button>`
+      ? `<button type="button" class="qa3-pick" data-slotpick="${i}">${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.len} min · ${clock(x.at, true)}${x.second ? " · 2nd session" : x.move ? " · moves here" : ""}${x.short ? ` · shorter (${x.a.duration} min doesn't fit)` : ""}${x.busy ? ` · ⚠️ ${safe(x.busy)} is busy then` : ""}</small></span></button>`
       : `<button type="button" class="qa3-pick off" disabled>${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${whyText(x)}</small></span></button>`).join("")}</div>
     <h3 class="qa3-h qa3-or">Or make a new one</h3>`;
 }
