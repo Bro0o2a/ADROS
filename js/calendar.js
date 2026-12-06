@@ -467,6 +467,39 @@ function openSlotAdd(ds, who, gs, ge) {
   drawQuick();
 }
 function closeSlotAdd() { $("slotModal").hidden = true; qa = null; }
+// 📚 v262 (Broo2a): "Already added": the kid's flexible activities as buttons at the top of the free time's pop-up.
+// Tap one = it goes into this free time on that date with a 📌 (moved here if it was already on that day, not ticked / started).
+function slotPicks() {
+  const s = qa && qa.slot; if (!s || !exists(s.who) || !hasPlan()) return [];
+  const today = todayYmd(), now = dubaiMinutes();
+  const ticked = id => Object.keys(data.points.marks).some(k => k.startsWith(`${s.ds}|${id}|`));
+  return data.flexible.filter(a => peopleOf(a).includes(s.who)).map(a => {
+    const mine = planItemsOn(s.ds).filter(it => !it.fixed && baseActId(it.actId) === a.id);
+    const stuck = mine.find(it => ticked(it.actId) || (s.ds === today && it.start <= now));   // (done or started: stays where it is)
+    if (stuck) return { a, why: "done" };
+    const day = missDayCtx(s.ds), pre = a.getReady || 0, post = a.breakAfter || 0, len = pre + a.duration + post;
+    day.items = day.items.filter(it => it.fixed || baseActId(it.actId) !== a.id);   // (its own session that day can move here)
+    for (let st = Math.ceil(s.gs / 5) * 5; st + len <= s.ge; st += 5)
+      if (fitsAt(day, st, st + len, { ...a, duration: len }, "empty")) return { a, at: st + pre, move: mine.length > 0 };
+    return { a, why: "long" };
+  });
+}
+function slotPickHtml() {
+  const list = slotPicks(); if (!list.length) return "";
+  return `<h3 class="qa3-h">Already added</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
+      ? `<button type="button" class="qa3-pick" data-slotpick="${i}">${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.a.duration} min · ${clock(x.at, true)}${x.move ? " · moves here" : ""}</small></span></button>`
+      : `<button type="button" class="qa3-pick off" disabled>${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.why === "done" ? "already done that day" : "doesn't fit here"}</small></span></button>`).join("")}</div>
+    <h3 class="qa3-h qa3-or">Or make a new one</h3>`;
+}
+function slotPickSave(i) {
+  const x = slotPicks()[i]; if (!x || x.at == null) return;
+  const { ds } = qa.slot, day = data.plan.dates[ds] = data.plan.dates[ds] || { items: [] };
+  day.items = day.items.filter(it => it.fixed || baseActId(it.actId) !== x.a.id);
+  day.items.push({ actId: x.a.id, fixed: false, start: x.at, end: x.at + x.a.duration, pinned: true });
+  day.items.sort((p, q) => p.start - q.start);
+  closeSlotAdd(); writeData(); render();
+  toast(`📌 ${x.a.name} on ${dayName(ds)} at ${clock(x.at, true)}.`, 3000, "#16a34a");
+}
 // the pop-up's part of the card: the free time, "How often?" and the time (instead of Fixed/Flexible and the day chips)
 function slotQuickHtml() {
   const s = qa.slot, wd = weekdayOf(s.ds), u = userById(s.who);
@@ -474,7 +507,7 @@ function slotQuickHtml() {
   return `<h3 class="qa3-h">How often?</h3><div class="qa3-mode">${chip(1, qa.once, `Only ${SHORT[wd]} ${fromYmd(s.ds).getDate()}`)}${chip(0, !qa.once, `Every ${DAYS[wd]}`)}</div>
     <p class="hint">${qa.once ? "Only on that date, with a 📌. It isn't scored." : `A fixed activity, every ${DAYS[wd]}.`}</p>
     <h3 class="qa3-h">Time</h3><div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="From"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="To"></div>
-    ${u && !isParentId(u.id) && hasPlan() ? `<button type="button" class="linkish qa3-more" data-slotmove>Or put one of ${safe(u.name)}'s activities here</button>` : ""}`;
+    ${u && !isParentId(u.id) && hasPlan() ? `<button type="button" class="linkish qa3-more" data-slotmove>More choices for ${safe(u.name)}'s day</button>` : ""}`;
 }
 function slotSave(win) {
   qaRead();
@@ -502,6 +535,7 @@ document.addEventListener("click", e => {
 });
 $("slotModal").addEventListener("click", e => {
   if (e.target === $("slotModal") || e.target.closest("[data-slotclose]")) return closeSlotAdd();
+  const pk = e.target.closest("[data-slotpick]"); if (pk && qa && qa.slot) return slotPickSave(Number(pk.dataset.slotpick));
   if (!e.target.closest("[data-slotmove]") || !qa || !qa.slot) return;
   const { ds, who, gs, ge } = qa.slot; closeSlotAdd();
   openDayFix(ds, [who], [[gs, ge]]);

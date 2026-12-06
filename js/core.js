@@ -102,7 +102,11 @@ const weekendNightsOf = () => (data && Array.isArray(data.weekendNights) ? data.
 const isWeekendNight = wd => weekendNightsOf().includes(wd);
 // 🏖️ v231 (Broo2a): a weekend day ("2026-11-28") = a rest day: the planner puts no flexible activities on it (a parent may move
 // one there by hand), missed ⭐ must-dos and missed activities there don't lower the score; a tick there still gives points.
-const isRestDay = ymd => weekendDaysOf().includes(weekdayOf(ymd));
+// 🛌 v262 (Broo2a: "all Sundays we do big study work"): the parents may pick WHICH weekend days are rest days (📅 Calendar setup).
+// Weekend days = no school, but the planner DOES put flexible activities there. Only a weekend day the parents tick as 🛌 rest day
+// gets none (and misses there don't lower the score). None ticked = no rest days.
+const restDaysOf = () => (data && Array.isArray(data.restDays) ? data.restDays.filter(i => weekendDaysOf().includes(i)) : []);
+const isRestDay = ymd => restDaysOf().includes(weekdayOf(ymd));
 // 🌙 v193: a "Bedtime routine" (or any routine named bed / sleep) counts as bedtime too: nothing for that person after it ends
 const isBedRoutine = r => /\b(bed|sleep)/i.test(String(r && r.name || ""));
 function routineBed(person, wd) {
@@ -686,6 +690,9 @@ function cleanData(d) {
   // "Only between 4:00 and 8:00 pm" (flexible only; older saved data has none = any free time)
   const betweenOf = f => f.between && isTime(f.between.from) && isTime(f.between.to) && toMin(f.between.to) > toMin(f.between.from)
     ? { between: { from: f.between.from, to: f.between.to } } : {};
+  // 📅 v262 (Broo2a): "Which days?" the weekdays (0 = Monday) a parent picked for it; none = any day
+  const flDaysOf = f => { const d = Array.isArray(f.onDays) ? [...new Set(f.onDays.filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
+    return d.length && d.length < 7 ? { onDays: d } : {}; };
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.
@@ -822,6 +829,7 @@ function cleanData(d) {
                users, ...helpOf(f, users, true), ...padsOf(f), ...betweenOf(f),   // (🤝 helper · ⭐ type · 📚 study details)
                ...(f.twice === false ? { twice: false } : {}),   // (⏱️ "make one day's session longer" switched off)
                ...(f.twiceDay === true ? { twiceDay: true } : {}),   // (2️⃣ v181: may have a 2nd session on the same day)
+               ...flDaysOf(f),   // (📅 v262: only on these weekdays)
                ...(isMustDate(f.must) ? { must: f.must } : {}),   // (⭐ v191: Must-do since that date, see mustMissed)
                oldCanOverlap: f.canOverlap === true };
     });
@@ -937,6 +945,7 @@ function cleanData(d) {
   if (d.bedAll && BED_TIME.test(d.bedAll.wd || "") && BED_TIME.test(d.bedAll.we || "")) clean.bedAll = { wd: d.bedAll.wd, we: d.bedAll.we };   // 🌙 v213 one time for all kids
   if (Array.isArray(d.weekendNights) && d.weekendNights.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendNights = [...new Set(d.weekendNights)].sort();   // 🌙 v231
   if (Array.isArray(d.weekendDays) && d.weekendDays.length <= 4 && d.weekendDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendDays = [...new Set(d.weekendDays)].sort();   // 🎉 v213
+  if (Array.isArray(d.restDays) && d.restDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.restDays = [...new Set(d.restDays)].sort();   // 🛌 v262
   if (d.calSetup === true) clean.calSetup = true;   // (📅 v213 the Calendar setup box was saved once)
   if (Number.isInteger(d.calWeekStart) && d.calWeekStart >= 0 && d.calWeekStart <= 6) clean.calWeekStart = d.calWeekStart;
   if (d.fixedOn && typeof d.fixedOn === "object" && !Array.isArray(d.fixedOn))   // 🏫 v180 (only the newest 100)
