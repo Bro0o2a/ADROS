@@ -356,11 +356,11 @@ function liteHabitsFor(kidId) {
 }
 const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
-// A new family: all on except 🧹 Home duties.
+// A new family: all on except 🧹 Home duties and 🕌 Prayer times (v265 Broo2a: a parent picks it in ✨ Make the app yours).
 const FEATURES = [["coach", "🎒", "School coach"], ["newsletter", "📰", "Newsletter"], ["riddles", "🧩", "Riddles"], ["diary", "📔", "My day"],
                   ["buddy", "✨", "Spark levels"], ["parentPoints", "👨‍👩‍👧", "Parent points"], ["wishes", "💌", "Kids' wishes"], ["prayer", "🕌", "Prayer times"],
                   ["chores", "🧹", "Home duties"], ["meeting", "🏡", "Our Community"]];   // (🏡 keeps the old key "meeting")   // (📗 Quran & Arabic, 📱 Screen time: removed)
-const FEATURES_OFF = ["chores"];
+const FEATURES_OFF = ["chores", "prayer"];
 const defaultFeatures = () => Object.fromEntries(FEATURES.map(([k]) => [k, !FEATURES_OFF.includes(k)]));
 const feat = k => !!(data && data.features && data.features[k]);
 // 📗 The surahs on the tracker: Al-Fatiha and Juz 'Amma (shown from An-Nas up)
@@ -800,6 +800,8 @@ function cleanData(d) {
   // ⚙️ Features (older saved data has none: the defaults, so 🧹 Home duties is off)
   // (📱 "screen": a removed feature's switch is kept as it was, never shown)
   if (d.features && typeof d.features === "object") [...FEATURES.map(([k]) => k), "screen"].forEach(k => { if (typeof d.features[k] === "boolean") clean.features[k] = d.features[k]; });
+  // (🕌 v265: only NEW families start with prayer times off; saved data from before, with no prayer switch, keeps them on as it was)
+  if (!(d.features && typeof d.features.prayer === "boolean")) clean.features.prayer = true;
   clean.featuresChosen = d.featuresChosen === true;
   clean.habitsLite = d.habitsLite === true;   // (a family from before v257: false, so nothing changes for them)
   // 👂 ⏰ (kids) and 🍳 (parents) were added later: older saved lists get them once (removing them later is kept)
@@ -1192,7 +1194,7 @@ const DEFAULT_SUBJECTS = {
 // 🏫 📚 🎓 The school basics saved on the kid (in 👤 the profile), in the order a missing one is asked
 const BASIC_KEYS = ["school", "curriculum", "year"];
 // ⭐ An activity's TYPE for the score (see SCORE): [key, emoji, word]. "other" is never scored.
-const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["activity", "⚽", "Activity"], ["sport", "🏅", "Sports"],
+const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app (online)"], ["school", "🏫", "School"], ["activity", "⚽", "Activity"], ["sport", "🏅", "Sports"],
   ["family", "👨‍👩‍👧", "Family time"], ["free", "🎈", "Free time"], ["other", "🗂️", "Other"]];   // (🎈 v182 Broo2a: free time, the person picks what to do; not scored)
 // (💻 🏊 👨‍👩‍👧 v213 Broo2a: School app = online study in the school's app, ticked ✅ like Study; Sports ticked like Activity; Family time not scored)
 // 🏷️ v213 (Broo2a) the family's own types (data.actTypes, set while loading in cleanData): [{ key "c-…", emoji, name, scored }]
@@ -1204,9 +1206,13 @@ const ACT_TYPE_KEYS = ACT_TYPES.map(t => t[0]);
 // everything else → "activity". An unknown type → "activity". (Hoisted: cleanData uses it while loading.)
 function isMustDate(v) { return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v); }   // (⭐ v191 an activity's Must-do: the date it started)
 function defaultActType(a) {
+  const nm = String((a && a.name) || ""), isSchool = /school/i.test(nm) && !/school\s*app/i.test(nm);
+  // 🏫 v265 (Broo2a): School has its own type (on the calendar, not scored); "Other" is for real other things.
+  // (an activity named "school" that was put in "Other" automatically before is moved to 🏫 School)
+  if (a && a.type === "other" && isSchool) return "school";
   if (a && (ACT_TYPE_KEYS.includes(a.type) || customActTypes.some(t => t.key === a.type))) return a.type;
   if (a && a.type != null) return "activity";
-  return /school/i.test(String((a && a.name) || "")) ? "other" : "activity";
+  return isSchool ? "school" : /school\s*app/i.test(nm) ? "schoolapp" : "activity";
 }
 // 🎒 School points (✅ Tasks, see SCHOOL POINTS): 🤖 an explanation read · 📤 answers uploaded
 const STUDY_POINTS = { ex: 5, up: 5 };

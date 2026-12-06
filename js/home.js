@@ -94,7 +94,7 @@ function drawKidHome(u) {
   // 🧸 v158 clay home: a peach hello card · 4 big puffy tiles (Study · Calendar · Habits · Score) · Today's list
   const left = today.length - doneToday, hb = kidHabitsToday(u.id), hr = Number(new Date().toLocaleString("en-GB", { timeZone: "Asia/Dubai", hour: "2-digit", hour12: false }));
   const hi = hr < 12 ? "Good morning!" : hr < 17 ? "Good afternoon!" : "Good evening!";
-  const next = today.find(x => !isDone(todayYmd(), x.id, u.id));
+  const nowM = dubaiMinutes(), next = today.find(x => !isDone(todayYmd(), x.id, u.id) && (x.start < 0 || x.end > nowM));   // (⏭️ v265 Broo2a: never one that is already over)
   const tile = (cls, attr, icon, label, big, sub) => `<button class="kt ${cls}" ${attr}><span class="kt-ico" aria-hidden="true">${icon}</span><span class="kt-label">${label}</span><b class="kt-big">${big}</b><small>${sub}</small></button>`;
   // 🧒 v227 the hero: my character, happy · 👍 when today is all done · 😴 after my bedtime · no character yet → my emoji + "Choose your character"
   const nowMin = hr * 60 + new Date().getMinutes(), bed = bedUsual(u.id, todayIndex()), heroMood = bed != null && nowMin >= bed - 30 ? "sleepy" : today.length && !left ? "jump"
@@ -278,7 +278,7 @@ function calTileHtml() {
 const homeLogoHtml = () => `<div class="home-logo"><img src="icons/logo-adros.webp" alt="ADROS"></div>`;
 function homeHeroHtml(u) {
   const pic = charPic(u, "happy") || charPic(u, "wave");   // v239: just the face
-  return homeLogoHtml() + `<div class="ph5-hero ph6">${SPARKLES}${pic ? `<img class="ph6-pic" src="${pic}" alt="">` : `<span class="ph6-pic ph6-emo">${safe(u.emoji || "🙂")}</span>`}
+  return homeLogoHtml() + `<div class="ph5-hero ph6">${SPARKLES}${pic ? `<img class="ph6-pic" src="${pic}" alt="">` : `<button class="ph6-pic ph6-emo k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji || "🙂")}</button>`}
     <div class="ph5-r">${calTileHtml()}<h1 class="ph5-hi">Hi <em>${safe(u.name)}</em>!</h1><p class="ph5-sub">${kidsList().length ? "The kids are waiting for you" : "Let's set up your family"}</p>
       <div class="ph5-say">${sayBoxHtml(u)}</div></div></div>`;
 }

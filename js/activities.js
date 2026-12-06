@@ -217,8 +217,9 @@ document.addEventListener("click", e => {
 // ➕ v236 (Broo2a's picture): QUICK "Add an activity" card on top: picture tiles for the type, who (character circles),
 // when (day chips with dates), from–to, 📌 Fixed / 🔄 Flexible, one big Save. It fills the usual fixed/flexible form and
 // presses its ➕ Add, so every rule (clashes, kids ask a parent, 🤝 helper …) stays the same. "More options" = the full form.
-const QA_PRESETS = [["Sport", "sport", "basketball"], ["Quran", "activity", "quran"], ["Study", "study", "k-study"],
-  ["Clubs", "activity", "palette"], ["Music", "activity", "music"], ["Play", "free", "blocks"]];
+// 🏷️ v265 (Broo2a): the picture tiles = the real activity types (the same list as everywhere: built-in + the family's own),
+// so what you tap is exactly the type that is scored (Quran used to become "Activity" quietly). [word, type key]
+const qaPresets = () => allActTypes().map(([key, , w]) => [w.replace(/\s*\(online\)$/, ""), key]);
 let qa = null;
 function qaFresh() {
   // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
@@ -233,8 +234,8 @@ function drawQuick() {
     return `<button type="button" class="qa3-day${qa.days.includes(wd) ? " on" : ""}" data-qaday="${wd}" aria-pressed="${qa.days.includes(wd)}"><b>${SHORT[wd]}</b><small>${d.getDate()}</small></button>`; }).join("");
   const chip = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
   box.innerHTML = `${qa.slot ? slotPickHtml() : ""}<h3 class="qa3-h">Activity type</h3>
-    <div class="qa3-types">${QA_PRESETS.map(([w, , ic], i) => `<button type="button" class="qa3-tile${qa.t === i ? " on" : ""}" data-qat="${i}" aria-pressed="${qa.t === i}">${ico3d(ic, "qa3-img")}<b>${w}</b></button>`).join("")}</div>
-    <label class="small" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${qa.t >= 0 ? QA_PRESETS[qa.t][0] : "e.g. Swimming"}" value="${safe(qa.name)}">
+    <div class="qa3-types">${qaPresets().map(([w, key], i) => `<button type="button" class="qa3-tile${qa.t === i ? " on" : ""}" data-qat="${i}" aria-pressed="${qa.t === i}">${actIcon3d("", key, "qa3-img")}<b>${w}</b></button>`).join("")}</div>
+    <label class="small" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${qa.t >= 0 && qaPresets()[qa.t] ? qaPresets()[qa.t][0] : "e.g. Swimming"}" value="${safe(qa.name)}">
     ${parent ? `<h3 class="qa3-h">Who?</h3><div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
       return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : ""}
     ${qa.slot ? slotQuickHtml() : `<div class="qa3-mode">${chip("data-qamode", "fx", fx, "📌 Fixed")}${chip("data-qamode", "fl", !fx, "🔄 Flexible")}</div>
@@ -250,7 +251,7 @@ function drawQuick() {
 }
 // Copy the quick card into the usual form (fx or fl), ready for its ➕ Add
 function qaFill() {
-  const p = qa.mode, P = QA_PRESETS[qa.t], name = qa.name.trim() || (P ? P[0] : "");
+  const p = qa.mode, P = qaPresets()[qa.t], name = qa.name.trim() || (P ? P[0] : "");
   if (p === "fx") resetFixedForm(); else resetFlexForm();
   $(p + "Name").value = name; fillPads(p);
   $(p + "Type").value = P ? P[1] : defaultActType({ name }); typeTouched[p] = true; typeTiles(p);
