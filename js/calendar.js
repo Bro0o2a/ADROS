@@ -476,8 +476,10 @@ function slotPicks() {
   return data.flexible.filter(a => peopleOf(a).includes(s.who)).map(a => {
     const mine = planItemsOn(s.ds).filter(it => !it.fixed && baseActId(it.actId) === a.id);
     const stuck = mine.find(it => ticked(it.actId) || (s.ds === today && it.start <= now));   // (done or started: stays where it is)
-    // 2️⃣ v262 (Broo2a): "Can be twice a day" → a 2nd session here, even when the 1st one is done
-    const second = a.twiceDay === true && mine.length === 1;
+    // 2️⃣ v263 (Broo2a): a 2nd session here, even when the 1st one is done. v264 (Broo2a: "let the parent decide"): for any
+    // activity, not only the ones with "Can be twice a day" ticked: the parent picks it here on purpose.
+    // (not done yet and not "twice a day": it moves here instead)
+    const second = mine.length === 1 && (!!stuck || a.twiceDay === true);
     if (!second && stuck) return { a, why: mine.length > 1 ? "twice" : "done" };
     if (mine.length > 1 && !second) return { a, why: "twice" };
     const day = missDayCtx(s.ds), pre = a.getReady || 0, post = a.breakAfter || 0, only = onlyWindow(a);
@@ -503,7 +505,7 @@ function slotPicks() {
 }
 function slotPickHtml() {
   const list = slotPicks(); if (!list.length) return "";
-  const whyText = x => x.why === "done" ? "already done that day" : x.why === "twice" ? "already on that day (tick 2️⃣ Can be twice a day for a 2nd one)"
+  const whyText = x => x.why === "done" ? "already done that day" : x.why === "twice" ? "already twice that day"
     : x.why === "only" ? `only between ${safe(betweenText(x.a.between))}`
     : x.why === "long" ? `${x.a.duration} min is too long for this free time` : "doesn't fit here";
   return `<h3 class="qa3-h">Already added</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
