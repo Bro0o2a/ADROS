@@ -836,17 +836,7 @@ function mapCardHtml(kid, f) {
     <div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get this year's topics"}</button></div>${mapErrHtml(kid, f.id)}`;
   const chip = t => { const on = stMapPick.includes(t); return `<button class="ph-chip ${on ? "on" : ""}" data-stmappick="${safe(encodeURIComponent(t))}" aria-pressed="${on}">${safe(t)}${on ? ` <b class="ph-tick" aria-hidden="true">✓</b>` : ""}</button>`; };
   const ul = list => list.length ? `<ul class="st-blist">${list.map(t => `<li>${safe(t)}</li>`).join("")}</ul>` : `<p class="hint">None.</p>`;
-  return `${curBriefHtml(kid, f)}<details class="cur-tools"><summary>🛠️ More: the full list, 📊 Benchmark, pick your own topics</summary><p class="hint">${safe(sys)}${year ? ` · ${safe(year)}` : ""} · ${m.list.length} topics</p>
-    <div class="btnrow"><button class="pill" data-stbench="${safe(f.id)}" data-aiwait="bench|${safe(f.id)}">📊 Benchmark</button>
-      <button class="linkbtn" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">🔄 Again</button></div>
-    ${b ? `<p class="st-bench"><b>✅ Covered ${b.covered.length}</b> · <b>⏳ Not yet ${b.not_yet.length}</b> · <b>🚀 Ahead ${b.ahead.length}</b></p>
-      ${b.note ? `<p class="hint">${safe(b.note)}</p>` : ""}
-      <details><summary>✅ Covered</summary>${ul(b.covered)}</details><details><summary>⏳ Not yet</summary>${ul(b.not_yet)}</details><details><summary>🚀 Ahead</summary>${ul(b.ahead)}</details>` : ""}
-    <h3 class="ph-group">🌍 Extra ${safe(label)} practice</h3>
-    <p class="hint">Pick topics. The results go to the 🧠 profile as “${safe(label)} extra”, never into the school topics.</p>
-    ${b && b.not_yet.length ? `<div class="btnrow"><button class="linkbtn" data-stmapnotyet="${safe(f.id)}">⏳ Pick the “Not yet” ones</button></div>` : ""}
-    <div class="ph-chips">${m.list.map(t => chip(t.title)).join("")}</div>
-    <div class="btnrow"><button class="primary ${stMapPick.length ? "" : "off"}" data-stmapmake="${safe(f.id)}" data-aiwait="mapmake" aria-disabled="${!stMapPick.length}">✏️ Make ${safe(label)} practice${stMapPick.length ? ` (${stMapPick.length})` : ""}</button></div></details>`;
+  return `${curBriefHtml(kid, f)}<button class="sj7-more bm7-open" data-stsec="bench">${ico3d("k-topics")}<span><b>Benchmark</b><small>Covered, not yet, ahead · extra practice</small></span><i>›</i></button>`;
 }
 
 // ---------- 🌍 v154: do the school topics MATCH the official curriculum? (no 🤖: word matching on the saved official list) ----------
@@ -924,23 +914,73 @@ function curBriefData(kid, f) {
 function curBriefHtml(kid, f) {
   const B = curBriefData(kid, f);
   if (!B) return "";
-  const { off, matched, weak, nowList, next3, extra, pctAll, notDone, toDo } = B;
+  const { off, matched, weak, nowList, next3, extra, pctAll, notDone } = B;
+  const late = notDone.filter(t => !t.practised && !t.now), toDo = (late.length ? late : next3).slice(0, 4).map(t => t.title);   // (📏 the same "should be done by now" as Benchmark)
   const li = (t, extra) => `<li><b>${safe(t.title)}</b>${extra || t.term ? `<small>${safe([String(extra || "").replace(/^ · /, ""), t.term].filter(Boolean).join(" · "))}</small>` : ""}</li>`;
   const block = (cls, title, list, fn, empty) => `<div class="cur-block ${cls}"><h3>${title} <span class="wsg-n">${list.length}</span></h3>${list.length ? `<ul>${list.map(fn).join("")}</ul>` : `<p class="hint">${empty}</p>`}</div>`;
   const fold = (cls, title, list, fn) => list.length ? `<details class="cur-fold ${cls}"><summary>${title} <span class="wsg-n">${list.length}</span></summary><ul>${list.map(fn).join("")}</ul></details>` : "";
   return `<div class="cur-brief">
     <h2>📖 This year's topics</h2>
     <div class="cur-bar" role="img" aria-label="${pctAll}% done"><i style="width:${pctAll}%"></i></div>
-    <p class="cur-sum"><b>${matched.length} of ${off.length}</b> done (${pctAll}%)</p>
+    <p class="cur-sum"><b>${matched.length} of ${off.length}</b> covered (${pctAll}%) · <b>${off.length - matched.length}</b> not yet</p>
     ${nowList.length ? `<div class="cur-next now"><span>📍 In class now</span><b>${safe(nowList.map(t => t.title).join(", "))}</b></div>` : ""}
     ${next3.length ? `<div class="cur-next"><span>⏭️ Coming next</span>${next3.map(t => `<b>${safe(t.title)}</b>`).join("")}</div>` : `<div class="cur-next"><span>🎉 All done</span><b>Every topic of the year is practised</b></div>`}
-    ${block("risk", "⚠️ Not done yet", notDone, t => li(t, t.now ? "In class now" : t.mine.length ? "No worksheet yet" : "Should be done by now"), "No gaps so far. 👍")}
-    ${toDo.length ? `<div class="btnrow"><button class="primary cur-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">✏️ Practise what's not done yet${toDo.length > 1 ? ` (${toDo.length})` : ""}</button></div>` : ""}
+    ${block("risk", "⚠️ Should be done by now", late, t => li(t, t.now ? "In class now" : t.mine.length ? "No worksheet yet" : "Should be done by now"), "No gaps so far. 👍")}
+    ${toDo.length ? `<div class="btnrow"><button class="primary cur-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">✏️ Practise these${toDo.length > 1 ? ` (${toDo.length})` : ""}</button></div>` : ""}
     ${weak.length ? block("weak", "🔴 Weak marks", weak, t => li(t, `${t.pct}%`), "") : ""}
-    ${fold("ok", "✅ Done", matched, t => li(t, t.pct != null ? `${t.pct}%` : ""))}
+    ${fold("ok", "✅ Covered", matched, t => li(t, t.pct != null ? `${t.pct}%` : ""))}
     ${fold("extra", "➕ Extra, not in this year's list", extra, t => `<li><b>${safe(t.title)}</b></li>`)}</div>`;
 }
 
+// 📏 v270+ ONE place counts the official topics (Benchmark, This year's topics, the tiles all use it, so the numbers always match):
+// ✅ covered = practised, up to where the class is · 🚀 ahead = practised, after where the class is · ⏳ not yet = the rest
+// (⚠️ "should be done by now" = the not-yet ones before where the class is: a part of ⏳ not yet)
+function curCounts(kid, f) {
+  const B = curBriefData(kid, f);
+  if (!B) return null;
+  const lastNow = B.off.reduce((n, t) => t.now ? t.i : n, -1), lastDone = B.off.reduce((n, t) => t.practised || t.mine.length ? t.i : n, -1);
+  const edge = lastNow >= 0 ? lastNow : lastDone;
+  const ahead = B.off.filter(t => t.practised && t.i > edge && lastNow >= 0), covered = B.off.filter(t => t.practised && !ahead.includes(t));
+  const notYet = B.off.filter(t => !t.practised), late = B.notDone.filter(t => !t.practised && !t.now);
+  return { B, covered, ahead, notYet, late, total: B.off.length };
+}
+const BM_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
+const numWord = n => BM_WORDS[n] || String(n);
+let benchAll = false;   // 🌍 Extra practice: all the topics showing (else the first 12)
+// 📊 The Benchmark page (Broo2a's design, 7 Dec): character + one sentence · Covered / Not yet / Ahead · a dot per topic ·
+// 📊 Benchmark (🤖 a short note) · 🔄 Again (the list) · In short · 🌍 Extra practice (2 columns of tap tiles)
+function benchPageHtml(kid, f) {
+  const s = schoolOf(kid), m = s.map[f.id], u = userById(kid), parent = isParentDevice(), label = mapLabel(kid), year = gradeOf(kid) || "";
+  const head = `<div class="bm7-head">${ico3d("k-topics")}<span><h2>Benchmark</h2><small>${safe([label, year, m && m.list.length ? `${m.list.length} topics` : ""].filter(Boolean).join(" · "))}</small></span>
+    <button class="sj7-back" data-stsec="curr">‹ Back</button></div>`;
+  const C = curCounts(kid, f);
+  if (!C) return head + `<div class="card">${mapCardHtml(kid, f)}</div>`;
+  const b = s.bench[f.id], { covered, ahead, notYet, late, total } = C;
+  const say = !covered.length && !ahead.length ? `Let's start! ${numWord(total)} topics this year.`
+    : !notYet.length ? `All ${total} topics covered! 🎉` : `${numWord(covered.length + ahead.length)} covered, ${numWord(notYet.length).toLowerCase()} still to come!`;
+  const pic = charPic(u, notYet.length <= covered.length + ahead.length ? "proud" : "think");
+  const dot = t => `<i class="bm7-dot ${ahead.includes(t) ? "ah" : covered.includes(t) ? "ok" : "no"}" title="${safe(t.title)}"></i>`;
+  const COLS = ["#e6f1dc", "#fde0cc", "#e1ecfa", "#fbe3e6", "#ece4f6", "#fdf0d4"];
+  const list = m.list.map(t => t.title), shown = benchAll ? list : list.slice(0, 12);
+  const tile = (t, i) => { const on = stMapPick.includes(t);
+    return `<button class="bm7-pick ${on ? "on" : ""}" data-stmappick="${safe(encodeURIComponent(t))}" aria-pressed="${on}" style="--bg:${COLS[i % COLS.length]}"><span class="bm7-rad">${on ? "✓" : ""}</span><b>${safe(t)}</b></button>`; };
+  const short = [b && b.note ? `<p>${safe(b.note)}</p>` : "",
+    late.length ? `<p class="bm7-late">⚠️ ${late.length} should be done by now: ${safe(late.map(t => t.title).join(", "))}</p>` : "",
+    !b || !b.note ? `<p class="hint">${parent ? "Tap Benchmark for a short summary from the AI." : "A parent can tap Benchmark for a short summary."}</p>` : ""].join("");
+  return head + `<div class="bm7-say">${pic ? `<span class="bm7-pic"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${safe(say)}</p></div>
+    ${curriculumOf(kid) ? `<p class="bm7-cur">${safe(curriculumOf(kid))}</p>` : ""}
+    <div class="bm7-nums"><span class="ok"><b>${covered.length}</b>Covered</span><span class="no"><b>${notYet.length}</b>Not yet</span><span class="ah"><b>${ahead.length}</b>Ahead</span></div>
+    <div class="bm7-dots" role="img" aria-label="${covered.length} covered, ${notYet.length} not yet, ${ahead.length} ahead">${[...covered, ...ahead, ...notYet].map(dot).join("")}</div>
+    ${parent ? `<div class="bm7-btns"><button class="bm7-b blue" data-stbench="${safe(f.id)}" data-aiwait="bench|${safe(f.id)}">Benchmark</button>
+      <button class="bm7-b gold" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">Again</button></div>` : ""}
+    <div class="bm7-short"><h3>In short</h3>${short}</div>
+    <h3 class="bm7-h">Extra ${safe(label)} practice</h3>
+    <p class="bm7-hint">Pick topics to practise. Results go to the profile as "${safe(label)} extra", never into the school topics.</p>
+    <p class="bm7-tap">TAP THE TOPICS TO PRACTISE</p>
+    <div class="bm7-grid">${shown.map(tile).join("")}</div>
+    ${list.length > shown.length ? `<button class="bm7-more" data-benchall>Show ${list.length - shown.length} more</button>` : ""}
+    ${stMapPick.length ? `<button class="sj7-make bm7-make" data-stmapmake="${safe(f.id)}" data-aiwait="mapmake">✏️ Make ${safe(label)} practice (${stMapPick.length})</button>` : ""}`;
+}
 // ---------- 📊 The parents' summary (📊 How are my kids doing?): per subject ⚪ · 🔴 · 🟢, the 🔴 topics first with ✏️ Practise ----------
 function topicsSummaryHtml(kid) {
   const s = schoolOf(kid), subs = subjectList(s).filter(f => topicsOf(s, f.id).length);
@@ -971,6 +1011,7 @@ document.addEventListener("click", e => {
   if (ds.stcmpmissed) { stCmpPick = ds.stcmpmissed.split("|").filter(Boolean).map(decodeURIComponent); render();
     const btn = document.querySelector("#scr-school [data-stcmpmake]"); if (btn) btn.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
   if (ds.stmapload) return loadMap(schoolKid, ds.stmapload);
+  if ("benchall" in ds) { benchAll = !benchAll; return render(); }
   if (ds.stbench) return benchmark(schoolKid, ds.stbench);
   if (ds.stmappick) { const t = decodeURIComponent(ds.stmappick); stMapPick = stMapPick.includes(t) ? stMapPick.filter(x => x !== t) : [...stMapPick, t].slice(0, 8); return render(); }
   if (ds.stmapnotyet) { const bn = schoolOf(schoolKid).bench[ds.stmapnotyet]; stMapPick = bn ? bn.not_yet.slice(0, 8) : []; return render(); }
