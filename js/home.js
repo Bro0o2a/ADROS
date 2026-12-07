@@ -386,46 +386,58 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "sayInput") { e.preventDefault(); sayEditing = null; setSay(me, e.target.value); }
   if (e.key === "Escape" && e.target && e.target.id === "sayInput") { sayEditing = null; render(); } });
-// v155: the parent's home ends with ONE clear list in 4 groups (no hidden menus): Plan the week · The kids · Family · Settings.
-//   Each row = a title + one short line + ›. No pictures (Broo2a: simpler and more professional).
-const hubAttr = t => t.attr ? t.attr : t.plan ? "data-plan" : t.extra ? `data-extra="${t.extra}"` : t.tour ? "data-tour"
-  : t.privacy ? "data-privacy" : t.profile ? "data-profile" : `data-go="${t.go}"`;
-// (🗂️ v213 Broo2a: a line with its own options = small buttons under its name)
-const hubRowHtml = t => t.opts ? `<div class="hub-row hub-opts"><span class="hub-t"><b>${t.label}${t.badge ? ` <i class="hub-new">${t.badge}</i>` : ""}</b><small>${t.sub}</small></span>
-  <span class="hub-chips">${t.opts.map(([attr, l]) => `<button type="button" class="pill small" ${attr}>${l}</button>`).join("")}</span></div>` : `<button class="hub-row${t.cls ? " " + t.cls : ""}" ${hubAttr(t)}><span class="hub-t"><b>${t.label}${t.badge ? ` <i class="hub-new">${t.badge}</i>` : ""}</b>
-  <small>${t.sub}</small></span><span class="hub-go" aria-hidden="true">›</span></button>`;
-function familyRowHtml() {
-  const n = feat("meeting") ? cmNewCount() : 0, dad = isParentId(me);
-  const groups = [
-    ["Plan the week", [{ label: "📅 Family calendar", sub: "Everyone's week in one place", cls: "hub-main", opts: [["data-calall", "👀 Show"], ...(hasPlan() ? [["data-printfamily", "🖨️ Print"]] : [])] },
-      ...(dad ? [{ attr: "data-calsetopen", label: "⚙️ Calendar settings", sub: safe(calSetupSummary()) }] : []),
-      // 🔍 v180: the sessions the plan couldn't fit, with fixes to tap
-      ...(dad && hasPlan() ? (m => [{ attr: "data-missed", label: "Missed sessions", sub: m ? "Didn't fit this week: see how to fit them" : "Everything fit this week 🎉", badge: m ? `${m} missing` : "" }])(missedSessions().reduce((n, x) => n + x.missing, 0)) : []),
-      { label: "➕ Add your Event", sub: "Study, school, clubs, sports, appointments", opts: [['data-addopen="fx"', "📌 Fixed time"], ['data-addopen="fl"', "✨ ADROS picks"],
-        ...(dad ? [['data-rtopen', "🧺 Routines"]] : [])] },
-      ...(dad ? [{ plan: true, label: "Plan my week", sub: "Fit all the activities together" }] : [])]],   // (🧭 v267 Broo2a: no One-day event: the wizard's "Pick dates" does it)   // (🔄 Make a new plan: on top of the calendar)
-    ["The kids", [...(dad ? [{ attr: "data-schoolset", label: "🏫 School settings", sub: "School, curriculum, year, worksheets a day" }] : []), { attr: "data-report", label: "How are my kids doing?", sub: "Scores, study and habits" },
-      { attr: 'data-go="kidswork"', label: "Kids' work today", sub: "Live, as they do it" },
-      { attr: 'data-go="points"', label: "Points and leaderboard", sub: "This week's scores" },
-      { attr: 'data-fsweek="this"', label: "Family summary: this week", sub: "A PDF to read or print" },
-      { attr: 'data-fsweek="last"', label: "Family summary: last week", sub: "A PDF to read or print" }]],
-    ["Family", [...(dad ? [{ go: "family", label: "👨‍👩‍👧 Family members", sub: "Add a kid or a parent · names · sign-in codes" }] : []),
-      { profile: true, label: "👥 Family profiles", sub: "Everyone's picture, birthday, Spark and week" }, ...(feat("meeting") ? [{ extra: "meeting", label: "Our Community", sub: "Family notes and requests", badge: n ? `${n} new` : "" }] : []),
-      ...(feat("chores") ? [{ extra: "chores", label: "Home duties", sub: "Jobs at home" }] : []),
-      ...(feat("diary") ? [{ attr: 'data-dyopen=""', label: "My day", sub: "How do you feel today?" }] : [])]],
-    // (👤 v213 Broo2a: My profile is in Family → 👥 Family profiles now)
-    // (⚙️ v241: ONE Settings: this is just a button to the ⚙️ Settings page, not a 2nd list of settings)
-    ["Settings", [{ go: "settings", label: "⚙️ Settings" }]]];
-  // v159 (Broo2a): each group = ONE big button; tap it and its rows open under it (only one open at a time)
-  const look = { "Plan the week": [ico3d("calendar"), "sage", "Calendar, activities, plan"], "The kids": [ico3d("excellent"), "peach", "Reports, scores, work today"],
-    "Family": [ico3d("heart"), "butter", "Members, community, home duties"], "Settings": [ico3d("paper"), "dusty", "Backup, privacy, help, sign out"] };
-  return `<div class="hub-groups">` + groups.filter(g => g[1].length).map(([title, rows]) => {
-    const [icon, tone, sub] = look[title] || ["•", "sage", ""], badge = rows.some(r => r.badge);
-    if (title === "Settings") return `<button class="hub-group hub-${tone} me-famgo" data-go="settings"><span class="hub-big"><span class="hub-ic" aria-hidden="true">${icon}</span><span class="hub-t"><b>${title}</b><small>${sub}</small></span><span class="hub-go" aria-hidden="true">›</span></span></button>`;
-    return `<details class="hub-group hub-${tone}" name="hubg" data-hubg="${title}"${hubOpen === title ? " open" : ""}>
-    <summary class="hub-big"><span class="hub-ic" aria-hidden="true">${icon}</span><span class="hub-t"><b>${title}${badge ? ` <i class="hub-new">new</i>` : ""}</b><small>${sub}</small></span><span class="hub-go" aria-hidden="true">›</span></summary>
-    <div class="hub-list">${rows.map(hubRowHtml).join("")}</div></details>`; }).join("") + `</div>`;
+// 🏠 v268 (Broo2a): the parent's home ends with 🏆 Work summary, then ⚙️ Settings in 5 tiles (School · Calendar · Events · Family ·
+//   Account), one per row. Each tile = its own settings only (one place for each thing), with a short line of what is saved;
+//   anything missing shows a dashed "…: waiting for you". The Codeula logo, small, at the very bottom.
+function homeTilesWaiting() {
+  const kids = kidsList(), noSchool = kids.filter(k => !k.school || !k.year || !k.curriculum);
+  const sc = data.fixed.some(f => defaultActType(f) === "school" || isSchoolName(f.name)), evs = data.fixed.length + data.flexible.length;
+  return {
+    school: [kids.length ? kids.map(k => [safe(k.name), safe(k.year || "")].filter(Boolean).join(" ")).join(" · ") : "School, year, subjects, days off",
+      noSchool.map(k => `${safe(k.name)}'s school`)[0]],
+    calendar: [safe(calSetupSummary()), !data.calSetup ? "Week and bedtimes" : !sc && kids.length ? "School hours" : ""],
+    events: [evs ? `${evs} ${evs === 1 ? "event" : "events"} · ${data.fixed.length} at a set time` : "Study, clubs, sports, appointments", evs ? "" : "Your events"],
+    family: [`${parentsList().length} ${parentsList().length === 1 ? "parent" : "parents"} · ${kids.length} ${kids.length === 1 ? "kid" : "kids"}`, kids.length ? "" : "Your kids"],
+    account: [`${cloud.user ? "Backup on" : "This phone only"} · English`, cloud.user ? "" : "Backup"] };
 }
+function familyRowHtml() {
+  if (!isParentId(me)) return "";
+  const w = homeTilesWaiting();
+  const tile = (attr, ic, bg, title, [line, wait]) => `<button type="button" class="ht8" ${attr} style="--bg:${bg}">${ico3d(ic, "ht8-ic")}<span class="ht8-t"><b>${title}</b>
+    <small>${line}</small>${wait ? `<span class="ht8-wait">${wait}: waiting for you</span>` : ""}</span><span class="ht8-go" aria-hidden="true">›</span></button>`;
+  return `<div class="ht8-box">${tile("data-worksum", "c-trophy", "#fdeacc", "Work summary", ["What each kid did: today, the week, worksheets", ""])}
+    <h2 class="ht8-h">Settings</h2>
+    ${tile('data-setsec="school"', "c-school", "#e1ecfa", "School", w.school)}
+    ${tile('data-setsec="calendar"', "c-clock", "#fbf0d4", "Calendar", w.calendar)}
+    ${tile('data-setsec="events"', "c-day", "#dff0d6", "Events", w.events)}
+    ${tile('data-setsec="family"', "c-heart", "#fde3ea", "Family", w.family)}
+    ${tile('data-setsec="account"', "c-shield", "#efe6fb", "Account", w.account)}
+    <div class="ht8-logo"><small>made by</small><img src="icons/codeula.jpg" alt="Codeula"></div></div>`;
+}
+// 🏆 Work summary: the kids' work in a few clear buttons (a pop-up; each button closes it and opens that page)
+function openWorkSummary() {
+  const row = (attr, ic, title, sub) => `<button type="button" class="ws8-row" ${attr}>${ico3d(ic, "ws8-ic")}<span><b>${title}</b><small>${sub}</small></span><i aria-hidden="true">›</i></button>`;
+  qePop("🏆 Work summary", "", [["Close", null]]);
+  const card = document.querySelector(".qe-pop .qe-popcard"); card.classList.add("cal-popcard", "ws8-pop");
+  card.querySelector(".qe-popbtns").insertAdjacentHTML("beforebegin", `<div class="ws8">
+    ${row('data-go="kidswork"', "c-pencil", "Kids' work today", "Live, as they do it")}
+    ${row("data-report", "c-star", "How are my kids doing?", "Scores, study and habits")}
+    ${row('data-go="points"', "c-trophy", "Points and leaderboard", "This week's scores")}
+    ${row("data-calall", "c-calendar", "Family calendar", "Everyone's week, what was ticked")}
+    ${row('data-fsweek="this"', "c-book", "Family summary: this week", "A PDF to read or print")}
+    ${row('data-fsweek="last"', "c-book", "Family summary: last week", "A PDF to read or print")}</div>`);
+}
+document.addEventListener("click", e => {   // (capture: the pop-up closes first, then the button does its job)
+  if (e.target.closest && e.target.closest(".ws8 .ws8-row")) qePopClose();
+}, true);
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-worksum], [data-setsec]"); if (!b || !isParentId(me)) return;
+  if ("worksum" in b.dataset) return openWorkSummary();
+  const s = b.dataset.setsec;
+  if (s === "school") return openSchoolSet(familyOrder(kidsList())[0] ? familyOrder(kidsList())[0].id : "");
+  if (s === "events") { go("add"); return window.scrollTo(0, 0); }
+  setSec = s; go("settings"); window.scrollTo(0, 0);
+});
 // ⚙️ v213 Calendar settings on the home: its answers in one line, and the setup box in a pop-up
 function calSetupSummary() {
   const work = DAYS.findIndex((_, i) => !weekendDaysOf().includes(i)), st = dayWindow(work < 0 ? 0 : work)[0];   // (a school day's start)
@@ -454,8 +466,6 @@ document.addEventListener("click", e => {
   const fid = typeof cloud !== "undefined" && cloud.familyId ? `\n\n\n(Family ID, for support: ${cloud.familyId})` : "";
   location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${APP_NAME}: a question`)}${fid ? `&body=${encodeURIComponent(fid)}` : ""}`;
 });
-let hubOpen = "";   // which big button is open (kept when the home redraws)
-document.addEventListener("toggle", e => { const d = e.target; if (d && d.dataset && d.dataset.hubg) { if (d.open) hubOpen = d.dataset.hubg; else if (hubOpen === d.dataset.hubg) hubOpen = ""; } }, true);
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-needsx], [data-needs], [data-homeaddplan], [data-kidpage], [data-kidreport]");
   if (!b) return;

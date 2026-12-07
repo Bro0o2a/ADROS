@@ -9,7 +9,7 @@
 
 // The name of our saved copy. Change the number (v2 → v3 …) whenever the app changes,
 // so phones throw away the old copy and get the new version.
-const CACHE = "family-planner-v267";
+const CACHE = "family-planner-v268";
 
 // 🤖 The family's AI helper (School: read school work, worksheets, explanations, checking): NEVER saved or touched here.
 // Every call must go straight to the internet (the app says so when there's no internet).
@@ -23,7 +23,7 @@ function isFirebase(url) {
 
 // The files the app needs to open without internet.
 // (The app is split into css/app.css + the js/ files: every one of them must be listed here.)
-const APP_FILES = ["./", "index.html", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png", "icons/logo-adros.jpg", "icons/logo-adros.webp", "css/app.css",
+const APP_FILES = ["./", "index.html", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", "icons/icon-maskable-192.png", "icons/icon-maskable-512.png", "icons/logo-adros.jpg", "icons/logo-adros.webp", "icons/codeula.jpg", "css/app.css",
   "js/core.js", "js/screens.js", "js/points.js", "js/fun.js", "js/reports.js", "js/profile.js", "js/home.js", "js/activities.js", "js/calendar.js", "js/school.js", "js/ai.js", "js/pictures.js", "js/study.js", "js/settings.js", "js/taps.js", "js/cloud.js", "js/news.js", "js/start.js",
   // 🧸 v158: the 3D avatars (👤 My profile → My picture)
   ...["boy-1", "boy-2", "boy-3", "boy-4", "boy-5", "girl-1", "girl-2", "girl-3", "girl-4", "girl-5", "girl-6", "parent-1", "parent-2"].map(id => `icons/avatars/${id}.jpg`), "icons/bg/sky.png", "icons/bg/waves.svg", "icons/bg/dots.svg", ...["achieve", "apple", "basketball", "briefcase", "bus", "calendar", "class", "consistency", "exam", "excellent", "focus", "goal", "heart", "homework", "idea", "lesson", "lunchbox", "milestone", "music", "palette", "paper", "pin", "practice", "rainbow", "read", "research", "school", "study", "time", "k-study", "k-calendar", "k-habits", "k-stars", "k-ws", "k-upload", "k-topics", "k-goal", "medal", "quran", "blocks", "laptop", "pinwheel", "house", "puzzle", "kite", "map", "c-backpack", "c-bell", "c-book", "c-calendar", "c-check", "c-chevron", "c-clock", "c-flame", "c-football", "c-fox", "c-gift", "c-heart", "c-pencil", "c-plus", "c-rocket", "c-shield", "c-signout", "c-star", "c-starbox", "c-trophy", "c-school", "c-news", "c-day", ...["prayers", "water", "teeth-am", "teeth-pm", "clothes", "hug", "quran", "bed", "tidy", "help", "book", "fruit", "sleep", "listen", "duties", "happy"].map(n => "h-" + n), ...["math", "science", "reading", "english", "arabic", "french", "islamic", "social", "art", "music", "computing", "pe"].map(n => "s-" + n), "t-upload", "t-worksheets", "t-gaps"].map(n => `icons/3d/${n}.png`)];  // ☁️ v159 the sky background
