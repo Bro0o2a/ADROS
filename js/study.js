@@ -1055,29 +1055,53 @@ function codeOnto(x, t) {
   x.sure = t.sure;
   if (t.other) x.other = true; else delete x.other;
 }
-// 📖 v274 (Broo2a: no questions, the match is a FACT) Your school topics: "Long multiplication = Multiply up to 1,000 ✓" + change · 🗑.
-// A topic not in the list: red, pick a topic · Other item (not counted) · 🗑. Parents only. A change is remembered for the same words (codeFix).
+// 📖 v274 (Broo2a's design, 7 Dec) "Matched for you": each new school topic as a FACT: "= Multiply up to 1,000 ✓" · change · Keep as extra · Delete.
+// Not in the list: "Not found in the official list" · Pick a topic… · Keep as extra · Delete. Shown: the ones not found + new ones (14 days)
+// a parent hasn't touched; the rest behind "Show all". Parents only. A change is remembered for the same words (codeFix).
 let ccOpen = "", ccAll = false;
-function codeCheckHtml(kid, f) {
+function codeCheckData(kid, f) {
   const s = schoolOf(kid), m = mapOf(s, f.id);
-  if (!isParentDevice() || !m || !m.official) return "";
+  if (!isParentDevice() || !m || !m.official) return null;
   const rows = topicsOf(s, f.id).filter(t => t.src !== "ws" && !t.other);
-  if (!rows.length) return "";
+  if (!rows.length) return null;
+  const since = addDaysYmd(todayYmd(), -14);
+  const list = rows.map(t => { const hit = officialHit(s, m, t), fixed = codeFixOf(s, t.title) != null;
+    return { t, hit, extra: !hit && (fixed || (!t.code && t.sure === "clear")), check: !hit && !fixed && !(t.sure === "clear" && !t.code) || (!fixed && String(t.added || "") >= since) }; });
+  const check = [...list.filter(x => x.check && !x.hit && !x.extra), ...list.filter(x => x.check && (x.hit || x.extra))];
+  return { s, m, list, check };
+}
+function codeCheckHtml(kid, f) {
+  const D = codeCheckData(kid, f);
+  if (!D) return "";
+  const { s, m, list, check } = D;
   const opts = m.units.map(u => `<optgroup label="${safe(u.title)}">${u.parts.map(p => { const t = m.list.find(x => x.unit === u.title && x.title === p);
     return t ? `<option value="${safe(t.code)}">${safe(p)}</option>` : ""; }).join("")}</optgroup>`).join("");
-  const pick = (t, first) => `<select class="cc9-sel" data-ccpick="${safe(t.id)}" aria-label="Pick the official topic for ${safe(t.title)}"><option value="">${first}</option>${opts}</select>`;
-  const del = t => `<button class="cc9-del" data-ccdel="${safe(t.id)}" aria-label="Delete ${safe(t.title)}">🗑</button>`;
-  const list = rows.map(t => ({ t, hit: officialHit(s, m, t), extra: !t.code && (t.sure === "clear" || codeFixOf(s, t.title) === "-") }));
-  const order = [...list.filter(x => !x.hit && !x.extra), ...list.filter(x => x.hit), ...list.filter(x => !x.hit && x.extra)];
-  const shown = ccAll ? order : order.slice(0, 8);
+  const pick = (t, first) => `<span class="cc9-selw"><select class="cc9-sel" data-ccpick="${safe(t.id)}" aria-label="Pick the official topic for ${safe(t.title)}"><option value="">${first}</option>${opts}</select></span>`;
+  const keep = t => `<button class="cc9-keep" data-ccextra="${safe(t.id)}">Keep as extra</button>`;
+  const del = t => `<button class="cc9-del" data-ccdel="${safe(t.id)}">Delete</button>`;
+  const from = t => t.from ? `<small class="cc9-from">from “${safe(t.from)}”</small>` : "";
   const row = ({ t, hit, extra }) => hit || extra
-    ? `<div class="cc9-row"><span class="cc9-fact"><b>${safe(t.title)}</b>${t.from ? `<small class="cc9-from">from “${safe(t.from)}”</small>` : ""} <i>=</i> <span>${hit ? `${safe(hit.title)} <em class="cc9-ok">✓</em>` : `<em class="cc9-x">Other item, not counted</em>`}</span></span>
-        <span class="cc9-acts"><button class="linkbtn cc9-chg" data-ccopen="${safe(t.id)}" aria-expanded="${ccOpen === t.id}">change</button>${del(t)}</span>
-        ${ccOpen === t.id ? `<div class="cc9-edit">${pick(t, "Pick the official topic…")}${hit ? `<button class="cc9-other" data-ccextra="${safe(t.id)}">Other item</button>` : ""}</div>` : ""}</div>`
-    : `<div class="cc9-off"><b>${safe(t.title)}</b><small>Not in ${safe(kidNameOf(kid))}'s ${safe(gradeOf(kid) || "year")} ${safe(f.name)} list</small>
-        <div class="cc9-btns">${pick(t, "Pick a topic…")}<button class="cc9-other" data-ccextra="${safe(t.id)}">Other item</button>${del(t)}</div></div>`;
-  return `<div class="card cc9"><h3>Your school topics <span class="wsg-n">${rows.length}</span></h3>
-    ${shown.map(row).join("")}${order.length > shown.length ? `<button class="bm7-more cc9-more" data-ccall>Show all ${order.length}</button>` : ""}</div>`;
+    ? `<div class="cc9-item"><b>${safe(t.title)}</b>${from(t)}
+        <div class="cc9-line">${hit ? `<span class="cc9-eq">= ${safe(hit.title)} ✓</span>` : `<span class="cc9-eq x">Extra, not counted</span>`}
+          <button class="linkbtn cc9-chg" data-ccopen="${safe(t.id)}" aria-expanded="${ccOpen === t.id}">change</button></div>
+        ${ccOpen === t.id ? `<div class="cc9-btns">${pick(t, "Pick a topic…")}</div>` : ""}
+        <div class="cc9-btns">${hit ? keep(t) : ""}${del(t)}</div></div>`
+    : `<div class="cc9-item cc9-nf"><b>${safe(t.title)}</b>${from(t)}<small class="cc9-nfw">Not found in the official list</small>
+        <div class="cc9-btns">${pick(t, "Pick a topic…")}${keep(t)}${del(t)}</div></div>`;
+  const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check;
+  return `<div class="cc9"><h3>Matched for you <span class="cc9-n">${check.length}</span></h3>
+    <p class="cc9-hint">${check.length ? "One tap fixes a match, and the same words match by themselves next time." : `All ${list.length} school topics are matched. 👍`}</p>
+    ${shown.map(row).join("")}${rest.length ? `<button class="cc9-more" data-ccall>${ccAll ? "Show less" : `Show all ${list.length} school topics`}</button>` : ""}</div>`;
+}
+// 💬 The kid's character + one sentence on top of Curriculum match
+function curSayHtml(kid, f) {
+  const u = userById(kid), D = codeCheckData(kid, f), C = curCounts(kid, f);
+  const nf = D ? D.check.filter(x => !x.hit && !x.extra).length : 0, n = D ? D.check.length : 0;
+  const say = n ? `${numWord(n)} ${n === 1 ? "match" : "matches"} to check, then all set!`
+    : C ? (!C.notYet.length ? `All ${C.total} topics covered! 🎉` : `${numWord(C.covered.length + C.ahead.length)} covered, ${numWord(C.notYet.length).toLowerCase()} still to come!`) : "";
+  if (!say) return "";
+  const pic = charPic(u, n || nf ? "think" : "proud");
+  return `<div class="bm7-say cm9-say">${pic ? `<span class="bm7-pic"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${safe(say)}</p></div>`;
 }
 function codeFixSave(id, code) {
   const s = schoolFor(schoolKid), t = s.curr[id];
@@ -1119,20 +1143,21 @@ function curBriefHtml(kid, f) {
   if (!B) return "";
   const { off, matched, weak, nowList, next3, extra, pctAll, notDone } = B;
   const late = notDone.filter(t => !t.practised && !t.now), toDo = (late.length ? late : next3).slice(0, 4).map(t => t.title);   // (📏 the same "should be done by now" as Benchmark)
-  const li = (t, extra) => `<li><b>${safe(t.title)}</b>${extra || t.term ? `<small>${safe([String(extra || "").replace(/^ · /, ""), t.term].filter(Boolean).join(" · "))}</small>` : ""}</li>`;
-  const block = (cls, title, list, fn, empty) => `<div class="cur-block ${cls}"><h3>${title} <span class="wsg-n">${list.length}</span></h3>${list.length ? `<ul>${list.map(fn).join("")}</ul>` : `<p class="hint">${empty}</p>`}</div>`;
-  const fold = (cls, title, list, fn) => list.length ? `<details class="cur-fold ${cls}"><summary>${title} <span class="wsg-n">${list.length}</span></summary><ul>${list.map(fn).join("")}</ul></details>` : "";
-  return `${codeCheckHtml(kid, f)}<div class="cur-brief">
-    <h2>📖 This year's topics</h2>
-    <div class="cur-bar" role="img" aria-label="${pctAll}% done"><i style="width:${pctAll}%"></i></div>
-    <p class="cur-sum"><b>${matched.length} of ${off.length}</b> covered (${pctAll}%) · <b>${off.length - matched.length}</b> not yet</p>
-    ${nowList.length ? `<div class="cur-next now"><span>📍 In class now</span><b>${safe(nowList.map(t => t.title).join(", "))}</b></div>` : ""}
-    ${next3.length ? `<div class="cur-next"><span>⏭️ Coming next</span>${next3.map(t => `<b>${safe(t.title)}</b>`).join("")}</div>` : `<div class="cur-next"><span>🎉 All done</span><b>Every topic of the year is practised</b></div>`}
-    ${block("risk", "⚠️ Should be done by now", late, t => li(t, t.now ? "In class now" : t.mine.length ? "No worksheet yet" : "Should be done by now"), "No gaps so far. 👍")}
-    ${toDo.length ? `<div class="btnrow"><button class="primary cur-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">✏️ Practise these${toDo.length > 1 ? ` (${toDo.length})` : ""}</button></div>` : ""}
-    ${weak.length ? block("weak", "🔴 Weak marks", weak, t => li(t, `${t.pct}%`), "") : ""}
-    ${fold("ok", "✅ Covered", matched, t => li(t, t.pct != null ? `${t.pct}%` : ""))}
-    ${fold("extra", "📦 Other school items (not counted)", extra, t => `<li><b>${safe(t.title)}</b>${t.other ? `<small>No learning content (a reminder, a date …)</small>` : ""}</li>`)}</div>`;
+  const card = (cls, title, list, fn) => `<div class="cm9-card ${cls}"><h3>${title} <span class="cc9-n">${list.length}</span></h3>${list.map(fn).join("")}</div>`;
+  const wrow = (t, sub) => `<div class="cm9-row"><b>${safe(t.title)}</b>${sub ? `<small>${safe(sub)}</small>` : ""}</div>`;
+  const fold = (cls, title, list, fn) => list.length ? `<details class="cm9-fold ${cls}"><summary><b>${title}</b><span class="cc9-n">${list.length}</span><i>›</i></summary><div class="cm9-in">${list.map(fn).join("")}</div></details>` : "";
+  const cc = codeCheckHtml(kid, f);
+  return `${curSayHtml(kid, f)}<h2 class="cm9-h">Curriculum match</h2>${cc}
+    <h2 class="cm9-h">This year's topics</h2>
+    <div class="cm9-prog"><div class="cur-bar" role="img" aria-label="${pctAll}% done"><i style="width:${Math.max(pctAll, matched.length ? 4 : 0)}%"></i></div>
+      <p><b>${matched.length} of ${off.length}</b> covered (${pctAll}%) · <b>${off.length - matched.length}</b> not yet</p></div>
+    ${nowList.length ? `<div class="cm9-next now"><span>In class now</span>${nowList.map(t => `<b>${safe(t.title)}</b>`).join("")}</div>` : ""}
+    ${next3.length ? `<div class="cm9-next"><span>Coming next</span>${next3.map(t => `<b>${safe(t.title)}</b>`).join("")}</div>` : `<div class="cm9-next"><span>All done 🎉</span><b>Every topic of the year is practised</b></div>`}
+    ${late.length ? card("risk", "Should be done by now", late, t => wrow(t, [t.now ? "In class now" : "No worksheet yet", t.term].filter(Boolean).join(" · "))) : `<div class="cm9-card risk"><h3>Should be done by now <span class="cc9-n">0</span></h3><p class="cm9-none">No gaps so far. 👍</p></div>`}
+    ${toDo.length ? `<button class="cm9-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">Practise these${toDo.length > 1 ? ` (${toDo.length})` : ""}</button>` : ""}
+    ${weak.length ? card("weak", "Weak marks", weak, t => wrow(t, `${t.pct}%`)) : ""}
+    ${fold("ok", "Covered", matched, t => wrow(t, t.pct != null ? `${t.pct}%` : ""))}
+    ${fold("extra", "Other school items (not counted)", extra, t => wrow(t, t.other ? "No learning content (a reminder, a date …)" : ""))}`;
 }
 
 // 📏 v270+ ONE place counts the official topics (Benchmark, This year's topics, the tiles all use it, so the numbers always match):
