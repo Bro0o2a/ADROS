@@ -1118,15 +1118,14 @@ function drawHome() {
   // (🧒 a kid's numbers are in 📊 My week; 👨‍👩‍👧 a parent has no points or score any more)
   $("homePoints").hidden = !parent || isParentId(me);
   $("scr-home").classList.toggle("kid-home", !parent);
-  drawNeedsBtn();   // 🔔 v274 the "Needs you" button in the top bar (parents)
   if (!parent) return drawKidHome(u);   // 🧒 a kid's home: super simple (see KIDS' HOME)
   // 👨‍👩‍👧 A PARENT'S HOME (simple): the hello and date · 🔔 "Needs you" (only when something does) · one card per kid ·
   // one clear list in groups (Plan the week · The kids · Family · Settings: see familyRowHtml).
   $("homeNote").hidden = true;
   $("homeBig").hidden = false;
   $("homeBig").className = "p-home";
-  $("homeBig").innerHTML = homeNeedsHtml() + `<div class="kid-cards kr5-list">${kidsList().map(kidRowHtml).join("")}</div>${kidsList().length ? "" : kidSetupHtml()}`
-    + homeWeekHtml() + familyRowHtml();   // (🔔 v274: Needs you = the button in the top bar; one opened thing shows at the top)
+  $("homeBig").innerHTML = `<div class="kid-cards kr5-list">${kidsList().map(kidRowHtml).join("")}</div>${kidsList().length ? "" : kidSetupHtml()}`
+    + homeWeekHtml() + homeNeedsHtml() + familyRowHtml();
   $("homeMenu").hidden = true;   // (v155: no ☰ More / ✏️ Add menus on a parent's home: everything is in the list above)
   $("homeMenu").innerHTML = "";
   $("homeHabits").innerHTML = "";

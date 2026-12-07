@@ -63,7 +63,7 @@
 
 <!-- ===== HOME: big buttons ===== -->
 <section class="screen" id="scr-home" hidden>
-  <header class="bar"><button class="pill rb rb-done needs-btn" data-needsbtn aria-label="Needs you" hidden><span class="rb-ic clay" aria-hidden="true"><img class="rb-clay" src="icons/3d/c-check.png" alt=""></span><span class="rb-l">Needs you</span><span class="bell-num" hidden></span></button><button class="pill cal-btn" data-go="mine">📅 Calendar</button><button class="pill sch-btn" data-schoolnav aria-label="School">🎒 School</button>
+  <header class="bar"><button class="pill cal-btn" data-go="mine">📅 Calendar</button><button class="pill sch-btn" data-schoolnav aria-label="School">🎒 School</button>
     <div class="bar-right"><button class="pill" id="backupPill" data-backup hidden>💾 Backup</button><button class="pill bell-btn" data-bell aria-label="What's new">🔔 News<span class="bell-num" hidden></span></button></div></header>
   <!-- 📅 Today's day and date, big (Dubai time) -->
   <div class="home-date" id="homeDate"></div>
@@ -925,16 +925,6 @@
   </div>
 </div>
 <!-- 🔔 What's new: the family's last 30 changes (the same list on every device) -->
-<!-- 🔔 v274 Needs you: opens from the button at the top left of the parent's home (like News) -->
-<div class="k-modal" id="needsModal" hidden>
-  <div class="k-card news-card needs-card" role="dialog" aria-modal="true" aria-labelledby="needsTitle">
-    <button class="nw3-x" data-needsclose aria-label="Close">✕</button>
-    <div class="print-title nw3-title" id="needsTitle"><img class="i3d" src="icons/3d/c-check.png" alt=""> Needs you<span id="needsTitleN"></span></div>
-    <p class="print-hint">Tap one to sort it out.</p>
-    <div class="ph5-needs needs-pop" id="needsList"></div>
-    <button class="k-ok" data-needsclose>OK</button>
-  </div>
-</div>
 <div class="k-modal" id="newsModal" hidden>
   <div class="k-card news-card" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
     <button class="nw3-x" data-newsclose aria-label="Close">✕</button>

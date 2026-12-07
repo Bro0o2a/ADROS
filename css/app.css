@@ -5489,7 +5489,3 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 #schoolBody button.bm7-more { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; text-align: center; margin-top: 12px; padding: 10px; border-radius: 18px;
   background: #fde0cc; font: 600 16px Fredoka, sans-serif; color: #c0702a; box-shadow: 0 4px 0 rgba(120, 90, 60, .1); }
 #schoolBody button.bm7-make { margin-top: 12px; } #schoolBody button.bm7-open { margin-top: 12px; }
-/* 🔔 v274 (Broo2a): "Needs you" = a button at the top left of the parent's home bar; its list opens in a pop-up like News */
-.bar.bar3 .needs-btn { order: 0 !important; margin-right: auto !important; }
-.needs-pop { max-height: 60vh; overflow-y: auto; margin: 4px 0 10px; }
-.needs-pop .news-empty { text-align: center; color: #6b5a4a; }

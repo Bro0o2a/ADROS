@@ -342,31 +342,17 @@ function homeWeekHtml() {
   return `<div class="ph5-card ph5-week">${SPARKLES}<div class="ph5-h"><b>This week</b><small>Activities done</small></div>
     <div class="ph5-bars">${days.map((x, i) => `<span class="ph5-col${x.d === today ? " today" : ""}${x.d > today ? " later" : ""}"><em>${x.n || ""}</em><i style="height:${Math.max(6, Math.round(x.n / max * 100))}%;--b:${cols[i % 7]}"></i><small>${DAYS[weekdayOf(x.d)][0]}</small></span>`).join("")}</div></div>`;
 }
-// 🔔 Needs you as a list (v274, Broo2a: in a pop-up from the "Needs you" button in the top bar, like 🔔 News)
-function needsRowsHtml(list) {
+// 🔔 Needs you as a list card (a tap opens it, same as before)
+function homeNeedsHtml() {
+  if (needsOpen) return needsLineHtml();
+  const hid = needsHidden(), list = needsItems().filter(x => !hid[needsSig(x)]);
+  if (!list.length) return "";
   const needClay = e => ({ ...CLAY_EMOJI, "🏫": "c-school", "📰": "c-news", "📌": "c-day", "🗞️": "c-news", "🧒": "c-starbox", "👦": "c-starbox", "👧": "c-starbox", "📚": "c-book", "🎯": "c-rocket", "💌": "c-gift", "🔥": "c-flame", "🕐": "c-clock", "⏰": "c-clock", "🌙": "c-clock" })[String(e).replace(/\uFE0F$/, "")] || CLAY_EMOJI[e];
   const icoCols = ["#8fb0c8", "#f78a63", "#f5bd55", "#7fad9c", "#b39bd6"];
-  return list.map((x, i) => { const m = String(x.text).match(/^(\S+)\s+(.*)$/u), emo = m && /\p{Extended_Pictographic}/u.test(m[1]) ? m[1] : "🔔", txt = m && emo === m[1] ? m[2] : x.text;
-    return `<button class="ph5-need" data-needspick="${safe(x.key)}">${needClay(emo) ? `<span class="ph5-ni ph5-ni-clay">${ico3d(needClay(emo))}</span>` : `<span class="ph5-ni" style="--b:${icoCols[i % icoCols.length]}">${safe(emo)}</span>`}<b>${safe(txt)}</b><span class="ph5-go" aria-hidden="true">›</span></button>`; }).join("");
+  return `<div class="ph5-card ph5-needs"><div class="ph5-h"><b>${list.length} ${list.length === 1 ? "thing needs" : "things need"} you</b><small>Today</small></div>
+    ${list.map((x, i) => { const m = String(x.text).match(/^(\S+)\s+(.*)$/u), emo = m && /\p{Extended_Pictographic}/u.test(m[1]) ? m[1] : "🔔", txt = m && emo === m[1] ? m[2] : x.text;
+      return `<button class="ph5-need" data-needs="${safe(x.key)}">${needClay(emo) ? `<span class="ph5-ni ph5-ni-clay">${ico3d(needClay(emo))}</span>` : `<span class="ph5-ni" style="--b:${icoCols[i % icoCols.length]}">${safe(emo)}</span>`}<b>${safe(txt)}</b><span class="ph5-go" aria-hidden="true">›</span></button>`; }).join("")}</div>`;
 }
-const needsShown = () => { const hid = needsHidden(); return needsItems().filter(x => !hid[needsSig(x)]); };
-// the button in the parent's top bar: red number = how many things need you (hidden when nothing does, and on a kid's phone)
-function drawNeedsBtn() {
-  const b = document.querySelector("[data-needsbtn]"); if (!b) return;
-  const n = isParentDevice() ? needsShown().length : 0, num = b.querySelector(".bell-num");
-  b.hidden = !n; num.hidden = !n; num.textContent = n;
-  b.setAttribute("aria-label", n ? `Needs you: ${n}` : "Needs you");
-}
-function openNeedsList() {
-  const list = needsShown();
-  $("needsTitleN").textContent = list.length ? ` (${list.length})` : "";
-  $("needsList").innerHTML = list.length ? needsRowsHtml(list) : `<p class="news-empty">Nothing needs you right now. 🎉</p>`;
-  $("needsModal").hidden = false;
-  $("needsModal").querySelector("[data-needsclose]").focus();
-}
-function closeNeedsList() { $("needsModal").hidden = true; }
-// on the home page only the ONE thing you opened shows (at the top, under the hello)
-const homeNeedsHtml = () => needsOpen && needsOpen !== "list" ? needsLineHtml() : "";
 // ---------- 💬 v233 SPEECH LINES (Broo2a): everyone writes a short line next to their name; the family sees it on the home screen.
 // You change your own · a parent can delete a kid's line (not nice). Stored as u.say {t, at, by}; the newer one wins when phones meet. ----------
 let sayEditing = null;   // whose line is being typed now (a person id)
@@ -482,12 +468,9 @@ document.addEventListener("click", e => {
   location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${APP_NAME}: a question`)}${fid ? `&body=${encodeURIComponent(fid)}` : ""}`;
 });
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-needsx], [data-needs], [data-needsbtn], [data-needsclose], [data-needspick], [data-homeaddplan], [data-kidpage], [data-kidreport]");
+  const b = e.target.closest && e.target.closest("[data-needsx], [data-needs], [data-homeaddplan], [data-kidpage], [data-kidreport]");
   if (!b) return;
   const ds = b.dataset;
-  if ("needsbtn" in ds) return openNeedsList();
-  if ("needsclose" in ds) return closeNeedsList();
-  if (ds.needspick) { closeNeedsList(); needsOpen = ds.needspick; render(); return window.scrollTo({ top: 0, behavior: "smooth" }); }
   if (ds.needsx) { hideNeed(ds.needsx); if (needsOpen !== "list") needsOpen = null; toast("✕ Closed. It comes back if something new happens.", 2500); return render(); }
   if (ds.needs) { needsOpen = needsOpen === ds.needs || (ds.needs === "list" && needsOpen) ? null : ds.needs; return render(); }
   if ("homeaddplan" in ds) { homeAddPlan = !homeAddPlan; homeMore = false; return render(); }
