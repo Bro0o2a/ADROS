@@ -5506,3 +5506,5 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 #kidHabitsCard .hb-must span { display: flex; flex-direction: column; gap: 2px; }
 #kidHabitsCard .hb-must b { white-space: nowrap; }
 #kidHabitsCard .hb-must small { font-size: 13.5px; color: var(--muted); font-weight: 600; }
+.ws-asktop:not(:empty),.ws-misttop{margin-bottom:16px}
+.ws-papertop{margin-top:22px}

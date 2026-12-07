@@ -2160,8 +2160,10 @@ function wsViewNode(w, id, s, isDad) {
         isDad ? h("button", { data: { wsact: "fix" } }, done ? "✏️ Change score" : "✏️ Add score") : null),
       aiFailFor("check|" + id) ? h("p", { class: "ai-failnote" }, aiFailFor("check|" + id)) : null,   // (⚠️ why the last check didn't work)
       isDad && wsFix ? fixFormNode(w) : null);
-  return h("div", null,
-    h("div", { class: "ai-toolbar" },
+  // (v274 Broo2a, PARENTS on a checked worksheet: 1 what the kid asked them to check · 2 the mistakes one by one ·
+  //  3 the marked homework (mark, notes, photos, buttons) · 4 the worksheet paper with its buttons. Kids: paper first, like before.)
+  const parentFirst = isParentDevice() && done;
+  const paper = [h("div", { class: "ai-toolbar" },
       // (🔒 a kid before the check: the button is there, a tap says why)
       h("button", { class: show ? "primary" : null, "aria-pressed": String(show), data: { wsact: "answers" } }, show ? "🔑 Hide answers" : open ? "🔑 Show answers" : "🔒 Show answers"),
       // (📄 worksheets are PDF only, no printing from the app)
@@ -2171,10 +2173,12 @@ function wsViewNode(w, id, s, isDad) {
       h("button", { data: { aireport: "worksheet|" + id } }, "🚩 Report"),
       isDad ? h("button", { class: "danger-text", data: { wsact: "delete" } }, "🗑️ Delete") : null),
     wsLevelNode(w),
-    wsSheetNode(w, show),
-    checkCard,
-    sessionBarNode(w, id),
-    aiLinksNode(w));
+    wsSheetNode(w, show)];
+  return parentFirst
+    ? h("div", null, h("div", { class: "ws-asktop" }, wsAskedNode(w, w.check)),
+        w.check.questions.length ? h("div", { class: "ws-misttop" }, mistakesNode(w, w.check)) : null,
+        checkCard, h("div", { class: "ws-papertop" }, paper), sessionBarNode(w, id), aiLinksNode(w))
+    : h("div", null, paper, checkCard, sessionBarNode(w, id), aiLinksNode(w));
 }
 // 📚 A study session's worksheet while the session lasts: 🙋 I'm done, then ➕ More questions (the minutes left, nothing repeated)
 function sessionBarNode(w, id) {
@@ -2254,7 +2258,7 @@ function wsResTopNode(w, c, pct) {
   return [h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
       h("p", null, `${num(c.score)} of ${num(c.max_score)}, ${name}! ${say}`)),
     h("div", { class: "ws-ring3" }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
-      h("div", null, h("b", null, "Checked!"), h("small", null, `${pct}%. ${wrong ? "Your mistakes are below." : "No mistakes at all."}`)))];
+      h("div", null, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!wrong ? "No mistakes at all." : isParentDevice() ? "" : "Your mistakes are below."}`)))];
 }
 // 🙋 v260 (Broo2a): on the question itself, for the kid AND the parents: who was asked to check it and when, then who checked it
 // "⏳ Waiting for Bro2a to check · asked Fri 4 Dec · 12:06 PM" → "✓ Bro2a checked Q5: right"
@@ -2306,9 +2310,11 @@ function resultNode(w) {
     c.weak_points && c.weak_points.length ? h("p", { class: "ai-note" }, "Practise: " + c.weak_points.join(" · ")) : null,
     c.coach_tip ? h("p", { class: "ai-note" }, "Coach tip: " + c.coach_tip) : null,
     spellingNode(c),
-    c.questions.length ? wsAnsListNode(w, c) : null,
-    c.questions.length ? mistakesNode(w, c) : null,
-    wsAskedNode(w, c),
+    // (v274 Broo2a: no ✓ / ✕ question list for parents: "See all answers" has every question with its buttons;
+    //  a parent's mistakes are at the top of the page)
+    c.questions.length && !parent ? wsAnsListNode(w, c) : null,
+    c.questions.length && !parent ? mistakesNode(w, c) : null,
+    parent ? null : wsAskedNode(w, c),
     parent && c.questions.length ? h("div", { class: "btnrow" }, h("button", { data: { wsact: "allans" }, "aria-expanded": String(wsAllAns) }, wsAllAns ? "Hide all answers" : "📋 See all answers")) : null,
     fixedNode(c),
     parent && wsAllAns && c.questions.length ? h("ul", { class: "list" }, c.questions.map(q => h("li", { class: q.ask && !q.fixed ? "ws-asked" : null },
@@ -2389,7 +2395,7 @@ document.addEventListener("click", e => {
   if (!b) return;
   if (b.dataset.wsqfix) { const [n, to] = b.dataset.wsqfix.split("|"); return fixQuestion(schoolDoc, Number(n), to); }
   if (b.dataset.wsqask) { const [n, to] = b.dataset.wsqask.split("|"); return askQuestion(schoolDoc, Number(n), to); }
-  if (b.dataset.wsaskopen) { openAiDoc("worksheet", b.dataset.wsaskopen); wsAllAns = true; schoolFresh = true; return render(); }
+  if (b.dataset.wsaskopen) { openAiDoc("worksheet", b.dataset.wsaskopen); return; }   // (v274: the check box is at the top; no long "all answers" list)
 });
 // ✕ v180: a parent removes a "please check" alert (the AI's mark stays as it is; the kid's question is closed)
 function askDismiss(which) {
