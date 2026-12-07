@@ -5396,3 +5396,62 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 .kr5-sc b { font-size: 30px; }
 .kr5-info, .kr5-foot small { font-size: 12.5px; }
 .kr5-box { margin-bottom: 0 !important; }
+
+/* ---------- v270 School redesign (Broo2a): School home sh7-, subject page + My marks sj7- ---------- */
+#schoolBody button.sh7-next, #schoolBody button.sh7-tool, #schoolBody button.sh7-tile, #schoolBody button.sj7-make, #schoolBody button.sj7-tile,
+#schoolBody button.sj7-ws, #schoolBody button.sj7-back, #schoolBody button.sj7-more { all: unset; box-sizing: border-box; cursor: pointer; font-family: Nunito, sans-serif; color: #492d15; }
+#schoolBody button:is(.sh7-next, .sh7-tool, .sh7-tile, .sj7-make, .sj7-tile, .sj7-ws, .sj7-back, .sj7-more):active { transform: translateY(3px); }
+.sh7-emo { font-size: 46px; line-height: 1; }
+.sh7-hero { display: flex; align-items: center; gap: 12px; background: #fffaf3; border-radius: 24px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 4px 0 #efdcc6, 0 8px 16px rgba(120, 90, 60, .06); }
+.sh7-hero img { width: 74px; height: 74px; object-fit: contain; flex: none; }
+.sh7-hero p { margin: 0; } .sh7-hero b { display: block; font: 600 18px/1.2 Fredoka, sans-serif; color: #492d15; }
+.sh7-hero small { display: block; margin-top: 3px; font: 700 13px/1.35 Nunito, sans-serif; color: #8a6c58; }
+#schoolBody button.sh7-next { display: flex; width: 100%; align-items: center; gap: 12px; background: #fde0cc; border-radius: 24px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 0 4px 0 #efc9ad; }
+.sh7-next span { flex: 1; min-width: 0; } .sh7-next small { display: block; font: 800 11px/1 Nunito, sans-serif; letter-spacing: .14em; color: #9a6d50; }
+.sh7-next b { display: block; font: 800 16px/1.3 Nunito, sans-serif; margin-top: 4px; } .sh7-next .i3d { width: 44px; height: 44px; flex: none; }
+.sh7-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+#schoolBody button.sh7-tool { display: flex; align-items: center; gap: 6px; background: #fffaf3; border-radius: 16px; padding: 8px; box-shadow: 0 3px 0 #ecdcc8; min-width: 0; }
+.sh7-tool .i3d { width: 28px; height: 28px; flex: none; } .sh7-tool b { font: 800 13px/1.15 Nunito, sans-serif; min-width: 0; }
+.sh7-h { font: 600 21px/1.1 Fredoka, sans-serif !important; color: #6b3a1c; margin: 16px 4px 0 !important; }
+.sh7-subs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; margin-top: 16px; }
+#schoolBody button.sh7-tile { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 22px; padding: 14px 8px 12px;
+  background: var(--sc); box-shadow: 0 4px 0 var(--sd); min-width: 0; }
+.sh7-tile .i3d { width: 58px; height: 58px; } .sh7-tile b { display: block; font: 600 17px/1.1 Fredoka, sans-serif; margin: 4px 0 6px; }
+.sh7-tile small { font: 800 12px Nunito, sans-serif; background: #fff; border-radius: 999px; padding: 2px 9px; color: #7a5a44; }
+.sh7-badge { position: absolute; top: -10px; right: -6px; background: #ea5a4d; color: #fff; font: 800 11.5px/1 Nunito, sans-serif; border-radius: 999px; padding: 4px 9px; box-shadow: 0 3px 0 #b8402f; white-space: nowrap; }
+.sj7-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+.sj7-head > .i3d { width: 52px; height: 52px; flex: none; } .sj7-t { flex: 1; min-width: 0; }
+.sj7-t h2 { margin: 0 !important; font: 600 24px/1.1 Fredoka, sans-serif !important; color: #492d15; } .sj7-t small { font: 700 13px Nunito, sans-serif; color: #9a7f6a; }
+#schoolBody button.sj7-back { flex: none; background: #fffaf3; border-radius: 999px; padding: 7px 13px; font: 800 13px Nunito, sans-serif; box-shadow: 0 2px 0 #ecdcc8; }
+.sj7-first { background: #fde0cc; border-radius: 24px; padding: 10px 12px 4px; margin-bottom: 14px; box-shadow: 0 4px 0 #efc9ad; }
+.sj7-say { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .sj7-say img { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.sj7-say p { margin: 0; background: #fff; border-radius: 16px 16px 16px 4px; padding: 7px 11px; font: 800 14.5px/1.3 Nunito, sans-serif; color: #492d15; }
+#schoolBody button.sj7-ws { display: flex; width: 100%; align-items: center; gap: 10px; background: #fffaf3; border-radius: 18px; padding: 9px 12px; margin-bottom: 8px; box-shadow: 0 3px 0 #efdcc6; }
+.sj7-ws .i3d { width: 32px; height: 32px; flex: none; } .sj7-ws span { flex: 1; min-width: 0; } .sj7-ws b { display: block; font: 800 14.5px/1.25 Nunito, sans-serif; }
+.sj7-ws small { font: 700 12px Nunito, sans-serif; color: #9a7f6a; } .sj7-ws i { flex: none; font: 800 12px Nunito, sans-serif; font-style: normal; border-radius: 999px; padding: 3px 9px; background: #fdeacc; color: #9a5a10; }
+#schoolBody button.sj7-make { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; background: #5fb971; color: #fff; font: 600 20px Fredoka, sans-serif;
+  border-radius: 22px; padding: 12px; margin-bottom: 14px; box-shadow: 0 4px 0 #4a9a5a; }
+.sj7-make .i3d { width: 30px; height: 30px; }
+.sj7-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#schoolBody button.sj7-tile { display: flex; flex-direction: column; align-items: center; text-align: center; background: var(--bg); border-radius: 22px; padding: 10px 8px; box-shadow: 0 4px 0 rgba(120, 90, 60, .12); min-width: 0; }
+.sj7-tile .i3d { width: 36px; height: 36px; } .sj7-tile b { display: block; font: 600 17px/1.1 Fredoka, sans-serif; margin: 2px 0 3px; }
+.sj7-tile small { font: 800 12.5px/1.3 Nunito, sans-serif; color: #8a6c58; } .sj7-spark { width: 100%; height: 28px; display: block; }
+.sj7-extra { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .sj7-extra .pill { margin: 0; }
+.sj7-tip { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; } .sj7-tip img { width: 64px; height: 64px; object-fit: contain; flex: none; }
+.sj7-tip p { margin: 0 0 6px; background: #fff; border-radius: 16px 16px 16px 4px; padding: 8px 11px; font: 800 13.5px/1.3 Nunito, sans-serif; color: #492d15; box-shadow: 0 2px 0 #ecdcc8; }
+.sj7-card { border-radius: 24px; } .sj7-ch { display: flex; justify-content: space-between; align-items: baseline; }
+.sj7-ch h2, .sj7-great h2, .sj7-prac h2 { margin: 0 0 6px !important; font: 600 18px Fredoka, sans-serif !important; color: #492d15; } .sj7-ch small { font: 800 12.5px Nunito, sans-serif; color: #9a7f6a; }
+.sj7-chart { width: 100%; height: auto; display: block; margin: 4px 0 8px; } .sj7-cv { font: 800 13px Nunito, sans-serif; }
+.sj7-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.sj7-nums span { background: #fff; border-radius: 14px; padding: 6px; text-align: center; font: 800 12px Nunito, sans-serif; color: #8a6c58; }
+.sj7-nums b { display: block; font: 600 18px Fredoka, sans-serif; color: #492d15; }
+.sj7-great { background: #e6f1dc !important; } .sj7-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sj7-chips span { background: #fff; color: #2f6b2c; border-radius: 999px; padding: 3px 10px; font: 800 12.5px Nunito, sans-serif; }
+.sj7-prac { background: #fdf0d4 !important; } .sj7-bar { background: #fff; border-radius: 14px; padding: 7px 10px; margin-top: 6px; }
+.sj7-bar div { display: flex; justify-content: space-between; gap: 8px; font: 800 13.5px Nunito, sans-serif; } .sj7-bar i { font-style: normal; color: #c8553d; }
+.sj7-bar > span { display: block; height: 8px; border-radius: 9px; background: #efe4d6; margin-top: 5px; overflow: hidden; } .sj7-bar em { display: block; height: 100%; border-radius: 9px; background: #eea15a; }
+#schoolBody button.sj7-more { display: flex; width: 100%; align-items: center; gap: 12px; background: #fbe3e6; border-radius: 22px; padding: 10px 14px; box-shadow: 0 4px 0 rgba(120, 90, 60, .12); }
+.sj7-more .i3d { width: 40px; height: 40px; flex: none; } .sj7-more span { flex: 1; } .sj7-more b { display: block; font: 600 17px Fredoka, sans-serif; }
+.sj7-more small { font: 700 12.5px Nunito, sans-serif; color: #8a6c58; } .sj7-more i { font: 900 17px Nunito, sans-serif; font-style: normal; width: 32px; height: 32px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+.sj7-t small { font-size: 14px; } .sj7-extra .bd-head-btns { display: flex; gap: 8px; }
+#schoolBody .card:is(.sj7-card, .sj7-great, .sj7-prac) { padding: 14px 16px; } #schoolBody .card:is(.sj7-card, .sj7-great, .sj7-prac) h2::before { display: none; }

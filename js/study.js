@@ -7,7 +7,7 @@
 //  bench (subject id → the benchmark), learn[subject].topics (topic key → { title, src, results, skills }: see LEARNING PROFILE).
 // =====================================================================
 // 🚦 ⚪ New (no worksheet) · 🟡 Practising (a worksheet but < 2 results, or 60–84 %) · 🔴 Needs work (2+ results, the last 3 average < 60 %)
-//    · 🟢 Mastered (≥ 85 % twice in a row)
+//    · 🟢 Mastered (≥ 80 % twice in a row)
 const ST = { new: ["⚪", "New"], practising: ["🟡", "Practising"], needs: ["🔴", "Needs work"], mastered: ["🟢", "Mastered"] };
 const ST_FILTERS = [["all", "All"], ["new", "⚪ Not practised"], ["needs", "🔴 Needs work"], ["mastered", "🟢 Mastered"]];
 const KIND_OF = { needs: "needs_work", new: "new", practising: "practising", mastered: "review" };
@@ -55,7 +55,7 @@ function topicInfo(kid, f, title, links) {
 }
 function topicStatus(info) {
   const r = info.results.map(x => x.pct), n = r.length;
-  if (n >= 2 && r[n - 1] >= 85 && r[n - 2] >= 85) return "mastered";
+  if (n >= 2 && r[n - 1] >= 80 && r[n - 2] >= 80) return "mastered";   // (v270 Broo2a: the last 2 marked results both 80 %+)
   if (n >= 2 && meanPct(r.slice(-3)) < 60) return "needs";
   return info.list.length || n ? "practising" : "new";
 }
@@ -2753,8 +2753,7 @@ function exAction(act) {
 // ---------- 🧭 v239 CURRICULUM GAPS (Broo2a's design, 28 Nov): one page per kid, a card per subject ----------
 // Each subject: a bar (its average score, else how much of the official list is practised) + a chip
 // 🟢 Strong (80 %+) · 🟡 Growing · 🔴 Needs work (under 60 %, or a 🔴 topic) · ⚪ Not started. The thinking character says the weakest
-// and the strongest subject. "Suggested this week": the weakest subject's 🔴 (else not-practised) topics; "Add to X's week" sets that
-// subject's 🎯 worksheet goal to at least 3 a week (the same goal as on the subject page).
+// and the strongest subject. "Suggested this week": the weakest subject's 🔴 (else not-practised) topics. (v270: no 🎯 weekly goal any more)
 const GAP_CHIP = { strong: ["Strong", "cg-ok"], growing: ["Growing", "cg-mid"], needs: ["Needs work", "cg-low"], none: ["Not started", "cg-none"] };
 function gapStats(kid, s, f) {
   const rows = topicRows(kid, s, f), avgOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
@@ -2787,26 +2786,17 @@ function schoolGapsHtml(s, isDad, u) {
       <small>${x.avg != null ? `Average ${x.avg}%` : `${x.rows.length} ${x.rows.length === 1 ? "topic" : "topics"}`}${n ? ` · ${n} to practise` : ""}</small></button>`; };
   const low = x => x.rows.filter(t => t.info.results.length && t.st !== "mastered").sort((a, b) => meanPct(a.info.results.slice(-3).map(r => r.pct)) - meanPct(b.info.results.slice(-3).map(r => r.pct))).map(t => t.title);
   const pickT = weak ? (weak.needs.length ? weak.needs.map(t => t.title) : weak.missed.length ? weak.missed : low(weak)).slice(0, 3) : [];
-  const goal = weak && weak.f.goal || 0;
   const sugg = weak && pickT.length ? `<div class="cg-sug"><span class="cg-sh">Suggested this week</span>
-      <p><b>${safe(weak.f.name)}: ${safe(pickT.map(topicShort).join(", "))}</b></p><small>3 short worksheets this week${goal >= 3 ? ` · already ${goal} a week 🎯` : ""}</small></div>
-      ${isParentDevice() ? `<button type="button" class="cg-add" data-cgadd="${safe(weak.f.id)}">Add to ${name}'s week</button>` : ""}` : "";
+      <p><b>${safe(weak.f.name)}: ${safe(pickT.map(topicShort).join(", "))}</b></p><small>3 short worksheets this week</small></div>` : "";
   return `<div class="cg-page">${hero}<h3 class="cg-h">Topics</h3><div class="cg-list">${list.map(card).join("")}</div>${sugg}
     <p class="hint cg-tip">Tap a subject to see each topic next to the official curriculum.</p></div>`;
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-cgsub], [data-cgadd]");
+  const b = e.target.closest && e.target.closest("[data-cgsub]");
   if (!b) return;
   const kid = schoolKid, s = schoolOf(kid);
-  if (b.dataset.cgsub) {   // → that subject's 📊 Compare (the old table)
-    if (!s.subjects[b.dataset.cgsub]) return;
-    goSchool("subject", b.dataset.cgsub);
-    stSub = b.dataset.cgsub; stSec = "topics"; stPick = []; stFilter = "all"; stOpen = null; stWs = false; stFiles = false; stMapPick = []; stCmp = true; stCmpPick = [];
-    return render();
-  }
-  if (!isParentDevice()) return;
-  const x = schoolFor(kid).subjects[b.dataset.cgadd];
-  if (!x) return;
-  x.goal = Math.max(3, x.goal || 0); keepNow();
-  toast(`🎯 Added: ${x.name}, ${x.goal} worksheets a week for ${kidNameOf(kid)}.`, 3000, null, [kid, "proud"]);
+  if (!s.subjects[b.dataset.cgsub]) return;   // → that subject's 📊 Compare (the old table)
+  goSchool("subject", b.dataset.cgsub);
+  stSub = b.dataset.cgsub; stSec = "topics"; stPick = []; stFilter = "all"; stOpen = null; stWs = false; stFiles = false; stMapPick = []; stCmp = true; stCmpPick = [];
+  render();
 });

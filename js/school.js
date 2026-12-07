@@ -145,7 +145,7 @@ function drawSchool() {
     return;
   }
   const u = userById(schoolKid), s = schoolOf(schoolKid);
-  if ((schoolView === "subject" && !s.subjects[schoolSubject]) || schoolView === "subjects" || schoolView === "seesaw") schoolView = "home";
+  if ((schoolView === "subject" && !s.subjects[schoolSubject]) || schoolView === "subjects" || schoolView === "seesaw" || schoolView === "homework") schoolView = "home";
   // 🫧 v159: inside a subject, its banner says the subject's name (Math, Science …)
   $("schoolTitle").textContent = schoolView === "subject" && s.subjects[schoolSubject] ? s.subjects[schoolSubject].name : isDad ? `${u.name}'s School` : "My School";
   $("schoolSub").textContent = "";
@@ -153,7 +153,7 @@ function drawSchool() {
   const typed = {}, focus = document.activeElement && document.activeElement.id;
   if (!schoolFresh) $("schoolBody").querySelectorAll(".sc-form [id]").forEach(el => { if ("value" in el && el.type !== "radio") typed[el.id] = el.value; });
   schoolFresh = false;
-  const views = { home: schoolHomeHtml, subject: schoolSubjectHtml, homework: schoolHomeworkHtml,
+  const views = { home: schoolHomeHtml, subject: schoolSubjectHtml,
                   marks: schoolMarksHtml, reviews: schoolReviewsHtml, info: schoolInfoHtml, reports: schoolReportsHtml,
                   worksheet: schoolWorksheetHtml, explain: schoolExplainHtml, profile: schoolProfileHtml, brief: schoolBriefHtml, make: schoolMakeHtml,
                   allws: schoolAllWsHtml, gaps: schoolGapsHtml };
@@ -175,12 +175,11 @@ function drawSchool() {
 }
 
 // "🎒 School › ➗ Math › 📝 Worksheet" (tap a part to go back there)
-const VIEW_NAMES = { gaps: "Curriculum gaps", allws: "📝 All worksheets", make: "✏️ Make a worksheet", homework: "📝 Homework", marks: "📊 Marks", reviews: "⭐ Reviews", info: "🏫 School info", reports: "📄 Reports" };
+const VIEW_NAMES = { gaps: "Curriculum gaps", allws: "📝 All worksheets", make: "✏️ Make a worksheet", marks: "📊 Marks", reviews: "⭐ Reviews", info: "🏫 School info", reports: "📄 Reports" };
 function crumbHtml(s) {
-  if (schoolView === "home") return "";
+  if (schoolView === "home" || schoolView === "subject") return "";   // (🎨 v270 a subject has its own ‹ School)
   const parts = [["School", "home"]], f = schoolSubject && s.subjects[schoolSubject];
-  if (schoolView === "subject") parts.push([f.name, null]);
-  else if (schoolView === "worksheet" || schoolView === "explain") {
+  if (schoolView === "worksheet" || schoolView === "explain") {
     // 🤖 a worksheet / explanation: back to its subject's 📝 Worksheets (or to the School home when the folder is gone)
     if (f) parts.push([f.name, "subject|" + schoolSubject + "|worksheets"]);
     parts.push([schoolView === "worksheet" ? "Worksheet" : "Explanation", null]);
@@ -256,56 +255,33 @@ function schoolHomeHtml(s, isDad) {
   // 👨‍👩‍👧 A parent's phone: ✏️ Edit subjects (➕ add · ✏️ rename · 🙈 hide · 🗑️ delete, any time; 📚 Study activities pick from them)
   if (look && isDad && scSubEdit) return subjectsEditHtml(s);
   const edit = look && isDad ? `<div class="btnrow"><button class="pill" data-scsubedit>✏️ Edit subjects</button></div>` : "";
-  const sess = "";   // (📚 v154: study sessions are only on 📅 the calendar now)
   // ⬆️ Upload a school file (a newsletter, a school review …): its topics go into every subject (see STUDY TOPICS)
-  // 🎀 v159 (Broo2a's icon set picture): ribbon titles with a bow over cream panels of 3D icons with their names
-  const up = feat("coach") && list.length ? `<button class="ip-item" data-stup="">${ico3d("k-upload")}<b>Upload topic</b><small>From school</small></button>` : "";
+  const up = feat("coach") && list.length;
   // 👨‍👩‍👧 the kid's files that aren't in a subject (newsletters, reviews …)
   const loose = isParentDevice() ? Object.entries(s.files).map(([id, x]) => ({ id, ...x })).filter(x => !x.subject && !x.worksheet && x.kind !== "link")
     .sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 10) : [];
   const looseHtml = loose.length ? `<div class="card bd-card"><h2>📂 School files</h2><ul class="list">${loose.map(x => fileRowHtml(x, s, true)).join("")}</ul></div>` : "";
-  // 📝 Every worksheet of the kid, all subjects, with its score (the kid's own; a parent: look-only)
-  const allWs = `<button class="ip-item" data-scgo="allws">${ico3d("k-ws")}<b>Worksheets</b><small>All of them</small></button>`;
-  // 🧭 v239 Curriculum gaps (parents): every subject with a bar and Strong / Growing / Needs work
-  const gaps = isParentDevice() && list.length ? `<button class="ip-item" data-scgo="gaps">${ico3d("t-gaps")}<b>Curriculum gaps</b><small>What needs help</small></button>` : "";
-  const tools = `<section class="ip-sec"><span class="ip-rib ip-pink">School tools <i>🎀</i></span><div class="ip-panel ${gaps ? "ip-3" : "ip-2"}">${up}${allWs}${gaps}</div></section>`;
-  return sess + tools + goalsLineHtml(schoolKid) + (list.length ? `<section class="ip-sec"><span class="ip-rib ip-butter">My subjects <i>★</i></span><div class="ip-panel ip-3 sc-subs2">${list.map(x => subjectTileHtml(s, x)).join("")}</div></section>${looseHtml}${edit}`
+  // 🎨 v270 (Broo2a's design): hello card · Next step · 3 small tools · My subjects as clean tiles (red "N to practise" on the corner)
+  const u = userById(schoolKid), pic = charPic(u, "wave");
+  const weekDone = Object.values(aiDocs.worksheets).filter(w => w.kid === schoolKid && w.check && String(w.check.at || w.date || "").slice(0, 10) >= data.points.week).length;
+  const hello = `<div class="sh7-hero">${pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p><b>Hi ${safe(u.name)}! Ready to learn?</b>
+    <small>${weekDone ? `${weekDone} ${weekDone === 1 ? "worksheet" : "worksheets"} checked this week. Great work! 🌟` : "Let's do a worksheet today! ✏️"}</small></p></div>`;
+  const nx = list.length ? schoolNextStep(s, list) : null;
+  const next = nx ? `<button class="sh7-next" data-scgo="subject|${safe(nx.f.id)}"><span><small>NEXT STEP</small><b>${safe(nx.text)}</b></span>${ico3d("k-ws")}</button>` : "";
+  const tool = (attr, ic, label) => `<button class="sh7-tool" ${attr}>${ico3d(ic)}<b>${label}</b></button>`;
+  const tools = `<div class="sh7-tools">${up ? tool(`data-stup=""`, "k-upload", "Upload topic") : ""}${tool(`data-scgo="allws"`, "k-ws", "All work&shy;sheets")}${list.length ? tool(`data-scgo="gaps"`, "c-trophy", "My progress") : ""}</div>`;
+  return hello + next + tools + (list.length ? `<h2 class="sh7-h">My subjects</h2><div class="sh7-subs">${list.map(x => subjectTileHtml(s, x)).join("")}</div>${looseHtml}${edit}`
     : edit ? `<div class="card"><p class="sc-empty">No subjects yet.</p>${edit}</div>` : `<div class="card"><p class="sc-empty">No subjects yet. ${look ? `Add them in ${safe(userById(schoolKid).name)}'s 👤 profile → ⚙️ Settings.` : "Add them in 👤 My profile → ⚙️ My settings."}</p>
       <div class="btnrow"><button class="pill" data-scprof="${safe(schoolKid)}">👤 Open the profile</button></div></div>`);
 }
-// ---------- 🎯 WORKSHEET GOALS: per subject, a parent sets "Worksheets per week" (0–7, 0 = no goal) in the kid's 🎒 School ----------
-// Progress (kid and parents): the worksheets of that subject this week (Monday … Sunday) with the answers uploaded or a check.
-const wsDoneThisWeek = (kid, name) => wsOf(kid, name).filter(w => w.date >= data.points.week && w.date < weekEnd() && (w.check || w.answers.length)).length;
-const goalText = (kid, f) => `${f.name}: ${wsDoneThisWeek(kid, f.name)} of ${f.goal} worksheets this week`;
-// The family's 🤖 limit a month (from the server's last answer on this device), or null = unlimited / not known
-const aiLimit = () => { const u = aiUsage(); return u && Number(u.limit) > 0 ? Number(u.limit) : null; };
-// All the kids' goals together, a month (about 4.3 weeks)
-const goalsPerMonth = () => Math.round(kidsList().reduce((n, k) => n + subjectList(schoolOf(k.id)).reduce((m, f) => m + (f.goal || 0), 0), 0) * 52 / 12);
-// On the subject page: the progress, and (a parent's device) the setting with the 🤖 note and, over the limit, a warning
-function goalCardHtml(kid, f) {
-  const parent = isParentDevice(), goal = f.goal || 0;
-  if (!goal && !parent) return "";
-  const done = goal ? wsDoneThisWeek(kid, f.name) : 0, limit = aiLimit(), month = goalsPerMonth();
-  const progress = goal ? `<p class="goal-line ${done >= goal ? "ok" : ""}">🎯 ${safe(goalText(kid, f))}${done >= goal ? " 🎉" : ""}</p>` : "";
-  const setting = parent ? `<div class="goal-set"><label class="small" for="wsGoal">🎯 Worksheets per week</label>
-      <select id="wsGoal" data-wsgoal="${safe(kid)}|${safe(f.id)}">${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === goal ? "selected" : ""}>${n === 0 ? "0 (no goal)" : n}</option>`).join("")}</select>
-      <p class="hint">Each worksheet uses the AI. Your plan includes ${limit ? limit : "unlimited"} AI actions per month.</p>
-      ${limit && month > limit ? `<p class="goal-warn">⚠️ All the kids' worksheet goals together are about ${month} worksheets a month, more than your plan's ${limit} AI actions. Lower some goals.</p>` : ""}</div>` : "";
-  return `<div class="card bd-card goal-card"><h2>🎯 Worksheet goal</h2>${progress || (parent ? `<p class="hint">No goal yet for ${safe(f.name)}.</p>` : "")}${setting}</div>`;
+// 🎨 v270 Next step: a worksheet not done yet, else the weakest topic to practise, else a new worksheet in the first subject
+const wsNotDone = (kid, s, f) => wsOf(kid, f.name).filter(w => !w.check && !w.answers.some(x => s.files[x])).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+function schoolNextStep(s, list) {
+  for (const f of list) { const w = wsNotDone(schoolKid, s, f)[0]; if (w) return { f, text: `Finish your ${f.name} worksheet: ${w.title}` }; }
+  const weak = list.map(f => ({ f, t: topicRows(schoolKid, s, f).filter(t => t.st === "needs")[0] })).find(x => x.t);
+  if (weak) return { f: weak.f, text: `Practise ${weak.f.name} ${topicShort(weak.t.title)}: 1 worksheet` };
+  return { f: list[0], text: `Make a ${list[0].name} worksheet` };
 }
-// On the School home: every subject with a goal, in one line
-function goalsLineHtml(kid) {
-  const list = subjectList(schoolOf(kid)).filter(f => f.goal);
-  return list.length ? `<div class="card bd-card goal-card"><p class="goal-line">🎯 ${list.map(f => `${safe(f.emoji)} ${safe(goalText(kid, f))}`).join(" · ")}</p></div>` : "";
-}
-document.addEventListener("change", e => {
-  if (!e.target.matches || !e.target.matches("[data-wsgoal]") || !isParentDevice()) return;
-  const [kid, sid] = e.target.dataset.wsgoal.split("|"), x = schoolFor(kid).subjects[sid], n = Number(e.target.value);
-  if (!x) return;
-  if (n >= 1 && n <= 7) x.goal = n; else delete x.goal;
-  keepNow();
-  toast(n ? `🎯 ${x.name}: ${n} ${n === 1 ? "worksheet" : "worksheets"} a week` : `🎯 ${x.name}: no goal`, 2500);
-});
 // ---------- 📝 ALL MY WORKSHEETS: every worksheet of the kid, all subjects, newest first, with its score ----------
 // (📚 curriculum, ⚡ instant, 📚 study session, 🔁 practice, 🚀 challenge … all of them. A tap opens it as usual: the answers follow the 🔒 rule.)
 // Kept for good: a checked worksheet and its result are never deleted by the app (only 🗑️ Reset study data does). A small copy of
@@ -719,11 +695,11 @@ const SUBJ_TILE_COL = { "s-math": ["#dbe8f8", "#a9c4e6"], "s-science": ["#dcebd2
   "s-french": ["#dbe8f8", "#a9c4e6"], "s-islamic": ["#fcecc0", "#ecc376"], "s-social": ["#dcebd2", "#acc996"], "s-reading": ["#e7dcf5", "#c3ace6"],
   "s-art": ["#f8dcdc", "#e3a3a5"], "s-pe": ["#dcebd2", "#acc996"], "s-music": ["#dbe8f8", "#a9c4e6"], "s-computing": ["#e7dcf5", "#c3ace6"] };
 function subjectTileHtml(s, x) {
-  const avg = avgPct(checkedOf(schoolKid, x.name)), level = (s.profile.subjects[x.id] || {}).level, k = wsPickOf(schoolKid, x.name);
+  const avg = avgPct(checkedOf(schoolKid, x.name)), k = wsPickOf(schoolKid, x.name);
   const ic = subjectIcon3d(x.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
-  return `<button class="ip-item sc-tile2" data-scgo="subject|${safe(x.id)}" style="--sc:${col[0]};--sd:${col[1]}">${ico3d(ic)}<b>${safe(x.name)}</b>
-    <small class="sc-stars ${level ? "" : "none"}" aria-label="${level ? `Level ${level} of 3` : "No level yet"}">${level ? "★".repeat(level) + "☆".repeat(3 - level) : "☆☆☆"}</small>
-    <small class="ip-tag ip-tag-${k}">${{ easy: "Easy", normal: "Normal", hard: "Hard" }[k]}${avg == null ? "" : ` · ${avg}%`}</small></button>`;
+  const n = feat("coach") ? topicRows(schoolKid, s, x).filter(t => t.st === "needs").length : 0;   // 🎨 v270 red label on the corner
+  return `<button class="sh7-tile" data-scgo="subject|${safe(x.id)}" style="--sc:${col[0]};--sd:${col[1]}">${n ? `<span class="sh7-badge">${n} to practise</span>` : ""}${ico3d(ic)}<b>${safe(x.name)}</b>
+    <small>${{ easy: "Easy", normal: "Normal", hard: "Hard" }[k]}${avg == null ? "" : ` · ${avg}%`}</small></button>`;
 }
 
 // ---------- The subject form (Bro2a: ➕ Subject on the School home, ✏️ on a subject) ----------
@@ -786,37 +762,27 @@ let scMakeOpen = false;     // ✏️ worksheets → ➕ Make a new one: the top
 function schoolSubjectHtml(s, isDad, u) {
   const f = { id: schoolSubject, ...s.subjects[schoolSubject] }, c = subjectColors(f), parent = isParentDevice();
   const editing = isDad && schoolEdit === "subject" && schoolEditId === schoolSubject;
-  let html = `<div class="bd-folder-head sj3-head" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><span class="sj3-ic">${ico3d(subjectIcon3d(f.name))}</span>
-      <span class="sj3-t"><h2>${safe(f.name)}</h2><small>${safe(u.name)} · practice makes perfect!</small></span>${isDad && !editing ? `<span class="bd-head-btns">${itemBtns("subject", schoolSubject)}</span>` : ""}</div>`;
+  // 🎨 v270 (Broo2a): picture · name · "Year 5 · Level 6" · ‹ School (inside a part: ‹ Math)
+  const lvA = subjectLevelOf(schoolKid, f).lv, under = [gradeOf(schoolKid), lvA ? `Level ${lvA}` : ""].filter(Boolean).join(" · ");
+  let html = `<div class="sj7-head">${ico3d(subjectIcon3d(f.name))}<span class="sj7-t">${under ? `<small>${safe(under)}</small>` : ""}</span>${stSec && stSub === f.id
+      ? `<button class="sj7-back" data-stsec="">‹ ${safe(f.name)}</button>` : `<button class="sj7-back" data-scgo="home">‹ School</button>`}</div>`;
   if (editing) html += subjectFormHtml(f);
+  const edBtns = isDad && !editing ? `<span class="bd-head-btns">${itemBtns("subject", schoolSubject)}</span>` : "";   // (✏️ 🗑️ parents: under the tiles)
   // ⚙️ School coach off: just the files and the older records (no 🤖 worksheets, %, strong / weak points)
-  if (!feat("coach")) return html + subjectFilesHtml(s, f, `📁 ${u.name}'s uploaded files`) + subjectOlderHtml(s, f, c, isDad);
+  if (!feat("coach")) return html + edBtns + subjectFilesHtml(s, f, `📁 ${u.name}'s uploaded files`) + subjectOlderHtml(s, f, c, isDad);
   if (stSub !== f.id) { stSub = f.id; stSec = null; stPick = []; stFilter = "all"; stOpen = null; stWs = false; stFiles = false; stMapPick = []; stCmp = false; stCmpPick = []; }
   html += levelBannerHtml();
   // 🎒 v154: the subject is a short summary + BIG BUTTONS; a tap opens ONLY that part (stSec). "⬅️ All about Math" (or ⬅️ Back) → the buttons.
-  const all = wsOf(schoolKid, f.name), todo = all.filter(w => !w.check).length, sum = kidSubjectSummary(schoolKid, f);
+  const all = wsOf(schoolKid, f.name), todo = all.filter(w => !w.check).length;
   const secs = subjectSecs(parent).filter(x => x.id !== "files" || filesOf(s, f.name).length || exOf(schoolKid, f.name).length);
   if (stSec && !secs.some(x => x.id === stSec)) stSec = null;
-  if (!stSec) {
-    const upTile = `<button class="ip-item sj-go" data-stup="${safe(f.id)}">${ico3d("k-upload")}<b>Upload topic</b><small>From school</small></button>`;
-    const SEC_ICON = { ws: "k-ws", profile: "idea", curr: "milestone", topics: "k-topics", goal: "k-goal", study: "study", files: "briefcase", more: "lunchbox" };
-    // 🎨 v233 (Broo2a's picture): the buddy says how it's going, This year's topics (in class now · coming next · ✏️ practise),
-    // the worksheets (to do first, then the last checked), then the subject corner buttons and "In short"
-    html += subjectTopHtml(s, f, c, all) + `<section class="ip-sec sj3-more"><h2 class="sj3-h">More for ${safe(f.name)}</h2><div class="ip-panel ip-3">
-      ${secs.map((x, i) => (i === 1 ? upTile : "") + `<button class="ip-item" data-stsec="${x.id}">${ico3d(SEC_ICON[x.id] || "homework")}<b>${x.label}</b><small>${safe(subjectSecLine(x.id, s, f, all, todo))}</small>${
-        x.id === "ws" && todo ? `<span class="sc-badge">${todo}</span>` : ""}</button>`).join("")}${secs.length < 2 ? upTile : ""}</div></section>
-      <div class="card sj-sum" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><div class="ks-head"><h2>In short</h2>
-        <span class="ks-avg">${sum.avg != null ? `${sum.avg}%` : "–"}<small>${sum.count} checked${sum.level ? ` · Level ${sum.level}/10` : ""}</small></span></div>
-      ${sumLinesHtml(sum)
-        || `<p class="sc-empty">Do a worksheet and the summary shows here.</p>`}</div>`;
-    return html;
-  }
+  if (!stSec) return html + subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns);
   const t = secs.find(x => x.id === stSec);
-  html += `<div class="ks-top" style="--ink:${c.ink}"><button class="pill" data-stsec="">⬅️ All about ${safe(f.name)}</button><h1 class="ks-title">${t.label}</h1></div>`;
+  html += `<div class="ks-top" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;
+  if (stSec === "marks") return html + myMarksHtml(s, f, u);
   if (stSec === "ws") { const opts = wsWordsHtml(schoolKid, f.name) + translateToggleHtml(schoolKid, f.name);   // (🎨 v236 the options in one tidy card)
     return html + wsPickHtml(schoolKid, f.name) + (opts ? `<div class="ws-opts3"><h3>Worksheet options</h3>${opts}</div>` : "") + wsGroupedHtml(s, all); }
-  if (stSec === "topics") return html + topicsCardHtml(s, f, parent) + (parent ? "" : learnKidLine(schoolKid, f));
-  if (stSec === "goal") return html + goalCardHtml(schoolKid, f);
+  if (stSec === "topics") return html + (parent ? "" : `<div class="btnrow"><button class="pill" data-stup="${safe(f.id)}">⬆️ Upload topic</button></div>`) + topicsCardHtml(s, f, parent) + (parent ? "" : learnKidLine(schoolKid, f));
   if (stSec === "study") return html + `<div class="card bd-card">${studyTableHtml(schoolKid, f.name)}</div>`;
   if (stSec === "profile") return html + `<div class="card bd-card">${learnCardHtml(schoolKid, f) || `<p class="sc-empty">No checked worksheets yet: the profile starts with the first one.</p>`}</div>`;
   if (stSec === "curr") return html + (s.map[f.id] ? `<div class="cur-wrap">${mapCardHtml(schoolKid, f)}</div>` : `<div class="card bd-card">${mapCardHtml(schoolKid, f)}</div>`);
@@ -827,7 +793,7 @@ function schoolSubjectHtml(s, isDad, u) {
   }
   // 🗂️ More: the older parts
   const fid = safe(f.id), checked = checkedOf(schoolKid, f.name);
-  html += `<div class="sc-subrow">${[["marks", "📊 Marks"], ["homework", "📝 Homework"], ["reviews", "⭐ Reviews"], ["reports", "📄 Reports"]]
+  html += `<div class="sc-subrow">${[["marks", "📊 Marks"], ["reviews", "⭐ Reviews"], ["reports", "📄 Reports"]]
       .map(([v, label]) => `<button class="pill" data-scgo="${v}|${fid}">${label}</button>`).join("")}
     <button class="pill" data-scprof="${safe(schoolKid)}|info">🏫 School info</button><button class="pill" data-scprof="${safe(schoolKid)}">👤 Profile</button></div>`;
   if (isDad && !isKidDevice() && checked.length) html += aiMount(() => parentExtrasNode(s, checked));   // (🦉 the coach's tip, "By part")
@@ -857,25 +823,102 @@ function subjectTopHtml(s, f, c, all) {
 // 🎒 The subject's big buttons (the kid: worksheets, topics, goal; parents: all)
 let stSec = null;
 function subjectSecs(parent) {
-  // (the order Broo2a chose: ✏️ worksheets, ⬆️ upload topic (drawn after the first), 🧠 profile, 🌍 curriculum, then topics, goal, study, files, more)
-  return [{ id: "ws", emoji: "✏️", label: "My worksheets" },
-    ...(parent ? [{ id: "profile", emoji: "🧠", label: "Learning profile" }, { id: "curr", emoji: "📖", label: "This year's topics" }] : []),
-    { id: "topics", emoji: "📚", label: "My topics" }, { id: "goal", emoji: "🎯", label: "Weekly goal" },
-    ...(parent ? [{ id: "study", emoji: "📊", label: "Study this week" }, { id: "files", emoji: "📂", label: "Files" }, { id: "more", emoji: "🗂️", label: "More" }] : [])];
+  // 🎨 v270 (Broo2a): 4 tiles for everyone (My worksheets · My marks · My topics · Curriculum match); parents also have the small extras
+  return [{ id: "ws", emoji: "✏️", label: "My worksheets" }, { id: "marks", emoji: "🏆", label: "My marks" },
+    { id: "topics", emoji: "📚", label: "My topics" }, { id: "curr", emoji: "📖", label: "Curriculum match" },
+    ...(parent ? [{ id: "profile", emoji: "🧠", label: "Learning profile" }, { id: "study", emoji: "📊", label: "Study this week" }, { id: "files", emoji: "📂", label: "Files" }, { id: "more", emoji: "🗂️", label: "More" }] : [])];
 }
 function subjectSecLine(id, s, f, all, todo) {
   if (id === "ws") { const wait = all.filter(w => !w.check && w.answers.some(x => s.files[x])).length;
     return all.length ? [todo - wait ? `${todo - wait} to do` : "", wait ? `${wait} waiting` : "", `${all.length - todo} checked`].filter(Boolean).join(" · ") : "None yet"; }
   if (id === "topics") { const rows = topicRows(schoolKid, s, f), n = k => rows.filter(t => t.st === k).length;
     return rows.length ? `${rows.length} topics · 🟢 ${n("mastered")} · 🔴 ${n("needs")}` : "None yet"; }
-  if (id === "goal") return "Worksheets this week";
   if (id === "study") return "Planned and done hours";
   if (id === "profile") { const L = learnRead(schoolKid, f.name); return L ? `Level ${L.level}/10` : "Starts with the first check"; }
   if (id === "curr") { const m = s.map[f.id]; if (!m || !m.list.length) return "Get the official list";
-    const rows = topicRows(schoolKid, s, f).filter(r => r.info.results.length), n = m.list.filter(t => rows.some(r => curBestOf(r.title, m.list) === t)).length;
-    return `${n} of ${m.list.length} practised · next lesson`; }
+    const parts = compareRows(schoolKid, s, f).units.flatMap(x => x.parts);
+    return parts.length ? `${parts.filter(p => p.taught).length} of ${parts.length} taught` : "Get the official list"; }
   if (id === "files") return `${filesOf(s, f.name).length} files`;
-  return "Marks, homework, reviews, reports";
+  return "Marks, reviews, reports";
+}
+// 🎨 v270 (Broo2a's design) the subject page: "Solve these first" (worksheets not done yet) or Next step · ✏️ Make a worksheet ·
+// 4 tiles (My worksheets · My marks with a small chart · My topics · Curriculum match) · parents: small extras · the coach's tip
+function subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns) {
+  const fid = safe(f.id), left = wsNotDone(schoolKid, s, f), point = charPic(u, "point");
+  const face = pic => pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${safe(u.emoji)}</span>`;
+  const first = left.length ? `<div class="sj7-first"><div class="sj7-say">${face(point)}<p>Solve these first, ${safe(u.name)}! 💪</p></div>
+      ${left.map(w => `<button class="sj7-ws" data-aiopen="worksheet|${safe(w.id)}">${ico3d("k-ws")}<span><b>${safe(w.title)}</b><small>${safe(["Made " + shortDate(w.date), w.questions && w.questions.length ? `${w.questions.length} questions` : ""].filter(Boolean).join(" · "))}</small></span><i>Not done</i></button>`).join("")}</div>`
+    : (() => { const weak = topicRows(schoolKid, s, f).filter(t => t.st === "needs")[0];
+        return `<button class="sh7-next" data-mkgo="${fid}"><span><small>NEXT STEP</small><b>${safe(weak ? `Practise ${topicShort(weak.title)}: 1 worksheet` : `Make a ${f.name} worksheet`)}</b></span>${ico3d("k-ws")}</button>`; })();
+  const make = `<button class="sj7-make" data-mkgo="${fid}">${ico3d("c-pencil")}Make a worksheet</button>`;
+  const wk = subjectWeeks(schoolKid, f), tr = weeksTrend(wk), last = wk.filter(x => x != null).slice(-1)[0];
+  const TILE = { ws: ["k-ws", "#e6f1dc"], marks: ["c-trophy", "#e1ecfa"], topics: ["k-topics", "#ece4f6"], curr: ["t-gaps", "#fdf0d4"] };
+  const tile = x => `<button class="sj7-tile" data-stsec="${x.id}" style="--bg:${TILE[x.id][1]}">${ico3d(TILE[x.id][0])}<b>${x.label}</b>${x.id === "marks"
+      ? (last != null ? `${sparkSvg(wk, tr.col)}<small style="color:${tr.col}">${tr.arrow} ${last}%${tr.diff ? ` · ${tr.diff > 0 ? "up" : "down"} ${Math.abs(tr.diff)}%${tr.diff > 0 ? " 🎉" : ""}` : ""}</small>` : `<small>No marks yet</small>`)
+      : `<small>${safe(subjectSecLine(x.id, s, f, all, todo))}</small>`}</button>`;
+  const tiles = `<div class="sj7-tiles">${secs.filter(x => TILE[x.id]).map(tile).join("")}</div>`;
+  const extras = parent || edBtns ? `<div class="sj7-extra">${secs.filter(x => !TILE[x.id]).map(x => `<button class="pill" data-stsec="${x.id}">${x.emoji} ${x.label}</button>`).join("")}${edBtns}</div>` : "";
+  const tipW = checkedOf(schoolKid, f.name).find(w => w.check.coach_tip);
+  const tip = tipW ? `<div class="sj7-tip">${face(point)}<p>Coach tip: ${safe(tipW.check.coach_tip)}</p></div>` : "";
+  return first + make + tiles + extras + tip;
+}
+// ✏️ Make a worksheet for this subject (the topic picker opens with the subject already chosen)
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-mkgo]");
+  if (!b) return;
+  const f = schoolOf(schoolKid).subjects[b.dataset.mkgo];
+  if (!f) return;
+  mk = { subject: f.name, picked: [], typed: [], count: 10 };
+  goSchool("make", b.dataset.mkgo);
+});
+// 📈 The last 8 weeks: each week's average mark (checked worksheets), null = no check that week (oldest first)
+function subjectWeeks(kid, f) {
+  const list = checkedOf(kid, f.name), today = todayYmd();
+  return [7, 6, 5, 4, 3, 2, 1, 0].map(i => {
+    const to = addDaysYmd(today, -7 * i), from = addDaysYmd(to, -7);
+    return avgPct(list.filter(w => { const d = String(w.check.at || w.date || "").slice(0, 10); return d > from && d <= to; }));
+  });
+}
+// Up / down / the same: the last 4 weeks against the 4 before (or the first and last marks)
+function weeksTrend(wk) {
+  const has = wk.filter(x => x != null), mean = a => { const v = a.filter(x => x != null); return v.length ? Math.round(v.reduce((n, x) => n + x, 0) / v.length) : null; };
+  let a = mean(wk.slice(0, 4)), b = mean(wk.slice(4));
+  if (a == null || b == null) { a = has.length > 1 ? has[0] : null; b = has.length > 1 ? has[has.length - 1] : null; }
+  const diff = a == null ? 0 : b - a, kind = diff >= 3 ? "up" : diff <= -3 ? "down" : "same";
+  return { diff: kind === "same" ? 0 : diff, kind, col: { up: "#2f8a43", down: "#d0603d", same: "#b07d1e" }[kind], arrow: { up: "▲", down: "▼", same: "●" }[kind] };
+}
+// The small line (the tile) and the big chart (My marks)
+function sparkSvg(wk, col, big) {
+  const pts = wk.map((v, i) => v == null ? null : [i, v]).filter(Boolean);
+  if (!pts.length) return "";
+  const W = big ? 320 : 120, H = big ? 120 : 34, pad = big ? 14 : 5, lo = big ? 0 : Math.min(...pts.map(p => p[1])) - 5, hi = big ? 100 : Math.max(...pts.map(p => p[1])) + 5;
+  const xy = ([i, v]) => [(pad + i * (W - 2 * pad) / 7).toFixed(1), (H - pad - (v - lo) / Math.max(1, hi - lo) * (H - 2 * pad)).toFixed(1)];
+  const line = pts.map(p => xy(p).join(",")).join(" "), end = xy(pts[pts.length - 1]);
+  return `<svg class="${big ? "sj7-chart" : "sj7-spark"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Marks, last 8 weeks">${big
+      ? `<polygon points="${xy([pts[0][0], 0]).join(",")} ${line} ${xy([pts[pts.length - 1][0], 0]).join(",")}" fill="${col}" opacity=".13"/>` : ""}
+    <polyline points="${line}" fill="none" stroke="${col}" stroke-width="${big ? 4 : 3}" stroke-linecap="round" stroke-linejoin="round"/>
+    ${big ? pts.map(p => `<circle cx="${xy(p)[0]}" cy="${xy(p)[1]}" r="5" fill="#fff" stroke="${col}" stroke-width="3"/>`).join("") : `<circle cx="${end[0]}" cy="${end[1]}" r="3.5" fill="${col}"/>`}
+    ${big ? `<text x="${+end[0] - 10}" y="${+end[1] < 30 ? +end[1] + 22 : +end[1] - 12}" text-anchor="end" class="sj7-cv" fill="${col}">${pts[pts.length - 1][1]}%</text>` : ""}</svg>`;
+}
+// 🏆 My marks (Broo2a): the chart with the kid's character saying how it goes · checked · topics mastered · level ·
+// Great at · Let's practise · Reviews and reports
+function myMarksHtml(s, f, u) {
+  const wk = subjectWeeks(schoolKid, f), tr = weeksTrend(wk), rows = topicRows(schoolKid, s, f), checked = checkedOf(schoolKid, f.name);
+  const good = rows.filter(t => t.st === "mastered"), needs = rows.filter(t => t.st === "needs" || (t.info.results.length && t.st !== "mastered"))
+    .map(t => ({ t, p: meanPct(t.info.results.slice(-3).map(x => x.pct)) })).filter(x => x.p < 80).sort((a, b) => a.p - b.p).slice(0, 4);
+  const lv = subjectLevelOf(schoolKid, f).lv, n = wk.filter(x => x != null).length, name = safe(u.name);
+  const say = !n ? [`Do a few worksheets and your chart grows here, ${name}!`, "wave"]
+    : tr.kind === "up" ? [`Up ${tr.diff}% since last month! Keep going, ${name}! 🎉`, "proud"]
+    : tr.kind === "down" ? [`Down ${-tr.diff}%. Let's practise ${needs[0] ? safe(topicShort(needs[0].t.title)) : "a little more"} together!`, "point"]
+    : [`Steady, ${name}! A little practice every week makes it grow.`, "think"];
+  const pic = charPic(u, say[1]);
+  const chart = `<div class="card sj7-card"><div class="sj7-ch"><h2>My progress</h2><small>Last 8 weeks</small></div>${sparkSvg(wk, tr.col, true) || `<p class="sc-empty">No marks yet.</p>`}
+    <div class="sj7-say">${pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${say[0]}</p></div>
+    <div class="sj7-nums"><span><b>${checked.length}</b>checked</span><span><b>${good.length}/${rows.length}</b>topics mastered</span><span><b>${lv ? `${lv}/10` : "–"}</b>level</span></div></div>`;
+  const great = good.length ? `<div class="card sj7-great"><h2>Great at</h2><div class="sj7-chips">${good.slice(0, 6).map(t => `<span>${safe(topicShort(t.title))}</span>`).join("")}${good.length > 6 ? `<span>+${good.length - 6} more</span>` : ""}</div></div>` : "";
+  const prac = needs.length ? `<div class="card sj7-prac"><h2>Let's practise</h2>${needs.map(x => `<div class="sj7-bar"><div><b>${safe(topicShort(x.t.title))}</b><i>${x.p}%</i></div><span><em style="width:${Math.max(4, x.p)}%"></em></span></div>`).join("")}</div>` : "";
+  const more = `<button class="sj7-more" data-scgo="reviews|${safe(f.id)}">${ico3d("k-upload")}<span><b>Reviews and reports</b><small>Teacher notes, term reports</small></span><i>›</i></button>`;
+  return chart + great + prac + more;
 }
 // ✏️ The worksheets in 3 groups: ✏️ To do · ⏳ Waiting for check · ✅ Checked (newest first), each a tidy row; tap → open it
 function wsGroupedHtml(s, all) {
@@ -1067,15 +1110,6 @@ function taskFormHtml(s, subject) {
     ${scButtons("task", !!schoolEditId)}</div>`;
 }
 
-// ---------- 📝 Homework & exams ----------
-function schoolHomeworkHtml(s) {
-  const open = schoolEdit === "task" && !schoolEditId, only = viewSubject(s);   // (from a subject: only its homework)
-  const all = Object.entries(s.tasks).map(([id, t]) => ({ id, ...t })).filter(t => !only || sameSubject(t.subject, only));
-  return `<div class="bd-head"><h2>📝 Homework & exams${only ? ` · ${safe(only)}` : ""}</h2>${open ? "" : `<button class="edit" data-scedit="task">➕ Add</button>`}</div>
-    ${open ? taskFormHtml(s, only || "") : ""}<div class="card bd-card">${tasksListHtml(s, all)}</div>
-    <div style="height:18px"></div>${aiMount(() => aiListCard("📝 Worksheets", wsListNode(wsOf(schoolKid, only || undefined), true),
-      "No worksheets yet. Use ⬆️ Upload topic: a new topic gets a short level check."))}`;
-}
 // To do (soonest first), then the last ones done
 function tasksListHtml(s, all) {
   const todo = all.filter(t => !t.done).sort((a, b) => a.due.localeCompare(b.due));
