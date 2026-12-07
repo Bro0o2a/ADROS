@@ -43,7 +43,8 @@ function drawBuddies() {
   const old = scr.querySelector(":scope .buddy-row"); if (old) old.remove();
   const subj = screen === "school" && typeof schoolView !== "undefined" && schoolView === "subject" ? plainWords((h && h.dataset.puffed) || "") : "";
   const gapV = screen === "school" && typeof schoolView !== "undefined" && schoolView === "gaps";   // (🧭 v239: that page has its own thinking character)
-  const line = gapV ? null : subj ? ["think", `Let's practise ${subj}, {n}!`, "A little every day makes it easy"] : BUDDY_LINES[screen], pic = line && charPic(u, line[0]);
+  const ownHi = screen === "school" && typeof schoolView !== "undefined" && (schoolView === "home" || schoolView === "subject");   // (🎨 v270: they have their own hello / "Solve these first")
+  const line = gapV || ownHi ? null : subj ? ["think", `Let's practise ${subj}, {n}!`, "A little every day makes it easy"] : BUDDY_LINES[screen], pic = line && charPic(u, line[0]);
   if (h && pic && screen !== "home") h.insertAdjacentHTML("afterend", `<div class="buddy-row"><img src="${pic}" alt=""><div class="buddy-bub"><b>${safe(line[1].replace("{n}", u.name))}</b>${line[2] ? `<small>${safe(line[2].replace("{n}", u.name))}</small>` : ""}</div></div>`);
   const oldS = scr.querySelector(":scope > .buddy-strip"); if (oldS) oldS.remove();
   const words = STRIP_WORDS[screen], kids = (screen === "home" ? [u, ...otherKids(id)] : [u]).filter(k => charPic(k));   // (only my character, except on home)
