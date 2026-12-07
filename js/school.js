@@ -697,8 +697,8 @@ const SUBJ_TILE_COL = { "s-math": ["#dbe8f8", "#a9c4e6"], "s-science": ["#dcebd2
 function subjectTileHtml(s, x) {
   const avg = avgPct(checkedOf(schoolKid, x.name)), k = wsPickOf(schoolKid, x.name);
   const ic = subjectIcon3d(x.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
-  const n = feat("coach") ? topicRows(schoolKid, s, x).filter(t => t.st === "needs").length : 0;   // 🎨 v270 red label on the corner
-  return `<button class="sh7-tile" data-scgo="subject|${safe(x.id)}" style="--sc:${col[0]};--sd:${col[1]}">${n ? `<span class="sh7-badge">${n} to practise</span>` : ""}${ico3d(ic)}<b>${safe(x.name)}</b>
+  const n = wsNotDone(schoolKid, s, x).length;   // 🎨 v272 red label = worksheets not done yet
+  return `<button class="sh7-tile" data-scgo="subject|${safe(x.id)}" style="--sc:${col[0]};--sd:${col[1]}">${n ? `<span class="sh7-badge">${n} to do</span>` : ""}${ico3d(ic)}<b>${safe(x.name)}</b>
     <small>${{ easy: "Easy", normal: "Normal", hard: "Hard" }[k]}${avg == null ? "" : ` · ${avg}%`}</small></button>`;
 }
 
