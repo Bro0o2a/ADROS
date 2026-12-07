@@ -1470,11 +1470,15 @@ function cleanSchool(s) {
               files: (Array.isArray(t.files) ? t.files : []).filter(x => okKey(String(x || ""))).slice(0, 30), ...(okKey(String(t.by || "")) ? { by: t.by } : {}),
               // (⚡ added from a worksheet; 🔗 the worksheets that practise it: worksheet id → the topic as that worksheet words it)
               ...(t.src === "ws" ? { src: "ws" } : {}),
+              // (📖 v274 its official code (the kid's list), how sure the AI was, and "other" = not a learning topic (a test, a week label …))
+              ...(txt(t.code, 24) ? { code: txt(t.code, 24) } : {}), ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
               ...(t.links && typeof t.links === "object" && !Array.isArray(t.links) ? { links: Object.fromEntries(Object.entries(t.links)
                 .filter(([id, w]) => okKey(id) && txt(w, 80)).slice(-200).map(([id, w]) => [id, txt(w, 80)])) } : {}) })
       : currFromOld(c);
     // 🗑 v205: the school topics a parent deleted (topic ids): a worksheet on it doesn't bring it back into 📚 My topics
     c.currGone = (Array.isArray(k.currGone) ? k.currGone : []).filter(x => okKey(String(x || "")) && !c.curr[x]).slice(-300);
+    // 📖 v274 a parent's fixes: [{ w: the school's wording (lower case), c: the official code ("-" = keep as extra) }], so the same words match next time
+    if (Array.isArray(k.codeFix)) c.codeFix = k.codeFix.filter(x => x && txt(x.w, 80) && txt(x.c, 24)).slice(-300).map(x => ({ w: txt(x.w, 80).toLowerCase(), c: txt(x.c, 24) }));
     // 🌍 The official curriculum per subject (parents only, never mixed with the school topics): subject id → { at, list: [{ title, term, now }] }
     //    (older data: the 🤖 /topics lists kept by subject name)
     c.map = {};

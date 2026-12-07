@@ -5489,3 +5489,20 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 #schoolBody button.bm7-more { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; text-align: center; margin-top: 12px; padding: 10px; border-radius: 18px;
   background: #fde0cc; font: 600 16px Fredoka, sans-serif; color: #c0702a; box-shadow: 0 4px 0 rgba(120, 90, 60, .1); }
 #schoolBody button.bm7-make { margin-top: 12px; } #schoolBody button.bm7-open { margin-top: 12px; }
+
+/* ---------- 📖 v274 official codes: the upload's lines, "Is this right?" one-tap fixes ---------- */
+.aw-topics small.aw-code { color: #2e7d4f; font-weight: 700; }
+.aw-topics small.aw-maybe { color: #a15c00; font-weight: 700; }
+.aw-topics small.aw-other { color: #6b5a48; }
+.cc8-most p { margin: 0 0 8px; }
+.cc8-most-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc8 { border-top: 5px solid #f5b83d; }
+.cc8 h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; font-family: "Fredoka", sans-serif; font-size: 19px; }
+.cc8-row { padding: 10px 0; border-top: 1.5px dashed #ecdcc6; }
+.cc8-row > b { display: block; font-size: 15.5px; }
+.cc8-row > small { display: block; color: #7a6450; margin: 2px 0 8px; }
+.cc8-row > small i { font-style: normal; font-weight: 800; color: #a15c00; }
+.cc8-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cc8-btns select { flex: 1 1 150px; min-width: 0; max-width: 100%; padding: 6px 8px; border-radius: 10px; font-size: 14px; }
+.cc8-yes { background: #dff0e2; border-color: #8cc79a; color: #22603a; }
+.cc8-del { padding-left: 10px; padding-right: 10px; }

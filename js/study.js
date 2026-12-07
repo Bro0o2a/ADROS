@@ -248,6 +248,9 @@ function topicHistoryHtml(t) {
 function topicOffCurr(s, sid, title) {
   const m = mapOf(s, sid);
   if (!m || !m.list.length) return false;
+  if (m.official) { const row = topicsOf(s, sid).find(x => x.title === title), fix = codeFixOf(s, title);   // (📖 v274 by code)
+    if (fix != null || (row && (row.other || row.code || row.sure === "clear"))) return false;
+    if (row && row.sure) return true; }
   return !m.list.some(u => curLoose(title, u.title) || (u.full && curLoose(title, u.full)) || (u.parts || []).some(p => curLoose(title, p) || partSame(title, p, u.title)));
 }
 // ⚠️ The parents' warning on 📚 Topics: the uploaded topics that are not in the curriculum (☑ Tick them → 🗑 Delete)
@@ -471,7 +474,9 @@ async function findCurriculum() {
   const files = await uploadFilesForAi(box);
   if (!files) return;
   const r = await callAi("curriculum", { files, ...kidInfo(box.kid), today: todayYmd(),
-    subjects: subs.map(x => ({ id: x.id, name: `${x.name} (${TOPIC_NAME_RULE})`, existing: topicsOf(s, x.id).map(t => t.title).slice(0, 80) })), ...(box.sid ? { only: box.sid } : {}) }, "curriculum");
+    subjects: subs.map(x => { const m = mapOf(s, x.id);   // (📖 v274 + the kid's official list: the AI picks ONE code from it)
+      return { id: x.id, name: `${x.name} (${TOPIC_NAME_RULE})`, existing: topicsOf(s, x.id).map(t => t.title).slice(0, 80),
+        ...(m && m.official ? { official: m.list.map(t => [t.code, t.unit, t.title, t.full.slice(0, 200)]) } : {}) }; }), ...(box.sid ? { only: box.sid } : {}) }, "curriculum");
   if (!r || aw !== box) return;
   box.result = cleanCurriculum(s, subs, r);
   box.err = "";
@@ -484,20 +489,32 @@ function cleanCurriculum(s, subs, r) {
   aiObjs(r.subjects, 20).forEach(x => {
     const sid = subs.some(y => y.id === x.subjectId) ? x.subjectId : "";
     if (!sid) return;
-    const have = topicsOf(s, sid);
+    const have = topicsOf(s, sid), m = mapOf(s, sid);
+    // (an older AI server gives no codes: then the old word matching, so nothing is wrongly "not in the list")
+    const official = !!(m && m.official) && aiObjs(x.topics, 30).some(t => typeof t.sure === "string");
     let g = groups.find(y => y.sid === sid);
     if (!g) groups.push(g = { sid, topics: [] });
     aiObjs(x.topics, 30).forEach(t => {
       const title = aiTxt(t.title, 80), sameAs = aiTxt(t.same_as, 80);
       if (!title || g.topics.some(y => lowerT(y.title) === lowerT(title))) return;
       const hit = (sameAs && have.find(y => lowerT(y.title) === lowerT(sameAs))) || have.find(y => lowerT(y.title) === lowerT(title));
+      // 📖 v274 the official code: only one from the kid's list; a parent's earlier fix for the same words wins; "other" = not a learning topic
+      const fix = official ? codeFixOf(s, title) : null, other = official && t.kind === "other" && fix == null;
+      let code = official && !other && m.list.some(x => x.code === t.code) ? aiTxt(t.code, 24) : "", sure = code ? (t.sure === "clear" ? "clear" : "probable") : "none";
+      if (fix != null) { code = fix === "-" ? "" : fix; sure = "clear"; }
+      const off = official ? !other && !code && fix == null : !hit && topicOffCurr(s, sid, title);
       g.topics.push({ title, note: aiTxt(t.note, 200), sum: aiTxt(t.summary, 1200), same: hit ? hit.id : "", on: !hit,
-        ...(!hit && topicOffCurr(s, sid, title) ? { off: true } : {}) });   // (⚠️ v205: not in the kid's official curriculum)   // (📄 v179: what the file teaches on it)
+        ...(official ? { code, sure, ...(other ? { other: true } : {}), offName: code ? (m.list.find(x => x.code === code) || {}).title || "" : "" } : {}),
+        ...(!hit && off ? { off: true } : {}) });   // (⚠️ v205: not in the kid's official curriculum)   // (📄 v179: what the file teaches on it)
     });
   });
   const events = aiObjs(r.events, 30).map(e => ({ date: isYmd(e.date) ? e.date : "", time: hmOf(e.time), title: aiTxt(e.title, 80), on: true })).filter(e => e.date && e.title)
     .map(e => ({ ...e, all: WHOLE_SCHOOL.test(e.title) }));
-  return { groups: groups.filter(g => g.topics.length), events };
+  // 📖 v274 MOST of the file isn't in the kid's list (another kid's file? the wrong year?): nothing is ticked until the parent says so
+  const fresh = groups.flatMap(g => g.topics.filter(t => !t.same && !t.other)), offs = fresh.filter(t => t.off);
+  const mostlyOff = offs.length >= 3 && offs.length * 2 >= fresh.length && groups.some(g => (mapOf(s, g.sid) || {}).official);
+  if (mostlyOff) offs.forEach(t => { t.on = false; });
+  return { groups: groups.filter(g => g.topics.length), events, mostlyOff };
 }
 // One screen grouped by subject: ☑ each topic (greyed "Already in Math as …", unticked) · 📅 the school dates · ✅ Add
 function curriculumReviewNodes(s) {
@@ -506,7 +523,13 @@ function curriculumReviewNodes(s) {
   else if (res.groups.length) out.push(h("p", { class: "print-hint" }, "☑ Ticked = add it. ☐ Untick = don't add it. Then tap ✅ Add."));
   // ⚠️ v205: topics that are not in the kid's official curriculum (a file of another kid or another year?)
   const offN = res.groups.reduce((n, g) => n + g.topics.filter(t => t.off).length, 0);
-  if (offN) out.push(h("p", { class: "aw-off-box", role: "alert" }, `⚠️ ${offN} ${offN === 1 ? "topic is" : "topics are"} not in ${kidNameOf(aw.kid)}'s official curriculum${
+  const sibs0 = eventSiblings(aw.kid);
+  if (res.mostlyOff) out.push(h("div", { class: "aw-off-box cc8-most", role: "alert" },
+    h("p", null, `⚠️ Most of these topics are not in ${kidNameOf(aw.kid)}'s official list${gradeOf(aw.kid) ? ` (${gradeOf(aw.kid)})` : ""}. Nothing from them is ticked yet.`),
+    h("div", { class: "cc8-most-btns" }, ...sibs0.map(k => h("button", { type: "button", class: "pill small", data: { awsib: k } }, `Is it ${kidNameOf(k)}'s?`)),
+      h("button", { type: "button", class: "pill small", data: { awfixset: "" } }, "Fix School settings"),
+      h("button", { type: "button", class: "pill small", data: { awkeepoff: "" } }, "Save anyway"))));
+  else if (offN) out.push(h("p", { class: "aw-off-box", role: "alert" }, `⚠️ ${offN} ${offN === 1 ? "topic is" : "topics are"} not in ${kidNameOf(aw.kid)}'s official curriculum${
     gradeOf(aw.kid) ? ` (${gradeOf(aw.kid)})` : ""}. Is this the right kid's file? Untick ${offN === 1 ? "it" : "them"} if ${offN === 1 ? "it's" : "they're"} wrong.`));
   res.groups.forEach((g, gi) => {
     const f = s.subjects[g.sid];
@@ -515,7 +538,10 @@ function curriculumReviewNodes(s) {
         return h("li", { class: old ? "aw-same" : null }, h("label", { class: "checkline" },
           h("input", { type: "checkbox", checked: t.on || !!old, ...(old ? { disabled: true } : {}), data: { awt: gi + "|" + ti } }),
           h("span", null, h("b", null, t.title), old ? h("small", null, `✅ Already added${lowerT(old.title) === lowerT(t.title) ? "" : ` as “${old.title}”`}`)
-            : t.off ? h("small", { class: "aw-off" }, `⚠️ Not in ${kidNameOf(aw.kid)}'s ${f.name} curriculum`) : t.note ? h("small", null, t.note) : null))); })));
+            : t.other ? h("small", { class: "aw-other" }, "📦 Other school item (kept, not counted)")
+            : t.off ? h("small", { class: "aw-off" }, `⚠️ Not in ${kidNameOf(aw.kid)}'s ${f.name} curriculum`)
+            : t.offName ? h("small", { class: t.sure === "clear" ? "aw-code" : "aw-maybe" }, `${t.sure === "clear" ? "📖 Official: " : "❓ Maybe: "}${t.offName}`)
+            : t.note ? h("small", null, t.note) : null))); })));
   });
   const sibs = eventSiblings(aw.kid), sibNames = sibs.map(kidNameOf).join(" & ");
   if (res.events.length && sibs.length) out.push(noSchoolNote());
@@ -547,7 +573,8 @@ function addCurriculum() {
       if (t.off) off++;
       if (s.curr[id]) { touch(s.curr[id], t); linked++; }   // (the very same title)
       else { s.curr[id] = { sub: g.sid, title: t.title, note: t.note, added: today, files: files.slice(0, 30), by: me, ord: i, ...(t.sum ? { sum: t.sum } : {}) }; added++; }
-    } else if (t.same && s.curr[t.same]) { touch(s.curr[t.same], t); linked++; }
+      codeOnto(s.curr[id], t);
+    } else if (t.same && s.curr[t.same]) { touch(s.curr[t.same], t); codeOnto(s.curr[t.same], t); linked++; }
   }));
   const sibs = eventSiblings(box.kid);
   box.result.events.filter(e => e.on).forEach(e => { if (putSchoolDate([box.kid, ...(e.all ? sibs : [])], e)) dates++; });
@@ -754,6 +781,10 @@ $("aiWorkModal").addEventListener("click", e => {
   if (ds.awdel !== undefined) return removeUploadFile(Number(ds.awdel));
   if ("awgo" in ds) return aw.kind === "instant" ? instantWorksheet() : findCurriculum();
   if ("awadd" in ds) return addCurriculum();
+  // 📖 v274 most of the file isn't in the kid's list: another kid's file (read again for them) · fix the school settings · save anyway
+  if (ds.awsib && aw.result) { aw.kid = ds.awsib; aw.sid = ""; aw.result = null; drawUpload(); return findCurriculum(); }
+  if ("awfixset" in ds) { const k = aw.kid; closeWork(); return openSchoolSet(k); }
+  if ("awkeepoff" in ds && aw.result) { aw.result.groups.forEach(g => g.topics.forEach(t => { if (t.off && !t.same) t.on = true; })); aw.result.mostlyOff = false; return drawUpload(); }
 });
 $("aiWorkModal").addEventListener("change", e => {
   const ds = e.target.dataset || {};
@@ -959,16 +990,66 @@ function curLoose(a, b) {
 }
 // The official topic a school topic matches (or null); no official list yet → undefined
 function curMatchOf(kid, sid, title) {
-  const m = mapOf(schoolOf(kid), sid);
+  const s = schoolOf(kid), m = mapOf(s, sid);
   if (!m || !m.list.length) return undefined;
-  return curBestOf(title, m.list);
+  const row = topicsOf(s, sid).find(x => x.title === title);
+  return row ? officialHit(s, m, row) : curBestOf(title, m.list);
 }
+// 📖 v274 THE OFFICIAL CODES. A school topic → its official topic on map m (null = none: an extra or an "other school item").
+// A parent's fix for the same words first, then the code the AI picked at upload; older topics (no code yet): word matching.
+const codeFixOf = (s, title) => { const w = lowerT(title), x = (s.codeFix || []).find(y => y.w === w); return x ? x.c : null; };
+function setCodeFix(s, title, code) {
+  const w = lowerT(title).slice(0, 80);
+  s.codeFix = [...(s.codeFix || []).filter(y => y.w !== w), { w, c: code || "-" }].slice(-300);
+}
+function officialHit(s, m, r) {
+  if (!m || !m.list.length || r.other) return null;
+  if (m.official) {
+    const fix = codeFixOf(s, r.title), code = fix != null ? fix : r.code;
+    if (code) return code === "-" ? null : m.list.find(t => t.code === code) || null;
+    if (r.sure) return null;   // (the AI said: not in the list)
+  }
+  return curBestOf(r.title, m.list);
+}
+// (the upload's answer → the saved topic: code + how sure; "other" = not a learning topic)
+function codeOnto(x, t) {
+  if (t.sure === undefined) return;
+  if (t.code) x.code = t.code; else delete x.code;
+  x.sure = t.sure;
+  if (t.other) x.other = true; else delete x.other;
+}
+// ❓ v274 The parents' one-tap check: the topics the AI wasn't sure about (probable) or found no official topic for.
+// ✓ Yes · pick another · keep as extra · 🗑 delete. The answer is remembered for the same words (codeFix).
+function codeCheckHtml(kid, f) {
+  const s = schoolOf(kid), m = mapOf(s, f.id);
+  if (!isParentDevice() || !m || !m.official) return "";
+  const list = topicsOf(s, f.id).filter(t => !t.other && t.src !== "ws" && (t.sure === "probable" || t.sure === "none") && codeFixOf(s, t.title) == null);
+  if (!list.length) return "";
+  const opts = m.units.map(u => `<optgroup label="${safe(u.title)}">${u.parts.map(p => { const t = m.list.find(x => x.unit === u.title && x.title === p);
+    return t ? `<option value="${safe(t.code)}">${safe(p)}</option>` : ""; }).join("")}</optgroup>`).join("");
+  return `<div class="card cc8"><h3>❓ Is this right? <span class="wsg-n">${list.length}</span></h3>
+    <p class="hint">The AI wasn't sure about these. One tap fixes it, and the same words match by themselves next time.</p>
+    ${list.map(t => { const hit = t.code && m.list.find(x => x.code === t.code);
+      return `<div class="cc8-row"><b>${safe(t.title)}</b><small>${hit ? `Maybe: <i>${safe(hit.title)}</i>` : "Not found in the official list"}</small>
+        <div class="cc8-btns">${hit ? `<button class="pill small cc8-yes" data-ccyes="${safe(t.id)}">✓ Yes</button>` : ""}
+          <select data-ccpick="${safe(t.id)}" aria-label="Pick the official topic"><option value="">${hit ? "No, it's…" : "Pick a topic…"}</option>${opts}</select>
+          <button class="pill small" data-ccextra="${safe(t.id)}">Keep as extra</button><button class="pill small cc8-del" data-ccdel="${safe(t.id)}" aria-label="Delete">🗑</button></div></div>`; }).join("")}</div>`;
+}
+function codeFixSave(id, code) {
+  const s = schoolFor(schoolKid), t = s.curr[id];
+  if (!t || !isParentDevice()) return;
+  if (code) t.code = code; else delete t.code;
+  t.sure = "clear"; delete t.other;
+  setCodeFix(s, t.title, code || "-");
+  writeData(); render();
+}
+document.addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.ccpick; if (id && e.target.value) codeFixSave(id, e.target.value); });
 // 🌍 The brief: ✅ done and matched · ⏭️ the next lesson · ⚠️ the risks (behind / weak) · 🔜 coming later · ➕ extra (not in the curriculum)
 function curBriefData(kid, f) {
   const s = schoolOf(kid), m = mapOf(s, f.id);
   if (!m || !m.list.length) return null;
   const rows = topicRows(kid, s, f), done = r => r.info.results.length > 0;
-  const bestOf = new Map(rows.map(r => [r.id, curBestOf(r.title, m.list)]));   // (🔧 v217 each school topic counts for ONE official topic, its best match)
+  const bestOf = new Map(rows.map(r => [r.id, officialHit(s, m, r)]));   // (📖 v274 by CODE when the topic has one)   // (🔧 v217 each school topic counts for ONE official topic, its best match)
   const off = m.list.map((t, i) => { const mine = rows.filter(r => bestOf.get(r.id) === t), tried = mine.filter(done);
     const pct = tried.length ? Math.round(tried.reduce((n, r) => n + meanPct(r.info.results.slice(-3).map(x => x.pct)), 0) / tried.length) : null;
     return { ...t, i, mine, practised: tried.length > 0, pct, weak: tried.some(r => r.st === "needs") || (pct != null && pct < 60) }; });
@@ -996,7 +1077,7 @@ function curBriefHtml(kid, f) {
   const li = (t, extra) => `<li><b>${safe(t.title)}</b>${extra || t.term ? `<small>${safe([String(extra || "").replace(/^ · /, ""), t.term].filter(Boolean).join(" · "))}</small>` : ""}</li>`;
   const block = (cls, title, list, fn, empty) => `<div class="cur-block ${cls}"><h3>${title} <span class="wsg-n">${list.length}</span></h3>${list.length ? `<ul>${list.map(fn).join("")}</ul>` : `<p class="hint">${empty}</p>`}</div>`;
   const fold = (cls, title, list, fn) => list.length ? `<details class="cur-fold ${cls}"><summary>${title} <span class="wsg-n">${list.length}</span></summary><ul>${list.map(fn).join("")}</ul></details>` : "";
-  return `<div class="cur-brief">
+  return `${codeCheckHtml(kid, f)}<div class="cur-brief">
     <h2>📖 This year's topics</h2>
     <div class="cur-bar" role="img" aria-label="${pctAll}% done"><i style="width:${pctAll}%"></i></div>
     <p class="cur-sum"><b>${matched.length} of ${off.length}</b> covered (${pctAll}%) · <b>${off.length - matched.length}</b> not yet</p>
@@ -1006,7 +1087,7 @@ function curBriefHtml(kid, f) {
     ${toDo.length ? `<div class="btnrow"><button class="primary cur-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">✏️ Practise these${toDo.length > 1 ? ` (${toDo.length})` : ""}</button></div>` : ""}
     ${weak.length ? block("weak", "🔴 Weak marks", weak, t => li(t, `${t.pct}%`), "") : ""}
     ${fold("ok", "✅ Covered", matched, t => li(t, t.pct != null ? `${t.pct}%` : ""))}
-    ${fold("extra", "➕ Extra, not in this year's list", extra, t => `<li><b>${safe(t.title)}</b></li>`)}</div>`;
+    ${fold("extra", "📦 Other school items (not counted)", extra, t => `<li><b>${safe(t.title)}</b>${t.other ? `<small>Not a topic (a test, a week label …)</small>` : ""}</li>`)}</div>`;
 }
 
 // 📏 v270+ ONE place counts the official topics (Benchmark, This year's topics, the tiles all use it, so the numbers always match):
@@ -1078,6 +1159,9 @@ document.addEventListener("click", e => {
   if (ds.sthist) { stOpen = stOpen === ds.sthist ? null : ds.sthist; return render(); }
   if ("stmake" in ds) return makeFromTopics();
   if (ds.stdel) return deleteTopics([ds.stdel]);
+  if (ds.ccyes) { const t = schoolOf(schoolKid).curr[ds.ccyes]; return t && codeFixSave(ds.ccyes, t.code || ""); }   // (❓ v274 one-tap fixes)
+  if (ds.ccextra) return codeFixSave(ds.ccextra, "");
+  if (ds.ccdel) return deleteTopics([ds.ccdel]);
   if ("stdelpick" in ds) return deleteTopics([...stPick]);
   if (ds.stoffpick) { stPick = [...new Set([...stPick, ...ds.stoffpick.split(",").filter(Boolean)])]; return render(); }
   if (ds.stleft) { stPick = ds.stleft.split(",").filter(Boolean).slice(0, 4); return makeFromTopics(); }   // (📌 left behind: practise them)
