@@ -2137,6 +2137,7 @@ function schoolWorksheetHtml(s, isDad) {
 // 🔑 v255 (Broo2a): NO key words box on the paper any more: the words worked like hints to the answers
 function wsViewNode(w, id, s, isDad) {
   const done = !!w.check, canAct = isDad || !done, files = answerIdsOf(w, id, s), open = answersOpen(w), show = wsAnswers && open;
+  const parentFirst = isParentDevice() && done;   // (v274 Broo2a: a parent on a checked worksheet: fewer buttons, the ask box first)
   // (v258 Broo2a: the WORKSHEET comes first again, like before v233; the marked homework (result, notes, answers, mistakes) under it)
   const checkCard =
     // ✅ Upload the answers → 🤖 Check
@@ -2155,21 +2156,21 @@ function wsViewNode(w, id, s, isDad) {
             f.kind === "image" ? h("img", { alt: f.name, data: { ansimg: fid } }) : h("span", { class: "e" }, FILE_EMOJI[f.kind]), h("small", null, f.name)),
           !done && canRemoveAnswer(w, f) ? h("button", { class: "ans-del", "aria-label": "Remove " + f.name, title: "Remove this photo", data: { wsfdel: fid } }, "🗑") : null); })) : null,
       h("div", { class: "ai-btns", style: "margin-top:12px" },
-        canAct ? h("button", { data: { wsact: "upload" } }, "⬆ Upload my answers") : null,
+        canAct && !parentFirst ? h("button", { data: { wsact: "upload" } }, "⬆ Upload my answers") : null,   // (v274: not for a parent after the check)
         canAct && files.length ? h("button", { class: "primary", data: { wsact: "check", aiwait: "check|" + id } }, done ? "🤖 Check again" : "✅ Check now") : null,
-        isDad ? h("button", { data: { wsact: "fix" } }, done ? "✏️ Change score" : "✏️ Add score") : null),
+        isDad ? h("button", { data: { wsact: "fix" } }, done ? "✏️ Change the total mark" : "✏️ Add the total mark") : null),
       aiFailFor("check|" + id) ? h("p", { class: "ai-failnote" }, aiFailFor("check|" + id)) : null,   // (⚠️ why the last check didn't work)
       isDad && wsFix ? fixFormNode(w) : null);
   // (v274 Broo2a, PARENTS on a checked worksheet: 1 what the kid asked them to check · 2 the mistakes one by one ·
   //  3 the marked homework (mark, notes, photos, buttons) · 4 the worksheet paper with its buttons. Kids: paper first, like before.)
-  const parentFirst = isParentDevice() && done;
   const paper = [h("div", { class: "ai-toolbar" },
       // (🔒 a kid before the check: the button is there, a tap says why)
-      h("button", { class: show ? "primary" : null, "aria-pressed": String(show), data: { wsact: "answers" } }, show ? "🔑 Hide answers" : open ? "🔑 Show answers" : "🔒 Show answers"),
+      // (v274 Broo2a: no Show answers / Make another for a parent on a checked worksheet: the mistakes and See all answers show them)
+      parentFirst ? null : h("button", { class: show ? "primary" : null, "aria-pressed": String(show), data: { wsact: "answers" } }, show ? "🔑 Hide answers" : open ? "🔑 Show answers" : "🔒 Show answers"),
       // (📄 worksheets are PDF only, no printing from the app)
       h("button", { data: { wsact: "pdf" } }, "📄 Download PDF"),
       h("button", { data: { wsact: "key" } }, open ? "📄 Answer key PDF" : "🔒 Answer key PDF"),
-      h("button", { data: { wsact: "again" } }, "🔁 Make another"),
+      parentFirst ? null : h("button", { data: { wsact: "again" } }, "🔁 Make another"),
       h("button", { data: { aireport: "worksheet|" + id } }, "🚩 Report"),
       isDad ? h("button", { class: "danger-text", data: { wsact: "delete" } }, "🗑️ Delete") : null),
     wsLevelNode(w),
@@ -2418,8 +2419,10 @@ document.addEventListener("click", e => {
 function fixFormNode(w) {
   const c = w.check;
   return h("div", { class: "sc-form" },
+    h("b", null, "Your mark for the whole worksheet"),   // (v274 Broo2a: clear wording)
+    h("p", { class: "hint" }, "Use this if you marked the paper yourself. To fix one question, use See all answers."),
     h("div", { class: "row" },
-      h("div", null, h("label", { class: "small", for: "wsfScore" }, "Score"), h("input", { type: "number", id: "wsfScore", min: 0, step: "any", value: c ? c.score : "" })),
+      h("div", null, h("label", { class: "small", for: "wsfScore" }, "Mark"), h("input", { type: "number", id: "wsfScore", min: 0, step: "any", value: c ? c.score : "" })),
       h("div", null, h("label", { class: "small", for: "wsfMax" }, "Out of"), h("input", { type: "number", id: "wsfMax", min: 1, step: "any", value: c ? c.max_score : wsTotal(w) || 10 }))),
     h("div", { class: "row" }, h("div", null, h("label", { class: "small", for: "wsfNote" }, `${dadName()}'s note`),
       h("input", { type: "text", id: "wsfNote", maxlength: 400, value: (c && c.dadNote) || "", placeholder: "Great work! Practise question 4 again." }))),
