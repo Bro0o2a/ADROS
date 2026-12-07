@@ -81,13 +81,7 @@ function drawMe() {
       ${mine ? grp("sage", "time", "Prayer times", "Prayer city and times", `<div class="btnrow"><button type="button" class="pill" data-go="settings">🕌 Open prayer times &amp; more</button></div>`) : ""}
       </div><div class="err" id="meErr"></div>
       <div class="btnrow"><button class="primary" data-mesave>💾 Save</button><button data-mecancel>Cancel</button></div></div>` : "";
-  // 👨‍👩‍👧 Family settings (parents only, at the bottom of their own profile): people & codes, features
-  const famSettings = mine && parent ? `<div class="card me-card me-family"><h2>👨‍👩‍👧 Family settings</h2><div class="hub-groups">
-      ${isParentId(me) ? `<button class="hub-group hub-sage me-famgo" data-go="family"><span class="hub-big"><span class="hub-ic" aria-hidden="true">${ico3d("heart", "hub-3d")}</span><span class="hub-t"><b>Family members</b><small>Add a kid or parent · Codes</small></span><span class="hub-go" aria-hidden="true">›</span></span></button>` : ""}
-      <button class="hub-group hub-butter me-famgo" data-setupopen><span class="hub-big"><span class="hub-ic" aria-hidden="true">${ico3d("idea", "hub-3d")}</span><span class="hub-t"><b>Features on / off</b><small>Pick what the app shows</small></span><span class="hub-go" aria-hidden="true">›</span></span></button>
-      <button class="hub-group hub-peach me-famgo" data-starset><span class="hub-big"><span class="hub-ic" aria-hidden="true">${ico3d("achieve", "hub-3d")}</span><span class="hub-t"><b>Shining Star time</b><small>${safe(starWhenText())}</small></span><span class="hub-go" aria-hidden="true">›</span></span></button>
-      <button class="hub-group hub-dusty me-famgo" data-extraset><span class="hub-big"><span class="hub-ic" aria-hidden="true">${ico3d("paper", "hub-3d")}</span><span class="hub-t"><b>Extra worksheets</b><small>${data.extraLimit || 3} per kid per day</small></span><span class="hub-go" aria-hidden="true">›</span></span></button>
-      </div></div>` : "";
+  // (⚙️ v268 Broo2a: no Family settings here: every setting is in ONE place, the 5 Settings tiles on the parent's home)
   // 👤 Who this device is signed in as (a parent on the family's main login can say "Not you?": the picker again; kids never)
   const meU = userById(me), notYou = !isKidDevice() && isParentId(me) && isMainLogin(cloudMeta().member) && parentsList().length > 1;
   const signedIn = exists(me) ? `<p class="me-signed">Signed in as: <b>${whoHtml(me)}</b>${notYou ? `<button class="linkbtn" data-menotyou>Not you?</button>` : ""}</p>` : "";
@@ -115,7 +109,6 @@ function drawMe() {
       <li><span>⭐ Habit ticks</span><b>${st.ticks}</b></li>
       ${(f => f.count ? `<li><span>⭐ Free study</span><b>${f.count} ${f.count === 1 ? "worksheet" : "worksheets"}, ${f.points} points</b></li>` : "")(freeStudy(u.id))}</ul>
       ${feat("diary") && canSeeMood(u.id) ? `<div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>` : ""}</div>${dayGraphHtml(u, colorsOf(u).color)}` : ""}
-    ${famSettings}
     <div class="btnrow me-btns">${canEdit && !meEdit ? `<button class="pill primary" data-meedit>⚙️ ${mine ? "My settings" : `Settings for ${safe(u.name)}`}</button>` : ""}</div>`;   // (🚪 Sign out: top right of every screen)
 }
 // 📜 While a pop-up is open (a box, 👋 the tour, 🌱 a level up), the page behind doesn't scroll (see the CSS "EVERY pop-up")

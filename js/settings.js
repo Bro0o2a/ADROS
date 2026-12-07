@@ -43,17 +43,39 @@ const SET_SVG = {
   sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>' };
 // [key, icon (3D name, or "svg:name"), colour of the square, title, short line (or a function)]
+// ⚙️ v268 (Broo2a): ONE place for each setting, in 5 parts (the same 5 tiles as on the parent's home). A key with "@" = a link row
+// (it opens its own pop-up or page, see SET_LINKS).
 const SET_GROUPS = [
-  ["Plan and backup", [["acctInfo", "svg:sync", "#dff0d6", "Backup and sync", () => cloud.user ? "Everyone's phones share it" : "This device only · turn on sync to share"],
-    ["userList", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} in the plan`; }],
-    ["@school", "school", "#e1ecfa", "School settings", "Curriculum, year, subjects"],
-    ["bed-set", "k-calendar", "#fbf0d4", "Week settings", () => data.bedAll && data.bedAll.wd ? `Bedtime ${clock(toMin(data.bedAll.wd), true)} · weekend, school hours` : "Week, weekend, bedtimes, school hours"],
+  ["School", [["@school", "school", "#e1ecfa", "School settings", "School, year, subjects, worksheets"],
+    ["@schcal", "c-calendar", "#e1ecfa", "School calendar", () => schoolCalLine()]]],
+  ["Calendar", [["bed-set", "k-calendar", "#fbf0d4", "Week settings", () => data.bedAll && data.bedAll.wd ? `Bedtime ${clock(toMin(data.bedAll.wd), true)} · weekend, rest days, school hours` : "Week, weekend, rest days, bedtimes, school hours"],
+    ["dayHours", "svg:sun", "#fdeacc", "My day", "When each day starts and ends"],
     ["rtSetCard", "c-clock", "#e1ecfa", "Routines", "Meals, shower, bedtime routine"],
-    ["exportBtn", "svg:save", "#efe6fb", "Save a copy", "Save or bring back a backup file"]]],
-  ["More settings", [["dayHours", "svg:sun", "#fdeacc", "My day", "When each day starts and ends"], ["maxTogether", "svg:list", "#e1ecfa", "Planning", "How many things at once"],
-    ["starCard", "svg:star", "#fbf0d4", "Shining Star and extras", "Day, time, extra worksheets"], ["prMine", "svg:moon", "#e3e0f7", "Prayer times", "City and times"],
-    ["kidHabitsCard", "svg:check", "#dff0d6", "Kids' habits", "The daily checklist"], ["featCard", "svg:sliders", "#fde3ea", "Features", "Pick what the app shows"],
-    ["setNotify", "svg:phone", "#f3ebe2", "Notifications", "On this device"]]]];
+    ["maxTogether", "svg:list", "#e1ecfa", "Planning", "How many things at once"],
+    ["prMine", "svg:moon", "#e3e0f7", "Prayer times", "City and times"]]],
+  ["Events", [["@events", "c-day", "#dff0d6", "Your events", "Add, change or delete: times, days, who"]]],
+  ["Family", [["userList", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} · names, sign-in codes, characters`; }],
+    ["@profiles", "c-heart", "#fde3ea", "Family profiles", "Each one's info, Spark, wishes, week"],
+    ["kidHabitsCard", "svg:check", "#dff0d6", "Kids' habits", "The daily ticks for each kid"],
+    ["starCard", "svg:star", "#fbf0d4", "Shining Star and extras", "Day, time, extra worksheets, reminders"],
+    ["@community", "c-news", "#fdeacc", "Our Community", "Family notes and requests"],
+    ["@myday", "c-day", "#fdeacc", "My day", "How do you feel today?"]]],
+  ["Account", [["@plan", "c-gift", "#efe6fb", "Subscription", "Free while ADROS is new"],
+    ["@lang", "c-book", "#efe6fb", "Language", "English"],
+    ["acctInfo", "svg:sync", "#dff0d6", "Backup and sync", () => cloud.user ? "Everyone's phones share it" : "This device only · turn on sync to share"],
+    ["exportBtn", "svg:save", "#efe6fb", "Save a copy", "Save or bring back a backup file"],
+    ["setNotify", "svg:phone", "#f3ebe2", "Notifications", "On this device"],
+    ["featCard", "svg:sliders", "#fde3ea", "Features", "Pick what the app shows"],
+    ["@news", "svg:bell", "#fde3ea", "News and updates", "What is new in ADROS"],
+    ["@help", "svg:help", "#fbf0d4", "Help", "Guides and ask us anything"],
+    ["@tour", "svg:help", "#dff0d6", "How the app works", "Show the tour again"],
+    ["@privacy", "svg:lock", "#e1ecfa", "Privacy", "Your data stays in the family"]]]];
+// The link rows: [what the button does, parents only?, shown?]
+const SET_LINKS = { "@school": ['data-schoolset=""', true], "@schcal": ["data-schcal", true], "@events": ['data-go="add"', true],
+  "@profiles": ["data-profile", false], "@community": ['data-extra="meeting"', false, () => feat("meeting")], "@myday": ['data-dyopen=""', false, () => feat("diary")],
+  "@plan": ['data-soon="Subscriptions"', true], "@lang": ['data-soon="More languages"', false],
+  "@news": ["data-bell", false], "@help": ["data-askus", false], "@tour": ["data-tour", false], "@privacy": ["data-privacy", false] };
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-soon]"); if (b) toast(`⏳ ${b.dataset.soon}: coming soon.`, 2500); });
 const SET_INK = { "#dff0d6": "#3f7d3a", "#fde3ea": "#b1455c", "#e1ecfa": "#3d6aa6", "#fbf0d4": "#9a6b12", "#efe6fb": "#6f4fa8", "#fdeacc": "#b0661c", "#e3e0f7": "#5b4fa0", "#f3ebe2": "#7a6656" };
 // 🧸 v239 (Broo2a "use all new icons"): the line icons become clay icons too, no coloured square
 const SET_CLAY = { sync: "c-shield", save: "c-starbox", sun: "c-clock", list: "c-check", star: "c-star", moon: "c-day", check: "c-check", sliders: "c-pencil", phone: "c-bell" };
@@ -68,26 +90,26 @@ function settingsMenu() {
   if ($("rtSetCard")) { $("rtSetCard").hidden = !isParentDevice(); if (isParentDevice()) drawRoutineList(); }
   const cardOf = key => { const el = $(key) || scr.querySelector("." + key); return el && (el.classList.contains("card") ? el : el.closest(".card")); };
   if (!scr.querySelector(".set3-top")) {
-    scr.querySelector("h1.page-title").insertAdjacentHTML("afterend", `<div class="set3-top"><h2>Settings</h2><small>backup, privacy, help, sign out</small></div><div class="set3-buddy" id="set3Buddy"></div>`
-      + SET_GROUPS.map(([g], i) => `<p class="set3-group" id="set3L${i}">${g.replace(" and ", " <span>and</span> ")}</p><div class="set3-grp" id="set3G${i}"></div>`).join("")
-      + `<p class="set3-group">App</p><div class="set3-app">
-      <button type="button" class="set3-row set3-link" data-bell>${setRowInner("svg:bell", "#fde3ea", "News and updates", "What is new in ADROS", `<span class="bell-num" hidden></span>`)}</button>
-      <button type="button" class="set3-row set3-link" data-askus>${setRowInner("svg:help", "#fbf0d4", "Help", "Guides and ask us anything")}</button>
-      <button type="button" class="set3-row set3-link" data-tour>${setRowInner("svg:help", "#dff0d6", "How the app works", "Show the tour again")}</button>
-      <button type="button" class="set3-row set3-link" data-privacy>${setRowInner("svg:lock", "#e1ecfa", "Privacy", "Your data stays in the family")}</button></div>
-      <button type="button" class="set3-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</button><button type="button" class="set3-del" data-delacct hidden>🗑️ Delete family account</button><p class="set3-foot">ADROS · made with love for families</p>`);
+    scr.querySelector("h1.page-title").insertAdjacentHTML("afterend", `<div class="set3-top"><h2 id="set3Title">Settings</h2><small id="set3Sub"></small></div><div class="set3-buddy" id="set3Buddy"></div>`
+      + SET_GROUPS.map(([g], i) => `<p class="set3-group" id="set3L${i}">${g}</p><div class="set3-grp" id="set3G${i}"></div>`).join("")
+      + `<div id="set3Out"><button type="button" class="set3-out" data-signout><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M14 8l4 4-4 4M18 12H9"/></svg>Sign out</button><button type="button" class="set3-del" data-delacct hidden>🗑️ Delete family account</button><p class="set3-foot">ADROS · made with love for families</p></div>`);
   }
-  const parent = isParentDevice();
+  const parent = isParentDevice(), only = setSec && SET_GROUPS.find(([g]) => g.toLowerCase() === setSec);
+  $("set3Title").textContent = only ? `${only[0]} settings` : "Settings";
+  $("set3Sub").textContent = only ? "" : "School, calendar, events, family, account";
   // 🗑️ Easy to find (Apple 5.1.1 / Google Play): parents with an email login, never on a kid's phone
   scr.querySelector("[data-delacct]").hidden = !cloud.user || !cloud.user.email || isKidDevice();
-  SET_GROUPS.forEach(([, rows], gi) => {
+  $("set3Out").hidden = !!only && only[0] !== "Account";
+  SET_GROUPS.forEach(([g, rows], gi) => {
     const box = $("set3G" + gi);
     rows.forEach(([key, ic, bg, title, sub]) => {
       const line = typeof sub === "function" ? sub() : sub;
-      if (key === "@school") {   // (a link: the 🏫 School settings pop-up, parents only)
-        let b = box.querySelector("[data-schoolset]");
-        if (!b) { box.insertAdjacentHTML("beforeend", `<button type="button" class="set3-row set3-link set3-solo" data-schoolset="">${setRowInner(ic, bg, title, line)}</button>`); b = box.lastElementChild; }
-        b.hidden = !parent; return;
+      if (key[0] === "@") {   // (a link: its own pop-up or page)
+        const [attr, parentOnly, shown] = SET_LINKS[key];
+        let b = box.querySelector(`[data-setlink="${key}"]`);
+        if (!b) { box.insertAdjacentHTML("beforeend", `<button type="button" class="set3-row set3-link set3-solo" data-setlink="${key}" ${attr}></button>`); b = box.lastElementChild; }
+        b.innerHTML = setRowInner(ic, bg, title, line, key === "@news" ? `<span class="bell-num" hidden></span>` : "");
+        b.hidden = (parentOnly && !parent) || (shown && !shown()); return;
       }
       const card = cardOf(key); if (!card) return;
       if (card.parentNode !== box) box.appendChild(card);
@@ -98,10 +120,12 @@ function settingsMenu() {
       else card.insertAdjacentHTML("afterbegin", `<button type="button" class="set3-row" data-setrow="${key}">${setRowInner(ic, bg, title, line, extra)}</button>`);
     });
     const any = [...box.children].some(c => !c.hidden && getComputedStyle(c).display !== "none");
-    box.hidden = $("set3L" + gi).hidden = !any;
+    box.hidden = $("set3L" + gi).hidden = !any || (!!only && only[0] !== g);
+    $("set3L" + gi).hidden = $("set3L" + gi).hidden || !!only;   // (one part open: its name is the page title)
   });
+  if (typeof drawNews === "function") drawNews();
   const u = userById(me), pic = charPic(u, "wave");
-  $("set3Buddy").innerHTML = `${pic ? `<img src="${pic}" alt="">` : ""}<p>Everything about your family's plan lives here, ${safe(u ? u.name : "")}.</p>`;
+  $("set3Buddy").innerHTML = `${pic ? `<img src="${pic}" alt="">` : ""}<p>${only ? `Everything about ${only[0] === "Account" ? "your account" : only[0] === "Family" ? "your family" : "the " + only[0].toLowerCase()}, in one place.` : `Everything about your family's plan lives here, ${safe(u ? u.name : "")}.`}</p>`;
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-delacct]")) return openDeleteAccount(); });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-setrow]"); if (!b) return;

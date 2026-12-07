@@ -9,7 +9,9 @@ const exists = id => data.users.some(u => u.id === id);
 const canEdit = act => isParentId(me) || (act.users.length === 1 && act.users[0] === me);
 
 // fromHistory = true when we got here with the phone's/browser's Back button
+let setSec = null;   // ⚙️ v268 which Settings part is open (calendar · family · account; null = all of them)
 function go(name, fromHistory) {
+  if (name !== "settings") setSec = null;
   // 🧒 A kid's device is always that kid: no "Who are you?", no Settings (see KID DEVICE)
   if (isKidDevice()) {
     if (exists(kidDeviceId())) me = kidDeviceId();

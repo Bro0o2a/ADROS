@@ -107,6 +107,27 @@ const isWeekendNight = wd => weekendNightsOf().includes(wd);
 // gets none (and misses there don't lower the score). None ticked = no rest days.
 const restDaysOf = () => (data && Array.isArray(data.restDays) ? data.restDays.filter(i => weekendDaysOf().includes(i)) : []);
 const isRestDay = ymd => restDaysOf().includes(weekdayOf(ymd));
+// 🏫 v268 School calendar (Broo2a): the country's school days off + the family's own days (data.schoolCal). On a school day off
+//  the 🏫 School event isn't planned, and each kid's study follows the parents' choice (schoolOffMode): "rest" = no study,
+//  "light" = 1 study session that day, "normal" = as usual (the default). Weekend days are never "days off" here.
+//  [name, from, to, moon date (may move a day or two)]. UAE = the KHDA calendar for Dubai private schools.
+const SCHOOL_CALS = { uae: { name: "UAE private schools 2026–27 (KHDA)", days: [
+  ["National Day", "2026-12-02", "2026-12-03"], ["Winter break", "2026-12-14", "2027-01-03"],
+  ["Eid al-Fitr", "2027-03-09", "2027-03-12", true], ["Spring break", "2027-04-05", "2027-04-11"],
+  ["Eid al-Adha", "2027-05-15", "2027-05-18", true], ["Islamic New Year", "2027-06-06", "2027-06-07", true],
+  ["Summer holiday", "2027-07-03", "2027-08-29"]] } };
+const schoolCalCountry = () => { const c = data && data.schoolCal && data.schoolCal.country; return c === "none" ? "" : c && SCHOOL_CALS[c] ? c : "uae"; };
+function schoolCalDays() {   // every day off, by date: { name, from, to, moon, own (its place in data.schoolCal.own) }
+  const c = SCHOOL_CALS[schoolCalCountry()], own = (data.schoolCal && data.schoolCal.own) || [];
+  return [...(c ? c.days.map(([name, from, to, moon]) => ({ name, from, to, moon: !!moon })) : []),
+    ...own.map((x, i) => ({ ...x, own: i }))].sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
+}
+function schoolOffDay(ymd) {
+  if (weekendDaysOf().includes(weekdayOf(ymd))) return null;
+  const hit = schoolCalDays().find(x => x.from <= ymd && ymd <= x.to);
+  return hit ? hit.name : null;
+}
+const schoolOffMode = kid => (data && data.schoolCal && data.schoolCal.mode && data.schoolCal.mode[kid]) || "normal";
 // 🌙 v193: a "Bedtime routine" (or any routine named bed / sleep) counts as bedtime too: nothing for that person after it ends
 const isBedRoutine = r => /\b(bed|sleep)/i.test(String(r && r.name || ""));
 function routineBed(person, wd) {
@@ -952,6 +973,14 @@ function cleanData(d) {
   if (d.bedAll && BED_TIME.test(d.bedAll.wd || "") && BED_TIME.test(d.bedAll.we || "")) clean.bedAll = { wd: d.bedAll.wd, we: d.bedAll.we };   // 🌙 v213 one time for all kids
   if (Array.isArray(d.weekendNights) && d.weekendNights.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendNights = [...new Set(d.weekendNights)].sort();   // 🌙 v231
   if (Array.isArray(d.weekendDays) && d.weekendDays.length <= 4 && d.weekendDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.weekendDays = [...new Set(d.weekendDays)].sort();   // 🎉 v213
+  if (d.schoolCal && typeof d.schoolCal === "object") {   // 🏫 v268 School calendar
+    const c = d.schoolCal, sc = {};
+    if (c.country === "none" || SCHOOL_CALS[c.country]) sc.country = c.country;
+    if (Array.isArray(c.own)) sc.own = c.own.filter(x => x && isMustDate(x.from) && isMustDate(x.to) && x.from <= x.to).slice(-60)
+      .map(x => ({ name: String(x.name || "Day off").slice(0, 40), from: x.from, to: x.to }));
+    if (c.mode && typeof c.mode === "object") sc.mode = Object.fromEntries(Object.entries(c.mode).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && ["rest", "light", "normal"].includes(v)));
+    if (Object.keys(sc).length) clean.schoolCal = sc;
+  }
   if (Array.isArray(d.restDays) && d.restDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.restDays = [...new Set(d.restDays)].sort();   // 🛌 v262
   if (d.calSetup === true) clean.calSetup = true;   // (📅 v213 the Calendar setup box was saved once)
   if (Number.isInteger(d.calWeekStart) && d.calWeekStart >= 0 && d.calWeekStart <= 6) clean.calWeekStart = d.calWeekStart;

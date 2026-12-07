@@ -1046,6 +1046,14 @@ function onDayOk(act, ymd) {
   if (!actOnDate(act, ymd)) return false;   // (📅 v267 made for one week only: not on other dates)
   return Array.isArray(act.onDays) && act.onDays.length ? act.onDays.includes(wd) : !isRestDay(ymd);
 }
+// 🏫 v268 a school day off (School calendar): may this study event go on that day for its kids? "rest" = no study that day,
+// "light" = only one study session that day (none there yet), "normal" = yes
+function offStudyBlocked(act, day) {
+  if (!act || defaultActType(act) !== "study" || !schoolOffDay(day.date)) return false;
+  const isStudy = it => { const a = !it.fixed && data.flexible.find(f => f.id === baseActId(it.actId)); return !!a && defaultActType(a) === "study"; };
+  return (act.users || []).filter(k => exists(k) && !isParentId(k)).some(k => { const m = schoolOffMode(k);
+    return m === "rest" || (m === "light" && day.items.some(it => (it.people || []).includes(k) && isStudy(it))); });
+}
 function makePlan(mode = "replan") {
   const warnings = [], moved = [];   // (moved: flexible sessions that made room for a fixed activity)
   const old = hasPlan() ? data.plan : null, today = todayYmd(), now = dubaiMinutes(), dates = aheadDates();
@@ -1072,6 +1080,8 @@ function makePlan(mode = "replan") {
     // ✏️ Edited activities show at once, today too (only what nobody ticked yet stays as it was):
     if (day.date >= today && open(day.date) && !ticked) {
       if (!act) return;   // deleted
+      if (it.fixed && defaultActType(act) === "school" && schoolOffDay(day.date)) return;   // (🏫 v268 a school day off)
+      if (!it.fixed && it.start > now && offStudyBlocked(act, { date: day.date, items: [] })) return;   // (🏫 v268 a rest day off)
       // fixed: its weekday taken off, or new times → placed again with the new times (STEP B)
       // (🏫 v180: or changed for this date only: didn't happen / other times)
       const once = it.fixed && fixedOnOf(day.date, it.actId);
@@ -1101,6 +1111,7 @@ function makePlan(mode = "replan") {
       if (!f.days.includes(weekdayOf(day.date)) || !actOnDate(f, day.date) || !open(day.date) || skippedOn(day.date, f.id)) continue;
       const once = fixedOnOf(day.date, f.id);   // (🏫 v180: changed for this date only)
       if (once && once.off) continue;
+      if (defaultActType(f) === "school" && schoolOffDay(day.date)) continue;   // (🏫 v268 School calendar: a school day off)
       let s = toMin(once ? once.start : f.start), e = toMin(once ? once.end : f.end);
       if (f.allDay && !once) [s, e] = dayWindow(weekdayOf(day.date));   // (📅 v267 All day: that day's hours)
       if (day.items.some(it => it.kept && it.actId === f.id)) continue;   // (already there)
@@ -1194,6 +1205,7 @@ function makePlan(mode = "replan") {
           if (usedDays.includes(d)) continue;                             // rule: never twice on the same date
           if (skippedOn(days[d].date, act.id)) continue;                  // (📌 removed for that day by a one-day event)
           if (!onDayOk(act0, days[d].date)) continue;                     // (📅 v262 only its picked days; 🏖️ no rest days unless picked)
+          if (offStudyBlocked(act0, days[d])) continue;                   // (🏫 v268 a school day off: rest / one light session)
           const start = earliestStart(days[d], act, mode);
           if (start === null) continue;                                   // doesn't fit this day
           // Score the day: emptier days win (balance),
@@ -1214,7 +1226,7 @@ function makePlan(mode = "replan") {
         for (const mode of modes) {
           for (const d of [...new Set(usedDays)]) {
             const day = days[d], mine = day.items.filter(x => baseActId(x.actId) === act.id && !x.fixed);
-            if (mine.length !== 1 || skippedOn(day.date, act.id + "~2")) continue;
+            if (mine.length !== 1 || skippedOn(day.date, act.id + "~2") || offStudyBlocked(act0, day)) continue;
             const gap = { fixed: false, actId: "~gap", start: mine[0].start - 60, end: mine[0].end + 60, people };
             const start = earliestStart({ ...day, items: [...day.items, gap] }, act, mode);
             if (start === null) continue;
@@ -1236,7 +1248,7 @@ function makePlan(mode = "replan") {
         for (const mode of modes) {
           for (const d of [...new Set(usedDays)]) {
             const day = days[d], it = day.items.find(x => x.actId === act.id && !x.kept && !x.pinned && !x.fixed && !x.longer);
-            if (!it || skippedOn(day.date, act.id)) continue;
+            if (!it || skippedOn(day.date, act.id) || offStudyBlocked(act0, day)) continue;
             const others = day.items.filter(x => x !== it), len = it.end - it.start + act0.duration;
             const start = earliestStart({ ...day, items: others }, { ...act, duration: len }, mode);
             if (start === null) continue;
@@ -1303,6 +1315,7 @@ function planKey() {
     ...(Array.isArray(data.weekendDays) ? { we: data.weekendDays } : {}),
     ...(Array.isArray(data.weekendNights) ? { wn: data.weekendNights } : {}),   // (🌙 v231 the weekend nights the parents picked)
     rd: restDaysOf(),   // (🛌 v262 the rest days the parents ticked; always here, so older plans (weekends left empty) are planned again)
+    ...((off => off.length ? { so: [off, kidsList().map(k => schoolOffMode(k.id))] } : {})(aheadDates().filter(schoolOffDay))),   // (🏫 v268 school days off ahead)
     ...(data.routines.length ? { rt: data.routines.map(r => [r.id, r.days, r.start, r.duration, r.users]) } : {})
   });
 }
@@ -1370,7 +1383,11 @@ function missedSessions() {
   }).filter(x => x.missing > 0 && !hasOwn(data.skips || {}, missOkKey(x.act.id)));   // (✕ v267 "Skip it this week" tapped)
 }
 // 📅 v267 an event with picked dates: only as many times as its dates inside these dates (e.g. 3 dates over 3 weeks = 1 a week)
-function timesIn(act, dates) { return Array.isArray(act.dates) && act.dates.length ? Math.min(act.times, act.dates.filter(ds => dates.includes(ds)).length) : act.times; }
+function timesIn(act, dates) {
+  const t = Array.isArray(act.dates) && act.dates.length ? Math.min(act.times, act.dates.filter(ds => dates.includes(ds)).length) : act.times;
+  const off = dates.filter(ds => offStudyBlocked(act, { date: ds, items: [] })).length;   // (🏫 v268 school days off where the kid rests: fewer times)
+  return off ? Math.max(0, Math.min(t, dates.length - off)) : t;
+}
 const missOkKey = id => `${calWeekDates(0)[0]}|ok~${id}`;   // (✕ v267 the parent said "skip it this week": no more "missing" for it this week)
 // One date, ready for fitsAt: the plan's items + routines, get ready / break and 📌 one-day events (all keep their people busy)
 function missDayCtx(ds) {
@@ -1384,6 +1401,7 @@ function missDayCtx(ds) {
 // The first start (every 5 minutes) where the activity (with its get ready / break) fits that day, or null
 function missFitOn(ds, act, len) {
   if (!onDayOk(act, ds)) return null;   // (📅 v262 its picked days; 🏖️ not on a rest day unless picked)
+  if (offStudyBlocked(act, { date: ds, items: [] })) return null;   // (🏫 v268 a school day off: rest)
   const day = missDayCtx(ds); if (!day.window) return null;
   const pre = act.getReady || 0, post = act.breakAfter || 0, only = onlyWindow(act);
   const a = { ...act, duration: pre + len + post, ...(only ? { lo: only[0] - pre, hi: only[1] + post } : {}) };

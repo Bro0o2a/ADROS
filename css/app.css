@@ -3550,22 +3550,6 @@ button.k-dayhours:hover { background: #fff; color: var(--ink, #3b2f2a); }
 .me-person small { font-size: 12px; opacity: .8; }
 .me-lock { margin: 8px 4px; padding: 8px 12px; border-radius: 12px; background: #fbf3e9; color: var(--muted, #8a7a70); font-weight: 700; text-align: center; }
 /* 🏫 v214 School settings pop-up */
-.ss-box { margin-top: 10px; }
-.ss-box .chips.ss-kids { justify-content: center; margin-bottom: 8px; }
-.ss-sec { background: #fff; border-radius: 16px; padding: 10px 12px; margin: 8px 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .05); }
-.ss-sec h3 { margin: 0 0 6px; font-size: 1rem; }
-.ss-sec .hint { margin: 6px 0 0; }
-.ss-tog { display: flex; background: #f1e9df; border-radius: 12px; padding: 3px; margin-bottom: 6px; }
-.ss-tog button { flex: 1; border: 0; background: none; border-radius: 9px; padding: 7px; font: inherit; color: inherit; cursor: pointer; }
-.ss-tog button.on { background: #fff; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
-.ss-tog button:disabled { opacity: .45; cursor: default; }
-.ss-rows { list-style: none; margin: 0; padding: 0; }
-.ss-rows li { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #f3ece3; }
-.ss-rows li:last-child { border-bottom: 0; }
-.ss-step { display: inline-flex; align-items: center; gap: 8px; }
-.ss-step b { min-width: 1.2em; text-align: center; }
-.ss-box .chips.ss-cmp { margin-top: 6px; }
-.ss-box > .btnrow { justify-content: center; }
 
 /* 📱 v216 (Broo2a: "a lot of spaces"): calendar top on a phone = the people and the buttons on ONE row, smaller title */
 .mine-top { display: block; }
@@ -3589,7 +3573,6 @@ button.k-dayhours:hover { background: #fff; color: var(--ink, #3b2f2a); }
 .list li:has(> .aw-all) { flex-wrap: wrap; }
 .checkline.aw-all { flex-basis: 100%; align-items: center; }
 /* 📚 v220 School settings: subjects to study */
-.ss-subs .chip:not(.on) { opacity: .6; }
 .ss-common { margin: 4px 0 8px; }
 .ss-common .chip { font-size: 14px; }
 .ss-addrow { display: flex; gap: 8px; align-items: center; }
@@ -4073,33 +4056,10 @@ button.primary, .tile.primary { background: var(--kc, var(--coral)) !important; 
 .puff-banner:not(.pb-home) br { display: none; }
 @media (max-width: 380px) { .puff-banner:not(.pb-home) .bub, .puff-banner:not(.pb-home) .bub-pink, .puff-banner:not(.pb-home) .bub-lilac, #scr-mine #mineTitle.puff-banner .bub { font-size: 26px !important; } }
 
-/* 🏫 v233 SCHOOL SETTINGS (Broo2a's picture): big kid tabs, white cards with 3D icons, cream rounded fields, subjects 2 per row */
+/* 🏫 SCHOOL SETTINGS pop-up (see .ss8 for the v268 look) */
 .ss-popcard { background: #f6ece2 !important; }
-.ss-kids { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.ss-kids .chip { justify-content: center; min-height: 50px; border-radius: 999px !important; background: #fffdf9 !important; border: 3px solid transparent !important; font: 800 18px/1 Fredoka, Nunito, sans-serif; color: #6b5a4a !important; box-shadow: 0 4px 0 #eadbc8 !important; }
-.ss-kids .chip.on { background: #dcefd8 !important; border-color: #78c070 !important; color: #2c5a2a !important; }
-.ss-sec { background: #fffdf9; border-radius: 26px; padding: 16px; margin-bottom: 12px; box-shadow: 0 5px 0 #eadbc8, 0 8px 16px rgba(120, 90, 60, .08); }
-.ss-sec h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font: 800 20px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
-.ss-hi { width: 32px !important; height: 32px !important; flex: none; }
-.ss-sec input[type=text], .ss-sec select { background: #fbf1e6 !important; border: 2px solid #efdcc6 !important; border-radius: 22px !important; min-height: 52px; padding: 10px 16px !important; font: 700 16px Nunito, sans-serif; color: #3b2a1e; }
-.ss-sec label.small { font-weight: 800; color: #7a6656; }
-.ss-subs3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ss-sub3 { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 12px; border-radius: 22px; border: 2px solid #efdcc6; background: #fbf1e6; text-align: left; cursor: pointer; box-shadow: none; color: #3b2a1e; min-width: 0; }
-.ss-sub3 b { font: 800 16px/1.15 Nunito, sans-serif; overflow-wrap: anywhere; }
-.ss-tick { flex: none; width: 30px; height: 30px; border-radius: 10px; border: 3px solid #b9b0a6; background: #fff; display: grid; place-items: center; font-weight: 900; color: #2e7a35; }
-.ss-sub3.on .ss-tick { border-color: #78c070; background: #e6f4e3; }
-.ss-sub3:not(.on) { opacity: .7; }
-.ss-si { width: 28px !important; height: 28px !important; flex: none; }
-.ss-addbtn { width: 100%; min-height: 54px; margin-top: 10px; border: 3px dashed #e6cfb4; border-radius: 999px; background: rgba(255, 253, 249, .6); font: 800 18px/1 Fredoka, Nunito, sans-serif; color: #6b5a4a; cursor: pointer; box-shadow: none; }
 .ss-addbox { margin-top: 10px; }
-@media (max-width: 380px) { .ss-sub3 b { font-size: 14.5px; } .ss-sub3 { gap: 6px; padding: 6px 8px; } }
 .ss-popcard { padding-left: 12px !important; padding-right: 12px !important; }
-.ss-sec { padding: 14px 12px; }
-.ss-subs3 { gap: 8px; }
-.ss-sub3 { gap: 6px; padding: 6px 8px; }
-.ss-sub3 b { overflow-wrap: normal; word-break: normal; font-size: 15px; }
-.ss-tick { width: 26px; height: 26px; border-radius: 9px; }
-.ss-si { width: 24px !important; height: 24px !important; }
 
 /* 🌈 v233 calendar people (Broo2a's picture): big round faces, the family together in "Everyone", soft yellow ➕ Activities */
 #minePeople .chip .e { width: 64px !important; height: 64px !important; background: #fff !important; border: 0 !important; box-shadow: 0 0 0 4px #efe2d2, 0 5px 0 4px #e3d2bf !important; overflow: hidden; }
@@ -5358,3 +5318,67 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 .wz-picked { color: #3f7d3a; font-weight: 800; }
 .wz-allday { margin-top: 10px; }
 .wz-when button.qa3-pill { white-space: nowrap; font-size: 12.5px; padding: 4px 4px; justify-content: center; }
+
+/* 🏠 v268 (Broo2a) the parent's home ends with 🏆 Work summary + ⚙️ Settings in 5 small long tiles + the Codeula logo */
+.ht8-box { margin: 18px 0 8px; min-width: 0; max-width: 100%; }
+.ht8-box > .ht8 { max-width: 100%; min-height: 0; }
+.ht8-h { font: 400 20px/1.2 "Lilita One", Fredoka, sans-serif; margin: 12px 2px 6px; color: #4a2e1c; }
+.ht8 { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 16px; padding: 6px 12px; margin: 0 0 7px; background: var(--bg); color: #4a2e1c; cursor: pointer; box-shadow: none; font: inherit; }
+.ht8 .ht8-ic { width: 34px !important; height: 34px !important; flex: none; object-fit: contain; }
+.ht8-t { flex: 1; min-width: 0; }
+.ht8-t b { display: block; font-size: 16px; line-height: 1.15; }
+.ht8-t small { display: block; font-size: 12px; line-height: 1.3; color: #8a6c58; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ht8-wait { display: inline-block; margin-top: 2px; font-size: 11.5px; font-weight: 800; color: #b5532d; background: #fff3e6; border: 1.5px dashed #e3a77f; border-radius: 999px; padding: 0 8px; }
+.ht8-go { font-size: 20px; color: #9a7a63; }
+.ht8-logo { text-align: center; margin: 14px 0 4px; }
+.ht8-logo small { display: block; font-size: 11px; color: #9a7a63; }
+.ht8-logo img { width: 80px; border-radius: 10px; }
+/* 🏆 Work summary pop-up */
+.ws8 { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.ws8-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 7px 12px; background: #fffaf3; box-shadow: 0 2px 0 #ecdcc8; color: #4a2e1c; font: inherit; cursor: pointer; }
+.ws8-row .ws8-ic { width: 30px !important; height: 30px !important; flex: none; }
+.ws8-row span { flex: 1; min-width: 0; } .ws8-row b { display: block; font-size: 15px; line-height: 1.15; } .ws8-row small { display: block; font-size: 12px; color: #8a6c58; }
+.ws8-row i { font-style: normal; font-size: 20px; color: #9a7a63; }
+/* 🏫 v268 School settings, short (kid characters, 3 rows, plain subject words, School calendar, worksheets 2 per row) */
+.ss8 { margin: 6px 0 4px; }
+.ss8 button, .ws8 button { min-height: 0; min-width: 0; }
+.ss8-kids { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
+.ss8-kid { display: flex; flex-direction: column; align-items: center; width: 74px; padding: 6px 0 4px; border-radius: 16px; border: 2.5px solid transparent; background: #fffaf3; cursor: pointer; box-shadow: none; color: #4a2e1c; font: inherit; }
+.ss8-kid img { width: 46px; height: 46px; object-fit: contain; } .ss8-emo { font-size: 34px; line-height: 46px; }
+.ss8-kid b { font-size: 15px; line-height: 1.1; } .ss8-kid.on { border-color: #7cc27a; background: #e6f5e2; }
+.ss8-card { background: #fffaf3; border-radius: 20px; padding: 10px 14px; margin-bottom: 10px; box-shadow: 0 3px 0 #ecdcc8; }
+.ss8-lab { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 800; color: #9a7a63; text-transform: uppercase; letter-spacing: .5px; margin: 0 0 4px; }
+.ss8-more { font-size: 12.5px; color: #c0703a; font-weight: 700; text-transform: none; letter-spacing: 0; border: 0; background: none; padding: 0; box-shadow: none; cursor: pointer; font-family: inherit; }
+.ss8-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #eadbc9; font-size: 15px; }
+.ss8-row:last-of-type { border-bottom: 0; }
+.ss8-row > span { color: #9a7a63; font-weight: 600; } .ss8-row > b { font-weight: 700; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss8-row.past { opacity: .45; }
+.ss8-wait { font-style: normal; font-size: 12px; font-weight: 800; color: #b5532d; background: #fff3e6; border: 1.5px dashed #e3a77f; border-radius: 999px; padding: 0 8px; }
+.ss8-subs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.ss8-sub { flex: none; padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; line-height: 1.2; font-family: inherit; border: 2px solid #e5d4bf; background: #fff; color: #9a7a63; cursor: pointer; box-shadow: none; }
+.ss8-sub.on { background: #e6f5e2; border-color: #7cc27a; color: #2f6b2c; } .ss8-sub.on::before { content: "✓ "; }
+.ss8-sub.ss8-add { border-style: dashed; color: #c0703a; }
+.ss8-cal { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ss8-cal b { display: block; font-size: 15px; line-height: 1.2; } .ss8-cal small { color: #9a7a63; font-size: 13px; }
+.ss8-calbtn { flex: none; background: #e1ecfa; border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 800; color: #2f4d7a; white-space: nowrap; cursor: pointer; box-shadow: none; font-family: inherit; }
+.ss8-ws { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.ss8-w { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 15px; font-weight: 700; min-width: 0; }
+.ss8-w > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss8-step { display: flex; align-items: center; gap: 6px; flex: none; }
+.ss8-step button { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: #f3e6d6; font-weight: 800; font-size: 15px; color: #4a2e1c; cursor: pointer; box-shadow: none; }
+.ss8-step button:disabled { opacity: .4; cursor: default; } .ss8-step b { min-width: 12px; text-align: center; }
+.ss8 .hint { font-size: 12.5px; color: #9a7a63; margin: 6px 0 0; }
+.ss8-save { display: block; width: 100%; border: 0; border-radius: 999px; padding: 9px; font-weight: 800; font-size: 17px; background: #b6d9a8; color: #2f4b28; box-shadow: 0 3px 0 #8fbd7e; cursor: pointer; }
+.ss8-card input[type=text], .ss8-card select, .ss8-sel { width: 100%; background: #fbf1e6 !important; border: 2px solid #efdcc6 !important; border-radius: 16px !important; min-height: 42px; padding: 6px 12px !important; font-weight: 700; color: #3b2a1e; }
+.ss8-card label.small { font-weight: 800; color: #7a6656; }
+.ss8-back { border: 0; background: none; box-shadow: none; padding: 0 0 8px; font-weight: 800; color: #c0703a; cursor: pointer; font-family: inherit; font-size: 15px; }
+.ss8-next { background: #fdeed9; border-radius: 16px; padding: 8px 12px; font-weight: 700; margin-bottom: 10px; text-align: center; }
+.ss8-x { margin-left: 6px; border: 0; background: #f3e6d6; border-radius: 50%; width: 22px; height: 22px; padding: 0; font-size: 12px; cursor: pointer; box-shadow: none; }
+.ss8-addrow { display: flex; gap: 8px; margin-top: 8px; }
+.ss8-dash { flex: 1; text-align: center; border: 2px dashed #e0c9ad; border-radius: 999px; padding: 5px; font-weight: 700; color: #c0703a; font-size: 14px; background: none; box-shadow: none; cursor: pointer; font-family: inherit; }
+.ss8-addday { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.ss8-addday label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; color: #7a6656; }
+.ss8-addday .ss8-addrow { justify-content: flex-end; }
+.ss8-opts { display: flex; gap: 6px; }
+.ss8-o { flex: 1; text-align: center; border: 2px solid #e5d4bf; border-radius: 14px; padding: 6px 2px; background: #fff; font-weight: 700; font-size: 14px; line-height: 1.15; color: #4a2e1c; cursor: pointer; box-shadow: none; font-family: inherit; }
+.ss8-o small { display: block; font-weight: 600; color: #9a7a63; font-size: 12px; } .ss8-o.on { border-color: #7cc27a; background: #e6f5e2; }
