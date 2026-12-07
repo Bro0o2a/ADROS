@@ -5641,3 +5641,35 @@ ul.list.aw9-topics > li.aw9-rem { border-left-color: #f5bd55; }
 .cm9-fold.extra { background: #fdf0d4; box-shadow: 0 3px 0 #f0dfba; }
 .cur-wrap > .bm7-open { margin-top: 12px; }
 #scr-school.sj-insub #schoolTitle, #scr-school.sj-insub #schoolSub { display: none !important; }
+
+/* 🎨 v274 Upload topic (Broo2a's designs): character line, green clay ticks, red ! notes, 2×2 "right kid?" buttons */
+.aw9-say { margin: 4px 0 12px; }
+.aw9-say .bm7-pic { width: 76px; height: 76px; }
+.aw9-say p { font-size: 17px; }
+.aw9-topics input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 30px; height: 30px; margin: 0; border-radius: 10px; background: #fff; border: 2.5px solid #eadcc6;
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 0 #eadcc6; }
+.aw9-topics input[type=checkbox]:checked { background: #5fb971; border-color: #5fb971; box-shadow: 0 3px 0 #3f9152; }
+.aw9-topics input[type=checkbox]:checked::after { content: "✓"; color: #fff; font: 900 17px/1 Nunito, sans-serif; }
+.aw9-topics input[type=checkbox]:disabled { opacity: .55; }
+.aw9 .aw-code { color: #2f7a3d; font-weight: 800; }
+.aw9 .aw-maybe { color: #b07418; font-weight: 800; }
+.aw9 .aw-choose { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.aw9 .aw-ch { padding: 8px 14px; border-radius: 999px; border: 0; background: #fff8ee; color: #6b4f37; font: 800 14px Nunito, sans-serif; box-shadow: 0 2px 0 #eadcc6; min-height: 0; }
+.aw9 .aw-ch.on { background: #f2b84b; color: #4a2f1c; box-shadow: 0 3px 0 #d39a2e; }
+.aw9 .aw-off { color: #c0392b; font-weight: 800; }
+.cc8-most .aw-off, .aw9-no .aw-off { display: inline-block; }
+.aw9 .cc8-most ~ ul .aw-off { padding: 3px 10px; border-radius: 999px; background: #fde0dd; }
+.aw9-bang { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e2554a; color: #fff; font: 900 14px Nunito, sans-serif; font-style: normal; }
+.aw9-err { display: flex; align-items: center; gap: 10px; margin: 12px 2px 0; color: #c0392b; font: 700 14.5px Nunito, sans-serif; }
+.aw9 .cc8-most { background: #fdeceb; border: 2px solid #f3bcb5; border-radius: 22px; padding: 14px; }
+.aw9 .cc8-most > p { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; color: #b3372c; font: 700 15px/1.35 Nunito, sans-serif; }
+.aw9 .cc8-most-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aw9 .aw9-mb { min-height: 46px; padding: 6px 8px; border: 0; border-radius: 16px; font: 600 15px Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-mb.c0 { background: #fbe0cc; box-shadow: 0 3px 0 #efc9ab; } .aw9-mb.c1 { background: #dce8f4; box-shadow: 0 3px 0 #bfd2e6; }
+.aw9-mb.c2 { background: #fcefcf; box-shadow: 0 3px 0 #ecd9a6; } .aw9-mb.c3 { background: #e9e2f6; box-shadow: 0 3px 0 #d3c8ea; }
+.aw9-end.row { display: flex; gap: 10px; align-items: stretch; margin-top: 14px; }
+.aw9-end.row .aw9-go { flex: 2; margin: 0; } .aw9-end.row .aw9-close { flex: 1; margin: 0; }
+.aw9 .aw9-go { font: 600 21px Fredoka, sans-serif; }
+.aw9 .aw9-close { background: #fff; border-radius: 999px; box-shadow: 0 3px 0 #eadcc6; color: #6b4f37; padding: 0 28px; min-height: 46px; font: 600 17px Fredoka, sans-serif; }
+.aw9-end.row .aw9-close { border-radius: 20px; min-height: 56px; }
+.aw9 .k-card { background: #fffaf2; } .aw9 #awTitle.print-title { background: transparent !important; box-shadow: none !important; position: static; }
