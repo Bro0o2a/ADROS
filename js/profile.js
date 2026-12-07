@@ -123,6 +123,7 @@ new MutationObserver(() => document.documentElement.classList.toggle("popup-open
 // =====================================================================
 const SUBJECTS_BY_CURRICULUM = {
   British: ["Math", "English", "Science", "Arabic", "Islamic", "French", "Computing", "Geography", "History", "PE", "Art", "Music"],
+  Cambridge: ["Math", "English", "Science", "Arabic", "Islamic", "Computing", "Global Perspectives", "French", "PE", "Art", "Music"],
   "British IGCSE": ["Math", "English", "Science", "Arabic", "Islamic", "French", "Computing", "Geography", "History", "Business"],
   American: ["Math", "English", "Science", "Social Studies", "Arabic", "Islamic", "French", "Computing", "PE", "Art"],
   IB: ["Math", "English", "Science", "Individuals & Societies", "Arabic", "Islamic", "French", "Design", "PE", "Art"],
