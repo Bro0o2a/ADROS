@@ -128,6 +128,7 @@ function drawKidHome(u) {
     ${comingCardHtml(comingUp(u.id), false)}
     ${today.length || bedM != null ? `<div class="kh6-card"><div class="kh6-h"><b>My day</b><small>${today.length} ${today.length === 1 ? "thing" : "things"}</small></div>${today.slice(0, 8).map(row6).join("")}${today.length > 8 ? `<button class="pl-more" data-kidcal>See all ${today.length}</button>` : ""}
       ${bedM != null ? `<div class="kh6-bed"><span class="kh6-ic sq-l">${ico3d("c-clock", "kh6-i3")}</span><b>Bedtime</b><span>${clock(bedM, true)}</span></div>` : ""}</div>` : `<div class="kh6-card"><p class="kh6-sub">${safe(sub)}</p></div>`}
+    ${(r => r.length ? `<div class="kh6-card rm9-kid"><div class="kh6-h"><b>Reminders</b><small>${r.length}</small></div>${r.map(x => remindRowHtml(x, false)).join("")}</div>` : "")(remindersOf(u.id))}
     <div class="kh6-tiles">${tile6("y", `data-go="points"`, ico3d("c-star"), "My Stars", `${pts} this week`)}
       ${tile6("b", `data-school="${safe(u.id)}"`, ico3d("c-backpack"), "School", "My subjects")}
       ${tile6("p", "data-kidcal", ico3d("c-calendar"), "Calendar", "This week")}</div>
@@ -193,6 +194,10 @@ function needsItems() {
   // 📋 v191: missing topics of the school week that just ended
   const gaps = gapNotes();
   if (gaps.length) out.push({ key: "gaps", text: `📋 Missing topics for ${[...new Set(gaps.map(x => kidNameOf(x.kid)))].join(", ")}`, html: gapCardsHtml() });
+  // 🔔 v274 school reminders from an upload (each kid's), ✓ Done
+  const rems = isParentId(me) ? kidsList().flatMap(k => remindersOf(k.id)) : [];
+  if (rems.length) out.push({ key: "remind", text: rems.length === 1 ? `🔔 ${kidNameOf(rems[0].kid)}: ${rems[0].text}` : `🔔 ${rems.length} school reminders`,
+    html: `<div class="card rm9-card">${rems.map(x => remindRowHtml(x, true)).join("")}</div>` });
   // 📌 v193: school dates of today / tomorrow (+ tests in 3 days), with their notes and ✏️ practice tests
   const cu = isParentId(me) ? kidsList().flatMap(k => comingUp(k.id)) : [];
   if (cu.length) out.push({ key: "coming", text: `📌 Coming up: ${cu.slice(0, 2).map(e => `${whenWord(e.days).toLowerCase()} ${e.title} (${kidNameOf(e.kid)})`).join(", ")}${cu.length > 2 ? ` +${cu.length - 2}` : ""}`,

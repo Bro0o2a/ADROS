@@ -1633,6 +1633,27 @@ function eventHtml(e, who) {
   return `<button class="k-event" data-kevent="${safe(e.kid)}|${safe(e.id)}" title="${safe(`📌 ${e.title} · ${when} (${kids.map(u => u.name).join(", ")})`)}">
     📌 ${who === e.kid ? "" : safe(kids.map(u => u.emoji).join("")) + " "}${e.time ? `<b>${clock(toMin(e.time))}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
 }
+// 🔔 v274 SCHOOL REMINDERS (from an upload): shown on the kid's home and in the parents' Needs you; ✓ Done removes it.
+// They go by themselves the day after their date, or 7 days after they came (no date).
+function remindersOf(kid) {
+  const t = todayYmd();
+  return Object.entries(schoolOf(kid).remind || {}).map(([id, x]) => ({ id, kid, ...x }))
+    .filter(x => x.date ? x.date >= t : addDaysYmd(x.added || t, 7) >= t).sort((a, b) => (a.date || "9").localeCompare(b.date || "9") || (b.added || "").localeCompare(a.added || ""));
+}
+const remindWhen = x => x.date ? (x.date === todayYmd() ? "Today" : shortDate(x.date)) : "From school";
+function remindRowHtml(x, who) {
+  return `<div class="rm9-row"><span class="rm9-ic">${ico3d("c-bell")}</span><span class="rm9-t"><b>${who ? `${safe(kidNameOf(x.kid))}: ` : ""}${safe(x.text)}</b><small>${safe(remindWhen(x))}</small></span>
+    <button class="rm9-done" data-remdone="${safe(x.kid)}|${safe(x.id)}" aria-label="Done: ${safe(x.text)}">${ico3d("c-check")}</button></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-remdone]");
+  if (!b) return;
+  const [kid, id] = b.dataset.remdone.split("|"), s = data.school[kid];
+  if (!s || !s.remind || !s.remind[id]) return;
+  delete s.remind[id];
+  writeData(); render();
+  toast("✓ Done!", 1500);
+});
 // Tap one: its details (Bro2a can delete it from there)
 function showEvent(kid, id) {
   const s = data.school[kid], e = s && s.events[id];

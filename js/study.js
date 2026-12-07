@@ -519,17 +519,21 @@ function cleanCurriculum(s, subs, r) {
   const fresh = groups.flatMap(g => g.topics.filter(t => !t.same && !t.other)), offs = fresh.filter(t => t.off);
   const mostlyOff = offs.length >= 3 && offs.length * 2 >= fresh.length && groups.some(g => (mapOf(s, g.sid) || {}).official);
   if (mostlyOff) offs.forEach(t => { t.on = false; });
-  return { groups: groups.filter(g => g.topics.length), events, mostlyOff, from: aiTxt(r.file_title, 60) };   // (📖 v274 the file's own title: "from Unit 3 test")
+  // 🔔 v274 (Broo2a): reminders ("Bring the trip form on Thursday") are not topics: they go to the home screens
+  const remind = [];
+  groups.forEach(g => { g.topics = g.topics.filter(t => { if (!t.other || t.same) return true;
+    if (!remind.some(x => lowerT(x.text) === lowerT(t.title))) remind.push({ text: t.title, on: true }); return false; }); });
+  return { groups: groups.filter(g => g.topics.length), events, mostlyOff, from: aiTxt(r.file_title, 60), remind };   // (📖 v274 the file's own title: "from Unit 3 test")
 }
 // One screen grouped by subject: ☑ each topic (greyed "Already in Math as …", unticked) · 📅 the school dates · ✅ Add
 function curriculumReviewNodes(s) {
   const res = aw.result, out = [];
   if (!res.groups.length && !res.events.length) out.push(h("p", { class: "sc-empty" }, "🤖 I couldn't find any topics for these subjects in this file."));
   else if (res.groups.length) { const all = res.groups.flatMap(g => g.topics.filter(t => !t.same)), n = fn => all.filter(fn).length;
-    const ok = n(t => t.sure === "clear" && t.code), close = n(t => t.sure === "probable"), red = n(t => t.off), oth = n(t => t.other);
+    const ok = n(t => t.sure === "clear" && t.code), close = n(t => t.sure === "probable"), red = n(t => t.off), oth = (res.remind || []).length;
     out.push(h("p", { class: "aw9-hint" }, res.from ? `Found inside “${res.from}”. Ticked topics are added. Then tap Add.` : "Ticked topics are added. Then tap Add."),
       (ok || close || red || oth) ? h("div", { class: "aw9-sum" }, ok ? h("span", { class: "ok" }, h("b", null, String(ok)), "match") : null, close ? h("span", { class: "cl" }, h("b", null, String(close)), "close") : null,
-        red ? h("span", { class: "no" }, h("b", null, String(red)), "not in list") : null, oth ? h("span", { class: "ot" }, h("b", null, String(oth)), "other") : null) : null); }
+        red ? h("span", { class: "no" }, h("b", null, String(red)), "not in list") : null, oth ? h("span", { class: "ot" }, h("b", null, String(oth)), oth === 1 ? "reminder" : "reminders") : null) : null); }
   // ⚠️ v205: topics that are not in the kid's official curriculum (a file of another kid or another year?)
   const offN = res.groups.reduce((n, g) => n + g.topics.filter(t => t.off).length, 0);
   const sibs0 = eventSiblings(aw.kid);
@@ -560,6 +564,10 @@ function curriculumReviewNodes(s) {
   });
   const sibs = eventSiblings(aw.kid), sibNames = sibs.map(kidNameOf).join(" & ");
   if (res.events.length && sibs.length) out.push(noSchoolNote());
+  if ((res.remind || []).length) out.push(h("h3", { class: "aw9-sub" }, img3d("c-bell"), "Reminders"),
+    h("p", { class: "aw9-rem-note" }, `There ${res.remind.length === 1 ? "is a reminder" : `are ${res.remind.length} reminders`} in this file. ADROS will add ${res.remind.length === 1 ? "it" : "them"} to ${kidNameOf(aw.kid)}'s home screen and yours.`),
+    h("ul", { class: "list aw9-topics" }, res.remind.map((x, i) => h("li", { class: "aw9-row aw9-rem" }, h("label", { class: "checkline" },
+      h("input", { type: "checkbox", checked: x.on, data: { awr: i } }), h("span", null, h("b", null, x.text), h("small", null, "On the home screens until it's done")))))));
   if (res.events.length) out.push(h("h3", { class: "aw9-sub" }, img3d("c-calendar"), "Add to calendar"),
     h("ul", { class: "list aw9-topics" }, res.events.map((e, i) => h("li", null, h("label", { class: "checkline" }, h("input", { type: "checkbox", checked: e.on, data: { awe: i } }),
       h("span", null, h("b", null, `📌 ${shortDate(e.date)}${e.time ? " · " + clock(toMin(e.time), true) : ""}`), " " + e.title)),
@@ -597,10 +605,14 @@ function addCurriculum() {
   }));
   const sibs = eventSiblings(box.kid);
   box.result.events.filter(e => e.on).forEach(e => { if (putSchoolDate([box.kid, ...(e.all ? sibs : [])], e)) dates++; });
+  // 🔔 v274 the ticked reminders → the kid's home + the parents' Needs you
+  const rems = (box.result.remind || []).filter(x => x.on && !Object.values(s.remind || {}).some(y => lowerT(y.text) === lowerT(x.text)));
+  if (rems.length) { s.remind = s.remind || {}; rems.forEach(x => { s.remind[newId()] = { text: x.text, date: "", added: today, by: me }; }); }
   writeData();
   closeWork();
   render();
   toast(`📚 ${added} new ${added === 1 ? "topic" : "topics"}${linked ? ` · ${linked} already there (moved to the top)` : ""}${dates ? ` · 📅 ${dates} school ${dates === 1 ? "date" : "dates"}` : ""}${
+    rems.length ? ` · 🔔 ${rems.length} ${rems.length === 1 ? "reminder" : "reminders"} on the home screen` : ""}${
     off ? ` · ⚠️ ${off} not in ${kidNameOf(box.kid)}'s curriculum: check them in 📚 Topics` : ""}`, off ? 6000 : 4000);
   wsOnly.forEach(async w => { const f = s.subjects[w.sid];
     if (f && await newWorksheet(box.kid, f.name, w.titles.slice(0, 4), 10, pickMode(box.kid, f.name), "awws", { part: w.titles[0] }, false))
@@ -815,6 +827,7 @@ $("aiWorkModal").addEventListener("change", e => {
   if (!aw || !aw.result) return;
   if (ds.awt) { const [g, t] = ds.awt.split("|").map(Number), x = aw.result.groups[g].topics[t]; x.on = e.target.checked; if (x.off) return drawUpload(); }
   if (ds.awe) aw.result.events[Number(ds.awe)].on = e.target.checked;
+  if (ds.awr) aw.result.remind[Number(ds.awr)].on = e.target.checked;
   if (ds.awall) aw.result.events[Number(ds.awall)].all = e.target.checked;
 });
 // 👨‍👩‍👧 The kid's brothers and sisters at the same school (or with no school set yet): a school date can go on their calendars too
