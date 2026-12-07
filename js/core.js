@@ -162,15 +162,17 @@ const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // codes: 6 of these (n
 const isCode = x => typeof x === "string" && x.length === 6 && [...x].every(c => CODE_CHARS.includes(c));
 // 📚 Curricula: [saved name, short name for messages]. "Other" = typed by the parent (saved as typed)
 const CURRICULA = [["British (UK National Curriculum / IGCSE)", "British"], ["British IGCSE (Cambridge / Edexcel)", "British IGCSE"],
+                   ["Cambridge (Primary / Lower Secondary)", "Cambridge"],   // 📖 v273 its own curriculum (its own official list, Stages)
                    ["American (Common Core)", "American"], ["IB (PYP/MYP)", "IB"],
                    ["Indian (CBSE)", "CBSE"], ["Indian (ICSE)", "ICSE"], ["UAE (MOE)", "UAE MOE"], ["French", "French"], ["German", "German"],
                    // (these use Grade 1–12)
                    ...["Iranian", "Australian", "Chinese", "Japanese", "Russian", "SABIS", "Pakistani", "Philippine"].map(c => [c, c])];
 // (older saved data: the old names → the new ones)
-const OLD_CURRICULA = { British: CURRICULA[0][0], "British (UK National Curriculum)": CURRICULA[0][0], American: CURRICULA[2][0], IB: CURRICULA[3][0] };
+const OLD_CURRICULA = { British: CURRICULA[0][0], "British (UK National Curriculum)": CURRICULA[0][0], American: CURRICULA[3][0], IB: CURRICULA[4][0] };
 const IGCSE = CURRICULA[1][0];
 // 🏫 Dubai private schools (KHDA ratings list) → their curriculum. Keep it A–Z; add more schools here: [name, curriculum]
-const [UK, US, IB, CBSE, FR, DE] = [CURRICULA[0][0], CURRICULA[2][0], CURRICULA[3][0], CURRICULA[4][0], "French", "German"];
+const [UK, US, IB, CBSE, FR, DE] = [CURRICULA[0][0], CURRICULA[3][0], CURRICULA[4][0], CURRICULA[5][0], "French", "German"];
+const CAMBRIDGE = CURRICULA[2][0], MOE = "UAE (MOE)";
 const [IR, AU, CN, JP, RU, SABIS, PK, PH] = ["Iranian", "Australian", "Chinese", "Japanese", "Russian", "SABIS", "Pakistani", "Philippine"];
 // (214 schools)
 const DUBAI_SCHOOLS = [
@@ -242,10 +244,25 @@ const OTHER_SCHOOL = "Other school (type the name)";
 // 🎓 The years of a curriculum
 const range = (from, to, f) => Array.from({ length: to - from + 1 }, (_, i) => f(from + i));
 function yearsOf(curriculum) {
-  if (curriculum === UK || curriculum === IGCSE) return range(1, 13, n => "Year " + n);
+  // 📖 v273: each curriculum's own words (UAE MOE = Grades, CBSE = Classes, Cambridge = Stages, IB = PYP / MYP / DP)
+  if (curriculum === UK || curriculum === IGCSE) return ["FS1", "FS2", ...range(1, 13, n => "Year " + n)];
+  if (curriculum === CAMBRIDGE) return ["FS1", "FS2", ...range(1, 13, n => "Stage " + n)];
   if (curriculum === US) return ["KG", ...range(1, 12, n => "Grade " + n)];
-  if (curriculum === IB) return [...range(1, 5, n => "PYP " + n), ...range(1, 5, n => "MYP " + n)];
+  if (curriculum === IB) return ["PYP FS1", "PYP FS2", ...range(1, 6, n => "PYP " + n), ...range(1, 5, n => "MYP " + n), "DP 1", "DP 2"];
+  if (curriculum === CBSE) return range(1, 12, n => "Class " + n);
+  if (curriculum === SABIS) return ["KG1", "KG2", ...range(1, 12, n => "Grade " + n)];
   return range(1, 12, n => "Grade " + n);
+}
+// 📖 v273 the small stage tag next to a year in the picker ("Grade 6 · Cycle 2", "Year 5 · KS2", "Stage 5 · Primary")
+function yearTag(curriculum, y) {
+  const n = parseInt(String(y).replace(/\D+/g, " ").trim(), 10), fs = /^(PYP )?FS\d|^KG/.test(String(y));
+  const pick = list => (list.find(([to]) => n <= to) || [0, ""])[1];
+  if (curriculum === UK || curriculum === IGCSE) return fs ? "EYFS" : pick([[2, "KS1"], [6, "KS2"], [9, "KS3"], [11, "KS4"], [13, "KS5"]]);
+  if (curriculum === CAMBRIDGE) return fs ? "Early Years" : pick([[6, "Primary"], [9, "Lower Secondary"], [11, "IGCSE"], [13, "AS & A Level"]]);
+  if (curriculum === US) return fs ? "Elementary" : pick([[5, "Elementary"], [8, "Middle School"], [12, "High School"]]);
+  if (curriculum === CBSE) return pick([[2, "Foundational"], [5, "Preparatory"], [8, "Middle"], [12, "Secondary"]]);
+  if (curriculum === MOE) return pick([[4, "Cycle 1"], [8, "Cycle 2"], [12, "Cycle 3"]]);
+  return "";
 }
 const curriculumShort = c => (CURRICULA.find(x => x[0] === c) || [c, c])[1];
 // 🏫 School · 📚 Curriculum · 🎓 Year / Grade (in "About {kid}" and 👨‍👩‍👧 Family; p = the ids' start, so both can be on the page)
@@ -263,7 +280,8 @@ function schoolFieldsHtml(p, u) {
 function yearOptionsHtml(curriculum, year) {
   const list = yearsOf(curriculum);
   if (year && !list.includes(year)) list.unshift(year);   // (an older year typed by hand)
-  return `<option value="">—</option>` + list.map(y => `<option ${y === year ? "selected" : ""}>${safe(y)}</option>`).join("");
+  return `<option value="">—</option>` + list.map(y => { const tag = yearTag(curriculum, y);
+    return `<option value="${safe(y)}" ${y === year ? "selected" : ""}>${safe(y)}${tag ? ` · ${safe(tag)}` : ""}</option>`; }).join("");
 }
 function schoolFieldsValue(p) {
   const school = $(p + "School").value.trim(), c = $(p + "Curr").value;

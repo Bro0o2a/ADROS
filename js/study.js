@@ -75,7 +75,7 @@ const topicRows = (kid, s, f) => topicsOf(s, f.id).map(t => { const info = topic
 // The unit = "Big topic ›" in its name, or the official topic it matches. The class's unit now = the unit of the newest topic.
 // (a topic with no unit: left behind when it's 14+ days older than the newest topic)
 function leftBehind(kid, s, f, all) {
-  const m = s.map[f.id], unitOf = t => topicUnitOf(t.title) || (m && m.list.length ? ((curMatchOf(kid, f.id, t.title) || {}).title || "") : "");
+  const m = mapOf(s, f.id), unitOf = t => topicUnitOf(t.title) || (m && m.list.length ? (((x => x && (x.unit || x.title))(curMatchOf(kid, f.id, t.title))) || "") : "");
   const newest = [...all].sort((a, b) => (b.added || "").localeCompare(a.added || ""))[0];
   if (!newest) return { unit: "", list: [] };
   const nowUnit = unitOf(newest), nowDate = newest.added || todayYmd();
@@ -106,7 +106,7 @@ function topicsCardHtml(s, f, parent) {
       ${parent && stOpen === t.id ? topicHistoryHtml(t) : ""}</li>`;
   }, rows = shown.map(rowHtml).join("");
   // 🌍 v154: with the official list, the topics go under its BIG unit titles (each unit folds open); the rest under "Other topics"
-  const m = s.map[f.id], units = [];
+  const m = mapOf(s, f.id), units = [];
   let unitsHtml = "";
   // 📚 v157 no official list: the topics named "Big topic › small topic" go under their big topic (each folds open)
   if (!(m && m.list.length) && shown.some(t => topicUnitOf(t.title))) {
@@ -120,9 +120,10 @@ function topicsCardHtml(s, f, parent) {
         <ul class="st-list">${g.list.map(rowHtml).join("")}</ul></details>`; }).join("");
   }
   if (m && m.list.length && shown.length) {
-    shown.forEach(t => { const u = curMatchOf(schoolKid, f.id, t.title) || null;
+    const unitsOf = m.units || m.list;   // (📖 v273 an official list: its topics go under their units)
+    shown.forEach(t => { const hit = curMatchOf(schoolKid, f.id, t.title) || null, u = hit && m.units ? m.units.find(x => x.title === hit.unit) || null : hit;
       let g = units.find(x => x.unit === u); if (!g) units.push(g = { unit: u, list: [] }); g.list.push(t); });
-    const at = g => g.unit ? m.list.indexOf(g.unit) : 999;   // (in the curriculum's order; "Other topics" last)
+    const at = g => g.unit ? unitsOf.indexOf(g.unit) : 999;   // (in the curriculum's order; "Other topics" last)
     units.sort((a, b) => at(a) - at(b));
     unitsHtml = units.map(g => { const res = g.list.filter(t => t.info.results.length), avg = res.length ? meanPct(res.map(t => meanPct(t.info.results.slice(-3).map(x => x.pct)))) : null;
       const st = res.length ? (g.list.some(t => t.st === "needs") ? "needs" : g.list.every(t => t.st === "mastered") ? "mastered" : "practising") : "new";
@@ -157,8 +158,8 @@ function partSame(a, b, unit) {
   return both >= 1 && both / Math.max(A.length, B.size) >= 0.6;
 }
 function compareRows(kid, s, f) {
-  const m = s.map[f.id], rows = topicRows(kid, s, f), used = new Set();
-  const units = m.list.map(u => {
+  const m = mapOf(s, f.id), rows = topicRows(kid, s, f), used = new Set();
+  const units = (m.units || m.list).map(u => {
     const parts = (u.parts && u.parts.length ? u.parts : [u.title]).map(p => {
       const mine = rows.filter(r => partSame(r.title, p, u.parts && u.parts.length ? u.title : "")); mine.forEach(r => used.add(r.id));
       const direct = topicInfo(kid, f, p), ws = new Map();
@@ -175,7 +176,7 @@ function compareRows(kid, s, f) {
   return { units, extra: rows.filter(r => !used.has(r.id)) };
 }
 function compareHtml(kid, s, f, parent) {
-  const m = s.map[f.id], who = safe(kidNameOf(kid));
+  const m = mapOf(s, f.id), who = safe(kidNameOf(kid));
   if (!m || !m.list.length) return `<div class="card bd-card st-cmp"><h2>📊 Compare</h2>
     <p class="hint">First we need the official ${safe(f.name)} curriculum for ${who}'s year. It comes once, then the app compares it with what the school taught.</p>
     ${parent ? `<div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get the official curriculum"}</button></div>${mapErrHtml(kid, f.id)}`
@@ -183,7 +184,7 @@ function compareHtml(kid, s, f, parent) {
   const { units, extra } = compareRows(kid, s, f), all = units.flatMap(u => u.parts);
   stCmpPick = stCmpPick.filter(t => all.some(p => p.title === t));
   const taught = all.filter(p => p.taught).length, practised = all.filter(p => p.n).length, notYet = all.filter(p => !p.taught && !p.unitTaught).length;
-  const noParts = m.list.every(u => !(u.parts && u.parts.length));
+  const noParts = !m.official && m.list.every(u => !(u.parts && u.parts.length));
   const res = p => p.results.length ? `${statusDot(p.st)} <small>${meanPct(p.results.slice(-3).map(x => x.pct))}%</small>` : p.n ? statusDot(p.st) : `<span class="hint">—</span>`;
   const row = p => { const on = stCmpPick.includes(p.title);
     return `<tr class="${on ? "on" : ""}"><td><b>${safe(p.title)}</b></td>
@@ -245,9 +246,9 @@ function topicHistoryHtml(t) {
 // ⚠️ v205: is a school topic NOT in the kid's official curriculum? (no official list yet: we can't tell → false)
 // It matches a unit's title (curSame) or one of its small topics (partSame)
 function topicOffCurr(s, sid, title) {
-  const m = s.map && s.map[sid];
+  const m = mapOf(s, sid);
   if (!m || !m.list.length) return false;
-  return !m.list.some(u => curLoose(title, u.title) || (u.parts || []).some(p => curLoose(title, p) || partSame(title, p, u.title)));
+  return !m.list.some(u => curLoose(title, u.title) || (u.full && curLoose(title, u.full)) || (u.parts || []).some(p => curLoose(title, p) || partSame(title, p, u.title)));
 }
 // ⚠️ The parents' warning on 📚 Topics: the uploaded topics that are not in the curriculum (☑ Tick them → 🗑 Delete)
 function offCurrHtml(kid, s, f, all) {
@@ -789,8 +790,82 @@ const WHOLE_SCHOOL = /\b(eid|holiday|break|closed|closure|national|union|flag|ce
 // system and year, 📊 Benchmark (🤖 /benchmark: covered · not yet · ahead), 🌍 extra practice (its results: the 🧠 profile only) ----------
 // (v162: "IGCSE" only from Year 10 up; younger kids on the British / IGCSE track get "British")
 const mapLabel = kid => { const c = curriculumOf(kid) || "", y = parseInt(String(gradeOf(kid) || "").replace(/\D+/g, " ").trim(), 10);
-  if (c && !/igcse|british/i.test(c)) return c;
+  if (c && !/igcse|british/i.test(c)) return curriculumShort(c);
   return y >= 10 ? "IGCSE" : "British"; };
+// 📖 v273 THE OFFICIAL LISTS (Broo2a's 7 checked files: British, Cambridge, American, IB, CBSE, UAE MOE, SABIS) ship with the app in
+// lists/<file>.json: { years: { "Year 5": { math: [[unit, [[code, short name, full official text], …]], …] } } }. Only the kid's file is
+// downloaded, and the kid's own years + subjects are kept on the phone (works offline). Kid data keeps nothing of it: the CODE is the key.
+// With an official list the AI never makes the year's topics (no 📖 Get / 🔄 Again); without one (Arabic, French, other curricula …) it still does.
+const OL_KEY = "adros-official-lists", OL_FILES = { british: 1, cambridge: 1, american: 1, ib: 1, cbse: 1, moe: 1, sabis: 1 };
+const olSaved = (() => { try { return JSON.parse(localStorage.getItem(OL_KEY)) || {}; } catch (e) { return {}; } })();
+const olFiles = {}, olAsked = {};
+// The kid's list file (or "" = no official list for this curriculum)
+function olFileOf(kid) {
+  const c = (userById(kid) || {}).curriculum || "";
+  return c === UK || c === IGCSE ? "british" : c === CAMBRIDGE ? "cambridge" : c === US ? "american" : c === IB ? "ib" : c === CBSE ? "cbse" : c === MOE ? "moe" : c === SABIS ? "sabis" : "";
+}
+// The kid's year in the file's words (an older "Year 5" / "Grade 5" still finds Cambridge "Stage 5", CBSE "Class 5" …)
+function olYearOf(file, year) {
+  const y = String(year || "").trim(), n = parseInt(y.replace(/\D+/g, " ").trim(), 10), fs = (y.match(/FS ?[12]/i) || [""])[0].replace(" ", "").toUpperCase();
+  if (/reception/i.test(y)) return file === "ib" ? "PYP FS2" : "FS2";
+  if (fs) return file === "ib" ? "PYP " + fs : fs;
+  if (/^kg/i.test(y)) return file === "sabis" ? (/1/.test(y) ? "KG1" : "KG2") : "KG";
+  if (!n) return "";
+  if (file === "british") return "Year " + n;
+  if (file === "cambridge") return "Stage " + n;
+  if (file === "cbse") return "Class " + n;
+  if (file === "ib") return /myp/i.test(y) ? "MYP " + n : /pyp/i.test(y) ? "PYP " + n : n <= 6 ? "PYP " + n : "MYP " + (n - 6);
+  return "Grade " + n;
+}
+// A school subject → the lists' subject ("Math" · "Maths" · "Mathematics" → math …)
+function olSubjectOf(name, file) {
+  const t = String(name || "").toLowerCase();
+  if (/math/.test(t)) return "math";
+  if (/english|phonics|literacy|reading/.test(t)) return "english";
+  if (/scien/.test(t)) return "science";
+  if (/evs|environment/.test(t)) return "evs";
+  if (file === "ib" && /inquiry|uoi|individual|social|humanit/.test(t)) return "uoi";
+  return "";
+}
+// The official list for a kid's subject: { units, list } (list = every small topic, in order, with its unit), null = none,
+// undefined = still coming (it's downloaded, then the page draws again)
+function officialOf(kid, sid) {
+  const f = schoolOf(kid).subjects[sid], file = olFileOf(kid);
+  if (!f || !file || !OL_FILES[file]) return null;
+  const year = olYearOf(file, gradeOf(kid)), subj = olSubjectOf(f.name, file), key = `${file}|${year}|${subj}`;
+  if (!year || !subj) return null;
+  if (!olFiles[file]) olLoad(file);   // (the saved copy meanwhile; a newer list replaces it)
+  const units = olFiles[file] ? (((olFiles[file].years || {})[year] || {})[subj] || null) : olSaved[key];
+  if (units === undefined) return undefined;
+  if (!units || !units.length) return null;
+  if (olFiles[file] && JSON.stringify(olSaved[key]) !== JSON.stringify(units)) olKeep(key, units);
+  return olMapOf(units, key);
+}
+const olMaps = {};
+function olMapOf(units, key) {
+  if (olMaps[key] && olMaps[key].units === units) return olMaps[key].m;
+  const list = units.flatMap(([unit, topics]) => topics.map(([code, title, full]) => ({ title, unit, code, full: full || "", term: "", now: false })));
+  const m = { official: true, at: "", key, list, units: units.map(([unit, topics]) => ({ title: unit, term: "", now: false, parts: topics.map(t => t[1]) })) };
+  olMaps[key] = { units, m };
+  return m;
+}
+function olKeep(key, units) {
+  olSaved[key] = units;
+  try { localStorage.setItem(OL_KEY, JSON.stringify(olSaved)); } catch (e) {}
+}
+async function olLoad(file) {
+  if (olAsked[file]) return;
+  olAsked[file] = true;
+  try { const r = await fetch(`lists/${file}.json`); if (r.ok) { olFiles[file] = await r.json(); render(); return; } } catch (e) {}
+  setTimeout(() => { olAsked[file] = false; }, 30000);   // (no internet: try again later; the saved copy is used meanwhile)
+}
+// 📖 THE map of a kid's subject: the official list when there is one, else the AI's (s.map). s = schoolOf(kid)
+function mapOf(s, sid) {
+  const kid = Object.keys(data.school || {}).find(k => data.school[k] === s);
+  const off = kid ? officialOf(kid, sid) : null;
+  return off || (s.map && s.map[sid]) || undefined;
+}
+const olWaiting = (kid, sid) => officialOf(kid, sid) === undefined;
 // ⚠️ v257: why getting a subject's topics failed ("kid|subject" → words), shown under its button until it works
 const mapErr = {};
 const mapErrHtml = (kid, sid) => mapErr[kid + "|" + sid] ? `<p class="st-maperr">⚠️ ${safe(mapErr[kid + "|" + sid])}</p>` : "";
@@ -814,7 +889,7 @@ async function loadMap(kid, sid) {
   render();
 }
 async function benchmark(kid, sid) {
-  const s = schoolOf(kid), f = s.subjects[sid], m = s.map[sid];
+  const s = schoolOf(kid), f = s.subjects[sid], m = mapOf(s, sid);
   if (!f || !m || !isParentDevice()) return;
   const r = await callAi("benchmark", { ...kidInfo(kid), subject: f.name, school_topics: topicsOf(s, sid).map(t => t.title), map: m.list.map(t => t.title) }, "bench|" + sid);
   if (!r) return;
@@ -831,7 +906,8 @@ async function mapPractice(kid, sid) {
   if (id) { stMapPick = []; toast(`🌍 ${mapLabel(kid)} practice is ready!`, 3000); }
 }
 function mapCardHtml(kid, f) {
-  const s = schoolOf(kid), m = s.map[f.id], b = s.bench[f.id], sys = curriculumOf(kid) || "the school's", year = gradeOf(kid) || "", label = mapLabel(kid);
+  const s = schoolOf(kid), m = mapOf(s, f.id), b = s.bench[f.id], sys = curriculumOf(kid) || "the school's", year = gradeOf(kid) || "", label = mapLabel(kid);
+  if (!m && olWaiting(kid, f.id)) return `<p class="hint">📖 Getting the official ${safe(f.name)} list for ${safe(year || "this year")}…</p>`;
   if (!m) return `<p class="hint">Everything ${safe(kidNameOf(kid))} should learn in ${safe(f.name)}${year ? ` in ${safe(year)}` : " this year"} (${safe(label)} curriculum). Get it once, then you see what's done and what's left.</p>
     <div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get this year's topics"}</button></div>${mapErrHtml(kid, f.id)}`;
   const chip = t => { const on = stMapPick.includes(t); return `<button class="ph-chip ${on ? "on" : ""}" data-stmappick="${safe(encodeURIComponent(t))}" aria-pressed="${on}">${safe(t)}${on ? ` <b class="ph-tick" aria-hidden="true">✓</b>` : ""}</button>`; };
@@ -871,7 +947,7 @@ function curScore(a, b) {
 // The official topic (from list) a school topic matches best, or null
 function curBestOf(title, list) {
   let best = null, top = 0;
-  (list || []).forEach(t => { const sc = curScore(title, t.title); if (sc > top) { top = sc; best = t; } });
+  (list || []).forEach(t => { const sc = Math.max(curScore(title, t.title), t.full ? curScore(title, t.full) * 0.95 : 0); if (sc > top) { top = sc; best = t; } });   // (📖 v273 + the official text)
   return best;
 }
 // (⚠️ "not in the curriculum" is a warning that invites deleting: it stays LOOSE, any real word in common = in the curriculum)
@@ -883,13 +959,13 @@ function curLoose(a, b) {
 }
 // The official topic a school topic matches (or null); no official list yet → undefined
 function curMatchOf(kid, sid, title) {
-  const m = schoolOf(kid).map[sid];
+  const m = mapOf(schoolOf(kid), sid);
   if (!m || !m.list.length) return undefined;
   return curBestOf(title, m.list);
 }
 // 🌍 The brief: ✅ done and matched · ⏭️ the next lesson · ⚠️ the risks (behind / weak) · 🔜 coming later · ➕ extra (not in the curriculum)
 function curBriefData(kid, f) {
-  const s = schoolOf(kid), m = s.map[f.id];
+  const s = schoolOf(kid), m = mapOf(s, f.id);
   if (!m || !m.list.length) return null;
   const rows = topicRows(kid, s, f), done = r => r.info.results.length > 0;
   const bestOf = new Map(rows.map(r => [r.id, curBestOf(r.title, m.list)]));   // (🔧 v217 each school topic counts for ONE official topic, its best match)
@@ -899,7 +975,8 @@ function curBriefData(kid, f) {
   // Where the class is: the official "now" topics (else: the last topic he has). Before it and not practised = ⚠️ behind; after it = 🔜 later.
   const lastNow = off.reduce((n, t) => t.now ? t.i : n, -1), firstNow = off.findIndex(t => t.now);
   const lastDone = off.reduce((n, t) => t.practised || t.mine.length ? t.i : n, -1), cut = firstNow >= 0 ? firstNow : lastDone + 1, after = firstNow >= 0 ? lastNow : lastDone;
-  const matched = off.filter(t => t.practised), behind = off.filter(t => !t.practised && !t.mine.length && t.i < cut), later = off.filter(t => !t.mine.length && t.i > after);
+  // (📖 v273 an official list has no "class is here" yet (Rule 5 waits): no guessing "behind" from the last practised topic)
+  const matched = off.filter(t => t.practised), behind = m.official ? [] : off.filter(t => !t.practised && !t.mine.length && t.i < cut), later = off.filter(t => !t.mine.length && t.i > after);
   const weak = off.filter(t => t.weak), inSchool = off.filter(t => t.mine.length && !t.practised && !t.now);
   // 📍 now in class = the official "now" topics · ⏭️ the next lesson = the first topic after them that isn't practised yet
   const nowList = off.filter(t => t.now), nextUp = off.filter(t => t.i > lastNow && !t.practised).slice(0, 3);
@@ -950,7 +1027,7 @@ let benchAll = false;   // 🌍 Extra practice: all the topics showing (else the
 // 📊 The Benchmark page (Broo2a's design, 7 Dec): character + one sentence · Covered / Not yet / Ahead · a dot per topic ·
 // 📊 Benchmark (🤖 a short note) · 🔄 Again (the list) · In short · 🌍 Extra practice (2 columns of tap tiles)
 function benchPageHtml(kid, f) {
-  const s = schoolOf(kid), m = s.map[f.id], u = userById(kid), parent = isParentDevice(), label = mapLabel(kid), year = gradeOf(kid) || "";
+  const s = schoolOf(kid), m = mapOf(s, f.id), u = userById(kid), parent = isParentDevice(), label = mapLabel(kid), year = gradeOf(kid) || "";
   const head = `<div class="bm7-head">${ico3d("k-topics")}<span><h2>Benchmark</h2><small>${safe([label, year, m && m.list.length ? `${m.list.length} topics` : ""].filter(Boolean).join(" · "))}</small></span>
     <button class="sj7-back" data-stsec="curr">‹ Back</button></div>`;
   const C = curCounts(kid, f);
@@ -972,7 +1049,7 @@ function benchPageHtml(kid, f) {
     <div class="bm7-nums"><span class="ok"><b>${covered.length}</b>Covered</span><span class="no"><b>${notYet.length}</b>Not yet</span><span class="ah"><b>${ahead.length}</b>Ahead</span></div>
     <div class="bm7-dots" role="img" aria-label="${covered.length} covered, ${notYet.length} not yet, ${ahead.length} ahead">${[...covered, ...ahead, ...notYet].map(dot).join("")}</div>
     ${parent ? `<div class="bm7-btns"><button class="bm7-b blue" data-stbench="${safe(f.id)}" data-aiwait="bench|${safe(f.id)}">Benchmark</button>
-      <button class="bm7-b gold" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">Again</button></div>` : ""}
+      ${m.official ? "" : `<button class="bm7-b gold" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">Again</button>`}</div>` : ""}
     <div class="bm7-short"><h3>In short</h3>${short}</div>
     <h3 class="bm7-h">Extra ${safe(label)} practice</h3>
     <p class="bm7-hint">Pick topics to practise. Results go to the profile as "${safe(label)} extra", never into the school topics.</p>
@@ -2801,7 +2878,7 @@ function gapStats(kid, s, f) {
   const done = rows.filter(t => t.info.results.length), avg = done.length ? meanPct(done.map(avgOf)) : null;
   const needs = rows.filter(t => t.st === "needs").sort((a, b) => avgOf(a) - avgOf(b));
   let cover = rows.length ? Math.round(rows.filter(t => t.st !== "new").length / rows.length * 100) : 0, missed = [];
-  const m = s.map && s.map[f.id];
+  const m = mapOf(s, f.id);
   if (m && m.list.length) {
     const all = compareRows(kid, s, f).units.flatMap(u => u.parts);
     if (all.length) cover = Math.round(all.filter(p => p.n).length / all.length * 100);
