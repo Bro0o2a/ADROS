@@ -2156,7 +2156,8 @@ function wsViewNode(w, id, s, isDad) {
             f.kind === "image" ? h("img", { alt: f.name, data: { ansimg: fid } }) : h("span", { class: "e" }, FILE_EMOJI[f.kind]), h("small", null, f.name)),
           !done && canRemoveAnswer(w, f) ? h("button", { class: "ans-del", "aria-label": "Remove " + f.name, title: "Remove this photo", data: { wsfdel: fid } }, "🗑") : null); })) : null,
       h("div", { class: "ai-btns", style: "margin-top:12px" },
-        canAct && !parentFirst ? h("button", { data: { wsact: "upload" } }, "⬆ Upload my answers") : null,   // (v274: not for a parent after the check)
+        // (v274 Broo2a: parents "Upload answers" (also after the check: a page the kid forgot, then Check again) · kids "Upload my answers")
+        canAct ? h("button", { data: { wsact: "upload" } }, isParentDevice() ? "⬆ Upload answers" : "⬆ Upload my answers") : null,
         canAct && files.length ? h("button", { class: "primary", data: { wsact: "check", aiwait: "check|" + id } }, done ? "🤖 Check again" : "✅ Check now") : null,
         isDad ? h("button", { data: { wsact: "fix" } }, done ? "✏️ Change the total mark" : "✏️ Add the total mark") : null),
       aiFailFor("check|" + id) ? h("p", { class: "ai-failnote" }, aiFailFor("check|" + id)) : null,   // (⚠️ why the last check didn't work)
