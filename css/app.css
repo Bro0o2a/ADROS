@@ -5384,3 +5384,15 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 .ss8-opts { display: flex; gap: 6px; }
 .ss8-o { flex: 1; text-align: center; border: 2px solid #e5d4bf; border-radius: 14px; padding: 6px 2px; background: #fff; font-weight: 700; font-size: 14px; line-height: 1.15; color: #4a2e1c; cursor: pointer; box-shadow: none; font-family: inherit; }
 .ss8-o small { display: block; font-weight: 600; color: #9a7a63; font-size: 12px; } .ss8-o.on { border-color: #7cc27a; background: #e6f5e2; }
+/* 📏 v269 (Broo2a "sizes don't match"): the kid boxes on the parent's home use the same sizes as the cards and tiles below them:
+   16px between boxes (like the cards), Calendar/School buttons = 15.5px bold names + 30px icons (like the Settings tiles),
+   a smaller score, the same 12.5px small lines */
+.p-home3 .kid-cards.kr5-list { gap: 16px !important; margin-top: 16px !important; }
+.kr5-box .kr5-acts { margin: 0 14px !important; gap: 10px !important; }
+.kr5-box button.kr5-act { padding: 6px 10px !important; border-radius: 18px !important; min-height: 44px; font: 800 15.5px/1 Nunito, sans-serif !important;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .8), 0 4px 0 color-mix(in srgb, var(--c) 45%, transparent) !important; }
+.kr5-box .kr5-act .i3d { width: 30px; height: 30px; }
+.kr5-box .kr5-act b { font: inherit; }
+.kr5-sc b { font-size: 30px; }
+.kr5-info, .kr5-foot small { font-size: 12.5px; }
+.kr5-box { margin-bottom: 0 !important; }
