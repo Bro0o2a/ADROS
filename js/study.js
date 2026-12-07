@@ -532,17 +532,18 @@ function curriculumReviewNodes(s) {
   else if (res.groups.length) { const all = res.groups.flatMap(g => g.topics.filter(t => !t.same)), n = fn => all.filter(fn).length;
     const ok = n(t => t.sure === "clear" && t.code), close = n(t => t.sure === "probable"), red = n(t => t.off), oth = (res.remind || []).length;
     const u = userById(aw.kid), pic = charPic(u, res.mostlyOff || red ? "think" : "jump");
-    const say = res.mostlyOff ? "Hmm, is this the right kid?" : close || red ? "Pick how each topic goes!" : oth && !ok ? "I found a reminder for you!" : "All matched. Tap Add!";
+    const say = res.mostlyOff ? "Take a look at these topics first!" : close || red ? "Pick how each topic goes!" : oth && !ok ? "I found a reminder for you!" : "All matched. Tap Add!";
     out.push(h("p", { class: "aw9-hint" }, res.from ? `Found inside “${res.from}”. Ticked = add it. Untick = don't add it. Then tap Add.` : "Ticked = add it. Untick = don't add it. Then tap Add."),
       h("div", { class: "bm7-say aw9-say" }, pic ? h("span", { class: "bm7-pic" }, h("img", { src: pic, alt: "" })) : h("span", { class: "sh7-emo" }, u.emoji), h("p", null, say))); }
   // ⚠️ v205: topics that are not in the kid's official curriculum (a file of another kid or another year?)
   const offN = res.groups.reduce((n, g) => n + g.topics.filter(t => t.off).length, 0);
   const sibs0 = eventSiblings(aw.kid);
-  if (res.mostlyOff) out.push(h("div", { class: "aw-off-box cc8-most", role: "alert" },
+  const mostBox = res.mostlyOff ? h("div", { class: "aw-off-box cc8-most", role: "alert" },
     h("p", null, h("i", { class: "aw9-bang", "aria-hidden": "true" }, "!"), `Most of these topics are not in ${kidNameOf(aw.kid)}'s official list${gradeOf(aw.kid) ? ` (${gradeOf(aw.kid)})` : ""}. Nothing from them is ticked yet.`),
     h("div", { class: "cc8-most-btns" }, ...sibs0.map((k, i) => h("button", { type: "button", class: "aw9-mb c" + (i % 2), data: { awsib: k } }, `Is it ${kidNameOf(k)}'s?`)),
       h("button", { type: "button", class: "aw9-mb c2", data: { awfixset: "" } }, "Fix School settings"),
-      h("button", { type: "button", class: "aw9-mb c3", data: { awkeepoff: "" } }, "Save anyway"))));
+      h("button", { type: "button", class: "aw9-mb c3", data: { awkeepoff: "" } }, "Save anyway"))) : null;
+  if (mostBox) {}
   else if (offN && !res.groups.some(g => (mapOf(s, g.sid) || {}).official)) out.push(h("p", { class: "aw-off-box", role: "alert" }, `⚠️ ${offN} ${offN === 1 ? "topic is" : "topics are"} not in ${kidNameOf(aw.kid)}'s official curriculum${
     gradeOf(aw.kid) ? ` (${gradeOf(aw.kid)})` : ""}. Is this the right kid's file? Untick ${offN === 1 ? "it" : "them"} if ${offN === 1 ? "it's" : "they're"} wrong.`));
   res.groups.forEach((g, gi) => {
@@ -554,20 +555,25 @@ function curriculumReviewNodes(s) {
           h("input", { type: "checkbox", checked: t.on || !!old || (t.sure === "probable" && !!t.pick), ...(old ? { disabled: true } : {}), data: { awt: gi + "|" + ti } }),
           h("span", null, h("b", null, t.title), old ? h("small", null, `✅ Already added${lowerT(old.title) === lowerT(t.title) ? "" : ` as “${old.title}”`}`)
             : t.other ? h("small", { class: "aw-other" }, "📦 Other school item (not counted)")
-            : t.off ? h("small", { class: "aw-off" }, t.on ? "Will be kept as an other item: not counted in the official match"
+            : t.off ? h("small", { class: "aw-off" + (res.mostlyOff && !t.on ? " aw-offpill" : "") }, t.on ? "Will be kept as an other item: not counted in the official match"
               : res.mostlyOff ? `Not in ${kidNameOf(aw.kid)}'s ${f.name} curriculum` : `Not in ${kidNameOf(aw.kid)}'s ${gradeOf(aw.kid) || "year"} ${f.name} list. Tick to keep it as an other item.`)
             : t.sure === "probable" ? h("span", { class: "aw-close" }, h("small", { class: "aw-maybe" }, `Close to: ${t.offName}`),
-              h("span", { class: "aw-choose" }, h("button", { type: "button", class: "aw-ch" + (t.pick === "add" ? " on" : ""), data: { awchoose: `${gi}|${ti}|add` } }, `Add to “${t.offName}”`),
+              h("span", { class: "aw-choose" }, h("button", { type: "button", class: "aw-ch" + (t.pick === "add" ? " on" : ""), data: { awchoose: `${gi}|${ti}|add` } }, "Add to official"),
                 h("button", { type: "button", class: "aw-ch" + (t.pick === "ws" ? " on" : ""), data: { awchoose: `${gi}|${ti}|ws` } }, "Worksheet only")))
             : t.offName ? h("small", { class: "aw-code" }, `= ${t.offName} ✓`)
             : t.note ? h("small", null, t.note) : null))); })));
   });
+  if (mostBox) out.push(mostBox);   // (🎨 v274 Broo2a: the topics first, then the "right kid?" box)
   const sibs = eventSiblings(aw.kid), sibNames = sibs.map(kidNameOf).join(" & ");
   if (res.events.length && sibs.length) out.push(noSchoolNote());
-  if ((res.remind || []).length) out.push(h("h3", { class: "aw9-sub" }, img3d("c-bell"), "Reminders"),
-    h("p", { class: "aw9-rem-note" }, `There ${res.remind.length === 1 ? "is a reminder" : `are ${res.remind.length} reminders`} in this file. ADROS will add ${res.remind.length === 1 ? "it" : "them"} to ${kidNameOf(aw.kid)}'s home screen and yours.`),
-    h("ul", { class: "list aw9-topics" }, res.remind.map((x, i) => h("li", { class: "aw9-row aw9-rem" }, h("label", { class: "checkline" },
-      h("input", { type: "checkbox", checked: x.on, data: { awr: i } }), h("span", null, h("b", null, x.text), h("small", null, "On the home screens until it's done")))))));
+  // 🎟 v274 (Broo2a's design): reminders = event tickets ("THIS THU" · EVENT · OMAR · the text · bell). Tap a ticket = keep it or not.
+  if ((res.remind || []).length) out.push(h("h3", { class: "aw9-sub aw9-evh" }, "Events", h("span", { class: "aw9-evchip" }, "from the school file")),
+    h("p", { class: "aw9-evnote" }, `There ${res.remind.length === 1 ? "is a reminder" : `are ${res.remind.length} reminders`} in this file. ADROS will add ${res.remind.length === 1 ? "it" : "them"} to ${kidNameOf(aw.kid)}'s home screen and yours.`),
+    ...res.remind.map((x, i) => { const d = remDayWord(x.text);
+      return h("label", { class: "aw9-tk" + (x.on ? "" : " off") }, h("input", { type: "checkbox", checked: x.on, data: { awr: i }, class: "aw9-tkbox", "aria-label": "Add " + x.text }),
+        h("span", { class: "aw9-tkd" }, h("small", null, d[0]), h("b", null, d[1])),
+        h("span", { class: "aw9-tkm" }, h("small", null, `Event · ${kidNameOf(aw.kid)}`), h("b", null, x.text), h("em", null, x.on ? "On the home screens until it's done" : "Not added (tap to add)")),
+        h("span", { class: "aw9-tkb" }, img3d("c-bell"))); }));
   if (res.events.length) out.push(h("h3", { class: "aw9-sub" }, img3d("c-calendar"), "Add to calendar"),
     h("ul", { class: "list aw9-topics" }, res.events.map((e, i) => h("li", null, h("label", { class: "checkline" }, h("input", { type: "checkbox", checked: e.on, data: { awe: i } }),
       h("span", null, h("b", null, `📌 ${shortDate(e.date)}${e.time ? " · " + clock(toMin(e.time), true) : ""}`), " " + e.title)),
@@ -577,6 +583,14 @@ function curriculumReviewNodes(s) {
     h("div", { class: "aw9-end" + (res.mostlyOff ? " row" : "") }, res.groups.length || res.events.length ? h("button", { type: "button", class: "aw9-go", data: { awadd: "" } }, "✓ Add") : null,
       h("button", { type: "button", class: "aw9-close", data: { awclose: "" } }, "Close")));
   return out;
+}
+// 🎟 the ticket's day from the reminder's words: "on Thursday" → THIS THU, "tomorrow" → TMRW, else TO DO
+function remDayWord(t) {
+  const w = String(t || "").toLowerCase(), D = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"].findIndex(d => w.includes(d) || new RegExp(`\\b${d.slice(0, 3)}\\b`).test(w));
+  if (D >= 0) return [/next/.test(w) ? "Next" : "This", ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][D]];
+  if (/tomorrow/.test(w)) return ["", "TMRW"];
+  if (/today|tonight/.test(w)) return ["", "TODAY"];
+  return ["To", "DO"];
 }
 // ✅ Add: the ticked topics go into their OWN subjects; an unticked "already there" one gets the file and moves to the top (today);
 // the ticked 📅 dates go on the calendar (no doubles)
@@ -827,7 +841,7 @@ $("aiWorkModal").addEventListener("change", e => {
   if (!aw || !aw.result) return;
   if (ds.awt) { const [g, t] = ds.awt.split("|").map(Number), x = aw.result.groups[g].topics[t]; x.on = e.target.checked; if (x.sure === "probable" && !x.same) { x.pick = x.on ? (x.pick || "add") : ""; return drawUpload(); } if (x.off) return drawUpload(); }
   if (ds.awe) aw.result.events[Number(ds.awe)].on = e.target.checked;
-  if (ds.awr) aw.result.remind[Number(ds.awr)].on = e.target.checked;
+  if (ds.awr) { aw.result.remind[Number(ds.awr)].on = e.target.checked; return drawUpload(); }
   if (ds.awall) aw.result.events[Number(ds.awall)].all = e.target.checked;
 });
 // 👨‍👩‍👧 The kid's brothers and sisters at the same school (or with no school set yet): a school date can go on their calendars too
@@ -1082,10 +1096,8 @@ function codeCheckHtml(kid, f) {
   const from = t => t.from ? `<small class="cc9-from">from “${safe(t.from)}”</small>` : "";
   const row = ({ t, hit, extra }) => hit || extra
     ? `<div class="cc9-item"><b>${safe(t.title)}</b>${from(t)}
-        <div class="cc9-line">${hit ? `<span class="cc9-eq">= ${safe(hit.title)} ✓</span>` : `<span class="cc9-eq x">Extra, not counted</span>`}
-          <button class="linkbtn cc9-chg" data-ccopen="${safe(t.id)}" aria-expanded="${ccOpen === t.id}">change</button></div>
-        ${ccOpen === t.id ? `<div class="cc9-btns">${pick(t, "Pick a topic…")}</div>` : ""}
-        <div class="cc9-btns">${hit ? keep(t) : ""}${del(t)}</div></div>`
+        <div class="cc9-line">${hit ? `<span class="cc9-eq">= ${safe(hit.title)} ✓</span>` : `<span class="cc9-eq x">Extra, not counted</span>`}</div>
+        <div class="cc9-btns">${ccOpen === t.id ? pick(t, "Pick a topic…") : `<button class="cc9-chgb" data-ccopen="${safe(t.id)}" aria-expanded="false">Change</button>`}${hit ? keep(t) : ""}${del(t)}</div></div>`
     : `<div class="cc9-item cc9-nf"><b>${safe(t.title)}</b>${from(t)}<small class="cc9-nfw">Not found in the official list</small>
         <div class="cc9-btns">${pick(t, "Pick a topic…")}${keep(t)}${del(t)}</div></div>`;
   const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check;

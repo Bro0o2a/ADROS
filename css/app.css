@@ -5673,3 +5673,39 @@ ul.list.aw9-topics > li.aw9-rem { border-left-color: #f5bd55; }
 .aw9 .aw9-close { background: #fff; border-radius: 999px; box-shadow: 0 3px 0 #eadcc6; color: #6b4f37; padding: 0 28px; min-height: 46px; font: 600 17px Fredoka, sans-serif; }
 .aw9-end.row .aw9-close { border-radius: 20px; min-height: 56px; }
 .aw9 .k-card { background: #fffaf2; } .aw9 #awTitle.print-title { background: transparent !important; box-shadow: none !important; position: static; }
+
+/* 🎨 v274 Matched for you: all buttons in ONE line */
+.cc9-item .cc9-btns { flex-wrap: nowrap; gap: 6px; }
+#schoolBody .cc9-item .cc9-keep, #schoolBody .cc9-item .cc9-del, #schoolBody .cc9-chgb { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 7px 11px; border-radius: 999px; font: 800 13px Nunito, sans-serif; }
+#schoolBody .cc9-chgb { background: #dfeafa; color: #2f5f98; box-shadow: 0 2px 0 #bcd0ec; }
+#schoolBody .cc9-item .cc9-keep { background: #fde3cb; color: #b5652a; box-shadow: 0 2px 0 #f2c9a3; }
+#schoolBody .cc9-item .cc9-del { background: #fbdcdc; color: #b33a3a; box-shadow: 0 2px 0 #efbcbc; }
+.cc9-item .cc9-selw { flex: 0 1 auto; min-width: 0; }
+.cc9-item .cc9-selw .cc9-sel { width: 112px; max-width: 100%; padding: 7px 22px 7px 11px; font-size: 13px; }
+.cc9-item .cc9-selw::after { right: 8px; }
+
+/* 🎟 v274 Upload: Events = tickets (Broo2a's design) */
+.aw9-evh { gap: 10px; flex-wrap: wrap; }
+.aw9-evchip { padding: 4px 12px; border-radius: 999px; background: #d6eef0; color: #23707a; font: 700 13.5px Nunito, sans-serif; }
+.aw9-evnote { margin: 0 0 10px; padding: 10px 14px; border-radius: 16px; border: 2px dashed #8cc8cf; background: #e4f3f4; color: #1f5f68; font: 700 14px/1.4 Nunito, sans-serif; }
+.aw9-tk { position: relative; display: flex; align-items: stretch; margin: 0 0 10px; border-radius: 20px; overflow: hidden; cursor: pointer; background: linear-gradient(90deg, #e3f3f4, #d3ecee);
+  box-shadow: 0 4px 0 #a9d3d8; }
+.aw9-tk.off { filter: grayscale(.85); opacity: .55; }
+.aw9-tkbox { position: absolute; opacity: 0; pointer-events: none; }
+.aw9-tk:focus-within { outline: 3px solid #5fb6c0; }
+.aw9-tkd { flex: 0 0 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px; background: linear-gradient(180deg, #3bb2c0, #2496a3); color: #fff;
+  border-right: 3px dotted #e6f6f7; }
+.aw9-tkd small { font: 800 11px Nunito, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.aw9-tkd b { font: 600 24px/1 Fredoka, sans-serif; }
+.aw9-tkm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 6px 10px 12px; }
+.aw9-tkm small { font: 800 10.5px Nunito, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2a8995; }
+.aw9-tkm b { font: 600 17px/1.2 Fredoka, sans-serif; color: #1d3f45; }
+.aw9-tkm em { font: 700 12.5px Nunito, sans-serif; font-style: normal; color: #2a8995; }
+.aw9-tkb { flex: 0 0 auto; align-self: center; width: 50px; height: 50px; margin-right: 10px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 #a9d3d8; }
+.aw9-tkb .i3d { width: 36px; height: 36px; object-fit: contain; }
+.aw9 .aw-choose { flex-wrap: nowrap; gap: 6px; } .aw9 .aw-choose .aw-ch { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 7px 11px; font-size: 13px; }
+.aw9-topics .checkline > span { flex: 1; min-width: 0; }
+.aw9 .aw-close { display: flex; flex-direction: column; min-width: 0; }
+.aw9 .aw-off.aw-offpill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #fde0dd; }
+ul.list.aw9-topics { grid-template-columns: minmax(0, 1fr); } ul.list.aw9-topics > li { min-width: 0; } .aw9-topics .checkline { flex: 1; min-width: 0; } .aw9 .aw-choose { min-width: 0; }
