@@ -1119,7 +1119,7 @@ function curBriefHtml(kid, f) {
     ${toDo.length ? `<div class="btnrow"><button class="primary cur-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">✏️ Practise these${toDo.length > 1 ? ` (${toDo.length})` : ""}</button></div>` : ""}
     ${weak.length ? block("weak", "🔴 Weak marks", weak, t => li(t, `${t.pct}%`), "") : ""}
     ${fold("ok", "✅ Covered", matched, t => li(t, t.pct != null ? `${t.pct}%` : ""))}
-    ${fold("extra", "📦 Other school items (not counted)", extra, t => `<li><b>${safe(t.title)}</b>${t.other ? `<small>Not a topic (a test, a week label …)</small>` : ""}</li>`)}</div>`;
+    ${fold("extra", "📦 Other school items (not counted)", extra, t => `<li><b>${safe(t.title)}</b>${t.other ? `<small>No learning content (a reminder, a date …)</small>` : ""}</li>`)}</div>`;
 }
 
 // 📏 v270+ ONE place counts the official topics (Benchmark, This year's topics, the tiles all use it, so the numbers always match):
