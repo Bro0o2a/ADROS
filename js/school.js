@@ -775,8 +775,9 @@ function schoolSubjectHtml(s, isDad, u) {
   // 🎒 v154: the subject is a short summary + BIG BUTTONS; a tap opens ONLY that part (stSec). "⬅️ All about Math" (or ⬅️ Back) → the buttons.
   const all = wsOf(schoolKid, f.name), todo = all.filter(w => !w.check).length;
   const secs = subjectSecs(parent).filter(x => x.id !== "files" || filesOf(s, f.name).length || exOf(schoolKid, f.name).length);
-  if (stSec && !secs.some(x => x.id === stSec)) stSec = null;
+  if (stSec && stSec !== "bench" && !secs.some(x => x.id === stSec)) stSec = null;
   if (!stSec) return html + subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns);
+  if (stSec === "bench") return levelBannerHtml() + benchPageHtml(schoolKid, f);   // 📊 (its own head with ‹ Curriculum match)
   const t = secs.find(x => x.id === stSec);
   html += `<div class="ks-top" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;
   if (stSec === "marks") return html + myMarksHtml(s, f, u);
@@ -835,9 +836,8 @@ function subjectSecLine(id, s, f, all, todo) {
     return rows.length ? `${rows.length} topics · 🟢 ${n("mastered")} · 🔴 ${n("needs")}` : "None yet"; }
   if (id === "study") return "Planned and done hours";
   if (id === "profile") { const L = learnRead(schoolKid, f.name); return L ? `Level ${L.level}/10` : "Starts with the first check"; }
-  if (id === "curr") { const m = s.map[f.id]; if (!m || !m.list.length) return "Get the official list";
-    const parts = compareRows(schoolKid, s, f).units.flatMap(x => x.parts);
-    return parts.length ? `${parts.filter(p => p.taught).length} of ${parts.length} taught` : "Get the official list"; }
+  if (id === "curr") { const C = curCounts(schoolKid, f);   // (📏 the same count as Benchmark)
+    return C ? `${C.covered.length + C.ahead.length} of ${C.total} covered` : "Get the official list"; }
   if (id === "files") return `${filesOf(s, f.name).length} files`;
   return "Marks, reviews, reports";
 }
