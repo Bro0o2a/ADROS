@@ -503,7 +503,8 @@ function cleanCurriculum(s, subs, r) {
       let code = official && !other && m.list.some(x => x.code === t.code) ? aiTxt(t.code, 24) : "", sure = code ? (t.sure === "clear" ? "clear" : "probable") : "none";
       if (fix != null) { code = fix === "-" ? "" : fix; sure = "clear"; }
       const off = official ? !other && !code && fix == null : !hit && topicOffCurr(s, sid, title);
-      g.topics.push({ title, note: aiTxt(t.note, 200), sum: aiTxt(t.summary, 1200), same: hit ? hit.id : "", on: !hit,
+      // (🎨 v274 Broo2a: "close" matches → the parent picks Add to the official topic or Worksheet only; not in the list → red, unticked)
+      g.topics.push({ title, note: aiTxt(t.note, 200), sum: aiTxt(t.summary, 1200), same: hit ? hit.id : "", on: !hit && !(official && (sure === "probable" || off)),
         ...(official ? { code, sure, ...(other ? { other: true } : {}), offName: code ? (m.list.find(x => x.code === code) || {}).title || "" : "" } : {}),
         ...(!hit && off ? { off: true } : {}) });   // (⚠️ v205: not in the kid's official curriculum)   // (📄 v179: what the file teaches on it)
     });
@@ -529,18 +530,23 @@ function curriculumReviewNodes(s) {
     h("div", { class: "cc8-most-btns" }, ...sibs0.map(k => h("button", { type: "button", class: "pill small", data: { awsib: k } }, `Is it ${kidNameOf(k)}'s?`)),
       h("button", { type: "button", class: "pill small", data: { awfixset: "" } }, "Fix School settings"),
       h("button", { type: "button", class: "pill small", data: { awkeepoff: "" } }, "Save anyway"))));
-  else if (offN) out.push(h("p", { class: "aw-off-box", role: "alert" }, `⚠️ ${offN} ${offN === 1 ? "topic is" : "topics are"} not in ${kidNameOf(aw.kid)}'s official curriculum${
+  else if (offN && !res.groups.some(g => (mapOf(s, g.sid) || {}).official)) out.push(h("p", { class: "aw-off-box", role: "alert" }, `⚠️ ${offN} ${offN === 1 ? "topic is" : "topics are"} not in ${kidNameOf(aw.kid)}'s official curriculum${
     gradeOf(aw.kid) ? ` (${gradeOf(aw.kid)})` : ""}. Is this the right kid's file? Untick ${offN === 1 ? "it" : "them"} if ${offN === 1 ? "it's" : "they're"} wrong.`));
   res.groups.forEach((g, gi) => {
     const f = s.subjects[g.sid];
     out.push(h("h3", { class: "ph-group" }, `${f.emoji} ${f.name}`),
       h("ul", { class: "list aw-topics" }, g.topics.map((t, ti) => { const old = t.same && s.curr[t.same];
         return h("li", { class: old ? "aw-same" : null }, h("label", { class: "checkline" },
-          h("input", { type: "checkbox", checked: t.on || !!old, ...(old ? { disabled: true } : {}), data: { awt: gi + "|" + ti } }),
+          !old && t.sure === "probable" ? h("span", { class: "aw-pickdot", "aria-hidden": "true" }, "≈")
+            : h("input", { type: "checkbox", checked: t.on || !!old, ...(old ? { disabled: true } : {}), data: { awt: gi + "|" + ti } }),
           h("span", null, h("b", null, t.title), old ? h("small", null, `✅ Already added${lowerT(old.title) === lowerT(t.title) ? "" : ` as “${old.title}”`}`)
-            : t.other ? h("small", { class: "aw-other" }, "📦 Other school item (kept, not counted)")
-            : t.off ? h("small", { class: "aw-off" }, `⚠️ Not in ${kidNameOf(aw.kid)}'s ${f.name} curriculum`)
-            : t.offName ? h("small", { class: t.sure === "clear" ? "aw-code" : "aw-maybe" }, `${t.sure === "clear" ? "📖 Official: " : "❓ Maybe: "}${t.offName}`)
+            : t.other ? h("small", { class: "aw-other" }, "📦 Other school item (not counted)")
+            : t.off ? h("small", { class: "aw-off" }, t.on ? "Will be kept as an other item: not counted in the official match"
+              : `Not in ${kidNameOf(aw.kid)}'s ${gradeOf(aw.kid) || "year"} ${f.name} list. Tick to keep it as an other item.`)
+            : t.sure === "probable" ? h("span", { class: "aw-close" }, h("small", { class: "aw-maybe" }, `Close to: ${t.offName}`),
+              h("span", { class: "aw-choose" }, h("button", { type: "button", class: "aw-ch" + (t.pick === "add" ? " on" : ""), data: { awchoose: `${gi}|${ti}|add` } }, `Add to “${t.offName}”`),
+                h("button", { type: "button", class: "aw-ch" + (t.pick === "ws" ? " on" : ""), data: { awchoose: `${gi}|${ti}|ws` } }, "Worksheet only")))
+            : t.offName ? h("small", { class: "aw-code" }, `= ${t.offName} ✓`)
             : t.note ? h("small", null, t.note) : null))); })));
   });
   const sibs = eventSiblings(aw.kid), sibNames = sibs.map(kidNameOf).join(" & ");
@@ -566,11 +572,15 @@ function addCurriculum() {
   const addSum = (x, t) => { if (t.sum && !(x.sum || "").includes(t.sum)) x.sum = [t.sum, x.sum].filter(Boolean).join(" ").slice(0, 1200); };
   const touch = (x, t) => { x.added = today; x.files = [...new Set([...x.files, ...files])].slice(0, 30); addSum(x, t); };
   let added = 0, linked = 0, dates = 0, off = 0;
+  const wsOnly = [];   // (🎨 v274 "Worksheet only": not added, a worksheet on it)
   box.result.groups.forEach(g => g.topics.forEach((t, i) => {
+    if (t.pick === "ws") { let w = wsOnly.find(x => x.sid === g.sid); if (!w) wsOnly.push(w = { sid: g.sid, titles: [] }); w.titles.push(t.title); return; }
+    if (t.on && t.pick === "add") { t.sure = "clear"; setCodeFix(s, t.title, t.code); }   // (the parent said: it IS that official topic)
+    if (t.on && t.off && t.sure === "none") { t.sure = "clear"; t.code = ""; }   // (the parent kept it: an other item, not counted)
     if (t.on) {
       const id = topicIdOf(g.sid, t.title);
       if (s.currGone) s.currGone = s.currGone.filter(x => x !== id);   // (added again on purpose)
-      if (t.off) off++;
+      if (t.off && t.sure === undefined) off++;
       if (s.curr[id]) { touch(s.curr[id], t); linked++; }   // (the very same title)
       else { s.curr[id] = { sub: g.sid, title: t.title, note: t.note, added: today, files: files.slice(0, 30), by: me, ord: i, ...(t.sum ? { sum: t.sum } : {}) }; added++; }
       codeOnto(s.curr[id], t);
@@ -583,6 +593,9 @@ function addCurriculum() {
   render();
   toast(`📚 ${added} new ${added === 1 ? "topic" : "topics"}${linked ? ` · ${linked} already there (moved to the top)` : ""}${dates ? ` · 📅 ${dates} school ${dates === 1 ? "date" : "dates"}` : ""}${
     off ? ` · ⚠️ ${off} not in ${kidNameOf(box.kid)}'s curriculum: check them in 📚 Topics` : ""}`, off ? 6000 : 4000);
+  wsOnly.forEach(async w => { const f = s.subjects[w.sid];
+    if (f && await newWorksheet(box.kid, f.name, w.titles.slice(0, 4), 10, pickMode(box.kid, f.name), "awws", { part: w.titles[0] }, false))
+      toast(`✏️ ${f.name} worksheet ready: ${w.titles.slice(0, 4).join(", ")} (not added to the topics)`, 4500); });
 }
 // ---------- 📚 Every topic a kid practises in ANY worksheet is in that subject's 📚 My topics too ----------
 // (⚡ instant, 📚 study session, ➕ more questions, 🔁 practice, 🚀 challenge …) Each of its topics (the questions' topics, else its part,
@@ -777,6 +790,8 @@ $("aiWorkModal").addEventListener("click", e => {
   const ds = b.dataset;
   if ("awclose" in ds) return closeWork();
   if (ds.awkind) { aw.kind = ds.awkind; return drawUpload(); }
+  if (ds.awchoose && aw.result) { const [g, t, k] = ds.awchoose.split("|"), x = aw.result.groups[Number(g)].topics[Number(t)];
+    x.pick = x.pick === k ? "" : k; x.on = x.pick === "add"; return drawUpload(); }
   if ("awpick" in ds) { aiPick = "work"; $("aiFile").value = ""; return $("aiFile").click(); }
   if (ds.awdel !== undefined) return removeUploadFile(Number(ds.awdel));
   if ("awgo" in ds) return aw.kind === "instant" ? instantWorksheet() : findCurriculum();
@@ -789,7 +804,7 @@ $("aiWorkModal").addEventListener("click", e => {
 $("aiWorkModal").addEventListener("change", e => {
   const ds = e.target.dataset || {};
   if (!aw || !aw.result) return;
-  if (ds.awt) { const [g, t] = ds.awt.split("|").map(Number); aw.result.groups[g].topics[t].on = e.target.checked; }
+  if (ds.awt) { const [g, t] = ds.awt.split("|").map(Number), x = aw.result.groups[g].topics[t]; x.on = e.target.checked; if (x.off) return drawUpload(); }
   if (ds.awe) aw.result.events[Number(ds.awe)].on = e.target.checked;
   if (ds.awall) aw.result.events[Number(ds.awall)].all = e.target.checked;
 });
@@ -1018,22 +1033,29 @@ function codeOnto(x, t) {
   x.sure = t.sure;
   if (t.other) x.other = true; else delete x.other;
 }
-// ❓ v274 The parents' one-tap check: the topics the AI wasn't sure about (probable) or found no official topic for.
-// ✓ Yes · pick another · keep as extra · 🗑 delete. The answer is remembered for the same words (codeFix).
+// 📖 v274 (Broo2a: no questions, the match is a FACT) Your school topics: "Long multiplication = Multiply up to 1,000 ✓" + change · 🗑.
+// A topic not in the list: red, pick a topic · Other item (not counted) · 🗑. Parents only. A change is remembered for the same words (codeFix).
+let ccOpen = "", ccAll = false;
 function codeCheckHtml(kid, f) {
   const s = schoolOf(kid), m = mapOf(s, f.id);
   if (!isParentDevice() || !m || !m.official) return "";
-  const list = topicsOf(s, f.id).filter(t => !t.other && t.src !== "ws" && (t.sure === "probable" || t.sure === "none") && codeFixOf(s, t.title) == null);
-  if (!list.length) return "";
+  const rows = topicsOf(s, f.id).filter(t => t.src !== "ws" && !t.other);
+  if (!rows.length) return "";
   const opts = m.units.map(u => `<optgroup label="${safe(u.title)}">${u.parts.map(p => { const t = m.list.find(x => x.unit === u.title && x.title === p);
     return t ? `<option value="${safe(t.code)}">${safe(p)}</option>` : ""; }).join("")}</optgroup>`).join("");
-  return `<div class="card cc8"><h3>❓ Is this right? <span class="wsg-n">${list.length}</span></h3>
-    <p class="hint">The AI wasn't sure about these. One tap fixes it, and the same words match by themselves next time.</p>
-    ${list.map(t => { const hit = t.code && m.list.find(x => x.code === t.code);
-      return `<div class="cc8-row"><b>${safe(t.title)}</b><small>${hit ? `Maybe: <i>${safe(hit.title)}</i>` : "Not found in the official list"}</small>
-        <div class="cc8-btns">${hit ? `<button class="pill small cc8-yes" data-ccyes="${safe(t.id)}">✓ Yes</button>` : ""}
-          <select data-ccpick="${safe(t.id)}" aria-label="Pick the official topic"><option value="">${hit ? "No, it's…" : "Pick a topic…"}</option>${opts}</select>
-          <button class="pill small" data-ccextra="${safe(t.id)}">Keep as extra</button><button class="pill small cc8-del" data-ccdel="${safe(t.id)}" aria-label="Delete">🗑</button></div></div>`; }).join("")}</div>`;
+  const pick = (t, first) => `<select class="cc9-sel" data-ccpick="${safe(t.id)}" aria-label="Pick the official topic for ${safe(t.title)}"><option value="">${first}</option>${opts}</select>`;
+  const del = t => `<button class="cc9-del" data-ccdel="${safe(t.id)}" aria-label="Delete ${safe(t.title)}">🗑</button>`;
+  const list = rows.map(t => ({ t, hit: officialHit(s, m, t), extra: !t.code && (t.sure === "clear" || codeFixOf(s, t.title) === "-") }));
+  const order = [...list.filter(x => !x.hit && !x.extra), ...list.filter(x => x.hit), ...list.filter(x => !x.hit && x.extra)];
+  const shown = ccAll ? order : order.slice(0, 8);
+  const row = ({ t, hit, extra }) => hit || extra
+    ? `<div class="cc9-row"><span class="cc9-fact"><b>${safe(t.title)}</b> <i>=</i> <span>${hit ? `${safe(hit.title)} <em class="cc9-ok">✓</em>` : `<em class="cc9-x">Other item, not counted</em>`}</span></span>
+        <span class="cc9-acts"><button class="linkbtn cc9-chg" data-ccopen="${safe(t.id)}" aria-expanded="${ccOpen === t.id}">change</button>${del(t)}</span>
+        ${ccOpen === t.id ? `<div class="cc9-edit">${pick(t, "Pick the official topic…")}${hit ? `<button class="cc9-other" data-ccextra="${safe(t.id)}">Other item</button>` : ""}</div>` : ""}</div>`
+    : `<div class="cc9-off"><b>${safe(t.title)}</b><small>Not in ${safe(kidNameOf(kid))}'s ${safe(gradeOf(kid) || "year")} ${safe(f.name)} list</small>
+        <div class="cc9-btns">${pick(t, "Pick a topic…")}<button class="cc9-other" data-ccextra="${safe(t.id)}">Other item</button>${del(t)}</div></div>`;
+  return `<div class="card cc9"><h3>Your school topics <span class="wsg-n">${rows.length}</span></h3>
+    ${shown.map(row).join("")}${order.length > shown.length ? `<button class="bm7-more cc9-more" data-ccall>Show all ${order.length}</button>` : ""}</div>`;
 }
 function codeFixSave(id, code) {
   const s = schoolFor(schoolKid), t = s.curr[id];
@@ -1041,6 +1063,7 @@ function codeFixSave(id, code) {
   if (code) t.code = code; else delete t.code;
   t.sure = "clear"; delete t.other;
   setCodeFix(s, t.title, code || "-");
+  ccOpen = "";
   writeData(); render();
 }
 document.addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.ccpick; if (id && e.target.value) codeFixSave(id, e.target.value); });
@@ -1159,7 +1182,8 @@ document.addEventListener("click", e => {
   if (ds.sthist) { stOpen = stOpen === ds.sthist ? null : ds.sthist; return render(); }
   if ("stmake" in ds) return makeFromTopics();
   if (ds.stdel) return deleteTopics([ds.stdel]);
-  if (ds.ccyes) { const t = schoolOf(schoolKid).curr[ds.ccyes]; return t && codeFixSave(ds.ccyes, t.code || ""); }   // (❓ v274 one-tap fixes)
+  if (ds.ccopen) { ccOpen = ccOpen === ds.ccopen ? "" : ds.ccopen; return render(); }   // (📖 v274 Your school topics: change · show all)
+  if ("ccall" in ds) { ccAll = !ccAll; return render(); }
   if (ds.ccextra) return codeFixSave(ds.ccextra, "");
   if (ds.ccdel) return deleteTopics([ds.ccdel]);
   if ("stdelpick" in ds) return deleteTopics([...stPick]);
