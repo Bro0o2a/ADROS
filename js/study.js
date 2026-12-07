@@ -99,7 +99,7 @@ function topicsCardHtml(s, f, parent) {
   const count = k => all.filter(t => t.st === k).length;
   const rowHtml = t => {
     const on = stPick.includes(t.id), n = t.info.list.length, last = t.info.results[t.info.results.length - 1];
-    const meta = [t.added ? `Added ${dayMon(t.added)}` : "", t.src === "ws" ? WS_TOPIC_TAG : parent && topicOffCurr(s, f.id, t.title) ? "⚠️ not in the curriculum" : "", n ? `${n} ${n === 1 ? "worksheet" : "worksheets"}` : "", last ? `last ${last.pct}%` : ""].filter(Boolean).join(" · ");
+    const meta = [t.added ? `Added ${dayMon(t.added)}` : "", t.from ? `from “${t.from}”` : "", t.src === "ws" ? WS_TOPIC_TAG : parent && topicOffCurr(s, f.id, t.title) ? "⚠️ not in the curriculum" : "", n ? `${n} ${n === 1 ? "worksheet" : "worksheets"}` : "", last ? `last ${last.pct}%` : ""].filter(Boolean).join(" · ");
     return `<li class="st-topic ${on ? "on" : ""}"><label class="st-tick"><input type="checkbox" data-sttick="${safe(t.id)}" ${on ? "checked" : ""} aria-label="Pick ${safe(t.title)}"></label>
       ${statusDot(t.st)}${parent ? `<button class="st-name" data-sthist="${safe(t.id)}" aria-expanded="${stOpen === t.id}"><b>${safe(topicShort(t.title))}</b>${meta ? `<small>${safe(meta)}</small>` : ""}</button>`
         : `<span class="st-name"><b>${safe(topicShort(t.title))}</b>${t.src === "ws" ? `<small>${WS_TOPIC_TAG}</small>` : ""}</span>`}
@@ -519,7 +519,7 @@ function cleanCurriculum(s, subs, r) {
   const fresh = groups.flatMap(g => g.topics.filter(t => !t.same && !t.other)), offs = fresh.filter(t => t.off);
   const mostlyOff = offs.length >= 3 && offs.length * 2 >= fresh.length && groups.some(g => (mapOf(s, g.sid) || {}).official);
   if (mostlyOff) offs.forEach(t => { t.on = false; });
-  return { groups: groups.filter(g => g.topics.length), events, mostlyOff };
+  return { groups: groups.filter(g => g.topics.length), events, mostlyOff, from: aiTxt(r.file_title, 60) };   // (📖 v274 the file's own title: "from Unit 3 test")
 }
 // One screen grouped by subject: ☑ each topic (greyed "Already in Math as …", unticked) · 📅 the school dates · ✅ Add
 function curriculumReviewNodes(s) {
@@ -527,7 +527,7 @@ function curriculumReviewNodes(s) {
   if (!res.groups.length && !res.events.length) out.push(h("p", { class: "sc-empty" }, "🤖 I couldn't find any topics for these subjects in this file."));
   else if (res.groups.length) { const all = res.groups.flatMap(g => g.topics.filter(t => !t.same)), n = fn => all.filter(fn).length;
     const ok = n(t => t.sure === "clear" && t.code), close = n(t => t.sure === "probable"), red = n(t => t.off), oth = n(t => t.other);
-    out.push(h("p", { class: "aw9-hint" }, "Ticked topics are added. Then tap Add."),
+    out.push(h("p", { class: "aw9-hint" }, res.from ? `Found inside “${res.from}”. Ticked topics are added. Then tap Add.` : "Ticked topics are added. Then tap Add."),
       (ok || close || red || oth) ? h("div", { class: "aw9-sum" }, ok ? h("span", { class: "ok" }, h("b", null, String(ok)), "match") : null, close ? h("span", { class: "cl" }, h("b", null, String(close)), "close") : null,
         red ? h("span", { class: "no" }, h("b", null, String(red)), "not in list") : null, oth ? h("span", { class: "ot" }, h("b", null, String(oth)), "other") : null) : null); }
   // ⚠️ v205: topics that are not in the kid's official curriculum (a file of another kid or another year?)
@@ -591,7 +591,7 @@ function addCurriculum() {
       if (s.currGone) s.currGone = s.currGone.filter(x => x !== id);   // (added again on purpose)
       if (t.off && t.sure === undefined) off++;
       if (s.curr[id]) { touch(s.curr[id], t); linked++; }   // (the very same title)
-      else { s.curr[id] = { sub: g.sid, title: t.title, note: t.note, added: today, files: files.slice(0, 30), by: me, ord: i, ...(t.sum ? { sum: t.sum } : {}) }; added++; }
+      else { s.curr[id] = { sub: g.sid, title: t.title, note: t.note, added: today, files: files.slice(0, 30), by: me, ord: i, ...(t.sum ? { sum: t.sum } : {}), ...(box.result.from ? { from: box.result.from } : {}) }; added++; }
       codeOnto(s.curr[id], t);
     } else if (t.same && s.curr[t.same]) { touch(s.curr[t.same], t); codeOnto(s.curr[t.same], t); linked++; }
   }));
@@ -1058,7 +1058,7 @@ function codeCheckHtml(kid, f) {
   const order = [...list.filter(x => !x.hit && !x.extra), ...list.filter(x => x.hit), ...list.filter(x => !x.hit && x.extra)];
   const shown = ccAll ? order : order.slice(0, 8);
   const row = ({ t, hit, extra }) => hit || extra
-    ? `<div class="cc9-row"><span class="cc9-fact"><b>${safe(t.title)}</b> <i>=</i> <span>${hit ? `${safe(hit.title)} <em class="cc9-ok">✓</em>` : `<em class="cc9-x">Other item, not counted</em>`}</span></span>
+    ? `<div class="cc9-row"><span class="cc9-fact"><b>${safe(t.title)}</b>${t.from ? `<small class="cc9-from">from “${safe(t.from)}”</small>` : ""} <i>=</i> <span>${hit ? `${safe(hit.title)} <em class="cc9-ok">✓</em>` : `<em class="cc9-x">Other item, not counted</em>`}</span></span>
         <span class="cc9-acts"><button class="linkbtn cc9-chg" data-ccopen="${safe(t.id)}" aria-expanded="${ccOpen === t.id}">change</button>${del(t)}</span>
         ${ccOpen === t.id ? `<div class="cc9-edit">${pick(t, "Pick the official topic…")}${hit ? `<button class="cc9-other" data-ccextra="${safe(t.id)}">Other item</button>` : ""}</div>` : ""}</div>`
     : `<div class="cc9-off"><b>${safe(t.title)}</b><small>Not in ${safe(kidNameOf(kid))}'s ${safe(gradeOf(kid) || "year")} ${safe(f.name)} list</small>

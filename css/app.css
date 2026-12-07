@@ -5563,3 +5563,4 @@ ul.list.aw9-topics > li.aw9-no { border-left-color: #e26a5c; background: #fff6f5
 .aw9-topics .checkline small { display: block; margin-top: 3px; }
 .aw9-topics input[type=checkbox] { width: 24px; height: 24px; accent-color: #5fb971; flex: 0 0 auto; margin-top: 2px; }
 .aw9 .aw-ch { font-family: Nunito, sans-serif; }
+.cc9-from { display: block; font-size: 12.5px; color: #9a7d62; font-weight: 700; margin: 1px 0 2px; }

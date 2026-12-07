@@ -1471,7 +1471,8 @@ function cleanSchool(s) {
               // (⚡ added from a worksheet; 🔗 the worksheets that practise it: worksheet id → the topic as that worksheet words it)
               ...(t.src === "ws" ? { src: "ws" } : {}),
               // (📖 v274 its official code (the kid's list), how sure the AI was, and "other" = not a learning topic (a test, a week label …))
-              ...(txt(t.code, 24) ? { code: txt(t.code, 24) } : {}), ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
+              ...(txt(t.from, 60) ? { from: txt(t.from, 60) } : {}), ...(txt(t.code, 24) ? { code: txt(t.code, 24) } : {}),
+               ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
               ...(t.links && typeof t.links === "object" && !Array.isArray(t.links) ? { links: Object.fromEntries(Object.entries(t.links)
                 .filter(([id, w]) => okKey(id) && txt(w, 80)).slice(-200).map(([id, w]) => [id, txt(w, 80)])) } : {}) })
       : currFromOld(c);
