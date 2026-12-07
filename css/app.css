@@ -5520,3 +5520,46 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 .cc9-off > small { display: block; margin: 2px 0 10px; color: #c0392b; font-weight: 800; }
 .cc9-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .cc9-more { margin-top: 6px; }
+
+/* ---------- 🎨 v274 Upload topic in the School design (Broo2a): clay pictures, Fredoka, white rounded cards, one big green button ---------- */
+.aw9 .k-card { background: #fbf3e9; border-radius: 28px; padding: 18px 16px 14px; }
+.aw9 #awTitle { display: flex; align-items: center; gap: 12px; text-align: left; margin: 0 0 6px; }
+.aw9 .aw9-ic { width: 54px; height: 54px; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(120, 90, 60, .2)); }
+.aw9-t { display: flex; flex-direction: column; min-width: 0; }
+.aw9-t b { font: 600 26px/1.05 Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-t small { font: 700 14px Nunito, sans-serif; color: #8b6e55; margin-top: 3px; }
+.aw9-hint { color: #7d6150; font-size: 14.5px; margin: 4px 2px 10px; line-height: 1.4; }
+.aw9-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+.aw9-kind { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: #fff; border: 0; border-radius: 22px; padding: 14px 10px; box-shadow: 0 4px 0 rgba(120, 90, 60, .14); color: #4a2f1c; }
+.aw9-kind .i3d { width: 52px; height: 52px; object-fit: contain; }
+.aw9-kind b { font: 600 17px/1.1 Fredoka, sans-serif; }
+.aw9-kind small { font-size: 12.5px; color: #8b6e55; line-height: 1.3; }
+.aw9-drop { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 16px 12px; border-radius: 22px; border: 2.5px dashed #e3c79f; background: #fff8ee; color: #5b3d22; }
+.aw9-drop .i3d { width: 44px; height: 44px; object-fit: contain; }
+.aw9-drop b { font: 600 18px Fredoka, sans-serif; } .aw9-drop small { color: #8b6e55; font-size: 13px; }
+.aw9-files { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.aw9-files li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 8px 10px; box-shadow: 0 3px 0 rgba(120, 90, 60, .1); }
+.aw9-fe { font-size: 22px; } .aw9-fn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.aw9-fn b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .aw9-fn small { color: #8b6e55; font-size: 12.5px; }
+.aw9-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #fbeee0; color: #8b5a33; font-weight: 900; flex: 0 0 auto; }
+.aw9-go { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; min-height: 56px; border: 0; border-radius: 20px;
+  background: #5fb971; color: #fff; font: 600 20px Fredoka, sans-serif; box-shadow: 0 5px 0 #3f9152; }
+.aw9-go:active { transform: translateY(3px); box-shadow: 0 2px 0 #3f9152; }
+.aw9-go .i3d { width: 30px; height: 30px; object-fit: contain; }
+.aw9-close { display: block; margin: 10px auto 0; background: none; border: 0; color: #8b6e55; font: 800 15px Nunito, sans-serif; min-height: 40px; padding: 0 16px; }
+.aw9-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.aw9-sum span { display: flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 999px; font: 700 13px Nunito, sans-serif; }
+.aw9-sum b { font: 600 18px Fredoka, sans-serif; }
+.aw9-sum .ok { background: #e3f2e2; color: #2e7d4f; } .aw9-sum .cl { background: #fdecc8; color: #9a5a00; }
+.aw9-sum .no { background: #fde3e0; color: #b03a2e; } .aw9-sum .ot { background: #efe7dc; color: #6b5a48; }
+.aw9-sub { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font: 600 20px Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-sub .i3d { width: 34px; height: 34px; object-fit: contain; }
+ul.list.aw9-topics { display: grid; gap: 10px; border: 0; }
+ul.list.aw9-topics > li { background: #fff; border: 0; border-radius: 18px; padding: 10px 12px; box-shadow: 0 3px 0 rgba(120, 90, 60, .12); border-left: 6px solid #eadbc8; }
+ul.list.aw9-topics > li.aw9-ok { border-left-color: #6cbf7f; } ul.list.aw9-topics > li.aw9-cl { border-left-color: #f2b14c; }
+ul.list.aw9-topics > li.aw9-no { border-left-color: #e26a5c; background: #fff6f5; } ul.list.aw9-topics > li.aw9-oth { border-left-color: #c9b8a3; }
+.aw9-topics .checkline { align-items: flex-start; gap: 12px; }
+.aw9-topics .checkline b { font: 600 17px/1.2 Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-topics .checkline small { display: block; margin-top: 3px; }
+.aw9-topics input[type=checkbox] { width: 24px; height: 24px; accent-color: #5fb971; flex: 0 0 auto; margin-top: 2px; }
+.aw9 .aw-ch { font-family: Nunito, sans-serif; }

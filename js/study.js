@@ -393,32 +393,36 @@ function openUpload(sid) {
   $("aiWorkModal").hidden = false;
   drawUpload();
 }
+const img3d = (n, cls) => h("img", { class: "i3d" + (cls ? " " + cls : ""), src: `icons/3d/${n}.png`, alt: "" });   // (🎨 v274 a clay picture as a node)
 function closeWork() { $("aiWorkModal").hidden = true; aw = null; }   // (📚 files kept already stay in 📂 Files)
 function drawUpload() {
   if (!aw) return;
   const s = schoolOf(aw.kid), f = aw.sid && s.subjects[aw.sid], body = [];
-  $("awTitle").textContent = f ? `⬆️ Upload topic · ${f.emoji} ${f.name}` : "⬆️ Upload topic";
-  if (!aw.kind) body.push(h("p", { class: "print-hint" }, "What is this file for?"),
-    h("div", { class: "aw-kinds" },
-      h("button", { type: "button", class: "aw-kind", data: { awkind: "curr" } }, h("span", { class: "e" }, "📚"), h("b", null, "Add to curriculum"), h("small", null, "Keep it in 📂 Files and add its topics")),
-      h("button", { type: "button", class: "aw-kind", data: { awkind: "instant" } }, h("span", { class: "e" }, "⚡"), h("b", null, "Instant worksheet"), h("small", null, "A worksheet on it right now. The file isn't kept."))),
-    h("div", { class: "btnrow" }, h("button", { type: "button", data: { awclose: "" } }, "Close")));
+  // 🎨 v274 (Broo2a): the School design: clay pictures, Fredoka headings, white rounded cards, one big green button
+  $("aiWorkModal").classList.add("aw9");
+  $("awTitle").replaceChildren(img3d(f ? subjectIcon3d(f.name) : "t-upload", "aw9-ic"), h("span", { class: "aw9-t" }, h("b", null, "Upload topic"),
+    h("small", null, [f && f.name, kidNameOf(aw.kid)].filter(Boolean).join(" · "))));
+  if (!aw.kind) body.push(h("p", { class: "aw9-hint" }, "What is this file for?"),
+    h("div", { class: "aw9-kinds" },
+      h("button", { type: "button", class: "aw9-kind", data: { awkind: "curr" } }, img3d("k-topics"), h("b", null, "Add to my topics"), h("small", null, "Kept in Files. Its topics are matched to the official list.")),
+      h("button", { type: "button", class: "aw9-kind", data: { awkind: "instant" } }, img3d("t-worksheets"), h("b", null, "Instant worksheet"), h("small", null, "A worksheet on it now. The file isn't kept."))),
+    h("button", { type: "button", class: "aw9-close", data: { awclose: "" } }, "Close"));
   else if (aw.result) body.push(...curriculumReviewNodes(s));
   else {
     const total = aw.items.reduce((n, x) => n + bytesOf(x.url), 0);
-    body.push(h("p", { class: "print-hint" }, aw.kind === "instant" ? "⚡ Add a photo or PDF of what you're learning. I make a worksheet only about it."
-        : f ? `📚 Add the school file (photo, PDF, PowerPoint or Word). I find its ${f.name} topics.`
-        : "📚 Add a newsletter, a school review or school work. I find the topics for every subject, and the school dates."),
-      h("div", { class: "sc-photo-row", style: "margin:12px 0 4px" }, h("button", { type: "button", class: "pill", data: { awpick: "" } }, "📷 Add photos or PDF"),
-        h("span", { class: "ai-size" }, aw.items.length ? `${aw.items.length} ${aw.items.length === 1 ? "file" : "files"} · ${sizeText(total)}` : "")),
-      aw.items.length ? h("ul", { class: "list" }, aw.items.map((x, i) => h("li", null, h("span", { class: "uemoji" }, FILE_EMOJI[x.kind]),
-        h("div", { class: "what" }, x.name, h("small", null, sizeText(x.size) + (aw.kind === "instant" ? " · not kept" : x.id ? " · kept in 📂 Files" : " · too big to keep: only read now"))),
-        h("button", { type: "button", class: "x", "aria-label": "Remove " + x.name, data: { awdel: i } }, "✕")))) : null,
+    body.push(h("p", { class: "aw9-hint" }, aw.kind === "instant" ? "Add a photo or PDF of what you're learning. I make a worksheet only about it."
+        : f ? `Add the school file (photo, PDF, PowerPoint or Word). I find its ${f.name} topics and match them to the official list.`
+        : "Add a newsletter, a school review or school work. I find the topics for every subject, and the school dates."),
+      h("button", { type: "button", class: "aw9-drop", data: { awpick: "" } }, img3d("c-plus"), h("b", null, aw.items.length ? "Add more" : "Add photos or PDF"),
+        h("small", null, aw.items.length ? `${aw.items.length} ${aw.items.length === 1 ? "file" : "files"} · ${sizeText(total)}` : "Photo, PDF, PowerPoint or Word")),
+      aw.items.length ? h("ul", { class: "aw9-files" }, aw.items.map((x, i) => h("li", null, h("span", { class: "aw9-fe" }, FILE_EMOJI[x.kind]),
+        h("span", { class: "aw9-fn" }, h("b", null, x.name), h("small", null, sizeText(x.size) + (aw.kind === "instant" ? " · not kept" : x.id ? " · kept in Files" : " · too big to keep: only read now"))),
+        h("button", { type: "button", class: "aw9-x", "aria-label": "Remove " + x.name, data: { awdel: i } }, "✕")))) : null,
       h("div", { class: "err" }, aw.err),
-      h("div", { class: "btnrow" }, aw.kind === "instant"
-        ? h("button", { type: "button", class: "primary", data: { awgo: "", aiwait: "instant" } }, "⚡ Make my worksheet")
-        : h("button", { type: "button", class: "primary", data: { awgo: "", aiwait: "curriculum" } }, "🤖 Find the topics"),
-        h("button", { type: "button", data: { awclose: "" } }, "Close")));
+      aw.kind === "instant"
+        ? h("button", { type: "button", class: "aw9-go", data: { awgo: "", aiwait: "instant" } }, img3d("t-worksheets"), "Make my worksheet")
+        : h("button", { type: "button", class: "aw9-go", data: { awgo: "", aiwait: "curriculum" } }, img3d("k-topics"), "Find the topics"),
+      h("button", { type: "button", class: "aw9-close", data: { awclose: "" } }, "Close"));
   }
   $("awBody").replaceChildren(...body.filter(Boolean));
   showAiWait();
@@ -521,7 +525,11 @@ function cleanCurriculum(s, subs, r) {
 function curriculumReviewNodes(s) {
   const res = aw.result, out = [];
   if (!res.groups.length && !res.events.length) out.push(h("p", { class: "sc-empty" }, "🤖 I couldn't find any topics for these subjects in this file."));
-  else if (res.groups.length) out.push(h("p", { class: "print-hint" }, "☑ Ticked = add it. ☐ Untick = don't add it. Then tap ✅ Add."));
+  else if (res.groups.length) { const all = res.groups.flatMap(g => g.topics.filter(t => !t.same)), n = fn => all.filter(fn).length;
+    const ok = n(t => t.sure === "clear" && t.code), close = n(t => t.sure === "probable"), red = n(t => t.off), oth = n(t => t.other);
+    out.push(h("p", { class: "aw9-hint" }, "Ticked topics are added. Then tap Add."),
+      (ok || close || red || oth) ? h("div", { class: "aw9-sum" }, ok ? h("span", { class: "ok" }, h("b", null, String(ok)), "match") : null, close ? h("span", { class: "cl" }, h("b", null, String(close)), "close") : null,
+        red ? h("span", { class: "no" }, h("b", null, String(red)), "not in list") : null, oth ? h("span", { class: "ot" }, h("b", null, String(oth)), "other") : null) : null); }
   // ⚠️ v205: topics that are not in the kid's official curriculum (a file of another kid or another year?)
   const offN = res.groups.reduce((n, g) => n + g.topics.filter(t => t.off).length, 0);
   const sibs0 = eventSiblings(aw.kid);
@@ -534,9 +542,10 @@ function curriculumReviewNodes(s) {
     gradeOf(aw.kid) ? ` (${gradeOf(aw.kid)})` : ""}. Is this the right kid's file? Untick ${offN === 1 ? "it" : "them"} if ${offN === 1 ? "it's" : "they're"} wrong.`));
   res.groups.forEach((g, gi) => {
     const f = s.subjects[g.sid];
-    out.push(h("h3", { class: "ph-group" }, `${f.emoji} ${f.name}`),
-      h("ul", { class: "list aw-topics" }, g.topics.map((t, ti) => { const old = t.same && s.curr[t.same];
-        return h("li", { class: old ? "aw-same" : null }, h("label", { class: "checkline" },
+    out.push(h("h3", { class: "aw9-sub" }, img3d(subjectIcon3d(f.name)), f.name),
+      h("ul", { class: "list aw-topics aw9-topics" }, g.topics.map((t, ti) => { const old = t.same && s.curr[t.same];
+        const st = old ? "same" : t.other ? "oth" : t.off ? "no" : t.sure === "probable" ? "cl" : t.offName ? "ok" : "";
+        return h("li", { class: `aw9-row ${st ? "aw9-" + st : ""}${old ? " aw-same" : ""}` }, h("label", { class: "checkline" },
           !old && t.sure === "probable" ? h("span", { class: "aw-pickdot", "aria-hidden": "true" }, "≈")
             : h("input", { type: "checkbox", checked: t.on || !!old, ...(old ? { disabled: true } : {}), data: { awt: gi + "|" + ti } }),
           h("span", null, h("b", null, t.title), old ? h("small", null, `✅ Already added${lowerT(old.title) === lowerT(t.title) ? "" : ` as “${old.title}”`}`)
@@ -551,14 +560,14 @@ function curriculumReviewNodes(s) {
   });
   const sibs = eventSiblings(aw.kid), sibNames = sibs.map(kidNameOf).join(" & ");
   if (res.events.length && sibs.length) out.push(noSchoolNote());
-  if (res.events.length) out.push(h("h3", { class: "ph-group" }, "📅 Add to calendar"),
-    h("ul", { class: "list" }, res.events.map((e, i) => h("li", null, h("label", { class: "checkline" }, h("input", { type: "checkbox", checked: e.on, data: { awe: i } }),
+  if (res.events.length) out.push(h("h3", { class: "aw9-sub" }, img3d("c-calendar"), "Add to calendar"),
+    h("ul", { class: "list aw9-topics" }, res.events.map((e, i) => h("li", null, h("label", { class: "checkline" }, h("input", { type: "checkbox", checked: e.on, data: { awe: i } }),
       h("span", null, h("b", null, `📌 ${shortDate(e.date)}${e.time ? " · " + clock(toMin(e.time), true) : ""}`), " " + e.title)),
       sibs.length ? h("label", { class: "checkline aw-all" }, h("input", { type: "checkbox", checked: !!e.all, data: { awall: i } }),
         h("small", null, `👨‍👩‍👧 Also for ${sibNames}`)) : null))));
   out.push(h("div", { class: "err" }, aw.err),
-    h("div", { class: "btnrow" }, res.groups.length || res.events.length ? h("button", { type: "button", class: "primary", data: { awadd: "" } }, "✅ Add") : null,
-      h("button", { type: "button", data: { awclose: "" } }, "Close")));
+    res.groups.length || res.events.length ? h("button", { type: "button", class: "aw9-go", data: { awadd: "" } }, img3d("c-check"), "Add") : null,
+    h("button", { type: "button", class: "aw9-close", data: { awclose: "" } }, "Close"));
   return out;
 }
 // ✅ Add: the ticked topics go into their OWN subjects; an unticked "already there" one gets the file and moves to the top (today);
