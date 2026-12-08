@@ -424,7 +424,10 @@ function fillPrayer() {
   if (document.activeElement !== $("prCity")) $("prCity").value = p.city;
   if (document.activeElement !== $("prLat")) $("prLat").value = p.lat;
   if (document.activeElement !== $("prLng")) $("prLng").value = p.lng;
-  $("prToday").textContent = on ? `Today in ${p.city || "our city"}: ${prayerTodayText()}` : "";
+  // (🎨 v285 Broo2a's theme: "Today in …" then a coloured box per prayer: name, big time, am/pm)
+  const pl = on ? prayerTimes(new Date()) : [];
+  $("prToday").innerHTML = !on ? "" : pl.length ? `<b class="pr9-day">Today in ${safe(p.city || "our city")}</b><span class="pr9-times">${pl.map((x, i) => { const [t, ap] = clock(x.start, true).split(" ");
+    return `<span class="pr9-t pr9-c${i % 5}"><small>${safe(x.name)}</small><b>${t}</b><small>${(ap || "").toLowerCase()}</small></span>`; }).join("")}</span>` : safe(prayerTodayText());
 }
 // A person's own prayer choice: kept right away. (If other Settings changes aren't saved yet, it's saved with them.)
 function setMyPrayer(change) {

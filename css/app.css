@@ -6475,3 +6475,25 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 #rtCard .daypick { flex-wrap: nowrap; gap: 4px; } #rtCard .daypick label { flex: 1 1 0; min-width: 0; } #rtCard .daypick span { display: block; padding: 7px 0; text-align: center; }
 #rtCard .rt-form .btnrow button.primary { border: 0 !important; box-shadow: 0 4px 0 #3f74b8 !important; background-image: linear-gradient(180deg, #84b2ea, #5f97db) !important; }
 #rtCard .rt-form .btnrow button.primary::before, #rtCard .rt-form .btnrow button.primary::after { display: none !important; }
+/* 🧠 Planning + 🕌 Prayer times (pictures 8, 9) */
+.card.pl9 .setting { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 2px solid #f0e6d8; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #ece0cf; }
+.card.pl9 .setting label { flex: 1; font: 500 18px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pl9 .setting label small { display: block; font: 500 15px Fredoka, Nunito, sans-serif; color: #7a6250; }
+.card.pl9 #maxTogether { flex: none; width: 76px; min-height: 58px; border: 2px solid #eadcc6; border-radius: 18px; background: linear-gradient(180deg, #fffaf2, #f5ecdf); box-shadow: 0 3px 0 #e0d0b8; text-align: center; font: 500 22px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pl9 .pl9-note, .card.pr9 .pr9-note { display: flex; gap: 10px; margin-top: 12px !important; padding: 12px 14px; border-radius: 18px; background: #fdf0d2; font: 500 14.5px/1.45 Fredoka, Nunito, sans-serif; color: #5c422b; }
+.pl9-i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #f1c95e; display: grid; place-items: center; font: 700 13px Fredoka, Nunito, sans-serif; color: #6b4a10; }
+.card.pr9 .pray-seg { display: flex; padding: 5px; border-radius: 999px; background: #f1e6d6; }
+.card.pr9 .pray-seg button { flex: 1; min-height: 48px; border: 0; border-radius: 999px; background: transparent !important; box-shadow: none; font: 500 18px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.card.pr9 .pray-seg button.on { background: linear-gradient(180deg, #86cc8a, #62b469) !important; box-shadow: 0 3px 0 #3f8f48; color: #fff; }
+.card.pr9 .checkline { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid #f0e6d8; border-radius: 18px; background: #fff; font: 500 16px/1.35 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pr9 .checkline input { width: 26px; height: 26px; accent-color: #5f97db; flex: none; }
+.card.pr9 label.small { font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pr9 input[type=text], .card.pr9 input[type=number] { min-height: 50px; border: 2px solid #eadcc6; border-radius: 18px; background: #fff; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pr9 #prDefault { display: inline-flex; padding: 8px 16px; border-radius: 999px; background: #dde9f8; box-shadow: 0 3px 0 #b3cbea; font: 500 16px Fredoka, Nunito, sans-serif; color: #2f5f96; text-decoration: none; }
+.pr9-day { display: block; margin: 8px 0 8px; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.pr9-times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pr9-t { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border-radius: 16px; text-align: center; }
+.pr9-t small { font: 500 12.5px Fredoka, Nunito, sans-serif; } .pr9-t b { font: 500 19px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.pr9-c0 { background: #e2edfb; box-shadow: 0 3px 0 #b8cde9; color: #3f6596; } .pr9-c1 { background: #fdf0c4; box-shadow: 0 3px 0 #e8cf78; color: #8a6510; } .pr9-c2 { background: #e3f3dc; box-shadow: 0 3px 0 #b5d9a6; color: #3d7a35; } .pr9-c3 { background: #fde3d6; box-shadow: 0 3px 0 #f0bba3; color: #b0532c; } .pr9-c4 { background: #ece4fa; box-shadow: 0 3px 0 #cbbbe9; color: #6a4aa8; }
+@media (max-width: 370px) { .pr9-t b { font-size: 16px; } .pr9-times { gap: 4px; } }
+.card.pr9 .pray-seg button.on[data-prmine="off"] { background: #fff !important; box-shadow: 0 3px 0 #ddd0bd; color: #3b2a1e; }

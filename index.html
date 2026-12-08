@@ -307,14 +307,14 @@
         <div id="freeRows"></div>
       </div>
       <!-- Planning -->
-      <div class="card" style="margin-top:18px">
+      <div class="card pl9" style="margin-top:18px">
         <h2>🧠 Planning</h2>
         <div class="setting" style="margin-top:10px">
-          <label for="maxTogether">Max activities at the same time (for one person)</label>
+          <label for="maxTogether">Max activities at the same time <small>(for one person)</small></label>
           <input type="number" id="maxTogether" min="1" max="5" value="2">
         </div>
-        <p class="hint" style="margin:8px 0 0">One person is only in two activities at once if you allowed them together.
-          Different people can always do different things at the same time.</p>
+        <p class="hint pl9-note" style="margin:8px 0 0"><span class="pl9-i" aria-hidden="true">i</span><span>One person is only in two activities at once if you allowed them together.
+          Different people can always do different things at the same time.</span></p>
       </div>
       <!-- ⭐ When the Shining Star is announced (parents) -->
       <div class="card" id="starCard" style="margin-top:18px">
@@ -346,9 +346,9 @@
         </div>
       </div>
       <!-- 🕌 Prayer times: each person's own choice (every person can open Settings for this card) -->
-      <div class="card for-all" style="margin-top:18px">
+      <div class="card for-all pr9" style="margin-top:18px">
         <h2>🕌 Prayer times</h2>
-        <p class="hint">A thin 🕌 line with the time on your calendar. It doesn't block anything: activities stay where they are.
+        <p class="hint pr9-note">A thin 🕌 line with the time on your calendar. It doesn't block anything: activities stay where they are.
           This is just for you, on all your devices.</p>
         <div class="seg pray-seg" id="prMine"></div>
         <label class="checkline"><input type="checkbox" id="prRemind"> 🔔 Remind me when it's prayer time (while the app is open)</label>
