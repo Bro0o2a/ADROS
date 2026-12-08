@@ -837,7 +837,7 @@ const FREE_KEY = SAVE_KEY + ".freeIdeas.";   // (this device: the kinds each kid
 function freePicks(id) { try { return JSON.parse(localStorage.getItem(FREE_KEY + id)) || {}; } catch (e) { return {}; } }
 let freeBox = null;   // the open box: { kid, kind (null = the kinds), spin }
 function freeKindsFor(u, spin) {
-  const loves = Object.values(u.loves || {}).join(" "), liked = new Set(FREE_LIKES.filter(([re]) => re.test(loves)).flatMap(([, ks]) => ks));
+  const loves = loveItems(u).join(" "), liked = new Set(FREE_LIKES.filter(([re]) => re.test(loves)).flatMap(([, ks]) => ks));
   const picks = freePicks(u.id), seed = freeSeed(`${u.id}|${todayYmd()}|${spin}`);
   const score = k => (liked.has(k.id) ? 3 : 0) + Math.min(3, (picks[k.id] || 0) / 2) + (freeSeed(k.id + seed) % 100) / 40;
   return FREE_KINDS.filter(k => k.ideas[freeBand(u)]).sort((a, b) => score(b) - score(a)).slice(0, 6);
