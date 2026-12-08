@@ -865,9 +865,12 @@ function subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns) {
       ? (last != null ? `${sparkSvg(wk, tr.col)}<small style="color:${tr.col}">${tr.arrow} ${last}%${tr.diff ? ` · ${tr.diff > 0 ? "up" : "down"} ${Math.abs(tr.diff)}%${tr.diff > 0 ? " 🎉" : ""}` : ""}</small>` : `<small>No marks yet</small>`)
       : `<small>${safe(subjectSecLine(x.id, s, f, all, todo))}</small>`}</button>`;
   const tiles = `<div class="sj7-tiles">${secs.filter(x => TILE[x.id]).map(tile).join("")}</div>`;
-  const extras = parent || edBtns ? `<div class="sj7-extra">${secs.filter(x => !TILE[x.id]).map(x => `<button class="pill" data-stsec="${x.id}">${x.emoji} ${x.label}</button>`).join("")}${edBtns}</div>` : "";
+  // (🎨 v287 Broo2a "more organized": the extra pages = equal tiles 3 a row; ✏️ Edit / 🗑️ Delete = a small row of their own; the coach tip = a yellow card with a title)
+  const more = secs.filter(x => !TILE[x.id]);
+  const extras = (parent && more.length ? `<div class="sj7-extra so9-grid">${more.map(x => `<button class="so9-b" data-stsec="${x.id}"><span class="so9-e" aria-hidden="true">${x.emoji}</span><b>${x.label}</b></button>`).join("")}</div>` : "")
+    + (edBtns ? `<div class="so9-ed">${edBtns}</div>` : "");
   const tipW = checkedOf(schoolKid, f.name).find(w => coachTipOf(w));
-  const tip = tipW ? `<div class="sj7-tip">${face(point)}<p>Coach tip: ${safe(coachTipOf(tipW))}</p></div>` : "";
+  const tip = tipW ? `<div class="sj7-tip so9-tip"><div class="so9-th">${face(point)}<b>Coach's tip</b></div><p>${safe(coachTipOf(tipW))}</p></div>` : "";
   return first + make + tiles + extras + tip;
 }
 // ✏️ Make a worksheet for this subject (the topic picker opens with the subject already chosen)
@@ -935,7 +938,11 @@ function wsGroupedHtml(s, all) {
   const has = w => w.answers.some(x => s.files[x]), byNew = (a, b) => String(b.date || "").localeCompare(String(a.date || ""));
   const groups = [["todo", "✏️ To do", all.filter(w => !w.check && !has(w)).sort(byNew)], ["wait", "⏳ Waiting for check", all.filter(w => !w.check && has(w)).sort(byNew)],
     ["done", "✅ Checked", all.filter(w => w.check).sort((a, b) => String(b.check.at || b.date || "").localeCompare(String(a.check.at || a.date || "")))]];
-  return groups.filter(g => g[2].length).map(([k, title, list]) => `<div class="card wsg wsg-${k}"><div class="wsg-head"><h2>${title}</h2><span class="wsg-n">${list.length}</span></div>
+  // (🎨 v287 Broo2a: in the All worksheets look: the kid's face says how many + the average, each worksheet a soft card in the subject's colour with its picture)
+  const u = userById(schoolKid), face = charPic(u, "happy"), subj = all[0].subject || "", col = SUBJ_TILE_COL[subjectIcon3d(subj)] || ["#fbefdc", "#e9cfa6"];
+  const done = all.filter(w => w.check), avg = done.length ? Math.round(done.reduce((n, w) => n + wsPct(w), 0) / done.length) : null;
+  const say = `<div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${all.length} ${all.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>`;
+  return say + groups.filter(g => g[2].length).map(([k, title, list]) => `<div class="card wsg wsg-${k} wg9" style="--aw-bg:${col[0]};--aw-edge:${col[1]}"><div class="wsg-head"><h2>${title}</h2><span class="wsg-n">${list.length}</span></div>
     ${aiMount(() => h("ul", { class: "wsg-list" }, list.map(w => wsNiceNode(s, w, k))))}</div>`).join("");
 }
 // (v191: the row says the TOPICS it is about, not where they came from: a worksheet made from an uploaded "Newsletter" said only "Newsletter")
@@ -948,7 +955,7 @@ function wsNiceNode(s, w, k) {
     : k === "wait" && canAct ? [h("button", { class: "primary", data: { wsrow: "check|" + w.id, aiwait: "check|" + w.id } }, "✅ Check now")]
     : [h("button", { data: { wsrow: "answers|" + w.id } }, answersOpen(w) ? "🔑 Answers" : "🔒 Answers")];
   return h("li", { class: "wsg-row" },
-    h("button", { class: "wsg-main", data: { aiopen: "worksheet|" + w.id } }, h("span", { class: "e" }, emoji),
+    h("button", { class: "wsg-main", data: { aiopen: "worksheet|" + w.id } }, h("span", { class: "e wg9-ic" }, h("img", { class: "i3d", src: `icons/3d/${CLAY_SWAP[subjectIcon3d(w.subject || "")] || subjectIcon3d(w.subject || "")}.png`, alt: "" })),
       h("span", { class: "what" }, h("b", null, w.title), h("small", null, [shortDate(w.date), label, madeByParent(w)].filter(Boolean).join(" · ")),
         wsTopicsLine(w, s) ? h("small", { class: "tp" }, wsTopicsLine(w, s)) : null), badge),   // (🎨 v236 the topics on their own short line)
     h("div", { class: "wsg-btns" }, ...act));
