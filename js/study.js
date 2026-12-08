@@ -2649,7 +2649,7 @@ function resultNode(w) {
     c.dadNote ? h("p", { class: "ai-note dad" }, `${userById(DAD).emoji} ${dadName()}: ${c.dadNote}`) : null,
     c.strong_points && c.strong_points.length ? wr9Note("green", "⭐", "Strong: " + c.strong_points.join(" · ")) : null,
     c.weak_points && c.weak_points.length ? wr9Note("pink", "💪", "Practise: " + c.weak_points.join(" · ")) : null,
-    c.coach_tip ? wr9Note("yellow", "🎯", "Coach tip: " + c.coach_tip) : null,
+    coachTipOf(w) ? wr9Note("yellow", "🎯", "Coach tip: " + coachTipOf(w)) : null,
     spellingNode(c),
     // (v274 Broo2a: no ✓ / ✕ question list for parents: "See all answers" has every question with its buttons;
     //  a parent's mistakes are at the top of the page)
@@ -3089,7 +3089,7 @@ async function checkWorksheetNow(wsId) {
 }
 // 🔔 "🦉 Mody · Math: 5/6" + the coach's tip, in the family's What's new (it pops up on the parents' devices)
 function notifyCheck(w, c) {
-  const text = `🦉 ${kidNameOf(w.kid)} · ${w.subject}: ${num(c.score)}/${num(c.max_score)}${c.coach_tip ? " — " + c.coach_tip : ""}`;
+  const text = `🦉 ${kidNameOf(w.kid)} · ${w.subject}: ${num(c.score)}/${num(c.max_score)}${coachTipOf({ ...w, check: c }) ? " — " + coachTipOf({ ...w, check: c }) : ""}`;
   addNews([newsItem("school", text.slice(0, 700), "", w.kid)]);
 }
 // 📚 The study session's result: all its worksheets together (weighted by their points), 🔁 a swapped subject too.

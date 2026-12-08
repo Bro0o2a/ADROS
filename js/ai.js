@@ -967,6 +967,9 @@ const ISLAMIC_SUBJECT = /islam|quran|qur'?an|tarbiya|إسلام|اسلام|دي�
 const isIslamicSubject = name => ISLAMIC_SUBJECT.test(String(name || "")) && !/arabic|عربي/i.test(String(name || ""));
 const islamEnglish = (kid, subject) => isIslamicSubject(subject) && (learnRead(kid, subject) || {}).lang === "en";
 const isArabicWs = w => w.lang === "ar" || (w.lang !== "en" && isArabicSubject(w.subject));
+// 🦉 (Broo2a): the coach tip of an ENGLISH worksheet that the AI still wrote in Arabic (Arabic on the paper pulled it) is not shown
+const coachTipOf = w => { const t = String((w && w.check && w.check.coach_tip) || "");
+  if (!t || isArabicWs(w)) return t; const ar = (t.match(/[\u0600-\u06FF]/g) || []).length, en = (t.match(/[A-Za-z]/g) || []).length; return ar > en ? "" : t; };
 const TR_KEY = SAVE_KEY + ".translate.";
 const translateOn = kid => { try { return localStorage.getItem(TR_KEY + kid) === "1"; } catch (e) { return false; } };
 const setTranslate = (kid, on) => { try { localStorage.setItem(TR_KEY + kid, on ? "1" : "0"); } catch (e) {} };

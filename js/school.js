@@ -866,8 +866,8 @@ function subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns) {
       : `<small>${safe(subjectSecLine(x.id, s, f, all, todo))}</small>`}</button>`;
   const tiles = `<div class="sj7-tiles">${secs.filter(x => TILE[x.id]).map(tile).join("")}</div>`;
   const extras = parent || edBtns ? `<div class="sj7-extra">${secs.filter(x => !TILE[x.id]).map(x => `<button class="pill" data-stsec="${x.id}">${x.emoji} ${x.label}</button>`).join("")}${edBtns}</div>` : "";
-  const tipW = checkedOf(schoolKid, f.name).find(w => w.check.coach_tip);
-  const tip = tipW ? `<div class="sj7-tip">${face(point)}<p>Coach tip: ${safe(tipW.check.coach_tip)}</p></div>` : "";
+  const tipW = checkedOf(schoolKid, f.name).find(w => coachTipOf(w));
+  const tip = tipW ? `<div class="sj7-tip">${face(point)}<p>Coach tip: ${safe(coachTipOf(tipW))}</p></div>` : "";
   return first + make + tiles + extras + tip;
 }
 // ✏️ Make a worksheet for this subject (the topic picker opens with the subject already chosen)
@@ -1002,7 +1002,7 @@ function levelBannerHtml() {
 
 // 👨‍👩‍👧 Parents only: 🦉 the latest coach's tip and the % by part
 function parentExtrasNode(s, list) {
-  const parts = new Map(), tip = list.find(w => w.check.coach_tip);
+  const parts = new Map(), tip = list.find(w => coachTipOf(w));
   list.forEach(w => {
     const name = partOf(w, s), k = name.toLowerCase();
     if (!parts.has(k)) parts.set(k, { name, list: [] });
@@ -1011,7 +1011,7 @@ function parentExtrasNode(s, list) {
   return h("div", { class: "sc-ov sc-parent" },
     // (🎨 v281 Broo2a's design, picture 7: a yellow Coach's tip card with the kid's round face and the tip in a white box; "By part" green with white rows)
     tip ? h("div", { class: "card bd-card sc-tip ct9" }, h("div", { class: "ct9-head" }, charPic(userById(schoolKid), "happy") ? h("span", { class: "wr9-face" }, h("img", { src: charPic(userById(schoolKid), "happy"), alt: "" })) : null, h("h2", null, "Coach's tip")),
-      h("p", { class: "ct9-box" }, tip.check.coach_tip),
+      h("p", { class: "ct9-box" }, coachTipOf(tip)),
       h("small", { class: "ct9-when" }, h("span", { "aria-hidden": "true" }, "📅"), ` ${shortDate(tip.check.at)} · ${partOf(tip, s)}`)) : null,
     h("div", { class: "card bd-card bp9" }, h("h2", null, "By part"), [...parts.values()].map(p => {
       const a = avgPct(p.list);
