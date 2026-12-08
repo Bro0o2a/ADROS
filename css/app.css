@@ -6320,3 +6320,18 @@ ul.list.awl9-list, ul.list.awl9-list li { border: none !important; box-shadow: n
 .wt9 .wt-side { min-height: 52px; padding: 0 16px; border: 2px solid #efe3d2; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #e6d7c3; font: 500 18px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
 .wt9 .btnrow { margin-top: 14px; }
 .wt9 button.wt9-week { flex-direction: row; gap: 10px; width: 100%; min-height: 58px; border: 2px solid #efe3d2; border-radius: 999px; background: #fffaf2; box-shadow: 0 4px 0 #e6d7c3; font: 500 19px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+
+/* 🎒 v281 Kid page "school" in Broo2a's design (picture 20) */
+.card.rp-card.ks9 { padding: 18px 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.ks9 h2 { display: flex; align-items: center; gap: 10px; font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .ks9 h2::before { display: none !important; }
+.ks9 .rp-nums { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.ks9 .rp-num { padding: 16px 6px 14px; border-radius: 22px; text-align: center; }
+.ks9 .rp-num b { display: block; font: 500 38px/1.1 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.ks9 .rp-num small { font: 500 16px Fredoka, Nunito, sans-serif; color: #5a4030; }
+.ks9 .rp-num:nth-child(1) { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 5px 0 #a9c4ea; }
+.ks9 .rp-num:nth-child(2) { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 5px 0 #a8d197; }
+.ks9 .rp-num:nth-child(3) { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 5px 0 #e2c15c; }
+.ks9 .rp-num:nth-child(4) { background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 5px 0 #eeb0bb; }
+.ks9 .btnrow { margin-top: 16px; }
+.ks9 button.ks9-open { width: 100%; min-height: 58px; border: none; border-radius: 999px; background: linear-gradient(180deg, #b9d4f5, #8fb5e8) !important; box-shadow: 0 5px 0 #6c92c8; font: 500 19px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.ks9 button.ks9-open { font: 500 19px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; min-height: 58px !important; }

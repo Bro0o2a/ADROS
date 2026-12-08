@@ -672,8 +672,10 @@ function kidSectionHtml(k, sec) {
     points: () => `<p class="hint ks-intro">Each subject in a few words, from ${safe(k.name)}'s checked worksheets.</p>${kidSubjectsHtml(k.id)}`,
     tasks: () => `<div class="card rp-card"><h2>✅ Tasks this week</h2><div class="rp-nums">${x.tasksPct != null ? big(x.tasksPct + "%", `of planned activities done (${x.done} of ${x.planned})`) : big("–", "no planned activities this week")}</div>
         <div class="btnrow"><button class="pill" data-viewcal="${safe(k.id)}">📅 The week</button></div></div>${dutyRowsCardHtml([k], `✅ Did ${safe(k.name)} do the duties on time today?`)}`,
-    school: () => `<div class="card rp-card"><h2>🎒 School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
-        <div class="btnrow"><button class="primary" data-school="${safe(k.id)}">🎒 Open ${safe(k.name)}'s School</button></div></div>`,
+    // (🎨 v281 Broo2a's design, picture 20: the kid's face says how the week goes, 4 coloured boxes, a blue Open button)
+    school: () => `<div class="kt9-say awl9-say"><span class="wr9-face">${charPic(k, "happy") ? `<img src="${charPic(k, "happy")}" alt="">` : safe(k.emoji)}</span><p><b>${x.sheets + x.files >= 5 ? "Busy school week!" : x.sheets + x.files ? "Good start this week!" : "A quiet school week so far."}</b></p></div>
+      <div class="card rp-card ks9"><h2><span aria-hidden="true">🎒</span> School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
+        <div class="btnrow"><button class="primary ks9-open" data-school="${safe(k.id)}"><span aria-hidden="true">🎒</span> Open ${safe(k.name)}'s School</button></div></div>`,
     work: () => kidWork9Html(k, items, mine),
     moods: () => `${feat("diary") ? `<div class="card"><h2>📔 Moods this week</h2><div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>
       <div class="btnrow"><button class="pill" data-dyopen="${safe(k.id)}">📔 ${safe(k.name)}'s day</button></div></div>` : ""}${wishesListHtml(k.id)}`,
