@@ -89,14 +89,15 @@ function drawMe() {
       ${canEdit ? `<details class="mp9-pick me3-pick" id="mpPick"><summary>${mine ? "Choose my character" : `Choose ${safe(u.name)}'s character`}<span aria-hidden="true">›</span></summary>${avatarPickHtml(u)}</details>` : ""}
     </div>
     ${canEdit ? "" : `<p class="me-lock">🔒 ${isParentId(u.id) ? `Only ${safe(u.name)} can change this profile.` : `Only ${safe(u.name)} or a parent can change this profile.`}</p>`}
-    ${bday}${lovesCard}
+    ${lovesCard}
+    ${canEdit ? `<h2 class="mp9-sech">${mine ? "My settings" : `Settings for ${safe(u.name)}`}</h2>${mpTilesHtml(u)}` : ""}
     ${kid ? schoolBasicsHtml(u.id, isParentDevice()) : ""}
     ${kid ? `<div class="card me-card"><h2>📅 This week</h2>${scoreBlockHtml(scoreOf(u.id))}<ul class="me-list">
       ${st.pct != null ? `<li><span>✅ Tasks done</span><b>${st.pct}% <small>(${st.done} of ${st.planned})</small></b></li>` : ""}
       <li><span>⭐ Habit ticks</span><b>${st.ticks}</b></li>
       ${(f => f.count ? `<li><span>⭐ Free study</span><b>${f.count} ${f.count === 1 ? "worksheet" : "worksheets"}, ${f.points} points</b></li>` : "")(freeStudy(u.id))}</ul>
       ${feat("diary") && canSeeMood(u.id) ? `<div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>` : ""}</div>${dayGraphHtml(u, colorsOf(u).color)}` : ""}
-    ${canEdit ? `<button class="mp9-setbtn" data-meedit>${mine ? "My settings" : `Settings for ${safe(u.name)}`}</button>` : ""}`;   // (🚪 Sign out: top right of every screen)
+    ${bday}`;   // (🎂 v281 Broo2a: the birthday card with the character and balloons at the bottom of the page)   // (🚪 Sign out: top right of every screen)
 }
 // ⚙️ My settings (its own page) and its 5 small pages
 const mpKids = () => data.users.filter(x => !isParentId(x.id));
@@ -111,17 +112,7 @@ function drawMeSettings(u) {
   const page = meEdit;
   let html = "";
   if (page === "menu") {
-    const tile = (go, pic, title, sub, tone, badge = "", wide = false) => `<button class="mp9-tile mp9-${tone}${wide ? " mp9-wide" : ""}" data-mepage="${go}">
-        ${badge ? `<span class="mp9-badge">${badge}</span>` : ""}${mpPic(pic)}<span class="mp9-tt"><b>${title}</b><small>${sub}</small></span></button>`;
-    const spark = hasSpark(u.id), school = mpSchoolOk(u);
-    html = `${head("star", mine ? "My settings" : `Settings for ${safe(u.name)}`, "Pick one thing to change")}${bub("What do you want to change?")}
-      <div class="mp9-tiles">
-        ${tile("name", "palette", "Name and colour", `${safe(u.name)} · ${safe(u.color || "")}`, "butter")}
-        ${tile("birthday", "balloons", "Birthday", bd ? `${bd.label} · ${bd.days === 0 ? "today!" : `${bd.days} ${bd.days === 1 ? "day" : "days"}`}` : "Add it", "blue")}
-        ${tile("loves", "heart", lovesTitle(u), safe(loves.slice(0, 3).join(", ")) || "Add some", "pink", "", !spark)}
-        ${spark ? tile("spark", "star", mine ? "My Spark" : `${safe(u.name)}'s Spark`, u.buddy ? safe(sparkName(u, true)) : "Pick your Spark", "lilac", "kids") : ""}
-        ${school ? tile("school", "school", "School and subjects", isParentId(u.id) ? "Choose the school and subjects for a kid" : `${safe(u.name)}'s school and subjects`, "green", "parents", true) : ""}
-      </div><p class="mp9-foot">Each one opens its own small page with its own Save.</p>`;
+    html = `${head("star", mine ? "My settings" : `Settings for ${safe(u.name)}`, "Pick one thing to change")}${bub("What do you want to change?")}${mpTilesHtml(u)}`;
   } else if (page === "name") {
     const my = mine ? "My" : `${safe(u.name)}'s`;
     html = `${head("palette", "Name and colour", "How you look in the app")}${bub(mine ? "Pick your name and colour!" : `Pick ${safe(u.name)}'s name and colour!`)}
@@ -177,6 +168,19 @@ function drawMeSettings(u) {
       </div>${btns}`;
   }
   $("meBody").innerHTML = html;
+}
+// ⚙️ v280 (Broo2a): the settings tiles sit right on the Me page (no "My settings" button): each opens its small page
+function mpTilesHtml(u) {
+  const mine = u.id === me, bd = birthdayInfo(u.birthday), loves = loveItems(u), spark = hasSpark(u.id), school = mpSchoolOk(u);
+  const tile = (go, pic, title, sub, tone, badge = "", wide = false) => `<button class="mp9-tile mp9-${tone}${wide ? " mp9-wide" : ""}" data-mepage="${go}">
+      ${badge ? `<span class="mp9-badge">${badge}</span>` : ""}${mpPic(pic)}<span class="mp9-tt"><b>${title}</b><small>${sub}</small></span></button>`;
+  return `<div class="mp9-tiles">
+      ${tile("name", "palette", "Name and colour", `${safe(u.name)} · ${safe(u.color || "")}`, "butter")}
+      ${tile("birthday", "balloons", "Birthday", bd ? `${bd.label} · ${bd.days === 0 ? "today!" : `${bd.days} ${bd.days === 1 ? "day" : "days"}`}` : "Add it", "blue")}
+      ${tile("loves", "heart", lovesTitle(u), safe(loves.slice(0, 3).join(", ")) || "Add some", "pink", "", !spark)}
+      ${spark ? tile("spark", "star", mine ? "My Spark" : `${safe(u.name)}'s Spark`, u.buddy ? safe(sparkName(u, true)) : "Pick your Spark", "lilac", "kids") : ""}
+      ${school ? tile("school", "school", "School and subjects", isParentId(u.id) ? "Choose the school and subjects for a kid" : `${safe(u.name)}'s school and subjects`, "green", "parents", true) : ""}
+    </div>`;
 }
 const lovesTitle = u => u.id === me ? "Things I love" : `Things ${safe(u.name)} loves`;
 // 📜 While a pop-up is open (a box, 👋 the tour, 🌱 a level up), the page behind doesn't scroll (see the CSS "EVERY pop-up")
@@ -409,7 +413,7 @@ document.addEventListener("click", e => {
   if ("menotyou" in ds) return askWhichParent(true);   // 👨‍👩‍👧 the family's main login: pick yourself again (this device only)
   // ⚙️ My settings (data-meedit = "") · ✏️ the Birthday card's Edit / ❤️ + Add: straight to that small page (Back = the Me page)
   if ("meedit" in ds) return mpGo(ds.meedit || "menu", false);
-  if (ds.mepage) return mpGo(ds.mepage, "menu");
+  if (ds.mepage) return mpGo(ds.mepage, meEdit === "menu" ? "menu" : false);
   if ("meback" in ds) return mpGo(meEdit === "menu" ? false : meBackTo, false);
   if ("mesave" in ds) return saveMe();
   // ❤️ an idea chip on the Me page: added and saved straight away

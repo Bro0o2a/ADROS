@@ -1552,7 +1552,7 @@ $("scr-school").addEventListener("click", e => {
   if (ds.wsact) return wsAction(ds.wsact);
   if (ds.wsrow) return wsRowAction(ds.wsrow);
   // 👤 Profile / 🏫 School info: the kid's 👤 profile (School info: its ⚙️ settings, where school, year and subjects are)
-  if (ds.scprof) { const [kid, part] = ds.scprof.split("|"); openProfile(kid); if (part === "info" && canEditProfile(kid)) { meEdit = isParentDevice() ? "school" : "menu"; meBackTo = false; render(); } return; }
+  if (ds.scprof) { const [kid, part] = ds.scprof.split("|"); openProfile(kid); if (part === "info" && canEditProfile(kid)) { meEdit = isParentDevice() ? "school" : false; meBackTo = false; render(); } return; }
   if ("profsave" in ds) return saveProfile(false);
   if ("profskip" in ds) return saveProfile(true);
   if ("sylpick" in ds) { aiPick = "syllabus"; $("aiFile").value = ""; return $("aiFile").click(); }
