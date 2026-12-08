@@ -671,9 +671,10 @@ function kidSectionHtml(k, sec) {
         ${stars().includes(k.id) ? `<p>${want && want.text ? `🎁 Gift: <b>${safe(want.text)}</b>${want.ok ? " ✅" : ""}` : "🎁 No gift picked yet."}</p>` : ""}
         <div class="btnrow"><button class="pill" data-go="points">🏆 Points and leaderboard</button></div></div>`,
     score: () => `<div class="card"><h2>🏆 Score this week</h2>${scoreBlockHtml(sc)}${sc.free && sc.free.count ? `<p class="kid-free">${freeLine(sc.free)}</p>` : ""}</div>${dayGraphHtml(k, c.color)}`,
-    study: () => `<div class="card rp-card"><h2>📚 Study per subject</h2><p class="rp-free">📚 Sessions: ${sc.sp ? sc.sp.study + "%" : "–"} · 📝 Worksheet marks: ${sc.wsCount ? sc.marks + "%" : "–"} · 🏫 School marks: ${typedMarksText(x.typed)}${
-        sc.free.count ? ` <small>(${sc.free.count} ${sc.free.count === 1 ? "worksheet" : "worksheets"}, ${sc.free.points} points)</small>` : ""}</p>${studyTableHtml(k.id, null)}</div>
-      <div class="card rp-card"><h2>🎒 Topics</h2>${topicsSummaryHtml(k.id)}</div>`,
+    // (🎨 v281 Broo2a's design, pictures 12 + 10: white pills for the 3 numbers, the table in a white box with coloured pills; Topics per subject in colour cards)
+    study: () => `<div class="card rp-card st9"><h2>Study per subject</h2><div class="st9-pills"><span><span aria-hidden="true">📚</span> Sessions: ${sc.sp ? sc.sp.study + "%" : "–"}</span><span><span aria-hidden="true">✅</span> Worksheet marks: ${sc.wsCount ? sc.marks + "%" : "–"}</span><span><span aria-hidden="true">🎒</span> School marks: ${typedMarksText(x.typed)}</span></div>${
+        sc.free.count ? `<p class="st9-free">(${sc.free.count} ${sc.free.count === 1 ? "worksheet" : "worksheets"}, ${sc.free.points} points)</p>` : ""}${studyTableHtml(k.id, null)}</div>
+      <h2 class="ks9-h tp9-h">Topics</h2>${topicsSummaryHtml(k.id)}`,
     points: () => `<p class="hint ks-intro">Each subject in a few words, from ${safe(k.name)}'s checked worksheets.</p>${kidSubjectsHtml(k.id)}`,
     tasks: () => `<div class="card rp-card"><h2>✅ Tasks this week</h2><div class="rp-nums">${x.tasksPct != null ? big(x.tasksPct + "%", `of planned activities done (${x.done} of ${x.planned})`) : big("–", "no planned activities this week")}</div>
         <div class="btnrow"><button class="pill" data-viewcal="${safe(k.id)}">📅 The week</button></div></div>${dutyRowsCardHtml([k], `✅ Did ${safe(k.name)} do the duties on time today?`)}`,

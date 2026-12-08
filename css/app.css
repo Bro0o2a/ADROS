@@ -6356,3 +6356,41 @@ ul.list.awl9-list, ul.list.awl9-list li { border: none !important; box-shadow: n
 .ss9-none p b { display: block; color: #3b2a1e; font-size: 18px; }
 .card.ks-card.ss9 { margin: 0 0 16px !important; }
 .ss9 details.ks-more > summary::before { content: "▶ "; font-size: 12px; } .ss9 details.ks-more[open] > summary::before { content: "▼ "; } .ss9 details.ks-more > summary::-webkit-details-marker { display: none; } .ss9 details.ks-more > summary { list-style: none; }
+
+/* 📚 v281 Kid page "study per subject" in Broo2a's design (picture 12) */
+.card.rp-card.st9 { padding: 18px 14px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.st9 h2 { font: 500 26px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .st9 h2::before { display: none !important; }
+.st9-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.st9-pills > span { padding: 8px 14px; border: 2px solid #efe3d2; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #e6d7c3; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.st9-free { margin: 2px 4px 10px; font: 500 14px Fredoka, Nunito, sans-serif; color: #7a6250; }
+.st9 .st-wrap { border: 2px solid #f0e6d8; border-radius: 20px; background: #fff; padding: 4px 8px; overflow-x: auto; }
+.st9 .st-table { width: 100%; border-collapse: collapse; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.st9 .st-table thead th { padding: 8px 4px; font: 500 12.5px/1.2 Fredoka, Nunito, sans-serif; color: #8a6a50; text-align: center; vertical-align: bottom; border-bottom: 2px solid #f0e6d8; }
+.st9 .st-table thead th:first-child { text-align: left; }
+.st9 .st-table tbody th { padding: 10px 4px; text-align: left; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; word-break: break-word; }
+.st9 .st-table tbody td { padding: 10px 3px; text-align: center; }
+.st9 .st-table tbody tr + tr > * { border-top: 2px solid #f4ece1; }
+.st9 .st-table tr.st9-all > * { background: #fff1c4; }
+.st9-v { display: inline-block; min-width: 40px; padding: 3px 8px; border-radius: 999px; font: 500 15px Fredoka, Nunito, sans-serif; }
+.st9-good { background: #d9f1d3; color: #2f6b2c; } .st9-mid { background: #fdecc0; color: #7a5410; } .st9-low { background: #fde0e0; color: #a83232; }
+.st9 .st-hist-title { margin: 16px 4px 8px; font: 500 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; } .st9 .st-hist-title small { font-size: 14px; color: #8a6a50; }
+.st9 .st-hist { background: transparent; } .st9 .st-wrap:has(.st-hist) { background: linear-gradient(180deg, #fffaf0, #fdf0d9); }
+@media (max-width: 400px) { .st9 .st-table, .st9 .st-table tbody th { font-size: 14px; } .st9 .st-table thead th { font-size: 11.5px; } .st9-v { min-width: 34px; padding: 3px 6px; font-size: 14px; } }
+
+/* 🧩 v281 Kid page "topics" in Broo2a's design (picture 10) */
+.ks9-h.tp9-h { margin: 18px 4px 10px; font: 500 30px Fredoka, Nunito, sans-serif; color: #7a3f12; }
+.st-sum.tp9 { margin: 0 0 16px; padding: 14px 12px; border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)); box-shadow: 0 6px 0 var(--aw-edge); }
+.tp9-head { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.tp9-head .awl9-ic { flex: none; width: 52px; height: 52px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
+.tp9-head .awl9-ic img { width: 42px; height: 42px; }
+.tp9-head b { font: 500 26px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.tp9-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.tp9-chips > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #fff; font: 500 14px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.tp9-dot { flex: none; display: inline-block; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset -2px -3px 0 rgba(0,0,0,.12); }
+.tp9-dot.new { background: radial-gradient(circle at 35% 30%, #fff, #d9d6d2); } .tp9-dot.needs { background: radial-gradient(circle at 35% 30%, #ffb3b3, #e0403f); } .tp9-dot.ok { background: radial-gradient(circle at 35% 30%, #b8f0a8, #3aa63a); }
+ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tp9-list li { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 10px 10px 10px 12px !important; border: 2px solid rgba(255,255,255,.8); border-radius: 22px; background: #fff !important; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+.tp9-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; } .tp9-t .tp9-dot { width: 20px; height: 20px; }
+.tp9-t b { font: 500 16px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; word-break: break-word; }
+.tp9-pct { flex: none; padding: 3px 9px; border-radius: 999px; background: #fde4e4; font: 500 14px Fredoka, Nunito, sans-serif; color: #b02c2c; }
+.tp9-list button.tp9-go { flex: none; min-height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: linear-gradient(180deg, #fddc7a, #f6c04a) !important; box-shadow: 0 4px 0 #d39a22; font: 500 15px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; }

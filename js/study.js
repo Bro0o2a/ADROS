@@ -1334,10 +1334,13 @@ function benchPageHtml(kid, f) {
 function topicsSummaryHtml(kid) {
   const s = schoolOf(kid), subs = subjectList(s).filter(f => topicsOf(s, f.id).length);
   if (!subs.length) return `<p class="sc-empty">No school topics yet. They come from ⬆️ Upload topic in 🎒 School.</p>`;
+  // (🎨 v281 Broo2a's design, picture 10: a colour card per subject with its picture, white count pills, white rows with a red dot, the % and a yellow Practise)
   return subs.map(f => { const rows = topicRows(kid, s, f), n = k => rows.filter(t => t.st === k).length, red = rows.filter(t => t.st === "needs");
-    return `<div class="st-sum"><p><b>${safe(f.emoji)} ${safe(f.name)}</b> <small>⚪ ${n("new")} not practised · 🔴 ${n("needs")} needs work · 🟢 ${n("mastered")} mastered</small></p>
-      ${red.length ? `<ul class="learn-weak">${red.map(t => `<li><span>🔴 ${safe(t.title)} <small>${meanPct(t.info.results.slice(-3).map(x => x.pct))}%</small></span>
-        <button class="pill" data-learntp="${safe(kid)}|${safe(f.id)}|${safe(encodeURIComponent(t.title))}|school" data-aiwait="ltp|${safe(kid)}|${safe(t.title)}">✏️ Practise</button></li>`).join("")}</ul>` : ""}</div>`; }).join("");
+    const ic = subjectIcon3d(f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
+    return `<div class="st-sum tp9" style="--aw-bg:${col[0]};--aw-edge:${col[1]}"><p class="tp9-head"><span class="awl9-ic">${ico3d(ic)}</span><b>${safe(f.name)}</b></p>
+      <p class="tp9-chips"><span><i class="tp9-dot new"></i>${n("new")} not practised</span><span><i class="tp9-dot needs"></i>${n("needs")} needs work</span><span><i class="tp9-dot ok"></i>${n("mastered")} mastered</span></p>
+      ${red.length ? `<ul class="learn-weak tp9-list">${red.map(t => `<li><span class="tp9-t"><i class="tp9-dot needs"></i><b>${safe(t.title)}</b></span><small class="tp9-pct">${meanPct(t.info.results.slice(-3).map(x => x.pct))}%</small>
+        <button class="pill tp9-go" data-learntp="${safe(kid)}|${safe(f.id)}|${safe(encodeURIComponent(t.title))}|school" data-aiwait="ltp|${safe(kid)}|${safe(t.title)}">Practise</button></li>`).join("")}</ul>` : ""}</div>`; }).join("");
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#scr-school button");

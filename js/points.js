@@ -477,13 +477,15 @@ function studyTableHtml(kid, only) {
   const names = [...new Set([...pick(now).map(x => x.name), ...weeks.flatMap(w => w.v ? pick(w.v).map(x => x.name) : [])])];
   if (!names.length) return `<p class="sc-empty">No 📚 Study sessions${only ? ` for ${safe(only)}` : ""} this week or in the last 4 weeks.</p>`;
   const h = m => (Math.round(m / 6) / 10).toString(), find = (v, n) => v && v.subjects.find(x => sameSubject(x.name, n));
-  const row = (label, x) => `<tr><th>${label}</th><td>${x ? h(x.planned) : "–"}</td><td>${x ? h(x.done) : "–"}</td><td>${x ? x.hours : "–"}</td><td>${x ? x.eff : "–"}</td><td><b>${x ? x.study : "–"}</b></td></tr>`;
-  const cell = (w, n) => { const x = n ? find(w.v, n) : w.v && w.v.all; return `<td title="${x ? `⏱️ ${x.hours} + 🎯 ${x.eff}` : ""}">${x ? x.study : "–"}</td>`; };
-  return `<div class="st-wrap"><table class="st-table"><thead><tr><th>Subject</th><th>⏱️ Planned h</th><th>Done h</th><th>⏱️ Hours /50</th><th>🎯 Efficiency /50</th><th>📚 Study /100</th></tr></thead>
-    <tbody>${names.map(n => row(safe(n), find(now, n))).join("")}${!only && names.length > 1 ? row("All subjects", now.all.planned ? now.all : null) : ""}</tbody></table></div>
-    <p class="st-hist-title">📅 The last 4 weeks (📚 Study /100)</p>
+  // (🎨 v281 Broo2a's design, picture 12: each Study /100 in a coloured pill: green 80+, yellow 50-79, red under 50)
+  const pill = v => `<b class="st9-v st9-${v >= 80 ? "good" : v >= 50 ? "mid" : "low"}">${v}</b>`;
+  const row = (label, x, all) => `<tr${all ? ` class="st9-all"` : ""}><th>${label}</th><td>${x ? h(x.planned) : "–"}</td><td>${x ? h(x.done) : "–"}</td><td>${x ? x.hours : "–"}</td><td>${x ? x.eff : "–"}</td><td>${x ? pill(x.study) : "–"}</td></tr>`;
+  const cell = (w, n) => { const x = n ? find(w.v, n) : w.v && w.v.all; return `<td title="${x ? `⏱️ ${x.hours} + 🎯 ${x.eff}` : ""}">${x ? pill(x.study) : "–"}</td>`; };
+  return `<div class="st-wrap"><table class="st-table"><thead><tr><th>Subject</th><th>Planned h</th><th>Done h</th><th>Hours /50</th><th>Efficiency /50</th><th>Study /100</th></tr></thead>
+    <tbody>${names.map(n => row(safe(n), find(now, n))).join("")}${!only && names.length > 1 ? row("All subjects", now.all.planned ? now.all : null, true) : ""}</tbody></table></div>
+    <p class="st-hist-title"><span aria-hidden="true">📅</span> The last 4 weeks <small>(Study /100)</small></p>
     <div class="st-wrap"><table class="st-table st-hist"><thead><tr><th>Subject</th>${weeks.map(w => { const a = fromYmd(w.wk); return `<th title="Week of ${safe(hallWeekRange(w.wk))}">${a.getDate()} ${MONTHS[a.getMonth()]}</th>`; }).join("")}</tr></thead>
-    <tbody>${names.map(n => `<tr><th>${safe(n)}</th>${weeks.map(w => cell(w, n)).join("")}</tr>`).join("")}${!only && names.length > 1 ? `<tr><th>All subjects</th>${weeks.map(w => cell(w, null)).join("")}</tr>` : ""}</tbody></table></div>`;
+    <tbody>${names.map(n => `<tr><th>${safe(n)}</th>${weeks.map(w => cell(w, n)).join("")}</tr>`).join("")}${!only && names.length > 1 ? `<tr class="st9-all"><th>All subjects</th>${weeks.map(w => cell(w, null)).join("")}</tr>` : ""}</tbody></table></div>`;
 }
 // ⚽ ACTIVITY sub-score (0–100). FOR NOW: % of this week's planned activity items (so far) that are ticked. (These rules will change later.)
 function activityScore(id) { const a = typeTally(id, "activity"), b = typeTally(id, "sport"); return tallyPct({ planned: a.planned + b.planned, done: a.done + b.done }); }   // (🏊 v213 Sports count as activity)
