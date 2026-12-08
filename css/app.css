@@ -6079,3 +6079,41 @@ button.wr9-all { display: inline-flex; align-items: center; gap: 12px; min-heigh
 button.wr9-all .wr9-ic { width: auto; font-size: 28px; }
 .ai-note.wr9-note { font-weight: 500; }
 .ws-res3 > .ai-note.ws-lvl-tip { margin: 0; padding: 16px; border-radius: 26px; background: linear-gradient(180deg, #fff1e3, #fde0c4); box-shadow: 0 6px 0 #edbd8c; font: 500 17px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+
+/* 🙋 v281 "asks you to check" + ❌ mistake card in Broo2a's design (picture 2) */
+.ws-askbox.wa9 { gap: 14px; padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #fff6d8, #fde9a8); box-shadow: 0 6px 0 #e3c46a; }
+.wa9-head { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 2.5px dashed #e8c96a; }
+.wa9-head b { flex: 1; font: 500 21px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wr9-face.wa9-face { width: 66px; height: 66px; }
+.wa9-hand { font-size: 30px; flex: none; }
+.ws-askbox.wa9 .ws-askq { border: none; padding: 0; font-weight: 500; }
+.wa9-q { background: #fff; border: 2px solid #f5df9a; border-radius: 20px; padding: 12px 14px; }
+.wa9-q p { margin: 0 0 6px !important; font: 500 19px/1.35 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wa9-tag { display: inline-block; padding: 1px 8px; border-radius: 8px; background: #fbdc85; font-weight: 500; }
+.wa9-q small { font: 500 15px Fredoka, Nunito, sans-serif !important; color: #7a6656 !important; }
+.wa9-btns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 14px !important; margin-top: 14px !important; }
+.wa9-btns .pill.wa9-right, .wa9-btns .pill.wa9-wrong { min-height: 52px; padding: 0 24px; border: none; border-radius: 999px; font: 500 20px/1 Fredoka, Nunito, sans-serif; }
+.wa9-btns .pill.wa9-right { background: linear-gradient(180deg, #8fd98a, #5cbf62); color: #fff; box-shadow: 0 5px 0 #3f9748; }
+.wa9-btns .pill.wa9-wrong { background: linear-gradient(180deg, #fdd0d3, #f8aab0); color: #4a2f18; box-shadow: 0 5px 0 #d97a83; }
+.wa9-btns .ws-partrow { margin: 0; gap: 8px; font: 500 15px Fredoka, Nunito, sans-serif; color: #7a5a3c; }
+.wa9-btns .ws-partrow .pill { min-width: 52px; min-height: 46px; border: none; border-radius: 999px; background: #fff; box-shadow: 0 4px 0 #e2c15c; font: 500 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wa9-btns .ws-partrow .pill.on { background: #fbdc85; color: #3b2a1e; }
+.mist-card.wm9 { padding: 18px 16px; border-radius: 28px; border: none; background: linear-gradient(180deg, #fff0f0, #fde2e2); box-shadow: 0 6px 0 #eebcbc; }
+.wm9 .mist-head { align-items: center; justify-content: flex-start; gap: 10px; }
+.wm9 .mist-head b { flex: 1; font: 500 23px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9 .mist-head small { padding: 6px 14px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #ecd6d0; font: 500 15px Fredoka, Nunito, sans-serif; color: #5a3d6b; white-space: nowrap; }
+.wm9-x { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #f26468; border: 3px solid #fff; color: #fff; font: 900 20px/1 Nunito, sans-serif; box-shadow: 0 2px 4px rgba(0,0,0,.12); }
+.wm9-part .wm9-x { background: #f6b93b; }
+.wm9 .mist-q { margin: 14px 0 12px; font: 500 19px/1.35 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9 .mist-row { align-items: center; margin: 0 0 10px; padding: 14px 16px; border-radius: 18px; font: 500 19px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9 .mist-row b { font-weight: 500; text-align: right; }
+.wm9 .mist-row.bad { background: linear-gradient(180deg, #fde0e3, #fbd2d8); box-shadow: 0 4px 0 #efb3bc; }
+.wm9 .mist-row.ok { background: linear-gradient(180deg, #def6e2, #c9eecf); box-shadow: 0 4px 0 #9fd5a8; }
+.wm9 .mist-why { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 6px; padding: 14px; border-radius: 20px; background: #fff; border: 2px solid #f5df9a; font: 500 17px/1.4 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9-star { font-size: 26px; line-height: 1; flex: none; }
+.wm9 .btnrow button.wm9-done { min-height: 50px; padding: 0 28px; border: none; border-radius: 999px; background: linear-gradient(180deg, #8fd98a, #5cbf62); color: #fff; box-shadow: 0 5px 0 #3f9748; font: 500 20px Fredoka, Nunito, sans-serif; }
+.ws-done-h h2 { display: flex; align-items: center; gap: 10px; font: 400 30px/1.15 "Lilita One", Fredoka, sans-serif; color: #a8362c; }
+.ws-done-h h2 .wr9-ic { width: auto; font-size: 32px; }
+.card.ws-askbox.wa9 { background: linear-gradient(180deg, #fff6d8, #fde9a8) !important; }
+.card.mist-card.wm9 { background: linear-gradient(180deg, #fff0f0, #fde2e2) !important; }
+.wa9-btns .ws-partrow { flex: 1 1 140px; }

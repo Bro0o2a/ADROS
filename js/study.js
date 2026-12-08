@@ -2420,7 +2420,7 @@ function wsViewNode(w, id, s, isDad) {
   const checkCard =
     // ✅ Upload the answers → 🤖 Check
     h("div", { class: done ? "ws-donebox ai-narrow" : "card bd-card ai-narrow" },
-      done ? h("div", { class: "ws-done-h" }, h("h2", null, "Marked homework"), h("small", null, [w.subject, w.title, kidNameOf(w.kid)].filter(Boolean).join(" · ")))
+      done ? h("div", { class: "ws-done-h" }, h("h2", null, h("span", { class: "wr9-ic", "aria-hidden": "true" }, "📚"), "Marked homework"), h("small", null, [w.subject, w.title, kidNameOf(w.kid)].filter(Boolean).join(" · ")))
         : h("div", { class: "sc-head" }, h("h2", null, "✅ Finished? Check it!"), h("span", { class: "ai-status " + (files.length ? "up" : "") }, w.status)),
       done ? resultNode(w) : h("p", { class: "hint" }, files.length
         ? "The answers are uploaded. Tap ✅ Check now!"
@@ -2481,21 +2481,23 @@ function mistakesNode(w, c) {
   // (v255 Broo2a: the mistakes show straight away, one by one, like before; Done folds them away)
   if (!wsMist.show) return h("div", { class: "btnrow" }, h("button", { data: { wsact: "mistagain" } }, `❌ See the mistakes again (${wrong.length})`));
   const i = Math.min(wsMist.i, wrong.length - 1), q = wrong[i], wq = w.questions.find(x => x.number === q.number) || {}, rtl = isArabicWs(w);
-  return h("div", { class: "card mist-card" + (rtl ? " ws-rtl" : ""), dir: rtl ? "rtl" : null },
-    h("div", { class: "mist-head", dir: "ltr" }, h("b", null, q.points > 0 ? `🟡 Almost! ${i + 1} of ${wrong.length}` : `❌ Mistake ${i + 1} of ${wrong.length}`),
+  // (🎨 v281 Broo2a's design: pink card, a round red ✕ (yellow for Almost!), "Question 8" in a white pill, the why in a white box with ⭐, green Done)
+  return h("div", { class: "card mist-card wm9" + (q.points > 0 ? " wm9-part" : "") + (rtl ? " ws-rtl" : ""), dir: rtl ? "rtl" : null },
+    h("div", { class: "mist-head", dir: "ltr" }, h("span", { class: "wm9-x", "aria-hidden": "true" }, q.points > 0 ? "½" : "✕"),
+      h("b", null, q.points > 0 ? `Almost! ${i + 1} of ${wrong.length}` : `Mistake ${i + 1} of ${wrong.length}`),
       h("small", null, `Question ${q.number}${q.points > 0 && wq.points ? ` · ${num(q.points)}/${num(wq.points)}` : ""}`)),
     h("p", { class: "mist-q" }, wq.prompt || `Question ${q.number}`),
     wq.question_ar && !rtl ? h("p", { class: "ws-ar", dir: "rtl", lang: "ar" }, wq.question_ar) : null,
     wq.picture && typeof wsPicNode === "function" ? wsPicNode(wq.picture) : null,
     h("div", { class: "mist-row bad" }, h("span", null, "Your answer"), h("b", null, q.your_answer || "—")),
     h("div", { class: "mist-row ok" }, h("span", null, "Correct answer"), h("b", null, wq.answer || "—")),
-    q.explanation || q.note ? h("p", { class: "mist-why" }, "💡 " + (q.explanation || q.note)) : null,
+    q.explanation || q.note ? h("p", { class: "mist-why" }, h("span", { class: "wm9-star", "aria-hidden": "true" }, "⭐"), h("span", null, q.explanation || q.note)) : null,
     q.fixed ? h("p", { class: "ws-fixed" }, `✓ Checked by ${fixerName(q)}`)
       : isParentDevice() ? null : q.ask ? h("p", { class: "ws-fixed" }, wsAskLine(q))
       : askButtonsNode(q.number),
     h("div", { class: "btnrow", dir: "ltr" },
       i < wrong.length - 1 ? h("button", { class: "primary", data: { wsact: "mistnext" } }, `Next mistake ➡️ (${i + 2} of ${wrong.length})`) : null,
-      h("button", { data: { wsact: "mistdone" } }, "Done")));
+      h("button", { class: "wm9-done", data: { wsact: "mistdone" } }, "Done")));
 }
 // ✏️ Words to spell right (from the check notes "Spelling: wrong → right"): shown with the result; no marks were taken off
 const spellsOf = (c, tag = "Spelling") => c.questions.flatMap(q => [...String(q.note || "").replace(/->/g, "→").matchAll(new RegExp(tag + ":\\s*([^.;\\n]+)", "gi"))].flatMap(m => m[1].split(/,\s*(?=[^,]*→)/)))
@@ -2565,17 +2567,22 @@ function wsAskedNode(w, c) {
   const list = c.questions.filter(q => q.ask && !q.fixed);
   if (!list.length) return null;
   const most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), parent = isParentDevice();
-  return h("div", { class: "card ws-askbox" },
-    h("b", null, parent ? (list.every(askedMe) ? `🙋 ${kidNameOf(w.kid)} asks you to check` : `🙋 ${kidNameOf(w.kid)} asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)
-      : `🙋 You asked ${[...new Set(list.map(askNames))].join(" and ")} to check`),
+  // (🎨 v281 Broo2a's design: a yellow card, the kid's round face + 🤝 + the line, each question in a white box with a Q tag,
+  //  then a green ✓ Mark right, the part marks, a pink ✕ Keep it wrong)
+  const ku = userById(w.kid), face = charPic(ku, "happy");
+  return h("div", { class: "card ws-askbox wa9" },
+    h("div", { class: "wa9-head" }, h("span", { class: "wr9-face wa9-face" }, face ? h("img", { src: face, alt: "" }) : (ku && ku.emoji) || "🙂"),
+      h("span", { class: "wa9-hand", "aria-hidden": "true" }, "🤝"),
+      h("b", null, parent ? (list.every(askedMe) ? `${kidNameOf(w.kid)} asks you to check` : `${kidNameOf(w.kid)} asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)
+        : `You asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)),
     list.map(q => { const wq = w.questions.find(x => x.number === q.number) || {}, t = String(wq.prompt || `Question ${q.number}`);
       return h("div", { class: "ws-askq" },
-        h("p", null, h("b", null, `Q${q.number} `), t.length > 140 ? t.slice(0, 138) + "…" : t),
-        h("small", null, `Answer: ${q.your_answer || "—"} · Key: ${wq.answer || "—"}`),
-        parent ? (askedMe(q) ? h("div", { class: "btnrow" },
-            h("button", { class: "pill", data: { wsqfix: `${q.number}|right` } }, "✓ Mark right"),
+        h("div", { class: "wa9-q" }, h("p", null, h("b", { class: "wa9-tag" }, `Q${q.number}`), " ", t.length > 140 ? t.slice(0, 138) + "…" : t),
+          h("small", null, `Answer: ${q.your_answer || "—"} · Key: ${wq.answer || "—"}`)),
+        parent ? (askedMe(q) ? h("div", { class: "btnrow wa9-btns" },
+            h("button", { class: "pill wa9-right", data: { wsqfix: `${q.number}|right` } }, "✓ Mark right"),
             partMarksNode(q, most[q.number]),
-            h("button", { class: "pill", data: { wsqfix: `${q.number}|wrong` } }, "✕ Keep it wrong"))
+            h("button", { class: "pill wa9-wrong", data: { wsqfix: `${q.number}|wrong` } }, "✕ Keep it wrong"))
           : h("small", null, `${askNames(q)} will check this.`))
         : h("small", null, wsAskLine(q))); }));
 }
