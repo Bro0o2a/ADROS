@@ -865,9 +865,12 @@ function subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns) {
       ? (last != null ? `${sparkSvg(wk, tr.col)}<small style="color:${tr.col}">${tr.arrow} ${last}%${tr.diff ? ` · ${tr.diff > 0 ? "up" : "down"} ${Math.abs(tr.diff)}%${tr.diff > 0 ? " 🎉" : ""}` : ""}</small>` : `<small>No marks yet</small>`)
       : `<small>${safe(subjectSecLine(x.id, s, f, all, todo))}</small>`}</button>`;
   const tiles = `<div class="sj7-tiles">${secs.filter(x => TILE[x.id]).map(tile).join("")}</div>`;
-  const extras = parent || edBtns ? `<div class="sj7-extra">${secs.filter(x => !TILE[x.id]).map(x => `<button class="pill" data-stsec="${x.id}">${x.emoji} ${x.label}</button>`).join("")}${edBtns}</div>` : "";
+  // (🎨 v287 Broo2a "more organized": the extra pages = equal tiles 3 a row; ✏️ Edit / 🗑️ Delete = a small row of their own; the coach tip = a yellow card with a title)
+  const more = secs.filter(x => !TILE[x.id]);
+  const extras = (parent && more.length ? `<div class="sj7-extra so9-grid">${more.map(x => `<button class="so9-b" data-stsec="${x.id}"><span class="so9-e" aria-hidden="true">${x.emoji}</span><b>${x.label}</b></button>`).join("")}</div>` : "")
+    + (edBtns ? `<div class="so9-ed">${edBtns}</div>` : "");
   const tipW = checkedOf(schoolKid, f.name).find(w => coachTipOf(w));
-  const tip = tipW ? `<div class="sj7-tip">${face(point)}<p>Coach tip: ${safe(coachTipOf(tipW))}</p></div>` : "";
+  const tip = tipW ? `<div class="sj7-tip so9-tip"><div class="so9-th">${face(point)}<b>Coach's tip</b></div><p>${safe(coachTipOf(tipW))}</p></div>` : "";
   return first + make + tiles + extras + tip;
 }
 // ✏️ Make a worksheet for this subject (the topic picker opens with the subject already chosen)
