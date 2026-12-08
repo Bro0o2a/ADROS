@@ -312,28 +312,31 @@
       <!-- ⭐ When the Shining Star is announced (parents) -->
       <div class="card" id="starCard" style="margin-top:18px">
         <h2>🌟 Shining Star · 🤖 Extra worksheets</h2>
-        <div class="row" style="margin-top:10px">
-          <div><label class="small" for="starDay">Day</label><select id="starDay"></select></div>
-          <div><label class="small" for="starClock">Time (Dubai)</label><input type="time" id="starClock" value="15:30"></div>
+        <div class="ss9-box ss9-star">
+          <div class="ss9-head"><img class="ss9-pic" src="icons/3d/p-star.png" alt=""><div><b>Shining Star</b><small>Day and time of the weekly pop-up</small></div></div>
+          <div class="ss9-two">
+            <div><label for="starDay">Day</label><select id="starDay"></select></div>
+            <div><label for="starClock">Time (Dubai)</label><input type="time" id="starClock" value="15:30"></div>
+          </div>
+          <p class="ss9-note">At this time everyone gets a pop-up with the results and the Shining Star.
+            The new week (scores back to zero) starts at midnight after it. Changing it starts the new count from today's week.</p>
         </div>
-        <div class="setting" style="margin-top:14px">
-          <label for="extraLimit">🤖 Extra worksheets per kid per day</label>
+        <div class="ss9-box ss9-line ss9-green">
+          <img class="ss9-pic" src="icons/3d/t-worksheets.png" alt=""><label for="extraLimit">Extra worksheets per kid per day</label>
           <select id="extraLimit"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
         </div>
-        <div class="setting" style="margin-top:14px">
-          <label for="moodRemind">📔 Remind the kids to answer their mood from</label>
+        <div class="ss9-box ss9-line ss9-pink">
+          <img class="ss9-pic" src="icons/3d/p-habit.png" alt=""><label for="moodRemind">Remind the kids to answer their mood from</label>
           <select id="moodRemind"><option value="15:00">3 PM</option><option value="16:00">4 PM</option><option value="17:00">5 PM</option><option value="18:00">6 PM</option>
             <option value="19:00">7 PM</option><option value="20:00">8 PM</option><option value="21:00">9 PM</option><option value="">Off</option></select>
         </div>
-        <div class="setting" style="margin-top:14px"><b>📖 Next week preview worksheets</b>
-          <p class="hint" style="margin:4px 0 6px">After you add a newsletter, the app makes a preview of next week's topics at this time.</p>
-          <div class="row">
-            <div><label class="small" for="previewDay">Day</label><select id="previewDay"></select></div>
-            <div><label class="small" for="previewClock">Time (Dubai)</label><input type="time" id="previewClock" value="09:00"></div>
+        <div class="ss9-box ss9-blue">
+          <div class="ss9-head"><img class="ss9-pic" src="icons/3d/k-topics.png" alt=""><div><b>Next week preview worksheets</b><small>After you add a newsletter, the app makes a preview of next week's topics at this time.</small></div></div>
+          <div class="ss9-two">
+            <div><label for="previewDay">Day</label><select id="previewDay"></select></div>
+            <div><label for="previewClock">Time (Dubai)</label><input type="time" id="previewClock" value="09:00"></div>
           </div>
         </div>
-        <p class="hint" style="margin:8px 0 0">At this time everyone gets a pop-up with the results and the ⭐ Shining Star.
-          The new week (scores back to zero) starts at midnight after it. Changing it starts the new count from today's week.</p>
       </div>
       <!-- 🕌 Prayer times: each person's own choice (every person can open Settings for this card) -->
       <div class="card for-all" style="margin-top:18px">
