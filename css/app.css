@@ -6167,3 +6167,34 @@ ul.list.aw9-list, ul.list.aw9-list li { border: none !important; box-shadow: non
 .cg9 .cg-bar { height: 14px; background: #fff; }
 .cg9 .cg-bar.cg-ok i { background: linear-gradient(180deg, #7ed77c, #4cb556); }
 .cg9 .cg9-row small { font: 500 17px Fredoka, Nunito, sans-serif; color: #5a4030; }
+
+/* 🏆 v281 My marks in Broo2a's design (picture 5) */
+.ks-top.ks-marks .ks-title { font: 400 34px/1.1 "Lilita One", Fredoka, sans-serif !important; color: #a8362c !important; }
+#schoolBody .card.sj7-card.sm9 { padding: 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.sm9 .sj7-ch h2 { font: 500 22px Fredoka, sans-serif !important; }
+.sm9 .sj7-ch small { padding: 4px 12px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #ecdfcc; font: 500 13px Fredoka, sans-serif; color: #7a6656; }
+.sm9-chart { margin: 8px 0 12px; padding: 10px 8px 4px; border: 2px solid #f1e7da; border-radius: 22px; background: #fff; }
+.sm9 .sj7-say { gap: 10px; margin: 0 0 12px; }
+.sm9 .sj7-say .wr9-face { width: 58px; height: 58px; }
+.sm9 .sj7-say p { flex: 1; padding: 10px 14px; border-radius: 20px; box-shadow: 0 3px 0 #ecdfcc; font: 500 16px/1.3 Fredoka, sans-serif; }
+.sm9 .sj7-nums { gap: 8px; }
+.sm9 .sj7-nums span { padding: 10px 4px; border-radius: 18px; font: 500 13px Fredoka, sans-serif; color: #5a4030; }
+.sm9 .sj7-nums span:nth-child(1) { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 4px 0 #a9c4ea; }
+.sm9 .sj7-nums span:nth-child(2) { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 4px 0 #a8d197; }
+.sm9 .sj7-nums span:nth-child(3) { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 4px 0 #e2c15c; }
+.sm9 .sj7-nums b { font: 500 26px Fredoka, sans-serif; color: #3b2a1e; }
+#schoolBody .card.sj7-great { padding: 16px; border-radius: 26px; background: linear-gradient(180deg, #e8f6df, #d3edc6) !important; box-shadow: 0 6px 0 #a8d197; }
+#schoolBody .card.sj7-great h2::before { content: "⭐" !important; display: inline !important; margin-right: 8px; }
+.sj7-great h2, .sj7-prac h2 { font: 500 22px Fredoka, sans-serif !important; }
+.sj7-great .sj7-chips { gap: 8px; }
+.sj7-great .sj7-chips span { padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #a8d197; font: 500 15px Fredoka, sans-serif; color: #2f7a35; }
+#schoolBody .card.sj7-prac { padding: 16px; border-radius: 26px; background: linear-gradient(180deg, #fff5d8, #fde7a6) !important; box-shadow: 0 6px 0 #e2c15c; }
+.sj7-prac .sj7-bar { padding: 12px 14px; border-radius: 18px; box-shadow: 0 3px 0 #ecd28a; }
+.sj7-prac .sj7-bar b { font: 500 16px Fredoka, sans-serif; color: #3b2a1e; }
+.sj7-prac .sj7-bar i { font: 500 16px Fredoka, sans-serif; font-style: normal; color: #d0582a; }
+.sj7-prac .sj7-bar > span { height: 12px; background: #f6efe4; }
+.sj7-prac .sj7-bar em { background: linear-gradient(180deg, #ffa766, #f2833a); }
+#schoolBody button.sj7-more { padding: 14px 16px; border-radius: 26px; background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 6px 0 #eeb0bb; }
+.sj7-more .i3d { width: 54px; height: 54px; }
+.sj7-more b { font: 500 20px Fredoka, sans-serif !important; } .sj7-more small { font: 500 14px Fredoka, sans-serif !important; }
+#schoolBody .card:is(.sj7-card.sm9, .sj7-great, .sj7-prac) { margin: 0 0 16px !important; }

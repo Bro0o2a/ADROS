@@ -786,7 +786,7 @@ function schoolSubjectHtml(s, isDad, u) {
   if (!stSec) return html + subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns);
   if (stSec === "bench") return levelBannerHtml() + benchPageHtml(schoolKid, f);   // 📊 (its own head with ‹ Curriculum match)
   const t = secs.find(x => x.id === stSec);
-  if (stSec !== "curr") html += `<div class="ks-top" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;   // (🎨 v274 Curriculum match: its own headings)
+  if (stSec !== "curr") html += `<div class="ks-top ks-${stSec}" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;   // (🎨 v274 Curriculum match: its own headings)
   if (stSec === "marks") return html + myMarksHtml(s, f, u);
   if (stSec === "ws") { const opts = wsWordsHtml(schoolKid, f.name) + translateToggleHtml(schoolKid, f.name);   // (🎨 v236 the options in one tidy card)
     return html + wsPickHtml(schoolKid, f.name) + (opts ? `<div class="ws-opts3"><h3>Worksheet options</h3>${opts}</div>` : "") + wsGroupedHtml(s, all); }
@@ -919,8 +919,9 @@ function myMarksHtml(s, f, u) {
     : tr.kind === "down" ? [`Down ${-tr.diff}%. Let's practise ${needs[0] ? safe(topicShort(needs[0].t.title)) : "a little more"} together!`, "point"]
     : [`Steady, ${name}! A little practice every week makes it grow.`, "think"];
   const pic = charPic(u, say[1]);
-  const chart = `<div class="card sj7-card"><div class="sj7-ch"><h2>My progress</h2><small>Last 8 weeks</small></div>${sparkSvg(wk, tr.col, true) || `<p class="sc-empty">No marks yet.</p>`}
-    <div class="sj7-say">${pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${say[0]}</p></div>
+  // (🎨 v281 Broo2a's design, picture 5: the chart in a white box, the kid's round face, coloured 3D number boxes)
+  const chart = `<div class="card sj7-card sm9"><div class="sj7-ch"><h2>My progress</h2><small>Last 8 weeks</small></div><div class="sm9-chart">${sparkSvg(wk, tr.col, true) || `<p class="sc-empty">No marks yet.</p>`}</div>
+    <div class="sj7-say">${pic ? `<span class="wr9-face"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${say[0]}</p></div>
     <div class="sj7-nums"><span><b>${checked.length}</b>checked</span><span><b>${good.length}/${rows.length}</b>topics mastered</span><span><b>${lv ? `${lv}/10` : "–"}</b>level</span></div></div>`;
   const great = good.length ? `<div class="card sj7-great"><h2>Great at</h2><div class="sj7-chips">${good.slice(0, 6).map(t => `<span>${safe(topicShort(t.title))}</span>`).join("")}${good.length > 6 ? `<span>+${good.length - 6} more</span>` : ""}</div></div>` : "";
   const prac = needs.length ? `<div class="card sj7-prac"><h2>Let's practise</h2>${needs.map(x => `<div class="sj7-bar"><div><b>${safe(topicShort(x.t.title))}</b><i>${x.p}%</i></div><span><em style="width:${Math.max(4, x.p)}%"></em></span></div>`).join("")}</div>` : "";
