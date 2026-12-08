@@ -334,10 +334,20 @@ function pushNow(items) {
   if (!cloud.user || !items.length) return;
   pushCall("now", { dev: DEVICE, items: items.map(it => ({ kind: "news", ...it })) }).catch(e => console.warn("Push:", e));
 }
-// A news line → a push (the same words as the pop-up on an open phone)
+// A news line → a push. 🎨 v278 (Broo2a's design): a short title with no emoji ("Bana finished Math!")
+// and a friendly line under it ("See the stars grow."). The phone shows the ADROS icon by itself.
+const pushPlain = t => String(t || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s*[✓✔]\s*$/, "").trim();
+function pushText(it) {
+  const name = exists(it.by) ? userById(it.by).name : pushPlain(it.who) || "Someone", n = it.n || 1;
+  if (it.kind === "tick") return n > 1 ? [`${name} made ${n} ticks!`, "See the stars grow."]
+                                       : [`${name} ${pushPlain(it.what)}!`, "See the stars grow."];
+  if (it.kind === "plan") return [`${name} ${pushPlain(it.what)}`, "Open ADROS to see what's new."];
+  if (it.kind === "school") return [pushPlain(it.what), "Open ADROS to see more."];
+  return [`${name}: ${pushPlain(it.what)}`, "Open ADROS to see more."];
+}
 function pushNews(lines) {
-  pushNow(lines.map(it => ({ title: it.kind === "school" ? it.what : newsLine(it), body: newsAt(it), tag: it.kind + "-" + it.id,
-    to: it.kind === "school" ? "parents" : it.kind === "cm" ? (it.to || "all") : "all" })));
+  pushNow(lines.map(it => { const [title, body] = pushText(it);
+    return { title, body, tag: it.kind + "-" + it.id, to: it.kind === "school" ? "parents" : it.kind === "cm" ? (it.to || "all") : "all" }; }));
 }
 // 🧭 The reminders for the parents, from the events with dates (made without "↻ Repeat every week") and the ones that didn't fit
 function pushReminders() {
@@ -351,19 +361,19 @@ function pushReminders() {
       if (ds <= t || ds > addDaysYmd(t, 14)) return;
       const send = at(addDaysYmd(ds, -1), 18);
       out.push({ key: `evsoon-${a.id}-${ds}-${a.start}`, at: iso(send), tag: "evsoon-" + a.id,
-                 title: `📅 ${a.name} (${who}) is tomorrow${a.allDay || !a.start ? "" : " at " + clock(toMin(a.start), true)}`, body: "Tap to see the calendar." });
+                 title: `${a.name} (${who}) is tomorrow${a.allDay || !a.start ? "" : " at " + clock(toMin(a.start), true)}`, body: "Tap to see the calendar." });
     });
     // 🔚 ended: the morning after its last date, 9 AM (only if that's within the last 7 days or the next 14)
     if (last >= addDaysYmd(t, -7) && last <= addDaysYmd(t, 14)) {
       const send = at(addDaysYmd(last, 1), 9);
       out.push({ key: `evend-${a.id}-${last}`, at: iso(send), tag: "evend-" + a.id,
-                 title: `🔚 ${a.name} (${who}) ended on ${d1(last)}`, body: "Add it again for next week? Open ADROS → Needs you." });
+                 title: `${a.name} (${who}) ended on ${d1(last)}`, body: "Add it again for next week?" });
     }
   });
   // ✨ didn't fit this week (now, once a week for each event)
   const wk = addDaysYmd(t, -weekdayOf(t));
   (hasPlan() ? missedSessions() : []).forEach(x => out.push({ key: `nofit-${x.act.id}-${wk}-${x.missing}`, at: now.toISOString(), tag: "nofit-" + x.act.id,
-    title: `✨ ${x.act.name} (${namesOf(x.act.users || [])}) didn't fit this week`, body: "ADROS has ideas: open ADROS → Needs you." }));
+    title: `${x.act.name} (${namesOf(x.act.users || [])}) didn't fit this week`, body: "ADROS has ideas to fix it." }));
   return out;
 }
 async function pushPlan() {
