@@ -6053,3 +6053,29 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 .hb9 .hb9-water .k-check.hb-check { flex: 0 1 48px; width: auto !important; height: auto !important; aspect-ratio: 1; min-width: 0 !important; }
 .hb9 .hb9-pray .hb-part { min-width: 0; }
 .hb9-bars { gap: 3px; }
+
+/* ✅ v281 Checked worksheet in Broo2a's design (picture 1): one green card (ring · Checked! · round face), colour note cards with a
+   picture on the left and a thick bottom edge, a yellow "See all answers" button */
+.ws-ring3.wr9-top { gap: 16px; padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #f6fbf2, #e6f4dc); box-shadow: 0 6px 0 #b5d9a2; }
+.ws-ring3.wr9-mid { background: linear-gradient(180deg, #fffaf0, #fdf0cf); box-shadow: 0 6px 0 #eccd84; }
+.ws-ring3.wr9-low { background: linear-gradient(180deg, #fff6f4, #fde3df); box-shadow: 0 6px 0 #f0b7ae; }
+.wr9-top .ws-ring { width: 92px; height: 92px; }
+.wr9-top .ws-ring b { width: 68px; height: 68px; font: 700 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wr9-top .wr9-txt { flex: 1; min-width: 0; }
+.ws-ring3.wr9-top .wr9-txt b { font: 600 32px/1.1 Fredoka, Nunito, sans-serif; color: #2f6b2c; }
+.ws-ring3.wr9-mid .wr9-txt b { color: #8a5a0c; } .ws-ring3.wr9-low .wr9-txt b { color: #a8443a; }
+.ws-ring3.wr9-top .wr9-txt small { font: 600 18px/1.3 Fredoka, Nunito, sans-serif; color: #4f7f45; }
+.wr9-face { flex: none; width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 4px solid #fff; box-shadow: 0 4px 0 #dcd3c5; overflow: hidden; display: grid; place-items: center; font-size: 40px; }
+.wr9-face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.ai-note.wr9-note { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 16px 16px 18px; border: none; border-radius: 26px; font: 600 17px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wr9-note p { margin: 0; flex: 1; min-width: 0; }
+.wr9-ic { flex: none; font-size: 30px; line-height: 1; width: 40px; text-align: center; }
+.wr9-note.wr9-blue { background: linear-gradient(180deg, #e8f0fd, #d4e3f9); box-shadow: 0 6px 0 #a9c4ea; }
+.wr9-note.wr9-green { background: linear-gradient(180deg, #e9f6e1, #d4edc6); box-shadow: 0 6px 0 #a8d197; }
+.wr9-note.wr9-yellow { background: linear-gradient(180deg, #fff6d9, #feeaa9); box-shadow: 0 6px 0 #e2c15c; }
+.wr9-note.wr9-pink { background: linear-gradient(180deg, #fdeef0, #fbdbe0); box-shadow: 0 6px 0 #eeb0bb; }
+button.wr9-all { display: inline-flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 26px 0 18px; border: none; border-radius: 999px;
+  background: linear-gradient(180deg, #ffe39a, #fbcf6a); box-shadow: 0 6px 0 #ddae3f; font: 600 20px/1 Fredoka, Nunito, sans-serif; color: #4a2f18; }
+button.wr9-all .wr9-ic { width: auto; font-size: 28px; }
+.ai-note.wr9-note { font-weight: 500; }
+.ws-res3 > .ai-note.ws-lvl-tip { margin: 0; padding: 16px; border-radius: 26px; background: linear-gradient(180deg, #fff1e3, #fde0c4); box-shadow: 0 6px 0 #edbd8c; font: 500 17px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }

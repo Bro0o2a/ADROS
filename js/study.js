@@ -2535,10 +2535,13 @@ function wsResTopNode(w, c, pct) {
   const say = !c.questions.length ? (pct >= 85 ? "Brilliant work!" : pct >= 60 ? "Good work! Keep going." : "Let's practise this together.")
     : !wrong ? "Every answer is right!" : wrong === 1 ? "One little fix and it is perfect." : pct >= 60 ? `${wrong} little fixes and it is perfect.` : "Let's fix them together, one by one.";
   const col = pct >= 70 ? "#6cc070" : pct >= 40 ? "#f2b84b" : "#ee8a7d";
-  return [h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
+  // (🎨 v281 Broo2a's design: ONE card: the ring, "Checked!" big with the %, the kid's round face on the right; a kid also gets the buddy's line)
+  const face = charPic(u, "happy") || src, tone = pct >= 70 ? "ok" : pct >= 40 ? "mid" : "low";
+  return [isParentDevice() ? null : h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
       h("p", null, `${num(c.score)} of ${num(c.max_score)}, ${name}! ${say}`)),
-    h("div", { class: "ws-ring3" }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
-      h("div", null, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!wrong ? "No mistakes at all." : isParentDevice() ? "" : "Your mistakes are below."}`)))];
+    h("div", { class: "ws-ring3 wr9-top wr9-" + tone }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
+      h("div", { class: "wr9-txt" }, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!wrong ? "No mistakes at all." : isParentDevice() ? "" : "Your mistakes are below."}`)),
+      face ? h("span", { class: "wr9-face" }, h("img", { src: face, alt: "" })) : h("span", { class: "wr9-face" }, (u && u.emoji) || "🙂"))];
 }
 // 🙋 v260 (Broo2a): on the question itself, for the kid AND the parents: who was asked to check it and when, then who checked it
 // "⏳ Waiting for Bro2a to check · asked Fri 4 Dec · 12:06 PM" → "✓ Bro2a checked Q5: right"
@@ -2576,6 +2579,8 @@ function wsAskedNode(w, c) {
           : h("small", null, `${askNames(q)} will check this.`))
         : h("small", null, wsAskLine(q))); }));
 }
+// 🎨 v281 a note card: colour, a picture on the left, the text
+const wr9Note = (tone, ic, text) => h("div", { class: "ai-note wr9-note wr9-" + tone }, h("span", { class: "wr9-ic", "aria-hidden": "true" }, ic), h("p", null, text));
 // The score big, the notes, then the mistakes one by one (parents: "See all answers" for ✓ / ✗ on every question)
 function resultNode(w) {
   const c = w.check, most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), pct = Math.round(c.score / c.max_score * 100), parent = isParentDevice();
@@ -2583,19 +2588,20 @@ function resultNode(w) {
   // (v255 Broo2a's order: 1 the result · 2 the notes · 3 every checked question · 4 the mistakes one by one · 5 the questions the kid asked a parent to check)
   return h("div", { class: "ws-res3" },
     wsResTopNode(w, c, pct),
-    c.overall_note ? h("p", { class: "ai-note" }, c.overall_note) : null,
+    // (🎨 v281 Broo2a's design: each note its own colour card with a picture on the left)
+    c.overall_note ? wr9Note("blue", "🎉", c.overall_note) : null,
     levelUpNode(w, pct),
     c.dadNote ? h("p", { class: "ai-note dad" }, `${userById(DAD).emoji} ${dadName()}: ${c.dadNote}`) : null,
-    c.strong_points && c.strong_points.length ? h("p", { class: "ai-note" }, "Strong: " + c.strong_points.join(" · ")) : null,
-    c.weak_points && c.weak_points.length ? h("p", { class: "ai-note" }, "Practise: " + c.weak_points.join(" · ")) : null,
-    c.coach_tip ? h("p", { class: "ai-note" }, "Coach tip: " + c.coach_tip) : null,
+    c.strong_points && c.strong_points.length ? wr9Note("green", "⭐", "Strong: " + c.strong_points.join(" · ")) : null,
+    c.weak_points && c.weak_points.length ? wr9Note("pink", "💪", "Practise: " + c.weak_points.join(" · ")) : null,
+    c.coach_tip ? wr9Note("yellow", "🎯", "Coach tip: " + c.coach_tip) : null,
     spellingNode(c),
     // (v274 Broo2a: no ✓ / ✕ question list for parents: "See all answers" has every question with its buttons;
     //  a parent's mistakes are at the top of the page)
     c.questions.length && !parent ? wsAnsListNode(w, c) : null,
     c.questions.length && !parent ? mistakesNode(w, c) : null,
     parent ? null : wsAskedNode(w, c),
-    parent && c.questions.length ? h("div", { class: "btnrow" }, h("button", { data: { wsact: "allans" }, "aria-expanded": String(wsAllAns) }, wsAllAns ? "Hide all answers" : "📋 See all answers")) : null,
+    parent && c.questions.length ? h("div", { class: "btnrow" }, h("button", { class: "wr9-all", data: { wsact: "allans" }, "aria-expanded": String(wsAllAns) }, h("span", { class: "wr9-ic", "aria-hidden": "true" }, "📚"), wsAllAns ? "Hide all answers" : "See all answers")) : null,
     fixedNode(c),
     parent && wsAllAns && c.questions.length ? h("ul", { class: "list" }, c.questions.map(q => h("li", { class: q.ask && !q.fixed ? "ws-asked" : null },
       h("span", { class: "ai-mk " + (q.correct ? "ok" : "no"), "aria-label": q.correct ? "Right" : q.points > 0 ? "Part marks" : "Not right yet" }, q.correct ? "✓" : q.points > 0 ? "🟡" : "✗"),
