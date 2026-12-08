@@ -505,15 +505,22 @@ function openKidPage(id) {
 }
 // Today's list for one kid, with ✅ ticks (a parent ticks for the kid; ⏰ not before the start)
 function kidTodayHtml(k) {
-  const d = todayYmd(), all = todayItems(k.id), c = colorsOf(k);
-  return `<div class="card td-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><div class="sc-head"><h2>📋 Today</h2>
-    <span class="td-count">${all.filter(x => isDone(d, x.id, k.id)).length} / ${all.length} ✓</span></div>
+  // (🎨 v281 Broo2a's design, picture 15: the kid's face says how many are left, white rows with big round ticks (orange ✓, grey 🔒),
+  //  then 3 coloured boxes: done · to go · today)
+  const d = todayYmd(), all = todayItems(k.id), c = colorsOf(k), done = all.filter(x => isDone(d, x.id, k.id)).length, left = all.length - done;
+  const W = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"], w = n => W[n] || String(n);
+  const say = !all.length ? "Nothing today!" : !left ? "All done today!" : !done ? `${w(left)[0].toUpperCase() + w(left).slice(1)} to go today!` : `${w(done)[0].toUpperCase() + w(done).slice(1)} done, ${w(left)} to go!`;
+  const face = charPic(k, done && !left ? "jump" : "happy") || charPic(k);
+  return `<div class="kt9-say awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(k.emoji)}</span><p><b>${say}</b></p></div>
+    <div class="card td-card kt9" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><div class="sc-head"><h2>Today</h2>
+    <span class="td-count">${done} / ${all.length} ✓</span></div>
     ${all.length ? all.map(x => { const on = isDone(d, x.id, k.id), lock = !on && tickTimeLock(d, x.start) != null;
       return `<div class="td-row ${on ? "done" : ""}"><button class="k-check td-check ${on ? "on" : ""} ${lock ? "time-lock" : ""}" data-check="${d}|${safe(x.id)}|${safe(k.id)}" style="--c:${c.color}"
-        aria-pressed="${on}" aria-label="${safe(`${on ? "Done" : lock ? `Locked until ${clock(x.start, true)}` : "Tap when done"}: ${x.name}`)}">${on ? "✓" : lock ? "🔒" : ""}</button>
+        aria-pressed="${on}" aria-label="${safe(`${on ? "Done" : lock ? `Locked until ${clock(x.start, true)}` : "Tap when done"}: ${x.name}`)}">${on ? "✓" : lock ? HB9_LOCK : ""}</button>
         <span class="td-what"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clockSpan(x.start, x.end)}` : "All day"}</small></span></div>`; }).join("")
       : `<p class="sc-empty">Nothing today. 🎈</p>`}
-    <div class="td-more"><button class="linkbtn" data-viewcal="${safe(k.id)}">📅 The week (tick earlier days) ›</button></div></div>`;
+    <div class="td-more"><button class="linkbtn" data-viewcal="${safe(k.id)}"><span aria-hidden="true">📅</span> The week (tick earlier days) ›</button></div></div>
+    <div class="kt9-nums"><div class="kt9-g"><span aria-hidden="true">✅</span><b>${done}</b><small>done</small></div><div class="kt9-y"><span aria-hidden="true">⏳</span><b>${left}</b><small>to go</small></div><div class="kt9-b"><span aria-hidden="true">📅</span><b>${all.length}</b><small>today</small></div></div>`;
 }
 // 👧 The kid page is a MENU of big buttons (each with a one-line status); a tap opens ONLY that part (kidSec).
 //    ⬅️ Back (or "All about …") → the menu again. Sections: today · habits · star · score · study · points (💪 strong / 🎯 weak per subject)
