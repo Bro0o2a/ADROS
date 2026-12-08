@@ -708,8 +708,8 @@ function drawFlexibleList() {
 // ---------- Routines (Dad only) ----------
 // Quick-add buttons: tap one, then pick only the time, the days and who.
 $("rtQuick").innerHTML = ROUTINE_PRESETS.map((r, i) =>
-  `<button class="rt-btn" data-rtnew="${i}">${r.emoji} ${r.name} <small>${r.duration} min</small></button>`).join("")
-  + `<button class="rt-btn" data-rtnew="custom">➕ Custom</button>`;
+  `<button class="rt-btn" data-rtnew="${i}"><span class="rt9-ic" aria-hidden="true">${r.emoji}</span><span class="rt9-t"><b>${r.name}</b><small>${r.duration} min</small></span></button>`).join("")
+  + `<button class="rt-btn rt9-custom" data-rtnew="custom">+ Custom</button>`;   // (🎨 v285 Broo2a's theme: 2 tiles a row, round icon, minutes pill)
 $("rtDays").innerHTML = SHORT.map((d, i) => `<label><input type="checkbox" value="${i}" checked><span>${d}</span></label>`).join("");
 
 let editingRoutine = null;  // which routine is being changed (null = adding a new one)
@@ -734,12 +734,14 @@ function openRoutineForm(preset, routine) {
   if (routine) $("rtDel").dataset.delRt = routine.id; else delete $("rtDel").dataset.delRt;
   $("rtErr").textContent = "";
   addOpen.rt = true; drawAddSections();
+  $("rtQuick").querySelectorAll(".rt-btn").forEach(b => b.classList.toggle("on", !routine && (preset ? ROUTINE_PRESETS[Number(b.dataset.rtnew)] === preset : b.dataset.rtnew === "custom")));
   $("rtForm").hidden = false;
   drawRoutineList();
   (custom ? $("rtName") : $("rtStart")).focus();
 }
 function closeRoutineForm() {
   editingRoutine = null;
+  $("rtQuick").querySelectorAll(".rt-btn.on").forEach(b => b.classList.remove("on"));
   $("rtForm").hidden = true;
   drawRoutineList();
 }

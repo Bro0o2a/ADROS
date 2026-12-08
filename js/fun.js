@@ -458,7 +458,7 @@ function drawDiary() {
   else body = `<div class="card dy-read"><h2>${moodFace(e.mood)} ${safe(moodWord(e.mood))} · ${safe(shortDate(date))}</h2>${canReadDiary(who, e)
     ? DIARY_LINES.filter(([k]) => e[k]).map(([k, emoji, label]) => `<p><b>${emoji} ${label}</b><br>${safe(e[k])}</p>`).join("") || `<p class="sc-empty">Only the mood today.</p>`
     : `<p class="sc-empty">🔒 Just for ${safe(u.name)}.</p>`}</div>`;
-  $("diaryBody").innerHTML = `${chips}<div class="card dy-strip-card"><h2>📅 ${mine ? "My days" : `${safe(u.name)}'s days`}</h2><div class="dy-strip">${strip}</div></div>${body}`;
+  $("diaryBody").innerHTML = `${chips}<div class="card dy-strip-card"><h2 class="dy9-h">${ico3d("c-day", "dy9-ic")} ${mine ? "My days" : `${safe(u.name)}'s days`}</h2><div class="dy-strip">${strip}</div></div>${body}`;
   // 📅 v223: the strip opens on the day shown (today), not on the oldest day 2 weeks ago
   const st = $("diaryBody").querySelector(".dy-strip"), onDay = st && st.querySelector(".dy-day.on");
   if (onDay) st.scrollLeft = Math.max(0, onDay.offsetLeft - st.offsetLeft - (st.clientWidth - onDay.offsetWidth) / 2);
@@ -482,9 +482,12 @@ function diaryFormHtml(e) {
   const mood = diaryMood || (e && e.mood), parent = isParentId(me), dr = diaryDraft();
   const val = k => dr && dr.lines[k] != null ? dr.lines[k] : (e && e[k]) || "", priv = dr && dr.private != null ? dr.private : !!(e && e.private);
   return `<div class="card sc-form dy-form"><h2>How do you feel today?</h2>
-    <div class="dy-moods" role="radiogroup" aria-label="My mood">${MOODS.map(([k, face, word]) => `<button class="dy-mood ${mood === k ? "on" : ""}" data-dymood="${k}"
+    <div class="dy-moods" role="radiogroup" aria-label="My mood">${MOODS.map(([k, face, word]) => `<button class="dy-mood dy9-${k} ${mood === k ? "on" : ""}" data-dymood="${k}"
       role="radio" aria-checked="${mood === k}"><span class="e">${moodClay(k) || face}</span><small>${word}</small></button>`).join("")}</div>
-    <p class="hint">All optional, one line each. 🎤 Tip: tap the mic on your keyboard to talk instead of typing.</p>
+    ${(() => { const u = userById(me), pic = charPic(u, mood ? "proud" : "wave") || charPic(u, "happy");   // (🎨 v285 Broo2a's theme: my face says a line)
+      return `<p class="dy9-say"><span class="cy9-face">${pic ? `<img src="${pic}" alt="">` : safe(u.emoji)}</span><span>${e ? "Great job logging your days!" : mood ? "Thank you for telling me!" : "Tap a face to tell me!"}</span></p>`; })()}
+    </div><div class="card sc-form dy-form dy9-notes">
+    <p class="hint dy9-tip">All optional, one line each. 🎤 Tip: tap the mic on your keyboard to talk instead of typing.</p>
     ${DIARY_LINES.map(([k, emoji, label]) => `<label class="small" for="dy-${k}">${emoji} ${label}</label>
       <input type="text" id="dy-${k}" maxlength="120" value="${safe(val(k))}" placeholder="🎤 ${label}…">`).join("")}
     ${parent ? `<p class="hint">🔒 Your days are just for you.</p>` : `<label class="checkline"><input type="checkbox" id="dyPrivate" ${priv ? "checked" : ""}> 🔒 Just for me (your parents still see the face)</label>`}

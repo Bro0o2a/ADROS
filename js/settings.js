@@ -79,7 +79,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 const SET_INK = { "#dff0d6": "#3f7d3a", "#fde3ea": "#b1455c", "#e1ecfa": "#3d6aa6", "#fbf0d4": "#9a6b12", "#efe6fb": "#6f4fa8", "#fdeacc": "#b0661c", "#e3e0f7": "#5b4fa0", "#f3ebe2": "#7a6656" };
 // 🧸 v239 (Broo2a "use all new icons"): the line icons become clay icons too, no coloured square
 const SET_CLAY = { sync: "c-shield", save: "c-starbox", sun: "c-clock", list: "c-check", star: "c-star", moon: "c-day", check: "c-check", sliders: "c-pencil", phone: "c-bell" };
-const setIcon = (ic, bg) => SET_CLAY[ic.slice(4)] || !ic.startsWith("svg:") ? `<span class="set3-ic set3-clay">${ico3d(SET_CLAY[ic.slice(4)] || ic)}</span>` : `<span class="set3-ic" style="background:${bg};color:${SET_INK[bg] || "#5c422b"}">${ic.startsWith("svg:")
+const setIcon = (ic, bg) => SET_CLAY[ic.slice(4)] || !ic.startsWith("svg:") ? `<span class="set3-ic set3-clay" style="--sq:${bg || "#f6efe4"}">${ico3d(SET_CLAY[ic.slice(4)] || ic)}</span>` : `<span class="set3-ic" style="background:${bg};color:${SET_INK[bg] || "#5c422b"}">${ic.startsWith("svg:")
   ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SET_SVG[ic.slice(4)]}</svg>` : ico3d(ic)}</span>`;
 const setRowInner = (ic, bg, title, sub, extra = "") => `${setIcon(ic, bg)}<span class="set3-t"><b>${title}</b><small>${safe(sub)}</small></span>${extra}<span class="set3-go" aria-hidden="true">›</span>`;
 const setOpen = new Set();
@@ -168,37 +168,42 @@ let freeWho = null;   // (v257: starts as the person using the app)   // whose f
 function drawFreeTime() {
   if (!data.users.some(u => u.id === freeWho)) freeWho = exists(me) ? me : DAD;
   const who = userById(freeWho);
-  $("freeTitle").textContent = `${who.name}'s free time (calculated)`;
+  $("freeTitle").innerHTML = `Free hours <small>${safe(who.name)}</small>`;
   $("freeWho").innerHTML = data.users.map(x => {
     const c = colorsOf(x);
     return `<button type="button" class="chip ${x.id === freeWho ? "on" : ""}" data-freewho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"
       ${x.id === freeWho ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${safe(x.name)}</button>`;
   }).join("");
   const days = planDays();   // the saved plan (null = no plan yet)
-  $("freeRows").innerHTML = DAYS.map((d, i) => {
+  // (🎨 v285 Broo2a's theme: a card per day: day pill, "free / planned", big green time LEFT, a time bar (green free, blue planned, striped not free), the planned list)
+  const hrs = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h >= 12 ? "pm" : "am"}`; };
+  $("freeRows").innerHTML = `<p class="fh9-sub">The green number is the time left each day</p><p class="fh9-key"><span><i class="fh9-free"></i>Free</span><span><i class="fh9-plan"></i>Planned</span><span><i class="fh9-not"></i>Not free</span></p>`
+    + DAYS.map((d, i) => {
     const free = freeFor(i, freeWho), total = totalLength(free);
-    const parts = free.map(([s, e]) => `${showTime(s)}–${showTime(e)}`).join(", ");
-    let plan = "";
-    if (days && total) {
+    if (!total) return `<div class="fh9-day fh9-none"><b class="fh9-pill">${SHORT[i]}</b><small>No free time</small><span class="fh9-dash">—</span></div>`;
+    const parts = free.map(([s, e]) => `${showTime(s)}–${showTime(e)}`).join(" · ");
+    let acts = [], used = 0;
+    if (days) {
       // This person's flexible activities that day that are (at least partly) in their free time
       const inFree = (s, e) => free.some(([a, b]) => s < b && a < e);
-      const acts = days[i].items.filter(it => !it.fixed && it.people.includes(freeWho) && inFree(it.start, it.end));
+      acts = days[i].items.filter(it => !it.fixed && it.people.includes(freeWho) && inFree(it.start, it.end));
       // The time they take, with their get ready / break, counted only where it's inside the free time
       const pieces = acts.flatMap(it => {
         const act = data.flexible.find(a => a.id === baseActId(it.actId)) || {};
         const s = it.start - (act.getReady || 0), e = it.end + (act.breakAfter || 0);
         return free.map(([a, b]) => ({ start: Math.max(a, s), end: Math.min(b, e) })).filter(p => p.end > p.start);
       });
-      const used = busyMinutes(pieces), left = Math.max(0, total - used);
-      plan = `<div class="free-plan"><div class="sum">${acts.length
-        ? `planned <b>${acts.length} ${acts.length === 1 ? "activity" : "activities"} (${showDuration(used)})</b>`
-        : "nothing planned"} · <span class="left">left ${showDuration(left)}</span></div>
-        ${acts.length ? `<ul>${acts.map(it => `<li><span class="t">${showTime(it.start)}–${showTime(it.end)}</span>
-          ${safe(it.name)} ${it.users.map(id => safe(userById(id).emoji)).join("")}</li>`).join("")}</ul>` : ""}</div>`;
+      used = busyMinutes(pieces);
     }
-    return `<div class="free-row"><b>${SHORT[i]}</b>
-      <small>${parts ? "free " + parts : "No free time"}</small>
-      <span class="total ${total ? "" : "none"}">${total ? showDuration(total) : "—"}</span>${plan}</div>`;
+    const left = Math.max(0, total - used);
+    const [w0, w1] = dayWindow(i), span = Math.max(1, w1 - w0), pc = m => (Math.min(w1, Math.max(w0, m)) - w0) / span * 100;
+    const seg = (s, e, cls) => `<i class="${cls}" style="left:${pc(s).toFixed(2)}%;width:${(pc(e) - pc(s)).toFixed(2)}%"></i>`;
+    const ticks = []; for (let t = Math.ceil(w0 / 180) * 180; t < w1 - 60; t += 180) ticks.push(t);
+    const bar = `<div class="fh9-bar">${free.map(([s, e]) => seg(s, e, "fh9-free")).join("")}${acts.map(it => seg(it.start, it.end, "fh9-plan")).join("")}</div>
+      <div class="fh9-ticks">${[w0, ...ticks.filter(t => t - w0 >= 90), w1].map(t => `<span style="left:${pc(t).toFixed(2)}%">${hrs(t)}</span>`).join("")}</div>`;
+    return `<div class="fh9-day"><div class="fh9-top"><b class="fh9-pill">${SHORT[i]}</b><span class="fh9-mid"><small>${showDuration(total)} free</small><small class="fh9-pl">${!days ? "no plan yet" : acts.length ? `${acts.length} ${acts.length === 1 ? "activity" : "activities"} (${showDuration(used)})` : "nothing planned"}</small></span>
+      <span class="fh9-left"><small>LEFT</small><b>${showDuration(left)}</b></span></div>${bar}<p class="fh9-parts">Free: ${parts}</p>
+      ${acts.length ? `<ul class="fh9-acts">${acts.map(it => `<li><span class="fh9-t">${showTime(it.start)}–${showTime(it.end)}</span><b>${safe(it.name)}</b><span class="fh9-who">${it.users.map(id => safe(userById(id).emoji)).join("")}</span></li>`).join("")}</ul>` : ""}</div>`;
   }).join("") + (days ? "" : `<p class="hint">No plan yet, so nothing is planned in this free time.</p>`);
 }
 // Tap a person to see their free time and what's planned in it
@@ -424,7 +429,10 @@ function fillPrayer() {
   if (document.activeElement !== $("prCity")) $("prCity").value = p.city;
   if (document.activeElement !== $("prLat")) $("prLat").value = p.lat;
   if (document.activeElement !== $("prLng")) $("prLng").value = p.lng;
-  $("prToday").textContent = on ? `Today in ${p.city || "our city"}: ${prayerTodayText()}` : "";
+  // (🎨 v285 Broo2a's theme: "Today in …" then a coloured box per prayer: name, big time, am/pm)
+  const pl = on ? prayerTimes(new Date()) : [];
+  $("prToday").innerHTML = !on ? "" : pl.length ? `<b class="pr9-day">Today in ${safe(p.city || "our city")}</b><span class="pr9-times">${pl.map((x, i) => { const [t, ap] = clock(x.start, true).split(" ");
+    return `<span class="pr9-t pr9-c${i % 5}"><small>${safe(x.name)}</small><b>${t}</b><small>${(ap || "").toLowerCase()}</small></span>`; }).join("")}</span>` : safe(prayerTodayText());
 }
 // A person's own prayer choice: kept right away. (If other Settings changes aren't saved yet, it's saved with them.)
 function setMyPrayer(change) {
@@ -609,10 +617,11 @@ function deleteHabit(id) {
 function drawUsers() {
   $("userList").innerHTML = data.users.map(u => {
     const count = allActs().filter(a => a.users.includes(u.id)).length;
-    return `<li class="${u.id === editingUser ? "editing" : ""}"><span class="uemoji">${safe(u.emoji)}</span>
-      <span class="what" style="color:${colorsOf(u).ink}">${safe(u.name)}<small>${count} ${count === 1 ? "activity" : "activities"}${u.id === DAD ? " · can plan the week" : ""}</small></span>
+    // (🎨 v285 Broo2a's theme: a white card per person, the emoji in a soft circle of the person's colour, Edit + pink Remove pills)
+    return `<li class="fm9${u.id === editingUser ? " editing" : ""}" style="--fm:${colorsOf(u).soft || "#f3ece2"}"><span class="uemoji">${safe(u.emoji)}</span>
+      <span class="what" style="color:${colorsOf(u).ink}">${safe(u.name)}<small>${count} ${count === 1 ? "activity" : "activities"}</small>${u.id === DAD ? `<em class="fm9-tag">can plan the week</em>` : ""}</span>
       <button class="edit" data-edit-user="${safe(u.id)}">Edit</button>
-      ${u.id === DAD ? `<span style="width:44px"></span>` : `<button class="x" title="Remove" aria-label="Remove" data-del-user="${safe(u.id)}">× Remove</button>`}</li>`;
+      ${u.id === DAD ? `<span class="fm9-gap"></span>` : `<button class="x" title="Remove" aria-label="Remove" data-del-user="${safe(u.id)}">× Remove</button>`}</li>`;
   }).join("");
 }
 function resetUserForm() {

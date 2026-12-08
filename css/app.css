@@ -6404,3 +6404,169 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 .mf9-sug + .mf9-pick.big { min-height: 38px; font-size: 15px; background: #fff; color: #3f7a3d; box-shadow: 0 2px 0 #cfe2c8, inset 0 0 0 1.5px #a9d39f; text-shadow: none; }
 .mf9-pick.small { display: flex; align-items: center; justify-content: center; }
 .mf9-busy { margin: 4px 2px 6px; font: 800 14px Nunito, sans-serif; color: #2f7a3d; }
+
+/* 🎨 v285 Settings in Broo2a's theme (9 Dec screenshots): clay icons in soft coloured squares, the open part = its own card */
+.set3-ic.set3-clay { background: var(--sq, #f6efe4) !important; box-shadow: 0 3px 0 rgba(0,0,0,.06) !important; border-radius: 18px !important; }
+.set3-ic.set3-clay .i3d { width: 38px !important; height: 38px !important; }
+#scr-settings .set3-grp { overflow: visible; background: transparent; box-shadow: none; }
+#scr-settings .set3-grp > * { background: #fff !important; }
+#scr-settings .set3-grp > .card:first-child, #scr-settings .set3-grp > :first-child, #scr-settings .set3-grp > .card.set3.open + .card, #scr-settings .set3-grp > .card.set3.open + *, #scr-settings .set3-grp > .card.set3.open { border-top-left-radius: 26px !important; border-top-right-radius: 26px !important; }
+#scr-settings .set3-grp > .card:last-child, #scr-settings .set3-grp > .card:has(+ .card.set3.open), #scr-settings .set3-grp > :last-child, #scr-settings .set3-grp > :has(+ .card.set3.open), #scr-settings .set3-grp > .card.set3.open { border-bottom-left-radius: 26px !important; border-bottom-right-radius: 26px !important; }
+#scr-settings .set3-grp > :last-child, #scr-settings .set3-grp > :has(+ .card.set3.open) { box-shadow: 0 4px 0 rgba(0,0,0,.06) !important; }
+#scr-settings .set3-grp > .card.set3.open { margin: 12px 0 !important; background: #fffbf3 !important; box-shadow: 0 5px 0 #eadfcf, 0 0 0 2px #f3e9da inset !important; }
+#scr-settings .set3-grp > .card.set3.open + *, #scr-settings .set3-grp > .card.set3.open:first-child { border-top: 0 !important; }
+#scr-settings .set3-grp > .card.set3.open > .set3-row { background: none !important; }
+/* 👨‍👩‍👧 Family members (picture 5) */
+#scr-settings .fm9-hint { margin: 0 0 12px; padding: 12px 14px; border-radius: 18px; background: #fdf0d2; font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #5c422b; }
+#scr-settings .fm9-hint .linkbtn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 14px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #ead8b8; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; text-decoration: none; }
+#userList { display: grid; gap: 10px; }
+#userList li.fm9 { display: flex !important; align-items: center; gap: 10px; margin: 0 !important; padding: 12px !important; border: 2px solid #f3e9da !important; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #ece0cf; }
+#userList li.fm9.editing { border-color: #8fb5e8 !important; }
+#userList li.fm9 .uemoji { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--fm); font-size: 26px; }
+#userList li.fm9 .what { flex: 1; min-width: 0; font: 500 18px/1.2 Fredoka, Nunito, sans-serif; }
+#userList li.fm9 .what small { display: block; margin-top: 2px; font: 500 13.5px Fredoka, Nunito, sans-serif; color: #7a6250; }
+.fm9-tag { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: #dde9f8; font: 500 12.5px Fredoka, Nunito, sans-serif; font-style: normal; color: #3f6596; }
+#userList li.fm9 button.edit { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #fffaf2, #f2e9dc) !important; box-shadow: 0 3px 0 #dfd1bc; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#userList li.fm9 button.x { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: #fde4e4 !important; box-shadow: 0 3px 0 #f2c3c3; font: 500 14px Fredoka, Nunito, sans-serif; color: #b02c2c; }
+#userList li.fm9 .fm9-gap { flex: none; width: 1px; }
+@media (max-width: 370px) { #userList li.fm9 { gap: 7px; padding: 10px !important; } #userList li.fm9 .uemoji { width: 42px; height: 42px; font-size: 22px; } #userList li.fm9 button.edit { padding: 0 12px; } #userList li.fm9 button.x { padding: 0 9px; } }
+#userList, #userList li.fm9:first-child { border-top: 0 !important; } #scr-settings .fm9-hint { border-bottom: 0 !important; }
+#scr-settings .set3-grp > .card.set3:not(.open), #scr-settings .set3-grp > .set3-row { background: #fff !important; }
+/* ⏰ Routines (picture 6): 2 tiles a row, blue form with day chips and faces */
+#rtCard .add-new-label { display: block; margin: 6px 2px 10px; font: 500 19px Fredoka, Nunito, sans-serif; color: #5c422b; }
+#rtCard > .hint { font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #6b5444; }
+#rtCard .rt-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+#rtCard button.rt-btn { display: flex; align-items: center; gap: 8px; min-height: 64px; margin: 0; padding: 8px 10px; border: 2px solid #efe3d2; border-radius: 22px; background: #fffdf8 !important; box-shadow: 0 3px 0 #e6d7c3; text-align: left; color: #3b2a1e; }
+#rtCard button.rt-btn.on { border-color: #6f9fd8; background: #e3eefb !important; box-shadow: 0 3px 0 #a9c4ea; }
+#rtCard .rt9-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fbecd4; font-size: 21px; }
+#rtCard button.rt-btn b { flex: 1; min-width: 0; font: 500 17px/1.15 Fredoka, Nunito, sans-serif; }
+#rtCard button.rt-btn small { flex: none; padding: 3px 8px; border-radius: 999px; background: #fbecd4; font: 500 13px Fredoka, Nunito, sans-serif; color: #5c422b; }
+#rtCard button.rt-btn.rt9-custom { grid-column: 1 / -1; justify-content: center; min-height: 52px; border: 2px dashed #d9c7ad; background: transparent !important; box-shadow: none; font: 500 18px Fredoka, Nunito, sans-serif; color: #5c422b; }
+#rtCard .rt-form { margin: 4px 0 12px; padding: 16px 14px; border-radius: 26px; background: linear-gradient(180deg, #e4eefb, #d3e3f7); box-shadow: 0 5px 0 #b3cbea; }
+#rtCard .rt-title { font: 500 23px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#rtCard .rt-form label.small { font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#rtCard .rt-form input[type=time], #rtCard .rt-form input[type=text], #rtCard .rt-form input[type=number] { min-height: 50px; border: 2px solid #eadcc6; border-radius: 18px; background: #fff; font: 500 18px Fredoka, Nunito, sans-serif; color: #3b2a1e; text-align: center; }
+#rtCard .rt-form .row > div[style*="max-width:220px"] { max-width: none !important; }
+#rtCard .daypick { gap: 6px; }
+#rtCard .daypick span { padding: 7px 11px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #b9cde6; font: 500 15px Fredoka, Nunito, sans-serif; color: #3f6596; }
+#rtCard .daypick input:checked + span { background: linear-gradient(180deg, #84b2ea, #5f97db); box-shadow: 0 3px 0 #3f74b8; color: #fff; }
+#rtCard .whopick { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 6px; border-radius: 20px; background: rgba(255,255,255,.55); }
+#rtCard .whopick .chip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 62px; padding: 0; border: 0; background: transparent; font: 500 13px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#rtCard .whopick .chip > .who3-pic, #rtCard .whopick .chip > .e { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: top; background: #fff; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.08); display: grid; place-items: center; font-size: 26px; }
+#rtCard .whopick .chip { --nm: #fff; } #rtCard .whopick .chip::after { display: none; }
+#rtCard .whopick input:checked + .chip > .who3-pic, #rtCard .whopick input:checked + .chip > .e { border-color: #5f97db; }
+#rtCard .whopick input:checked + .chip::before { content: "✓"; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #5f97db; color: #fff; font: 800 12px/20px Nunito, sans-serif; text-align: center; }
+#rtCard .whopick input:checked + .chip { color: #fff; } #rtCard .whopick input:checked + .chip { text-shadow: none; }
+#rtCard .whopick .chip { padding-bottom: 0; }
+#rtCard .whopick input + .chip { background: transparent; }
+#rtCard .whopick .chip { font-size: 13px; }
+#rtCard .whopick input:checked + .chip { color: #1f4a80; font-weight: 600; }
+#rtCard .rt-form .btnrow button.primary { border-radius: 999px; background: linear-gradient(180deg, #84b2ea, #5f97db) !important; box-shadow: 0 4px 0 #3f74b8; font: 500 18px Fredoka, Nunito, sans-serif; color: #fff; }
+#rtCard .rt-form .btnrow button:not(.primary) { border-radius: 999px; font: 500 16px Fredoka, Nunito, sans-serif; }
+#rtCard #rtList { border: 0; display: grid; gap: 8px; }
+#rtCard #rtList li { padding: 0; border: 0; }
+#rtCard #rtList .add-row { width: 100%; padding: 10px 14px; border: 2px solid #efe3d2; border-radius: 20px; background: #fff !important; box-shadow: 0 3px 0 #e6d7c3; font-family: Fredoka, Nunito, sans-serif; }
+#rtCard #rtList .what { font: 500 17px Fredoka, Nunito, sans-serif; } #rtCard #rtList .what small { font: 500 13.5px Fredoka, Nunito, sans-serif; }
+/* ⬅️ v285 Broo2a: a Back pill on every page (under the top bar); pages that already have their own ‹ back pill keep only theirs */
+.screen > button.bk9 { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 10px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: #fffdf8 !important; box-shadow: 0 4px 0 #e6d7c3; font: 500 17px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; }
+.screen:has(.sj7-back) > button.bk9, .screen:has(.ks-top) > button.bk9 { display: none; }
+#rtCard .rt9-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+#rtCard button.rt-btn .rt9-t b { flex: none; }
+#rtCard .daypick { flex-wrap: nowrap; gap: 4px; } #rtCard .daypick label { flex: 1 1 0; min-width: 0; } #rtCard .daypick span { display: block; padding: 7px 0; text-align: center; }
+#rtCard .rt-form .btnrow button.primary { border: 0 !important; box-shadow: 0 4px 0 #3f74b8 !important; background-image: linear-gradient(180deg, #84b2ea, #5f97db) !important; }
+#rtCard .rt-form .btnrow button.primary::before, #rtCard .rt-form .btnrow button.primary::after { display: none !important; }
+/* 🧠 Planning + 🕌 Prayer times (pictures 8, 9) */
+.card.pl9 .setting { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 2px solid #f0e6d8; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #ece0cf; }
+.card.pl9 .setting label { flex: 1; font: 500 18px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pl9 .setting label small { display: block; font: 500 15px Fredoka, Nunito, sans-serif; color: #7a6250; }
+.card.pl9 #maxTogether { flex: none; width: 76px; min-height: 58px; border: 2px solid #eadcc6; border-radius: 18px; background: linear-gradient(180deg, #fffaf2, #f5ecdf); box-shadow: 0 3px 0 #e0d0b8; text-align: center; font: 500 22px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pl9 .pl9-note, .card.pr9 .pr9-note { display: flex; gap: 10px; margin-top: 12px !important; padding: 12px 14px; border-radius: 18px; background: #fdf0d2; font: 500 14.5px/1.45 Fredoka, Nunito, sans-serif; color: #5c422b; }
+.pl9-i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #f1c95e; display: grid; place-items: center; font: 700 13px Fredoka, Nunito, sans-serif; color: #6b4a10; }
+.card.pr9 .pray-seg { display: flex; padding: 5px; border-radius: 999px; background: #f1e6d6; }
+.card.pr9 .pray-seg button { flex: 1; min-height: 48px; border: 0; border-radius: 999px; background: transparent !important; box-shadow: none; font: 500 18px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.card.pr9 .pray-seg button.on { background: linear-gradient(180deg, #86cc8a, #62b469) !important; box-shadow: 0 3px 0 #3f8f48; color: #fff; }
+.card.pr9 .checkline { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 2px solid #f0e6d8; border-radius: 18px; background: #fff; font: 500 16px/1.35 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pr9 .checkline input { width: 26px; height: 26px; accent-color: #5f97db; flex: none; }
+.card.pr9 label.small { font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pr9 input[type=text], .card.pr9 input[type=number] { min-height: 50px; border: 2px solid #eadcc6; border-radius: 18px; background: #fff; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.pr9 #prDefault { display: inline-flex; padding: 8px 16px; border-radius: 999px; background: #dde9f8; box-shadow: 0 3px 0 #b3cbea; font: 500 16px Fredoka, Nunito, sans-serif; color: #2f5f96; text-decoration: none; }
+.pr9-day { display: block; margin: 8px 0 8px; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.pr9-times { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.pr9-t { display: flex; flex-direction: column; align-items: center; padding: 8px 2px; border-radius: 16px; text-align: center; }
+.pr9-t small { font: 500 12.5px Fredoka, Nunito, sans-serif; } .pr9-t b { font: 500 19px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.pr9-c0 { background: #e2edfb; box-shadow: 0 3px 0 #b8cde9; color: #3f6596; } .pr9-c1 { background: #fdf0c4; box-shadow: 0 3px 0 #e8cf78; color: #8a6510; } .pr9-c2 { background: #e3f3dc; box-shadow: 0 3px 0 #b5d9a6; color: #3d7a35; } .pr9-c3 { background: #fde3d6; box-shadow: 0 3px 0 #f0bba3; color: #b0532c; } .pr9-c4 { background: #ece4fa; box-shadow: 0 3px 0 #cbbbe9; color: #6a4aa8; }
+@media (max-width: 370px) { .pr9-t b { font-size: 16px; } .pr9-times { gap: 4px; } }
+.card.pr9 .pray-seg button.on[data-prmine="off"] { background: #fff !important; box-shadow: 0 3px 0 #ddd0bd; color: #3b2a1e; }
+/* 🏡 Our Community (pictures 3, 4) */
+.cy9-hi { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; padding: 12px 16px; border-radius: 26px; background: #fffdf8; box-shadow: 0 4px 0 #e9dccb; }
+.cy9-hi b { font: 500 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9-face { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.08); font-size: 26px; }
+.cy9-face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.cy9 .btnrow { margin: 0; } .cy9 button.cy9-write { width: 100%; min-height: 58px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f9c4a4, #f2a67f) !important; box-shadow: 0 5px 0 #d9845a !important; font: 500 21px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; }
+.cy9-count { margin: 14px 4px 8px; font: 500 14px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.cy9 .cm-list { display: grid; gap: 14px; padding: 0; }
+.cy9 .card.cm-post { margin: 0; padding: 14px; border: 0 !important; border-radius: 24px; background: #fffdf8 !important; box-shadow: 0 5px 0 #e9dccb; }
+.cy9 .cy9-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.cy9 .cy9-top .cy9-face { width: 44px; height: 44px; }
+.cy9-nm { flex: 1; min-width: 0; } .cy9-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cy9-line b { font: 500 19px Fredoka, Nunito, sans-serif; color: var(--ink); }
+.cy9 .cm-kind.cy9-k { padding: 2px 10px; border-radius: 999px; background: #fdf0c4; font: 500 13px Fredoka, Nunito, sans-serif; color: #6b5420; }
+.cy9 .cm-review .cy9-k { background: #dde9f8; color: #2f5f96; } .cy9 .cm-need .cy9-k, .cy9 .cm-please .cy9-k { background: #fde3e8; color: #a8344f; }
+.cy9 .cm-time { display: block; font: 500 13px Fredoka, Nunito, sans-serif; color: #8a7262; }
+.cy9 .cm-starsline { margin: 4px 0; font-size: 22px; } .cy9 .cm-starsline small { font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9 .cm-text { margin: 6px 0 12px; font: 500 17px/1.4 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9 .cm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 2px dashed #eadfcf; }
+.cy9 button.cm-react { min-height: 38px; padding: 0 14px; border: 2px solid #f0e6d8; border-radius: 999px; background: #fff !important; box-shadow: 0 3px 0 #e6d7c3; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9 button.cm-react.on { border-color: #8fb5e8; background: #e3eefb !important; }
+.cy9 button.cm-react.danger-text { margin-left: auto; border: 0; box-shadow: none; background: transparent !important; color: #c0392b; }
+.cy9-clear { margin-top: 18px; padding: 14px; border: 2px dashed #f0b8b8; border-radius: 24px; background: #fdf0ef; }
+.cy9-clear p { margin: 0 0 10px; font: 500 17px Fredoka, Nunito, sans-serif; color: #b3261e; }
+.cy9-clrow { display: flex; align-items: center; gap: 10px; }
+.cy9 button.cy9-wipe { flex: 1; min-height: 50px; border: 2px solid #d9534f; border-radius: 999px; background: #fff !important; font: 500 17px Fredoka, Nunito, sans-serif; color: #b3261e; }
+.cy9-clrow small { flex: none; padding: 6px 12px; border-radius: 999px; background: #fff; font: 500 13px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.cy9-pop { text-align: center; padding: 6px 4px; }
+.cy9-bin { display: grid; place-items: center; width: 86px; height: 86px; margin: 0 auto 10px; border-radius: 50%; background: #fde0de; font-size: 40px; }
+.cy9-pop h2 { margin: 0 0 8px; font: 500 25px Fredoka, Nunito, sans-serif; color: #a8322a; }
+.cy9-pop p { margin: 0 0 14px; font: 500 16px/1.45 Fredoka, Nunito, sans-serif; color: #5c422b; }
+.cy9-pop label { display: block; text-align: left; margin: 0 0 6px 4px; font: 500 15px Fredoka, Nunito, sans-serif; color: #5c422b; }
+.cy9-pop input { width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #eadcc6; border-radius: 20px; background: #fff; padding: 0 16px; font: 500 20px Fredoka, Nunito, sans-serif; letter-spacing: .12em; color: #3b2a1e; }
+.cy9-pbtns { display: flex; gap: 10px; margin-top: 14px; }
+.cy9-pbtns button { flex: 1; min-height: 54px; border-radius: 999px; font: 500 17px Fredoka, Nunito, sans-serif; }
+.cy9-pbtns .cy9-keep { border: 2px solid #eadcc6; background: #fffaf2 !important; color: #5c422b; }
+.cy9-pbtns .cy9-yes { border: 0; background: linear-gradient(180deg, #e0574a, #c94336) !important; box-shadow: 0 4px 0 #9b2a20; color: #fff; }
+.cy9 button.cy9-write::before, .cy9 button.cy9-write::after { display: none !important; }
+/* 📔 My days (picture 10) */
+.dy-strip-card h2.dy9-h { display: flex; align-items: center; gap: 8px; font: 400 28px "Lilita One", Fredoka, sans-serif !important; color: #e0574a !important; }
+.dy-strip-card h2.dy9-h::before { display: none !important; } .dy9-ic { width: 38px !important; height: 38px !important; }
+.dy-moods .dy-mood { border-radius: 22px !important; box-shadow: 0 4px 0 rgba(0,0,0,.07); }
+.dy-moods .dy9-happy { background: linear-gradient(180deg, #fff3cf, #fde7a6) !important; } .dy-moods .dy9-ok { background: linear-gradient(180deg, #e8f4e0, #d4ebc8) !important; }
+.dy-moods .dy9-sad { background: linear-gradient(180deg, #e6effb, #d3e2f6) !important; } .dy-moods .dy9-angry { background: linear-gradient(180deg, #fde8ec, #f9d3dc) !important; }
+.dy-moods .dy9-scared { background: linear-gradient(180deg, #efe8fb, #e0d4f6) !important; } .dy-moods .dy9-tired { background: linear-gradient(180deg, #fdeadb, #f9d6bd) !important; }
+.dy-moods .dy-mood.on { position: relative; outline: 3px solid #f0985e; outline-offset: -3px; }
+.dy-moods .dy-mood.on::after { content: "✓"; position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: #f0985e; color: #fff; font: 800 13px/24px Nunito, sans-serif; text-align: center; }
+.dy9-say { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; }
+.dy9-say > span:last-child { flex: 1; padding: 12px 16px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #ece0cf; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.dy9-notes { margin-top: 14px; }
+.dy9-notes .dy9-tip { padding: 10px 14px; border-radius: 16px; background: #fdf0d2; font: 500 14px/1.4 Fredoka, Nunito, sans-serif; color: #5c422b; }
+.dy9-notes label.small { font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+/* 🕗 Free hours (picture 7) */
+.free-title { margin-top: 18px; font: 400 28px "Lilita One", Fredoka, sans-serif; color: #3f9b5a; } .free-title small { font: 500 16px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.fh9-sub { margin: 2px 0 6px; font: 500 14px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.fh9-key { display: flex; gap: 14px; margin: 0 0 12px; font: 500 13px Fredoka, Nunito, sans-serif; color: #6b5444; } .fh9-key span { display: inline-flex; align-items: center; gap: 6px; }
+.fh9-key i { display: inline-block; width: 22px; height: 12px; border-radius: 6px; }
+i.fh9-free { background: #a9dc8c; } i.fh9-plan { background: #5e9de0; } i.fh9-not { background: repeating-linear-gradient(135deg, #efe2cf 0 3px, #fbf5ec 3px 6px); }
+.fh9-day { margin: 0 0 12px; padding: 12px 14px; border-radius: 22px; background: #fffdf8; box-shadow: 0 4px 0 #e9dccb; border: 2px solid #f3e9da; }
+.fh9-top { display: flex; align-items: center; gap: 10px; }
+.fh9-pill { flex: none; padding: 6px 14px; border-radius: 999px; background: #fde9c4; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.fh9-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; } .fh9-mid small { font: 500 13.5px Fredoka, Nunito, sans-serif; color: #6b5444; } .fh9-mid .fh9-pl { color: #3f6596; }
+.fh9-left { flex: none; text-align: right; } .fh9-left small { display: block; font: 600 11px Fredoka, Nunito, sans-serif; letter-spacing: .08em; color: #8a7262; } .fh9-left b { font: 500 25px Fredoka, Nunito, sans-serif; color: #2f8a46; }
+.fh9-bar { position: relative; height: 18px; margin: 12px 0 2px; border-radius: 9px; overflow: hidden; background: repeating-linear-gradient(135deg, #efe2cf 0 3px, #fbf5ec 3px 6px); }
+.fh9-bar i { position: absolute; top: 0; bottom: 0; } .fh9-bar i.fh9-plan { top: 2px; bottom: 2px; border-radius: 4px; }
+.fh9-ticks { position: relative; height: 16px; font: 500 11px Fredoka, Nunito, sans-serif; color: #8a7262; }
+.fh9-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; } .fh9-ticks span:first-child { transform: none; } .fh9-ticks span:last-child { transform: translateX(-100%); }
+.fh9-parts { margin: 4px 0 0; font: 500 12.5px/1.35 Fredoka, Nunito, sans-serif; color: #7a6250; }
+.fh9-acts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.fh9-acts li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 2px solid #f0e6d8; border-radius: 16px; background: #fff; }
+.fh9-t { flex: none; font: 500 13px Fredoka, Nunito, sans-serif; color: #5c422b; } .fh9-acts b { flex: 1; min-width: 0; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; text-align: center; }
+.fh9-who { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #fbecd4; display: grid; place-items: center; font-size: 15px; }
+.fh9-day.fh9-none { display: flex; align-items: center; gap: 10px; background: #f6efe5; box-shadow: none; } .fh9-none small { flex: 1; font: 500 15px Fredoka, Nunito, sans-serif; color: #6b5444; } .fh9-none .fh9-pill { background: #ece3d6; } .fh9-dash { color: #a8957f; }
