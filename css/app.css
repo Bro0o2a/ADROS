@@ -6631,3 +6631,5 @@ body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-
 .mf9-bub { position: absolute; right: 0; top: 34px; z-index: 5; width: min(280px, 78vw); background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(80,50,20,.22); border: 1px solid #f1e3c8; }
 .mf9-bub p { margin: 0 0 8px; font-size: .9rem; line-height: 1.35; color: #4a3320; }
 .mf9-bub .mf9-pills { margin: 0; }
+/* 📅 a week ahead past the plan: small note */
+.cal-ahead { margin: 0 4px 10px; padding: 8px 12px; border-radius: 14px; background: #eef4fb; color: #3d5a78; font: 700 13px/1.35 Nunito, sans-serif; }

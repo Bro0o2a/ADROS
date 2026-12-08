@@ -130,7 +130,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("odModa
 // (Activities deleted since the plan was made are left out. No plan, or a date it doesn't have: no items, but the routines.)
 function planDay(ds) {
   const wd = weekdayOf(ds), saved = hasPlan() && data.plan.dates[ds];
-  const items = (saved ? saved.items : []).map(it => {
+  // 📅 (Broo2a, 8 Dec) a week ahead past the plan (Week view ›, up to 4 weeks): only the 📌 fixed events, look-only;
+  //   ✨ study and "ADROS picks the time" events are planned later (Saturday / ✨ Plan the study week)
+  const ahead = !saved && hasPlan() && ds > (data.plan.upTo || todayYmd()) ? data.fixed.filter(f => (f.days || []).includes(wd) && actOnDate(f, ds)
+      && !fixedOnOf(ds, f.id) && !(defaultActType(f) === "school" && schoolOffDay(ds)))
+    .map(f => { const [ws, we] = dayWindow(wd); return { actId: f.id, fixed: true, ahead: true, start: f.allDay ? ws : toMin(f.start), end: f.allDay ? we : toMin(f.end) }; }) : [];
+  const items = (saved ? saved.items : ahead).map(it => {
     const act = (it.fixed ? data.fixed : data.flexible).find(a => a.id === baseActId(it.actId));
     // (🗂️ a deleted activity kept as history on a day that's gone: drawn from what it remembers, look-only)
     const g = !act && it.gone, users = g ? g.users.filter(exists) : [];
@@ -1534,7 +1539,9 @@ function drawMine() {
   //   (the days row stays on top; Everyone and ✏️ Edit calendar keep the hour grid)
   const bigDay = !wk && !editing && !!who && exists(who) && !!wdays[viewDay];
   const sm = document.getElementById("scr-mine"); if (sm && !glance) sm.classList.toggle("gd-open", bigDay);
-  try { $("mineWeek").innerHTML = editBarHtml() + (editing ? "" : freeNowHtml(who)) + (glance ? glanceHtml(wdays, who, subj)
+  const aheadNote = wk && hasPlan() && wdays.some(d => d.date > (data.plan.upTo || todayYmd()))
+    ? `<div class="cal-ahead">📅 Only fixed events show this far ahead. Study is planned that week.</div>` : "";
+  try { $("mineWeek").innerHTML = editBarHtml() + aheadNote + (editing || aheadNote ? "" : freeNowHtml(who)) + (glance ? glanceHtml(wdays, who, subj)
       : bigDay ? (() => { const page = glDayPage(wdays[viewDay].date, who, subj, true); return navHtml(wdays.map(d => d.date)) + page; })()
       : weekHtml(wdays, { only: who, readOnly: editing, drag: editing, subj })); }
   finally { viewDay = keepDay; navSubj = ""; wholeWeek = wk; }
