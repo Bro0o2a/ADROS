@@ -159,9 +159,11 @@ function partSame(a, b, unit) {
 }
 function compareRows(kid, s, f) {
   const m = mapOf(s, f.id), rows = topicRows(kid, s, f), used = new Set();
+  // 🧭 v282 an official list: each school topic counts for ITS official topic (code, a parent's pick, else word matching) = the same as everywhere else
+  const hitOf = m.official ? new Map(rows.map(r => [r.id, officialHit(s, m, r)])) : null;
   const units = (m.units || m.list).map(u => {
     const parts = (u.parts && u.parts.length ? u.parts : [u.title]).map(p => {
-      const mine = rows.filter(r => partSame(r.title, p, u.parts && u.parts.length ? u.title : "")); mine.forEach(r => used.add(r.id));
+      const mine = rows.filter(r => hitOf ? (h => !!h && h.title === p && h.unit === u.title)(hitOf.get(r.id)) : partSame(r.title, p, u.parts && u.parts.length ? u.title : "")); mine.forEach(r => used.add(r.id));
       const direct = topicInfo(kid, f, p), ws = new Map();
       [...mine.map(r => r.info), direct].forEach(i => i.list.forEach(w => ws.set(w.id, w)));
       const res = new Map(); [...mine.flatMap(r => r.info.results), ...direct.results].forEach(r => res.set(r.ws + "|" + r.date, r));
@@ -172,7 +174,7 @@ function compareRows(kid, s, f) {
     return { title: u.title, term: u.term, now: u.now, parts };
   });
   // (a school topic named like the whole unit: the unit has started, its untaught small topics show 🟡)
-  units.forEach(u => { const hit = rows.filter(r => sameTopicTitle(r.title, u.title)); if (!hit.length) return; hit.forEach(r => used.add(r.id)); u.parts.forEach(p => { if (!p.taught) p.unitTaught = true; }); });
+  units.forEach(u => { const hit = rows.filter(r => !used.has(r.id) && !(hitOf && hitOf.get(r.id) === null && r.sure) && sameTopicTitle(r.title, u.title)); if (!hit.length) return; hit.forEach(r => used.add(r.id)); u.parts.forEach(p => { if (!p.taught) p.unitTaught = true; }); });
   return { units, extra: rows.filter(r => !used.has(r.id)) };
 }
 function compareHtml(kid, s, f, parent) {
@@ -214,7 +216,7 @@ function compareHtml(kid, s, f, parent) {
     <p class="hint">${pc(taught, all.length)}% of this year's ${safe(f.name)} has been taught at school so far.</p>
     ${noParts && parent ? `<p class="hint">This list only has the big units. <button class="linkbtn" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">🔄 Get the small topics of each unit</button></p>` : ""}
     <div class="st-cmp-units">${units.map(unit).join("")}</div>
-    ${extra.length ? `<details class="st-cmp-unit other"><summary><b>School topics not in the official list</b> <small>${extra.length}</small></summary>
+    ${m.official && parent ? matchOldHtml(kid, f) : ""}${extra.length ? `<details class="st-cmp-unit other"><summary><b>School topics not in the official list</b> <small>${extra.length}</small></summary>
       <ul class="st-blist">${extra.map(r => `<li>${statusDot(r.st)} ${safe(r.title)}</li>`).join("")}</ul></details>` : ""}
     <p class="st-legend">School: ✅ taught · 🟠 unit started · ❌ not yet. Result: ⚪ New · 🟡 Practising · 🔴 Needs work · 🟢 Mastered</p>
     <div class="btnrow"><button class="primary ${stCmpPick.length ? "" : "off"}" data-stcmpmake="${safe(f.id)}" data-aiwait="stcmpmake" aria-disabled="${!stCmpPick.length}">✏️ Make a worksheet${stCmpPick.length ? ` (${stCmpPick.length})` : ""}</button></div>
@@ -1101,7 +1103,7 @@ function codeCheckHtml(kid, f) {
     : `<div class="cc9-item cc9-nf"><b>${safe(t.title)}</b>${from(t)}<small class="cc9-nfw">Not found in the official list</small>
         <div class="cc9-btns">${pick(t, "Pick a topic…")}${keep(t)}${del(t)}</div></div>`;
   const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check;
-  return `<div class="cc9"><h3>Matched for you <span class="cc9-n">${check.length}</span></h3>
+  return `<div class="cc9"><h3>Matched for you <span class="cc9-n">${check.length}</span></h3>${matchOldHtml(kid, f)}
     <p class="cc9-hint">${check.length ? "One tap fixes a match, and the same words match by themselves next time." : `All ${list.length} school topics are matched. 👍`}</p>
     ${shown.map(row).join("")}${rest.length ? `<button class="cc9-more" data-ccall>${ccAll ? "Show less" : `Show all ${list.length} school topics`}</button>` : ""}</div>`;
 }
@@ -1121,10 +1123,93 @@ function codeFixSave(id, code) {
   if (code) t.code = code; else delete t.code;
   t.sure = "clear"; delete t.other;
   setCodeFix(s, t.title, code || "-");
+  if (code) matchLearn(schoolKid, t.sub, t.title, code);   // 🧭 v282 (the shared table learns it: the same words match by themselves, for every family)
   ccOpen = "";
   writeData(); render();
 }
 document.addEventListener("change", e => { const id = e.target.dataset && e.target.dataset.ccpick; if (id && e.target.value) codeFixSave(id, e.target.value); });
+// ---------- 🧭 v282 MATCH BY MEANING (Broo2a, 8 Dec) ----------
+// Every school names its topics its own way ("Dividing › Division facts for 3"), so word matching missed them. Now a school topic
+// with no code yet goes to the AI server's /match with the kid's official list: the server checks its SAVED TABLE first (the same
+// words → the same code at once, no AI, for every family on that list), else the AI gives the best official code + how sure (0 to 1).
+// Sure ≥ MATCH_MIN (0.7) → linked to that official topic (counts as taught / practised); below → "not in the official list", as before.
+// The official list is never changed. NEW topics (added from MATCH_FROM) match by themselves; older ones: the one-time
+// "Match my old topics" button (Broo2a's rule: the AI costs money, old topics only when a parent taps it).
+const MATCH_MIN = 0.7, MATCH_FROM = "2026-12-08";
+let matchBusy = "", matchOld = "", matchTimer = 0;   // (matchOld = the "Match my old topics" tap that is working)
+const matchTried = new Set();   // ("kid|topic id" asked this session: a failed call doesn't repeat on every render)
+const needsMatch = (s, t) => t.src !== "ws" && !t.other && !t.code && t.sure === undefined && codeFixOf(s, t.title) == null;
+async function matchPost(body) {
+  if (!aiOkNow() || !aiReady() || aiStop) return null;
+  try {
+    const token = await cloud.user.getIdToken();
+    const res = await fetch(AI_URL + "/match", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token }, body: JSON.stringify(body) });
+    const out = await res.json().catch(() => null);
+    if (out && Number.isFinite(out.used) && Number.isFinite(out.limit)) saveAiUsage(out.used, out.limit);
+    return res.ok && out && out.result && Array.isArray(out.result.matches) ? out.result : null;
+  } catch (e) { return null; }
+}
+const matchBody = (kid, sid, m) => ({ ...kidInfo(kid), subject: (schoolOf(kid).subjects[sid] || {}).name || "", list: m.key,
+  official: m.list.map(t => [t.code, t.unit, t.title, t.full.slice(0, 300)]) });
+// The school topics (ids) of one subject → the server → each gets its code + how sure. true = it answered.
+async function matchTopics(kid, sid, ids) {
+  const s = schoolFor(kid), m = mapOf(s, sid);
+  if (!m || !m.official || !m.key || !ids.length || !isParentDevice()) return false;
+  const rows = ids.map(id => ({ id, t: s.curr[id] })).filter(x => x.t).slice(0, 120);
+  rows.forEach(x => matchTried.add(kid + "|" + x.id));
+  const r = await matchPost({ ...matchBody(kid, sid, m), topics: rows.map(x => x.t.title) });
+  if (!r) return false;
+  let changed = false;
+  r.matches.forEach((x, i) => { const row = rows[i], t = row && schoolFor(kid).curr[row.id];
+    if (!t || !x || lowerT(x.title) !== lowerT(t.title) || t.code || t.sure !== undefined) return;
+    const conf = Math.max(0, Math.min(1, Number(x.confidence) || 0)), ok = !!x.code && conf >= MATCH_MIN && m.list.some(o => o.code === x.code);
+    if (ok) { t.code = x.code; t.sure = "clear"; } else t.sure = "none";
+    t.conf = Math.round(conf * 100) / 100;
+    changed = true; });
+  if (changed) { writeData(); render(); }
+  return true;
+}
+// (in the background, a parent's device: the NEW school topics without a code, one subject at a time)
+function autoMatchSoon() {
+  if (matchBusy || matchTimer || !isParentDevice() || !aiOkNow() || !aiReady() || aiStop) return;
+  matchTimer = setTimeout(async () => {
+    matchTimer = 0;
+    for (const kid of Object.keys(data.school || {})) {
+      const s = schoolOf(kid);
+      for (const sid of Object.keys(s.subjects || {})) {
+        const m = mapOf(s, sid);
+        if (!m || !m.official) continue;
+        const ids = topicsOf(s, sid).filter(t => needsMatch(s, t) && (t.added || "") >= MATCH_FROM && !matchTried.has(kid + "|" + t.id)).map(t => t.id);
+        if (!ids.length) continue;
+        matchBusy = kid + "|" + sid;
+        try { await matchTopics(kid, sid, ids); } finally { matchBusy = ""; }
+        return autoMatchSoon();   // (the next subject)
+      }
+    }
+  }, 2500);
+}
+// The older school topics with no code (before MATCH_FROM): "Match my old topics" (parents, one tap)
+const oldUnmatched = (s, sid) => topicsOf(s, sid).filter(t => needsMatch(s, t) && (t.added || "") < MATCH_FROM);
+async function matchOldTopics(kid, sid) {
+  const s = schoolOf(kid), ids = oldUnmatched(s, sid).map(t => t.id);
+  if (!ids.length || matchOld) return;
+  if (matchBusy) return toast("🧭 Matching new topics… try again in a moment.", 3000);
+  if (!aiOkNow()) return askAiOk();
+  if (!aiReady()) return toast("🔌 " + AI_OFF, 4500);
+  matchBusy = matchOld = kid + "|" + sid; render();
+  let ok = false;
+  try { ok = await matchTopics(kid, sid, ids); } finally { matchBusy = matchOld = ""; }
+  render();
+  const t = topicsOf(schoolOf(kid), sid).filter(x => ids.includes(x.id)), hit = t.filter(x => x.code).length;
+  toast(ok ? `🧭 ${hit} of ${t.length} old topics matched to the official list.` : "⚠️ The AI helper didn't answer. Please try again.", 4500);
+}
+const matchOldHtml = (kid, f) => { const n = oldUnmatched(schoolOf(kid), f.id).length, busy = matchOld === kid + "|" + f.id;
+  return n && isParentDevice() ? `<button class="cc9-old" data-matchold="${safe(f.id)}" ${busy ? "disabled" : ""}>${busy ? "🧭 Matching…" : `🧭 Match my old topics (${n})`}</button>` : ""; };
+// (a parent's own pick → the server's shared table; no AI, nothing counted)
+function matchLearn(kid, sid, title, code) {
+  const m = mapOf(schoolOf(kid), sid);
+  if (m && m.official && m.key) matchPost({ ...matchBody(kid, sid, m), topics: [], learn: [{ text: title, code }] });
+}
 // 🌍 The brief: ✅ done and matched · ⏭️ the next lesson · ⚠️ the risks (behind / weak) · 🔜 coming later · ➕ extra (not in the curriculum)
 function curBriefData(kid, f) {
   const s = schoolOf(kid), m = mapOf(s, f.id);
@@ -1244,6 +1329,7 @@ document.addEventListener("click", e => {
   if (ds.ccopen) { ccOpen = ccOpen === ds.ccopen ? "" : ds.ccopen; return render(); }   // (📖 v274 Your school topics: change · show all)
   if ("ccall" in ds) { ccAll = !ccAll; return render(); }
   if (ds.ccextra) return codeFixSave(ds.ccextra, "");
+  if (ds.matchold) return matchOldTopics(schoolKid, ds.matchold);   // 🧭 v282
   if (ds.ccdel) return deleteTopics([ds.ccdel]);
   if ("stdelpick" in ds) return deleteTopics([...stPick]);
   if (ds.stoffpick) { stPick = [...new Set([...stPick, ...ds.stoffpick.split(",").filter(Boolean)])]; return render(); }

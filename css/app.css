@@ -5970,3 +5970,6 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 #starCard .ss9-box { padding: 14px 12px; } #starCard .ss9-pic { width: 50px; height: 50px; } #starCard .ss9-line { gap: 10px; }
 #starCard .ss9-line label { font-size: 16px; } #starCard .ss9-line select { width: 84px; padding: 0 8px; }
 #scr-settings .card.set3.open#starCard { padding: 0 10px 12px; } #scr-settings .card.set3.open#starCard > .set3-row { margin: 0 -10px 6px; width: calc(100% + 20px); }
+/* 🧭 v282 Match my old topics (one tap, parents) */
+.cc9-old { display: block; width: 100%; margin: 4px 0 12px; padding: 11px 14px; border: 0; border-radius: 14px; background: #3f9b5a; color: #fff; font: 800 15px Nunito, sans-serif; box-shadow: 0 3px 0 #2c7442; cursor: pointer; }
+.cc9-old:disabled { opacity: .7; cursor: default; }

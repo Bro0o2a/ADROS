@@ -128,7 +128,8 @@ function render() {
   if (!draft && exists(me) && updateReach()) writeData("auto");   // ⚖️ when each fair score was reached (a tie: who got there first)
   maybeDecideStar();   // ⭐ the announce day + time (⚙️ Settings): the Shining Star is decided (🎁 next evening: a reminder when no gift is chosen)
   if (!draft && exists(me) && seedHall()) writeData("auto");   // 🏆 the first 3 stars, saved once
-  if (!draft) { maybeShowStar(); maybeShowLevelUp(); }   // 📣 the announcement pop-up (once on each device)
+  if (!draft) { maybeShowStar(); maybeShowLevelUp(); }
+  if (!draft) autoMatchSoon();   // 🧭 v282 new school topics → the official list, by meaning (a parent's device, in the background)   // 📣 the announcement pop-up (once on each device)
   if (screen === "start") drawStart();
   if (screen === "points") drawPoints();
   if (screen === "home") drawHome();
