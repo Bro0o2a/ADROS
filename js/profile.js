@@ -38,79 +38,147 @@ function dayStreak(id) {
   while (n < 60 && dayStarPts(id, d) > 0) { n++; d = addDaysYmd(d, -1); }
   return n;
 }
+// 🎨 v279 (Broo2a's design, 8 Dec): the Me page = a big character card · 🎂 a birthday countdown card · ❤️ "Things I love" chips ·
+//   the My settings button. ⚙️ My settings is its OWN page (no more long box that jumped to the top): 5 tiles, each opens a small
+//   page with its own Save (meEdit = "menu" | "name" | "birthday" | "loves" | "spark" | "school"; true = "menu", older callers).
+let meBackTo = false, meLovesDraft = null, meSparkDraft = null, meSchoolKid = null, meSubAdds = [];
+const LOVE_IDEAS = ["Pizza", "Reading", "Football", "Drawing", "Music", "Swimming"];
+const mpPic = name => `<img class="mp9-pic" src="icons/3d/p-${name}.png" alt="" aria-hidden="true">`;
+const mpChip = (t, i, extra = "") => `<span class="mp9-chip mp9-t${i % 6}">${safe(t)}${extra}</span>`;
 function drawMe() {
   if (!exists(meWho)) meWho = me;
-  const u = userById(meWho), c = colorsOf(u), mine = u.id === me, kid = !isParentId(u.id), parent = isParentViewer();
+  const u = userById(meWho), c = colorsOf(u), mine = u.id === me, kid = !isParentId(u.id);
+  const canEdit = canEditProfile(u.id);
+  if (meEdit === true) meEdit = "menu";
+  if (meEdit && !canEdit) meEdit = false;
+  if (meEdit) return drawMeSettings(u);
   const p = lifetimePoints(u.id), L = levelOf(p), pct = levelPct(p), k = weekKinds(u.id), st = weekStats(u.id), bd = birthdayInfo(u.birthday);
   // 👥 v213 (Broo2a) FAMILY PROFILES: a card per person on top (picture, name, age, Spark level), for everyone
   const chips = `<div class="me-people" role="list">${familyOrder(data.users).map(x => { const xc = colorsOf(x), xb = birthdayInfo(x.birthday), xL = hasSpark(x.id) ? levelOf(lifetimePoints(x.id)) : null;
     return `<button class="me-person ${x.id === u.id ? "on" : ""}" role="listitem" data-mewho="${safe(x.id)}" aria-pressed="${x.id === u.id}" style="--soft:${xc.soft};--ink:${xc.ink}">
       <span class="me-pface">${faceHtml(x)}</span><b>${x.id === me ? "Me" : safe(x.name)}</b><small>${[xb && xb.age != null ? `${xb.age} yrs` : "", xL ? `Lv ${xL}` : ""].filter(Boolean).join(" · ") || (isParentId(x.id) ? "Parent" : "")}</small></button>`; }).join("")}</div>`;
-  const loves = LOVES.map(([key, e, label]) => { const v = (u.loves || {})[key]; return v ? `<li><span>${e} ${label}</span><b>${safe(v)}</b></li>` : ""; }).join("");
-  // ⚙️ My settings: each person changes ALL their own things (kids too, from their own account); a parent also every kid's
-  const canEdit = canEditProfile(u.id), canBirthday = canEdit, s = kid ? schoolOf(u.id) : null, my = mine ? "My" : `${safe(u.name)}'s`;
-  // ⚙️ v160: My settings = big folded buttons (one opens at a time), not one long page
-  const grp = (tone, icon, title, sub, body, open) => `<details class="hub-group hub-${tone} me-grp" name="megrp"${open ? " open" : ""}>
-      <summary class="hub-big"><span class="hub-ic" aria-hidden="true">${ico3d(icon, "hub-3d")}</span><span class="hub-t"><b>${title}</b><small>${sub}</small></span><span class="hub-go" aria-hidden="true">›</span></summary>
-      <div class="me-grp-in">${body}</div></details>`;
-  const form = meEdit && canEdit ? `<div class="card sc-form me-form"><h2>⚙️ ${mine ? "My settings" : `Settings for ${safe(u.name)}`}</h2><div class="hub-groups">
-      ${grp("sage", "palette", mine ? "Me" : safe(u.name), "Name, picture, colour, birthday", `
-      <label class="small" for="meName">📝 Name</label><input type="text" id="meName" maxlength="30" value="${safe(u.name)}">
-      ${isParentId(u.id) ? `<label class="small">🖼️ ${my} picture: an emoji or a photo</label>
-        <div class="me-pic"><span class="me-pic-now" id="mePicNow">${mePicHtml(u)}</span>
-          <button type="button" class="pill" data-mephoto>📷 Take or choose a photo</button>
-          <button type="button" class="pill" data-menophoto ${(mePhoto !== null ? mePhoto : facePhoto(u)) ? "" : "hidden"}>😀 Use my emoji instead</button></div>
-        <input type="file" id="mePhotoFile" accept="image/*" hidden>
-        <p class="hint">Or tap an emoji below. A photo is cut to a square and kept small.</p>` : ""}
-      <label class="small">🧒 ${mine ? "Choose your character" : `${safe(u.name)}'s character`}</label>${avatarPickHtml(u)}
-      <label class="small">😀 ${my} emoji ${faceAvatar(u) ? `<small>(shown when no picture is picked)</small>` : ""}</label><div class="emoji-pick me-emojis">${[...new Set([u.emoji, ...EMOJIS])].map(e => `<button type="button" class="${e === u.emoji ? "on" : ""}" data-meemoji="${e}" aria-label="Use ${e}">${e}</button>`).join("")}</div>
-      <label class="small">🎨 ${my} colour</label><div class="swatches me-colors">${Object.entries(PALETTE).map(([key, x]) => `<label title="${key}"><input type="radio" name="meColor" value="${key}" ${u.color === key ? "checked" : ""}><span style="background:${x.color}"></span></label>`).join("")}</div>
-      <label class="small" for="meBirthday">🎂 Birthday</label><input type="date" id="meBirthday" value="${safe(u.birthday || "")}">`, true)}
-      ${hasSpark(u.id) ? grp("butter", "goal", `${my} Spark`, "The little buddy that levels up", `
-        <div class="btnrow"><button type="button" class="pill" data-mespark>✨ ${u.buddy ? "Change the Spark" : "Pick a Spark"}</button></div>
-        <p class="hint">Change it any time: the level and points stay.</p>
-        ${u.buddy ? `<label class="small" for="meSpark">✨ Spark's name</label><input type="text" id="meSpark" maxlength="12" value="${safe(u.sparkName || "")}" placeholder="Zozo">` : ""}`) : ""}
-      ${kid && isParentDevice() ? grp("peach", "school", "School", "School, curriculum, year", schoolFieldsHtml("me", u)) : ""}
-      ${kid && isParentDevice() ? grp("dusty", "read", `${my} subjects`, "Show, hide, rename or add", `<p class="hint">The same subjects as in 🎒 School. Untick "Show" to hide one (its work is kept).</p>
-        ${subjectList(s, true).map(f => `<div class="me-subrow"><span class="e">${safe(f.emoji)}</span>
-          <input type="text" id="mesub-${safe(f.id)}" maxlength="30" value="${safe(f.name)}" aria-label="Subject name">
-          <label class="checkline"><input type="checkbox" id="meshow-${safe(f.id)}" ${f.hidden ? "" : "checked"}> 👁️ Show</label></div>`).join("")}
-        <label class="small" for="meSubNew">➕ Add a subject</label><input type="text" id="meSubNew" maxlength="30" placeholder="French, Computing…">`) : ""}
-      ${grp("peach", "consistency", `Things ${mine ? "I" : "they"} love`, "Food, colour, game, dream job", LOVES.map(([key, e, label]) => `<label class="small" for="meLove-${key}">${e} ${label}</label>
-        <input type="text" id="meLove-${key}" maxlength="30" value="${safe((u.loves || {})[key] || "")}">`).join(""))}
-      ${mine ? grp("sage", "time", "Prayer times", "Prayer city and times", `<div class="btnrow"><button type="button" class="pill" data-go="settings">🕌 Open prayer times &amp; more</button></div>`) : ""}
-      </div><div class="err" id="meErr"></div>
-      <div class="btnrow"><button class="primary" data-mesave>💾 Save</button><button data-mecancel>Cancel</button></div></div>` : "";
-  // (⚙️ v268 Broo2a: no Family settings here: every setting is in ONE place, the 5 Settings tiles on the parent's home)
   // 👤 Who this device is signed in as (a parent on the family's main login can say "Not you?": the picker again; kids never)
-  const meU = userById(me), notYou = !isKidDevice() && isParentId(me) && isMainLogin(cloudMeta().member) && parentsList().length > 1;
+  const notYou = !isKidDevice() && isParentId(me) && isMainLogin(cloudMeta().member) && parentsList().length > 1;
   const signedIn = exists(me) ? `<p class="me-signed">Signed in as: <b>${whoHtml(me)}</b>${notYou ? `<button class="linkbtn" data-menotyou>Not you?</button>` : ""}</p>` : "";
+  // 🎂 the countdown: the big number, balloons, the character jumping, and a bar from the last birthday to the next
+  const jump = charPic(u, "jump"), loves = loveItems(u), lname = mine ? "Things I love" : `Things ${safe(u.name)} loves`;
+  const bday = `<div class="card mp9-card mp9-bday">${["a", "b", "c", "d", "e"].map(x => `<i class="mp9-conf mp9-c${x}" aria-hidden="true"></i>`).join("")}
+    <div class="mp9-ch"><h2>Birthday</h2>${canEdit ? `<button class="mp9-edit" data-meedit="birthday">${bd ? "Edit" : "Add"}</button>` : ""}</div>
+    ${bd ? `<div class="mp9-brow"><div class="mp9-count">${bd.days === 0 ? `<b>🎉</b><small>Happy birthday!</small>` : `<b>${bd.days}</b><small>${bd.days === 1 ? "day" : "days"} to go!</small>`}</div>
+        <img class="mp9-bal" src="icons/3d/p-balloons.png" alt="" aria-hidden="true">
+        <div class="mp9-jump">${jump ? `<img src="${jump}" alt="">` : `<span>${faceHtml(u)}</span>`}</div></div>
+      <div class="mp9-bar" role="img" aria-label="${bd.days} days to go"><i style="width:${Math.max(3, Math.round((365 - bd.days) / 365 * 100))}%"></i></div>
+      <div class="mp9-barl"><small>Last birthday</small><small>Next: ${bd.label}</small></div>
+      <p class="mp9-age">${bd.label}${bd.age != null ? ` · ${bd.age} years old` : ""}</p>`
+    : `<p class="mp9-sub">${canEdit ? "Add the birthday to see the countdown." : "Not added yet."}</p>`}</div>`;
+  // ❤️ the chips (what they added) + ideas to tap (added straight away)
+  const ideas = canEdit && loves.length < 4 ? LOVE_IDEAS.map((t, i) => [t, i]).filter(([t]) => !loves.some(x => x.toLowerCase() === t.toLowerCase())) : [];
+  const lovesCard = `<div class="card mp9-card mp9-loves"><div class="mp9-ch"><h2>${lname}</h2>${canEdit ? `<button class="mp9-add" data-meedit="loves">+ Add</button>` : ""}</div>
+    ${!loves.length ? `<p class="mp9-sub">${canEdit ? "Tap what fits, or add your own." : "Nothing yet."}</p>` : ""}
+    <div class="mp9-chips">${loves.map((t, i) => mpChip(t, i)).join("")}${ideas.map(([t, i]) => `<button class="mp9-chip mp9-idea mp9-t${i}" data-melove="${safe(t)}">+ ${safe(t)}</button>`).join("")}</div></div>`;
   $("meBody").innerHTML = `${signedIn}${chips}
-    <div class="me3-title"><h1>${mine ? "Me" : safe(u.name)}</h1><small>${safe(u.name)}'s profile and buddy</small></div>
-    <div class="card me-top me3" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-      <div class="me3-row"><div class="me-face me3-face">${charPic(u, "happy") ? `<img src="${charPic(u, "happy")}" alt="">` : faceHtml(u)}</div>
-      <div class="me3-info"><div class="me-name"><h2>${safe(u.name)}</h2>${stars().includes(u.id) ? `<span class="me3-star">STAR</span>` : ""}</div>
-        ${kid ? `<div class="me3-stats"><span><b>${pointsByUser()[u.id] || 0}</b><small>stars</small></span><span><b>${meDoneToday(u.id)}</b><small>done today</small></span><span><b>${dayStreak(u.id)}</b><small>day streak</small></span></div>` : `<small class="me3-role">Parent</small>`}</div></div>
+    <div class="mp9-head">${mpPic("star")}<div class="mp9-ht"><h1>${mine ? "Me" : safe(u.name)}</h1><small>${mine ? "Your profile" : `${safe(u.name)}'s profile`}</small></div></div>
+    <div class="card me3 mp9-card mp9-top" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
+      <div class="mp9-big">${charPic(u, "happy") ? `<img src="${charPic(u, "happy")}" alt="">` : `<span>${faceHtml(u)}</span>`}</div>
+      <div class="mp9-name"><h2>${safe(u.name)}</h2>${stars().includes(u.id) ? `<span class="me3-star">STAR</span>` : ""}</div>
+      ${kid ? `<div class="me3-stats mp9-stats"><span><b>${pointsByUser()[u.id] || 0}</b><small>stars</small></span><span><b>${meDoneToday(u.id)}</b><small>done today</small></span><span><b>${dayStreak(u.id)}</b><small>day streak</small></span></div>` : ""}
       ${hasSpark(u.id) ? `<button class="me-spark" ${canEdit ? "data-mespark" : "disabled"} aria-label="${sparkName(u, true)}: level ${L}, ${pct}% to level ${L + 1}">
         <span class="bu-ring bu-big" aria-hidden="true">${buddyRingSvg(pct)}<span class="bu-in"><span class="e">${buddyFace(u.id, L)}</span><b>Lv ${L}</b></span></span>
         <span class="bu-text"><b>${pct}% to Lv ${L + 1}</b><small>${u.buddy ? `✨ ${safe(sparkName(u, true))}` : "✨ Pick your Spark"}${kid ? ` · ⭐ ${plWord(p, "point")} in all` : ""}</small></span></button>` : ""}
       ${kid ? `<p class="me-kinds">This week: ${kindsText(k)}</p>` : ""}
+      ${canEdit ? `<details class="mp9-pick me3-pick" id="mpPick"><summary>${mine ? "Choose my character" : `Choose ${safe(u.name)}'s character`}<span aria-hidden="true">›</span></summary>${avatarPickHtml(u)}</details>` : ""}
     </div>
     ${canEdit ? "" : `<p class="me-lock">🔒 ${isParentId(u.id) ? `Only ${safe(u.name)} can change this profile.` : `Only ${safe(u.name)} or a parent can change this profile.`}</p>`}
-    ${canEdit && !meEdit ? `<div class="me3-pick"><div class="me3-ph"><h2>${mine ? "Choose your character" : `${safe(u.name)}'s character`}</h2><span>${AVATARS.girls.length + AVATARS.boys.length + TEENS.length + (isParentId(u.id) ? AVATARS.parents.length : 0)} characters</span></div>
-      ${avatarPickHtml(u)}</div>` : ""}
-    ${form}
-    <div class="card me-card"><h2>🎂 Birthday${canBirthday && !meEdit ? ` <button class="pill small me-cardedit" data-meedit="birthday">✏️ ${bd ? "Edit" : "Add"}</button>` : ""}</h2>${bd ? `<p class="me-big">${bd.days === 0 ? "🎉 Happy birthday!" : `🎂 ${bd.days} ${bd.days === 1 ? "day" : "days"} to go!`}</p>
-      <p class="hint">${bd.label}${bd.age != null ? ` · ${bd.age} years old` : ""}</p>` : `<p class="sc-empty">${canBirthday ? "Tap ✏️ Add to put it in." : "Not added yet."}</p>`}</div>
+    ${bday}${lovesCard}
     ${kid ? schoolBasicsHtml(u.id, isParentDevice()) : ""}
-    <div class="card me-card"><h2>❤️ Things I love${canEdit && !meEdit ? ` <button class="pill small me-cardedit" data-meedit="loves">✏️ ${loves ? "Edit" : "Add"}</button>` : ""}</h2>${loves ? `<ul class="me-list">${loves}</ul>` : `<p class="sc-empty">${canEdit ? "Tap ✏️ Add to fill them in." : "Nothing yet."}</p>`}</div>
     ${kid ? `<div class="card me-card"><h2>📅 This week</h2>${scoreBlockHtml(scoreOf(u.id))}<ul class="me-list">
       ${st.pct != null ? `<li><span>✅ Tasks done</span><b>${st.pct}% <small>(${st.done} of ${st.planned})</small></b></li>` : ""}
       <li><span>⭐ Habit ticks</span><b>${st.ticks}</b></li>
       ${(f => f.count ? `<li><span>⭐ Free study</span><b>${f.count} ${f.count === 1 ? "worksheet" : "worksheets"}, ${f.points} points</b></li>` : "")(freeStudy(u.id))}</ul>
       ${feat("diary") && canSeeMood(u.id) ? `<div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>` : ""}</div>${dayGraphHtml(u, colorsOf(u).color)}` : ""}
-    <div class="btnrow me-btns">${canEdit && !meEdit ? `<button class="pill primary" data-meedit>⚙️ ${mine ? "My settings" : `Settings for ${safe(u.name)}`}</button>` : ""}</div>`;   // (🚪 Sign out: top right of every screen)
+    ${canEdit ? `<button class="mp9-setbtn" data-meedit>${mine ? "My settings" : `Settings for ${safe(u.name)}`}</button>` : ""}`;   // (🚪 Sign out: top right of every screen)
 }
+// ⚙️ My settings (its own page) and its 5 small pages
+const mpKids = () => data.users.filter(x => !isParentId(x.id));
+const mpSchoolOk = u => isParentDevice() && (isParentId(u.id) ? mpKids().length > 0 : true);
+function drawMeSettings(u) {
+  const mine = u.id === me, bd = birthdayInfo(u.birthday), loves = loveItems(u);
+  const face = charPic(u, "thumbs") ? `<img src="${charPic(u, "thumbs")}" alt="">` : `<span>${faceHtml(u)}</span>`;
+  const head = (pic, title, sub, back = "") => `<div class="mp9-head">${mpPic(pic)}<div class="mp9-ht"><h1>${title}</h1><small>${sub}</small></div>
+      <button class="mp9-back" data-meback${back}>← Back</button></div>`;
+  const bub = text => `<div class="mp9-bub"><span class="mp9-bface">${face}</span><p>${text}</p></div>`;
+  const btns = `<div class="err" id="meErr"></div><div class="mp9-btns"><button class="mp9-cancel" data-meback>Cancel</button><button class="mp9-save" data-mesave>Save</button></div>`;
+  const page = meEdit;
+  let html = "";
+  if (page === "menu") {
+    const tile = (go, pic, title, sub, tone, badge = "", wide = false) => `<button class="mp9-tile mp9-${tone}${wide ? " mp9-wide" : ""}" data-mepage="${go}">
+        ${badge ? `<span class="mp9-badge">${badge}</span>` : ""}${mpPic(pic)}<span class="mp9-tt"><b>${title}</b><small>${sub}</small></span></button>`;
+    const spark = hasSpark(u.id), school = mpSchoolOk(u);
+    html = `${head("star", mine ? "My settings" : `Settings for ${safe(u.name)}`, "Pick one thing to change")}${bub("What do you want to change?")}
+      <div class="mp9-tiles">
+        ${tile("name", "palette", "Name and colour", `${safe(u.name)} · ${safe(u.color || "")}`, "butter")}
+        ${tile("birthday", "balloons", "Birthday", bd ? `${bd.label} · ${bd.days === 0 ? "today!" : `${bd.days} ${bd.days === 1 ? "day" : "days"}`}` : "Add it", "blue")}
+        ${tile("loves", "heart", lovesTitle(u), safe(loves.slice(0, 3).join(", ")) || "Add some", "pink", "", !spark)}
+        ${spark ? tile("spark", "star", mine ? "My Spark" : `${safe(u.name)}'s Spark`, u.buddy ? safe(sparkName(u, true)) : "Pick your Spark", "lilac", "kids") : ""}
+        ${school ? tile("school", "school", "School and subjects", isParentId(u.id) ? "Choose the school and subjects for a kid" : `${safe(u.name)}'s school and subjects`, "green", "parents", true) : ""}
+      </div><p class="mp9-foot">Each one opens its own small page with its own Save.</p>`;
+  } else if (page === "name") {
+    const my = mine ? "My" : `${safe(u.name)}'s`;
+    html = `${head("palette", "Name and colour", "How you look in the app")}${bub(mine ? "Pick your name and colour!" : `Pick ${safe(u.name)}'s name and colour!`)}
+      <div class="card mp9-panel mp9-butter">
+        <label class="mp9-l" for="meName">Name</label><input type="text" id="meName" maxlength="30" value="${safe(u.name)}">
+        ${isParentId(u.id) ? `<label class="mp9-l">${my} picture: an emoji or a photo</label>
+          <div class="me-pic"><span class="me-pic-now" id="mePicNow">${mePicHtml(u)}</span>
+            <button type="button" class="pill" data-mephoto>📷 Take or choose a photo</button>
+            <button type="button" class="pill" data-menophoto ${(mePhoto !== null ? mePhoto : facePhoto(u)) ? "" : "hidden"}>😀 Use my emoji instead</button></div>
+          <input type="file" id="mePhotoFile" accept="image/*" hidden>` : ""}
+        <label class="mp9-l">${my} emoji ${faceAvatar(u) ? `<small>(shown when no character is picked)</small>` : ""}</label>
+        <div class="emoji-pick me-emojis">${[...new Set([u.emoji, ...EMOJIS])].map(e => `<button type="button" class="${e === u.emoji ? "on" : ""}" data-meemoji="${e}" aria-label="Use ${e}">${e}</button>`).join("")}</div>
+        <label class="mp9-l">${my} colour</label><div class="swatches me-colors">${Object.entries(PALETTE).map(([key, x]) => `<label title="${key}"><input type="radio" name="meColor" value="${key}" ${u.color === key ? "checked" : ""}><span style="background:${x.color}"></span></label>`).join("")}</div>
+      </div>${btns}`;
+  } else if (page === "birthday") {
+    html = `${head("balloons", "Birthday", "So we can count down to it")}${bub(mine ? "When is your birthday?" : `When is ${safe(u.name)}'s birthday?`)}
+      <div class="card mp9-panel mp9-blue"><label class="mp9-l" for="meBirthday">Birthday</label><input type="date" id="meBirthday" value="${safe(u.birthday || "")}"></div>${btns}`;
+  } else if (page === "loves") {
+    if (!meLovesDraft) meLovesDraft = loveItems(u);
+    const ideas = LOVE_IDEAS.map((t, i) => [t, i]).filter(([t]) => !meLovesDraft.some(x => x.toLowerCase() === t.toLowerCase()));
+    html = `${head("heart", lovesTitle(u), "Tap to remove, add your own")}${bub(mine ? "Tell me what you love!" : `What does ${safe(u.name)} love?`)}
+      <div class="card mp9-panel mp9-pink"><p class="mp9-l">My list</p>
+        <div class="mp9-chips">${meLovesDraft.length ? meLovesDraft.map((t, i) => `<button class="mp9-chip mp9-t${i % 6}" data-melovex="${i}" aria-label="Remove ${safe(t)}">${safe(t)} <b aria-hidden="true">✕</b></button>`).join("") : `<span class="mp9-sub">Nothing yet.</span>`}</div>
+        ${ideas.length ? `<p class="mp9-l">Ideas</p><div class="mp9-chips">${ideas.map(([t, i]) => `<button class="mp9-chip mp9-idea mp9-t${i}" data-meloveidea="${safe(t)}">+ ${safe(t)}</button>`).join("")}</div>` : ""}
+        <label class="mp9-l" for="meLoveNew">Add something new</label>
+        <div class="mp9-addrow"><input type="text" id="meLoveNew" maxlength="30" placeholder="Type here" enterkeyhint="done"><button class="mp9-add" data-meloveadd>+ Add</button></div>
+      </div>${btns}`;
+  } else if (page === "spark") {
+    if (meSparkDraft == null) meSparkDraft = u.buddy || "";
+    html = `${head("star", mine ? "My Spark" : `${safe(u.name)}'s Spark`, "Pick the Spark that is yours")}${bub(mine ? "Which Spark is you?" : `Which Spark is ${safe(u.name)}?`)}
+      <div class="card mp9-panel mp9-lilac"><div class="mp9-sparks">${Object.entries(BUDDIES).map(([key, b]) => `<button class="mp9-sp ${key === meSparkDraft ? "on" : ""}" data-mesparkpick="${key}" aria-pressed="${key === meSparkDraft}">
+          <span class="e">${b.stages[0]}</span><b>${safe(b.first)}</b><small>grows into ${b.stages[b.stages.length - 1]}</small></button>`).join("")}</div>
+        <p class="hint">Change it any time: the level and points stay.</p>
+        <label class="mp9-l" for="meSpark">Spark's name</label><input type="text" id="meSpark" maxlength="12" value="${safe(u.sparkName || "")}" placeholder="Zozo">
+      </div>${btns}`;
+  } else if (page === "school") {
+    const kids = mpKids();
+    if (!meSchoolKid || !kids.some(x => x.id === meSchoolKid)) { meSchoolKid = !isParentId(u.id) ? u.id : (kids[0] || {}).id; meSubAdds = []; }
+    const k = userById(meSchoolKid), s = schoolFor(k.id);
+    // (v279 Broo2a's design: plain labels, "Choose" in the empty lists, subject tiles with their clay picture)
+    const fields = schoolFieldsHtml("ms", k).replace(/>🏫 School</, ">School<").replace(/>📚 Curriculum</, ">Curriculum<").replace(/>🎓 Year \/ Grade</, ">Year / Grade<")
+      .replace(/<option value="">—<\/option>/g, `<option value="">Choose</option>`);
+    const tileOf = (id, name, on) => `<label class="mp9-subj"><img src="icons/3d/${subjectIcon3d(name)}.png" alt="" aria-hidden="true"><span>${safe(name)}</span><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="Show ${safe(name)}"></label>`;
+    html = `${head("school", "School and subjects", isParentId(u.id) ? "Set up for one of your kids" : `For ${safe(k.name)}`)}${bub("Pick the school and the subjects!")}
+      <div class="card mp9-panel mp9-green">
+        ${isParentId(u.id) && kids.length > 1 ? `<p class="mp9-l">For which kid?</p><div class="mp9-kids">${kids.map(x => `<button class="mp9-kid ${x.id === k.id ? "on" : ""}" data-meskid="${safe(x.id)}" aria-pressed="${x.id === k.id}">${safe(x.name)}</button>`).join("")}</div>` : ""}
+        ${fields}
+        <p class="mp9-l">Subjects</p>
+        <div class="mp9-subs">${subjectList(s, true).map(f => tileOf(`msshow-${safe(f.id)}`, f.name, !f.hidden)).join("")}${meSubAdds.map((n, i) => tileOf(`msnew-${i}`, n, true)).join("")}</div>
+        <p class="mp9-note">Untick to hide a subject (its work is kept).</p>
+        <label class="mp9-l" for="msSubNew">Add a subject</label>
+        <div class="mp9-addrow"><input type="text" id="msSubNew" maxlength="30" placeholder="French, Computing…" enterkeyhint="done"><button class="mp9-add" data-mesubadd>+ Add</button></div>
+      </div>${btns}`;
+  }
+  $("meBody").innerHTML = html;
+}
+const lovesTitle = u => u.id === me ? "Things I love" : `Things ${safe(u.name)} loves`;
 // 📜 While a pop-up is open (a box, 👋 the tour, 🌱 a level up), the page behind doesn't scroll (see the CSS "EVERY pop-up")
 const popupOpen = () => !!document.querySelector(".k-modal:not([hidden]), .tour, .lvl-up");
 new MutationObserver(() => document.documentElement.classList.toggle("popup-open", popupOpen()))
@@ -259,64 +327,106 @@ async function takePhoto(file) {
   finally { URL.revokeObjectURL(url); }
 }
 document.addEventListener("change", e => { if (e.target.id === "mePhotoFile" && e.target.files[0]) takePhoto(e.target.files[0]); });
+// 💾 Each small page saves only its own part (Name and colour · Birthday · Things I love · Spark · School and subjects)
 function saveMe() {
-  const u = data.users.find(x => x.id === meWho);
-  if (!u || !canEditProfile(u.id) || !$("meName")) return;
-  const name = $("meName").value.trim().slice(0, 30);
-  if (!name) return $("meErr").textContent = "Please type a name.";
-  if (data.users.some(x => x.id !== u.id && x.name.toLowerCase() === name.toLowerCase())) return $("meErr").textContent = "Someone already has that name.";
-  u.name = name;
-  const em = ($("meBody").querySelector("[data-meemoji].on") || {}).dataset;
-  if (em && em.meemoji) u.emoji = em.meemoji;
-  // 🧸 the avatar picked (none = the emoji). Picking one also drops a parent's photo (see the tap below).
-  const av = $("meBody").querySelector("[data-meavatar].on");
-  if (av) { if (AVATAR_IDS.includes(av.dataset.meavatar)) u.avatar = av.dataset.meavatar; else delete u.avatar; }
-  const col = ($("meBody").querySelector('input[name="meColor"]:checked') || {}).value;
-  if (col && hasOwn(PALETTE, col)) u.color = col;
-  const b = $("meBirthday").value;
-  if (b && /^\d{4}-\d{2}-\d{2}$/.test(b)) u.birthday = b; else delete u.birthday;
-  if ($("meSpark")) { const n = $("meSpark").value.trim().slice(0, 12); if (n) u.sparkName = n; else delete u.sparkName; }
-  // 🖼️ a parent's picture: the new photo, or the emoji (no photo)
-  if (isParentId(u.id) && mePhoto !== null) { if (mePhoto) u.photo = mePhoto; else delete u.photo; }
-  mePhoto = null;
-  const loves = Object.fromEntries(LOVES.map(([key]) => [key, ($("meLove-" + key).value || "").trim().slice(0, 30)]).filter(([, v]) => v));
-  if (Object.keys(loves).length) u.loves = loves; else delete u.loves;
-  // 🏫 📚 🎓 the school basics and 📘 the subjects (a kid: the same subjects as in 🎒 School)
-  if (!isParentId(u.id) && $("meSchool")) {
-    const about = schoolFieldsValue("me"), currBefore = u.curriculum;
-    Object.assign(u, about);
-    Object.keys(about).forEach(k => { if (!u[k]) delete u[k]; });
-    addCurrSubjects(u.id, currBefore);
-    const s = schoolFor(u.id);
-    subjectList(s, true).forEach(f => {
-      const box = $("mesub-" + f.id), show = $("meshow-" + f.id);
-      if (!box) return;
-      const x = s.subjects[f.id], to = box.value.trim().slice(0, 30);
-      if (to && to !== x.name && !subjectList(s, true).some(y => y.id !== f.id && sameSubject(y.name, to))) {
-        renameSubject(s, x.name, to); aiRenameSubject(u.id, x.name, to); x.name = to;
-      }
-      if (show && show.checked) delete x.hidden; else if (show) x.hidden = true;
-    });
-    const add = $("meSubNew").value.trim().slice(0, 30);
-    if (add) ensureFolder(s, add);   // (a new folder; one with that name already: shown again)
-  }
-  meEdit = false;
+  const u = data.users.find(x => x.id === meWho), page = meEdit;
+  if (!u || !canEditProfile(u.id)) return;
+  if (page === "name") {
+    const name = $("meName").value.trim().slice(0, 30);
+    if (!name) return $("meErr").textContent = "Please type a name.";
+    if (data.users.some(x => x.id !== u.id && x.name.toLowerCase() === name.toLowerCase())) return $("meErr").textContent = "Someone already has that name.";
+    u.name = name;
+    const em = ($("meBody").querySelector("[data-meemoji].on") || {}).dataset;
+    if (em && em.meemoji) u.emoji = em.meemoji;
+    const col = ($("meBody").querySelector('input[name="meColor"]:checked') || {}).value;
+    if (col && hasOwn(PALETTE, col)) u.color = col;
+    // 🖼️ a parent's picture: the new photo, or the emoji (no photo)
+    if (isParentId(u.id) && mePhoto !== null) { if (mePhoto) u.photo = mePhoto; else delete u.photo; }
+    mePhoto = null;
+  } else if (page === "birthday") {
+    const b = $("meBirthday").value;
+    if (b && /^\d{4}-\d{2}-\d{2}$/.test(b)) u.birthday = b; else delete u.birthday;
+  } else if (page === "loves") {
+    mpLoveAdd();   // (a word still in the box counts too)
+    const list = (meLovesDraft || []).slice(0, 20);
+    if (list.length) u.likes = list; else delete u.likes;
+    delete u.loves;   // (the older 4 boxes are in the list now)
+    meLovesDraft = null;
+  } else if (page === "spark") {
+    if (meSparkDraft && hasOwn(BUDDIES, meSparkDraft) && meSparkDraft !== u.buddy) {
+      if (u.buddy && !canChangeBuddy(u.id)) return $("meErr").textContent = "Only they (or a parent) can change this Spark.";
+      u.buddy = meSparkDraft; u.buddyAt = new Date().toISOString();
+    }
+    const n = $("meSpark").value.trim().slice(0, 12); if (n) u.sparkName = n; else delete u.sparkName;
+    meSparkDraft = null;
+  } else if (page === "school") {
+    const k = data.users.find(x => x.id === meSchoolKid);
+    if (!k || isParentId(k.id) || !isParentDevice()) return;
+    const about = schoolFieldsValue("ms"), currBefore = k.curriculum;
+    Object.assign(k, about);
+    Object.keys(about).forEach(key => { if (!k[key]) delete k[key]; });
+    addCurrSubjects(k.id, currBefore);
+    const s = schoolFor(k.id);
+    subjectList(s, true).forEach(f => { const show = $("msshow-" + f.id); if (!show) return;
+      if (show.checked) delete s.subjects[f.id].hidden; else s.subjects[f.id].hidden = true; });
+    mpSubAdd();   // (a name still in the box counts too)
+    meSubAdds.forEach((n, i) => { const t = $("msnew-" + i); if (!t || t.checked) ensureFolder(s, n); });   // (a new folder; one with that name already: shown again)
+    meSubAdds = [];
+  } else return;
+  meEdit = meBackTo; meBackTo = false;
   keepNow();
+  window.scrollTo(0, 0);
   toast("✓ Saved", 2000);
 }
+// 🏫 "+ Add" a subject: shown as a ticked tile, made on 💾 Save (the ticks and boxes above keep what was typed)
+function mpSubAdd() {
+  const box = $("msSubNew"), t = box ? box.value.trim().slice(0, 30) : ""; if (box) box.value = "";
+  if (!t || meSubAdds.some(x => sameSubject(x, t)) || subjectList(schoolFor(meSchoolKid), true).some(f => sameSubject(f.name, t))) return false;
+  meSubAdds.push(t);
+  const grid = $("meBody").querySelector(".mp9-subs"), i = meSubAdds.length - 1;
+  grid.insertAdjacentHTML("beforeend", `<label class="mp9-subj"><img src="icons/3d/${subjectIcon3d(t)}.png" alt="" aria-hidden="true"><span>${safe(t)}</span><input type="checkbox" id="msnew-${i}" checked aria-label="Show ${safe(t)}"></label>`);
+  return true;
+}
+// ❤️ add what is typed in the box to the list (no doubles)
+function mpLoveAdd(text) {
+  const box = $("meLoveNew"), t = String(text != null ? text : box ? box.value : "").trim().slice(0, 30);
+  if (box && text == null) box.value = "";
+  if (!t || !meLovesDraft || meLovesDraft.some(x => x.toLowerCase() === t.toLowerCase())) return false;
+  if (meLovesDraft.length >= 20) { toast("That's a lot of loves! 20 at most.", 2500); return false; }
+  meLovesDraft.push(t); return true;
+}
+const mpGo = (page, back) => { meEdit = page; meBackTo = back; mePhoto = null; meLovesDraft = null; meSparkDraft = null; meSubAdds = []; render(); window.scrollTo(0, 0); };
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target && e.target.id === "msSubNew") { e.preventDefault(); mpSubAdd(); return; }
+  if (e.key !== "Enter" || !e.target || e.target.id !== "meLoveNew") return;
+  e.preventDefault(); if (mpLoveAdd()) { drawMe(); const b = $("meLoveNew"); if (b) b.focus(); }
+});
 document.addEventListener("click", e => {
   const b = e.target.closest("#scr-me button");
   if (!b) return;
   const ds = b.dataset;
   if (ds.mewho) { meWho = ds.mewho; meEdit = false; return render(); }
   if ("menotyou" in ds) return askWhichParent(true);   // 👨‍👩‍👧 the family's main login: pick yourself again (this device only)
-  if ("meedit" in ds) { meEdit = true; mePhoto = null; avTone = null; render();
-    // (✏️ v180: from the 🎂 Birthday / ❤️ Things I love card: that part opens, ready to type)
-    const field = ds.meedit === "birthday" ? $("meBirthday") : ds.meedit === "loves" ? $("meBody").querySelector("[id^='meLove-']") : null;
-    if (field) { const g = field.closest("details"); if (g) g.open = true; field.scrollIntoView({ behavior: "smooth", block: "center" }); try { field.focus({ preventScroll: true }); } catch (e) {} return; }
-    return $("meBody").querySelector(".me-form").scrollIntoView({ behavior: "smooth", block: "start" }); }
-  if ("mecancel" in ds) { meEdit = false; mePhoto = null; return render(); }
+  // ⚙️ My settings (data-meedit = "") · ✏️ the Birthday card's Edit / ❤️ + Add: straight to that small page (Back = the Me page)
+  if ("meedit" in ds) return mpGo(ds.meedit || "menu", false);
+  if (ds.mepage) return mpGo(ds.mepage, "menu");
+  if ("meback" in ds) return mpGo(meEdit === "menu" ? false : meBackTo, false);
   if ("mesave" in ds) return saveMe();
+  // ❤️ an idea chip on the Me page: added and saved straight away
+  if (ds.melove) {
+    const u = data.users.find(x => x.id === meWho);
+    if (!u || !canEditProfile(u.id)) return;
+    const list = loveItems(u);
+    if (!list.some(x => x.toLowerCase() === ds.melove.toLowerCase())) list.push(ds.melove);
+    u.likes = list.slice(0, 20); delete u.loves;
+    keepNow(); return toast(`❤️ Added: ${ds.melove}`, 1800);
+  }
+  if (ds.meloveidea) { mpLoveAdd(ds.meloveidea); return drawMe(); }
+  if ("meloveadd" in ds) { mpLoveAdd(); drawMe(); const bx = $("meLoveNew"); if (bx) bx.focus(); return; }
+  if (ds.melovex != null) { meLovesDraft.splice(+ds.melovex, 1); return drawMe(); }
+  if (ds.mesparkpick) { meSparkDraft = ds.mesparkpick; const n = $("meSpark") ? $("meSpark").value : null; drawMe(); if (n != null) $("meSpark").value = n; return; }
+  if (ds.meskid) { meSchoolKid = ds.meskid; meSubAdds = []; return drawMe(); }
+  if ("mesubadd" in ds) { mpSubAdd(); const bx = $("msSubNew"); if (bx) bx.focus(); return; }
   // 🎨 The character list on the Me page: tapping a character saves it straight away (v241: no hidden "Save my buddy" button)
   if ("meavatar" in ds && b.closest(".me3-pick")) {
     const u = data.users.find(x => x.id === meWho);
@@ -324,7 +434,9 @@ document.addEventListener("click", e => {
     const next = AVATAR_IDS.includes(ds.meavatar) ? ds.meavatar : "";
     if ((u.avatar || "") === next) return;
     if (next) u.avatar = next; else delete u.avatar;
-    keepNow(); toast(next ? "✓ Saved! Your new buddy" : "✓ Saved: your emoji", 2000); return render();
+    keepNow(); toast(next ? "✓ Saved! Your new buddy" : "✓ Saved: your emoji", 2000);
+    const pk = $("mpPick"); if (pk) pk.open = true;
+    return;
   }
   // 🖼️ a parent: 📷 take or choose a photo · 😀 use my emoji instead (tapping an emoji picks the emoji too)
   if ("mephoto" in ds) { $("mePhotoFile").value = ""; return $("mePhotoFile").click(); }
@@ -335,12 +447,6 @@ document.addEventListener("click", e => {
     const base = picked.replace(/d$/, ""), next = /^c\d{2}d?$/.test(picked) ? (avTone === "d" && CHAR_DARK.includes(base) ? base + "d" : base) : picked;
     $("avPick").outerHTML = avatarPickHtml({ ...u, avatar: next }, avTone);
     if (next !== picked) { const nb = $("meBody").querySelector(`[data-meavatar="${next}"]`); if (nb) nb.click(); }
-    return;
-  }
-  if ("meavatar" in ds) {
-    $("meBody").querySelectorAll("[data-meavatar]").forEach(x => x.classList.toggle("on", x === b));
-    if (ds.meavatar && $("mePicNow")) { mePhoto = ""; $("mePicNow").innerHTML = `<img class="face-img me-pic-img" src="${avatarSrc(ds.meavatar)}" alt="">`;
-      const np = $("meBody").querySelector("[data-menophoto]"); if (np) np.hidden = true; }
     return;
   }
   if (ds.meemoji) {
@@ -1140,6 +1246,6 @@ document.addEventListener("click", e => {
   if (!e.target.closest("[data-pickchar]") || !exists(me)) return;
   openProfile(me);
   if (!canEditProfile(me)) return;
-  meEdit = true; avTone = null; render();
+  meEdit = false; avTone = null; render();   // (v279: the character list is on the Me page itself, folded: open it)
   setTimeout(() => { const p = $("avPick"); if (!p) return; const g = p.closest("details"); if (g) g.open = true; p.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
 });

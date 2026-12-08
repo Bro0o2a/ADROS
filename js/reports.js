@@ -95,7 +95,7 @@ function rpSummaryHtml(kid) {
     next ? `${next.name} is next at ${clock(next.start, true)}.` : ""].filter(Boolean).join(" ");
   const days = weekDates(), wk = days.map(d => ({ d, ...dayN(d) }));
   const wAll = wk.reduce((n, x) => n + x.all, 0), wDone = wk.reduce((n, x) => n + x.done, 0);
-  const circle = (x, i) => { const L = DAYS[weekdayOf(x.d)][0], col = RP_DAY_COLS[i % 7];
+  const circle = (x, i) => { const L = DAYS[weekdayOf(x.d)].slice(0, 3), col = RP_DAY_COLS[i % 7];
     const st = x.d > today ? "" : x.all && x.done === x.all ? "full" : x.d === today && x.all ? "part" : x.all ? "miss" : "free";
     return `<span class="rpw-day ${x.d === today ? "today" : ""}"><span class="rpw-c ${st}" style="--col:${col}" title="${safe(dayHead(x.d))}: ${x.done} of ${x.all}">${
       st === "full" ? "✓" : st === "part" || st === "miss" ? `${x.done}/${x.all}` : ""}</span><small>${L}</small></span>`; };
@@ -128,13 +128,13 @@ function rpSummaryHtml(kid) {
     return `<button class="rp4-need ${top.sad ? "sad" : ""}" ${top.f.id ? `data-rpsub="${safe(top.f.id)}"` : "disabled"}>${np ? `<img class="rp4-pic" src="${np}" alt="">` : `<span class="rp4-pic rp4-emo">${safe(u.emoji)}</span>`}
       <span class="rp4-t"><b>Needs a look: ${safe(top.f.name)}</b><small>${top.sad ? `${top.n} ${top.n === 1 ? "session" : "sessions"} missed this week.` : `Worksheets average ${top.avg}% this week.`}</small></span></button>`; })() : "";
   const pic = charPic(u, wMood);
-  return `<div class="rp3-title"><h2>${safe(u.name)}'s report</h2><small>${safe(dayHead(today))}</small></div>
-    <div class="card kid-card kc3 rp3-kid" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-      <div class="kc-head"><span class="kc-name">${faceHtml(u)}<b>${safe(u.name)}</b></span><button class="kc-pts" data-sdpop="${safe(kid)}"><b>${sc.overall}</b><small>score</small></button></div>
-      <div class="kc-mid">${pic ? `<img class="kc-big" src="${pic}" alt="">` : `<span class="kc-big kc-bigface">${faceHtml(u)}</span>`}<div class="kc-bub"><span class="kc-bubtxt"><b>${safe(wHead)}</b><small>${safe(wSub)}</small></span></div></div></div>
+  return `<div class="rp3-title rp5-title"><h2>${safe(u.name)}'s report</h2><small>${safe(dayHead(today))}</small></div>
+    <div class="card rp5-hero"><span class="rp5-pic">${pic ? `<img src="${pic}" alt="">` : `<span class="rp5-emo">${faceHtml(u)}</span>`}</span>
+      <span class="rp5-t"><b>${safe(wHead)}</b><small>${safe(wSub)}</small></span>
+      <button class="rp5-score" data-sdpop="${safe(kid)}" aria-label="Score ${sc.overall}"><b>${sc.overall}</b><small>SCORE</small></button></div>
     <div class="rp4-boxes"><div class="rp4-box done"><small>DONE</small><b>${sDone}<i> of ${sAll}</i></b></div><div class="rp4-box stars"><small>STARS</small><b>+${stars}</b></div></div>
     ${needCard}
-    <p class="rp4-today"><b class="rp4-tag">Today</b> ${safe(head.replace(/ today/g, ""))}. ${safe(sub.replace(/ today/g, ""))}</p>
+    <div class="rp4-today"><b class="rp4-tag">Today</b><span>${safe(head.replace(/ today/g, ""))}. ${safe(sub.replace(/ today/g, ""))}</span></div>
     <div class="card rp3-week"><div class="rp3-h">${ico3d("calendar", "rp3-ic")}<b>This week</b><small>${wDone} of ${wAll} done</small></div><div class="rpw-row">${wk.map(circle).join("")}</div></div>
     ${subs || quiet.length ? `<div class="card rp3-subs"><div class="rp3-h">${ico3d("study", "rp3-ic")}<b>Subjects</b><small>this week</small></div>${subs}${quiet.length
       ? `<p class="rps-quiet">${subs ? "Nothing yet this week: " : "Nothing studied yet this week: "}${safe(quiet.join(", "))}</p>` : ""}</div>` : ""}
@@ -147,8 +147,9 @@ function drawReport() {
   if (!kids.some(k => k.id === rpKid)) rpKid = (kids[0] || {}).id || null;
   if (!rpKid) { $("reportBody").innerHTML = `<div class="card"><p class="sc-empty">No kids yet. Add one in ☰ More → 👨‍👩‍👧 Family.</p></div>`; return; }
   const b = schoolOf(rpKid).brief, briefNow = b && b.date >= data.points.week;
-  $("reportBody").innerHTML = `<div class="chips rp-kids">${kids.map(k => { const c = colorsOf(k); return `<button class="chip ${k.id === rpKid ? "on" : ""}" data-rpkid="${safe(k.id)}"
-      style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">${kidPickPic(k, k.id === rpKid)}<span class="kp3-pill">${safe(k.name)}</span></button>`; }).join("")}</div>
+  // (🎨 v279 Broo2a's design: each kid = a round picture with the name under it; the chosen one has a blue ring)
+  $("reportBody").innerHTML = `<div class="rp5-kids">${kids.map(k => { const p = charPic(k, "happy"); return `<button class="rp5-kid ${k.id === rpKid ? "on" : ""}" data-rpkid="${safe(k.id)}" aria-pressed="${k.id === rpKid}">
+      <span class="rp5-ring">${p ? `<img src="${p}" alt="">` : `<span class="rp5-emo">${faceHtml(k)}</span>`}</span><span class="rp5-name">${safe(k.name)}</span></button>`; }).join("")}</div>
     ${rpSummaryHtml(rpKid)}${rpFull ? `<div class="rp-fullbox">${fsButtonsHtml()}<div class="seg rp-range" role="group" aria-label="Period"><button class="${rpRange === "week" ? "on" : ""}" data-rprange="week" aria-pressed="${rpRange === "week"}">This week</button>
       <button class="${rpRange === "month" ? "on" : ""}" data-rprange="month" aria-pressed="${rpRange === "month"}">This month</button></div>
     ${reportCardsHtml(rpKid, false)}

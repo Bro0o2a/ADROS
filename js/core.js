@@ -475,6 +475,9 @@ function defaultParentHabits() {
 const EMOJIS = ["🦸‍♂️", "👩", "🚀", "🦄", "🦊", "🐼", "🐯", "🐸", "🐙", "🦋", "🐬", "🦖", "⚽", "🎨", "🌟", "🍓"];
 // 👤 My profile: ❤️ things I love (each a short box the person fills themselves)
 const LOVES = [["food", "🍕", "Favourite food"], ["color", "🎨", "Favourite colour"], ["game", "🎮", "Favourite game"], ["job", "🚀", "Dream job"]];
+// ❤️ v279 Things I love = a free list of chips (u.likes); older profiles still have the 4 boxes above (u.loves): both are shown
+const loveItems = u => { const seen = new Set();
+  return [...Object.values((u && u.loves) || {}), ...((u && u.likes) || [])].map(x => String(x).trim()).filter(x => x && !seen.has(x.toLowerCase()) && seen.add(x.toLowerCase())).slice(0, 20); };
 
 // The people you start with: only the parent (each family adds its own kids)
 function defaultUsers() {
@@ -668,6 +671,7 @@ function cleanData(d) {
                    ...(u.bed && BED_TIME.test(u.bed.wd || "") && BED_TIME.test(u.bed.we || "") ? { bed: { wd: u.bed.wd, we: u.bed.we } } : {}),
                    ...(typeof u.birthday === "string" && /^\d{4}-\d{2}-\d{2}$/.test(u.birthday) ? { birthday: u.birthday } : {}),
                    ...(u.loves && typeof u.loves === "object" ? { loves: Object.fromEntries(LOVES.map(([k]) => [k, typeof u.loves[k] === "string" ? u.loves[k].trim().slice(0, 30) : ""]).filter(([, v]) => v)) } : {}),
+                   ...(Array.isArray(u.likes) && u.likes.some(x => typeof x === "string" && x.trim()) ? { likes: [...new Set(u.likes.filter(x => typeof x === "string" && x.trim()).map(x => x.trim().slice(0, 30)))].slice(0, 20) } : {}),
                    // ✨ the Spark's own name (shown as "Spark"; the stored field stays "buddy")
                    ...(typeof u.sparkName === "string" && u.sparkName.trim() ? { sparkName: u.sparkName.trim().slice(0, 12) } : {}),
                    // 💬 v233 their own speech line on the home screen ({t: text (empty = cleared), at: when, by: who wrote it})
