@@ -6410,8 +6410,8 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 .set3-ic.set3-clay .i3d { width: 38px !important; height: 38px !important; }
 #scr-settings .set3-grp { overflow: visible; background: transparent; box-shadow: none; }
 #scr-settings .set3-grp > * { background: #fff !important; }
-#scr-settings .set3-grp > :first-child, #scr-settings .set3-grp > .card.set3.open + *, #scr-settings .set3-grp > .card.set3.open { border-top-left-radius: 26px !important; border-top-right-radius: 26px !important; }
-#scr-settings .set3-grp > :last-child, #scr-settings .set3-grp > :has(+ .card.set3.open), #scr-settings .set3-grp > .card.set3.open { border-bottom-left-radius: 26px !important; border-bottom-right-radius: 26px !important; }
+#scr-settings .set3-grp > .card:first-child, #scr-settings .set3-grp > :first-child, #scr-settings .set3-grp > .card.set3.open + .card, #scr-settings .set3-grp > .card.set3.open + *, #scr-settings .set3-grp > .card.set3.open { border-top-left-radius: 26px !important; border-top-right-radius: 26px !important; }
+#scr-settings .set3-grp > .card:last-child, #scr-settings .set3-grp > .card:has(+ .card.set3.open), #scr-settings .set3-grp > :last-child, #scr-settings .set3-grp > :has(+ .card.set3.open), #scr-settings .set3-grp > .card.set3.open { border-bottom-left-radius: 26px !important; border-bottom-right-radius: 26px !important; }
 #scr-settings .set3-grp > :last-child, #scr-settings .set3-grp > :has(+ .card.set3.open) { box-shadow: 0 4px 0 rgba(0,0,0,.06) !important; }
 #scr-settings .set3-grp > .card.set3.open { margin: 12px 0 !important; background: #fffbf3 !important; box-shadow: 0 5px 0 #eadfcf, 0 0 0 2px #f3e9da inset !important; }
 #scr-settings .set3-grp > .card.set3.open + *, #scr-settings .set3-grp > .card.set3.open:first-child { border-top: 0 !important; }
@@ -6432,3 +6432,46 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 @media (max-width: 370px) { #userList li.fm9 { gap: 7px; padding: 10px !important; } #userList li.fm9 .uemoji { width: 42px; height: 42px; font-size: 22px; } #userList li.fm9 button.edit { padding: 0 12px; } #userList li.fm9 button.x { padding: 0 9px; } }
 #userList, #userList li.fm9:first-child { border-top: 0 !important; } #scr-settings .fm9-hint { border-bottom: 0 !important; }
 #scr-settings .set3-grp > .card.set3:not(.open), #scr-settings .set3-grp > .set3-row { background: #fff !important; }
+/* ⏰ Routines (picture 6): 2 tiles a row, blue form with day chips and faces */
+#rtCard .add-new-label { display: block; margin: 6px 2px 10px; font: 500 19px Fredoka, Nunito, sans-serif; color: #5c422b; }
+#rtCard > .hint { font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #6b5444; }
+#rtCard .rt-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+#rtCard button.rt-btn { display: flex; align-items: center; gap: 8px; min-height: 64px; margin: 0; padding: 8px 10px; border: 2px solid #efe3d2; border-radius: 22px; background: #fffdf8 !important; box-shadow: 0 3px 0 #e6d7c3; text-align: left; color: #3b2a1e; }
+#rtCard button.rt-btn.on { border-color: #6f9fd8; background: #e3eefb !important; box-shadow: 0 3px 0 #a9c4ea; }
+#rtCard .rt9-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fbecd4; font-size: 21px; }
+#rtCard button.rt-btn b { flex: 1; min-width: 0; font: 500 17px/1.15 Fredoka, Nunito, sans-serif; }
+#rtCard button.rt-btn small { flex: none; padding: 3px 8px; border-radius: 999px; background: #fbecd4; font: 500 13px Fredoka, Nunito, sans-serif; color: #5c422b; }
+#rtCard button.rt-btn.rt9-custom { grid-column: 1 / -1; justify-content: center; min-height: 52px; border: 2px dashed #d9c7ad; background: transparent !important; box-shadow: none; font: 500 18px Fredoka, Nunito, sans-serif; color: #5c422b; }
+#rtCard .rt-form { margin: 4px 0 12px; padding: 16px 14px; border-radius: 26px; background: linear-gradient(180deg, #e4eefb, #d3e3f7); box-shadow: 0 5px 0 #b3cbea; }
+#rtCard .rt-title { font: 500 23px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#rtCard .rt-form label.small { font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#rtCard .rt-form input[type=time], #rtCard .rt-form input[type=text], #rtCard .rt-form input[type=number] { min-height: 50px; border: 2px solid #eadcc6; border-radius: 18px; background: #fff; font: 500 18px Fredoka, Nunito, sans-serif; color: #3b2a1e; text-align: center; }
+#rtCard .rt-form .row > div[style*="max-width:220px"] { max-width: none !important; }
+#rtCard .daypick { gap: 6px; }
+#rtCard .daypick span { padding: 7px 11px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #b9cde6; font: 500 15px Fredoka, Nunito, sans-serif; color: #3f6596; }
+#rtCard .daypick input:checked + span { background: linear-gradient(180deg, #84b2ea, #5f97db); box-shadow: 0 3px 0 #3f74b8; color: #fff; }
+#rtCard .whopick { display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 6px; border-radius: 20px; background: rgba(255,255,255,.55); }
+#rtCard .whopick .chip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 62px; padding: 0; border: 0; background: transparent; font: 500 13px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#rtCard .whopick .chip > .who3-pic, #rtCard .whopick .chip > .e { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: top; background: #fff; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0,0,0,.08); display: grid; place-items: center; font-size: 26px; }
+#rtCard .whopick .chip { --nm: #fff; } #rtCard .whopick .chip::after { display: none; }
+#rtCard .whopick input:checked + .chip > .who3-pic, #rtCard .whopick input:checked + .chip > .e { border-color: #5f97db; }
+#rtCard .whopick input:checked + .chip::before { content: "✓"; position: absolute; top: -2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #5f97db; color: #fff; font: 800 12px/20px Nunito, sans-serif; text-align: center; }
+#rtCard .whopick input:checked + .chip { color: #fff; } #rtCard .whopick input:checked + .chip { text-shadow: none; }
+#rtCard .whopick .chip { padding-bottom: 0; }
+#rtCard .whopick input + .chip { background: transparent; }
+#rtCard .whopick .chip { font-size: 13px; }
+#rtCard .whopick input:checked + .chip { color: #1f4a80; font-weight: 600; }
+#rtCard .rt-form .btnrow button.primary { border-radius: 999px; background: linear-gradient(180deg, #84b2ea, #5f97db) !important; box-shadow: 0 4px 0 #3f74b8; font: 500 18px Fredoka, Nunito, sans-serif; color: #fff; }
+#rtCard .rt-form .btnrow button:not(.primary) { border-radius: 999px; font: 500 16px Fredoka, Nunito, sans-serif; }
+#rtCard #rtList { border: 0; display: grid; gap: 8px; }
+#rtCard #rtList li { padding: 0; border: 0; }
+#rtCard #rtList .add-row { width: 100%; padding: 10px 14px; border: 2px solid #efe3d2; border-radius: 20px; background: #fff !important; box-shadow: 0 3px 0 #e6d7c3; font-family: Fredoka, Nunito, sans-serif; }
+#rtCard #rtList .what { font: 500 17px Fredoka, Nunito, sans-serif; } #rtCard #rtList .what small { font: 500 13.5px Fredoka, Nunito, sans-serif; }
+/* ⬅️ v285 Broo2a: a Back pill on every page (under the top bar); pages that already have their own ‹ back pill keep only theirs */
+.screen > button.bk9 { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 10px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: #fffdf8 !important; box-shadow: 0 4px 0 #e6d7c3; font: 500 17px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; }
+.screen:has(.sj7-back) > button.bk9, .screen:has(.ks-top) > button.bk9 { display: none; }
+#rtCard .rt9-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+#rtCard button.rt-btn .rt9-t b { flex: none; }
+#rtCard .daypick { flex-wrap: nowrap; gap: 4px; } #rtCard .daypick label { flex: 1 1 0; min-width: 0; } #rtCard .daypick span { display: block; padding: 7px 0; text-align: center; }
+#rtCard .rt-form .btnrow button.primary { border: 0 !important; box-shadow: 0 4px 0 #3f74b8 !important; background-image: linear-gradient(180deg, #84b2ea, #5f97db) !important; }
+#rtCard .rt-form .btnrow button.primary::before, #rtCard .rt-form .btnrow button.primary::after { display: none !important; }
