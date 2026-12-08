@@ -938,7 +938,11 @@ function wsGroupedHtml(s, all) {
   const has = w => w.answers.some(x => s.files[x]), byNew = (a, b) => String(b.date || "").localeCompare(String(a.date || ""));
   const groups = [["todo", "✏️ To do", all.filter(w => !w.check && !has(w)).sort(byNew)], ["wait", "⏳ Waiting for check", all.filter(w => !w.check && has(w)).sort(byNew)],
     ["done", "✅ Checked", all.filter(w => w.check).sort((a, b) => String(b.check.at || b.date || "").localeCompare(String(a.check.at || a.date || "")))]];
-  return groups.filter(g => g[2].length).map(([k, title, list]) => `<div class="card wsg wsg-${k}"><div class="wsg-head"><h2>${title}</h2><span class="wsg-n">${list.length}</span></div>
+  // (🎨 v287 Broo2a: in the All worksheets look: the kid's face says how many + the average, each worksheet a soft card in the subject's colour with its picture)
+  const u = userById(schoolKid), face = charPic(u, "happy"), subj = all[0].subject || "", col = SUBJ_TILE_COL[subjectIcon3d(subj)] || ["#fbefdc", "#e9cfa6"];
+  const done = all.filter(w => w.check), avg = done.length ? Math.round(done.reduce((n, w) => n + wsPct(w), 0) / done.length) : null;
+  const say = `<div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${all.length} ${all.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>`;
+  return say + groups.filter(g => g[2].length).map(([k, title, list]) => `<div class="card wsg wsg-${k} wg9" style="--aw-bg:${col[0]};--aw-edge:${col[1]}"><div class="wsg-head"><h2>${title}</h2><span class="wsg-n">${list.length}</span></div>
     ${aiMount(() => h("ul", { class: "wsg-list" }, list.map(w => wsNiceNode(s, w, k))))}</div>`).join("");
 }
 // (v191: the row says the TOPICS it is about, not where they came from: a worksheet made from an uploaded "Newsletter" said only "Newsletter")
@@ -951,7 +955,7 @@ function wsNiceNode(s, w, k) {
     : k === "wait" && canAct ? [h("button", { class: "primary", data: { wsrow: "check|" + w.id, aiwait: "check|" + w.id } }, "✅ Check now")]
     : [h("button", { data: { wsrow: "answers|" + w.id } }, answersOpen(w) ? "🔑 Answers" : "🔒 Answers")];
   return h("li", { class: "wsg-row" },
-    h("button", { class: "wsg-main", data: { aiopen: "worksheet|" + w.id } }, h("span", { class: "e" }, emoji),
+    h("button", { class: "wsg-main", data: { aiopen: "worksheet|" + w.id } }, h("span", { class: "e wg9-ic" }, h("img", { class: "i3d", src: `icons/3d/${CLAY_SWAP[subjectIcon3d(w.subject || "")] || subjectIcon3d(w.subject || "")}.png`, alt: "" })),
       h("span", { class: "what" }, h("b", null, w.title), h("small", null, [shortDate(w.date), label, madeByParent(w)].filter(Boolean).join(" · ")),
         wsTopicsLine(w, s) ? h("small", { class: "tp" }, wsTopicsLine(w, s)) : null), badge),   // (🎨 v236 the topics on their own short line)
     h("div", { class: "wsg-btns" }, ...act));

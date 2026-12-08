@@ -6586,3 +6586,24 @@ i.fh9-free { background: #a9dc8c; } i.fh9-plan { background: #5e9de0; } i.fh9-no
 .so9-th { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .so9-th img { width: 48px !important; height: 48px !important; border-radius: 50%; background: #fff; object-fit: cover; object-position: top; }
 .so9-th b { font: 500 19px Fredoka, Nunito, sans-serif; color: #6b4a10; }
 .sj7-tip.so9-tip p { margin: 0; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: none; font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+/* ✏️ v287 subject "My worksheets" in the All worksheets look */
+#scr-school .awl9-say { margin: 4px 0 14px; }
+.card.wsg.wg9 { padding: 14px 12px; border-radius: 26px; background: #fffdf8 !important; box-shadow: 0 5px 0 #e9dccb; }
+.wg9 .wsg-head h2 { font: 500 21px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .wg9 .wsg-head h2::before { display: none !important; }
+.wg9 .wsg-n { background: #fff; box-shadow: 0 2px 0 #e6d7c3; font: 500 14px Fredoka, Nunito, sans-serif; }
+.wg9 .wsg-list { display: grid; gap: 12px; padding: 0; margin: 10px 0 0; border: 0; }
+.wg9 li.wsg-row { margin: 0; padding: 12px; border: 0 !important; border-radius: 22px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)) !important; box-shadow: 0 5px 0 var(--aw-edge); }
+.wg9 button.wsg-main { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 0; border: 0; background: none !important; box-shadow: none; text-align: left; }
+.wg9 .wg9-ic { flex: none; width: 52px; height: 52px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
+.wg9 .wg9-ic .i3d { width: 42px; height: 42px; object-fit: contain; }
+.wg9 .wsg-main .what { flex: 1; min-width: 0; } .wg9 .wsg-main .what b { display: block; font: 500 17px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wg9 .wsg-main .what small { display: block; margin-top: 3px; font: 500 13.5px/1.35 Fredoka, Nunito, sans-serif; color: #5c4535; }
+.wg9 .wsg-score, .wg9 .wsg-tag { flex: none; padding: 4px 10px; border-radius: 999px; background: #fff; font: 500 13.5px Fredoka, Nunito, sans-serif; }
+.wg9 .wsg-tag.wait { background: #fdecc0; color: #7a5410; }
+.wg9 .wsg-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.wg9 .wsg-btns button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: #fff !important; box-shadow: 0 3px 0 rgba(0,0,0,.1); font: 500 14.5px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wg9 .wsg-btns button.primary { background: linear-gradient(180deg, #86cc8a, #62b469) !important; box-shadow: 0 3px 0 #3f8f48; color: #fff; }
+#scr-school .wg9 .wsg-list > li.wsg-row { border-radius: 22px !important; overflow: visible; margin: 0 !important; }
+#scr-school .wg9 .wsg-main .wg9-ic { width: 52px !important; height: 52px !important; border-radius: 14px !important; background: #fff !important; display: grid !important; place-items: center; font-size: 0; }
+#scr-school .wg9 .wsg-main .what small.tp { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+#scr-school .wg9 .wsg-list { gap: 12px !important; } #scr-school .wg9 .wsg-row { padding: 12px !important; border-top: 0 !important; }
