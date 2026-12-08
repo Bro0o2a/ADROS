@@ -2168,7 +2168,7 @@ function schSetHtml() {
     : `<div class="ss8-subs">${all.filter(f => !f.hidden).map(f => `<span class="ss8-sub on">${safe(f.name)}</span>`).join("") || `<i class="ss8-wait">None yet</i>`}</div>`;
   const step = (key, n, minus, plus) => `<span class="ss8-step"><button type="button" data-ssstep="${key}|-1" ${minus && edit ? "" : "disabled"} aria-label="One less">−</button><b>${n}</b><button type="button" data-ssstep="${key}|1" ${plus && edit ? "" : "disabled"} aria-label="One more">+</button></span>`;
   const ws = subs.length ? `<div class="ss8-ws">${subs.map(f => `<div class="ss8-w"><span>${safe(f.name)}</span>${step(f.id, d.list[f.id] || 0, (d.list[f.id] || 0) > 0, sum < WS_DAY_MAX)}</div>`).join("")}</div>
-      <p class="hint">${sum} a day in total (${WS_DAY_MAX} at most). Planned study sessions don't count.</p>` : `<p class="hint">Subjects come with the first school upload.</p>`;
+      <p class="hint">Planned study sessions don't count.</p>` : `<p class="hint">Subjects come with the first school upload.</p>`;
   const next = schoolCalDays().find(x => x.to >= todayYmd()), cal = SCHOOL_CALS[schoolCalCountry()];
   return `<div class="ss8">${pick}${edit ? "" : `<p class="me-lock">🔒 Only Mum or Dad can change these.</p>`}
     <section class="ss8-card"><p class="ss8-lab">About school${edit && !ssAboutOpen ? `<button type="button" class="ss8-more" data-ssabout>✏️ Change</button>` : ""}</p>${about}</section>
