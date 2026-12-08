@@ -1479,6 +1479,8 @@ function cleanSchool(s) {
               // (📖 v274 its official code (the kid's list), how sure the AI was, and "other" = not a learning topic (a test, a week label …))
               ...(txt(t.from, 60) ? { from: txt(t.from, 60) } : {}), ...(txt(t.code, 24) ? { code: txt(t.code, 24) } : {}),
                ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
+              // (🧭 v282 matched by meaning: how sure the AI was, 0 to 1)
+              ...(Number(t.conf) >= 0 && Number(t.conf) <= 1 && t.conf !== null && t.conf !== "" ? { conf: Math.round(Number(t.conf) * 100) / 100 } : {}),
               ...(t.links && typeof t.links === "object" && !Array.isArray(t.links) ? { links: Object.fromEntries(Object.entries(t.links)
                 .filter(([id, w]) => okKey(id) && txt(w, 80)).slice(-200).map(([id, w]) => [id, txt(w, 80)])) } : {}) })
       : currFromOld(c);
