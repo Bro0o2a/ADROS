@@ -89,14 +89,15 @@ function drawMe() {
       ${canEdit ? `<details class="mp9-pick me3-pick" id="mpPick"><summary>${mine ? "Choose my character" : `Choose ${safe(u.name)}'s character`}<span aria-hidden="true">›</span></summary>${avatarPickHtml(u)}</details>` : ""}
     </div>
     ${canEdit ? "" : `<p class="me-lock">🔒 ${isParentId(u.id) ? `Only ${safe(u.name)} can change this profile.` : `Only ${safe(u.name)} or a parent can change this profile.`}</p>`}
-    ${bday}${lovesCard}
+    ${lovesCard}
     ${canEdit ? `<h2 class="mp9-sech">${mine ? "My settings" : `Settings for ${safe(u.name)}`}</h2>${mpTilesHtml(u)}` : ""}
     ${kid ? schoolBasicsHtml(u.id, isParentDevice()) : ""}
     ${kid ? `<div class="card me-card"><h2>📅 This week</h2>${scoreBlockHtml(scoreOf(u.id))}<ul class="me-list">
       ${st.pct != null ? `<li><span>✅ Tasks done</span><b>${st.pct}% <small>(${st.done} of ${st.planned})</small></b></li>` : ""}
       <li><span>⭐ Habit ticks</span><b>${st.ticks}</b></li>
       ${(f => f.count ? `<li><span>⭐ Free study</span><b>${f.count} ${f.count === 1 ? "worksheet" : "worksheets"}, ${f.points} points</b></li>` : "")(freeStudy(u.id))}</ul>
-      ${feat("diary") && canSeeMood(u.id) ? `<div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>` : ""}</div>${dayGraphHtml(u, colorsOf(u).color)}` : ""}`;   // (🚪 Sign out: top right of every screen)
+      ${feat("diary") && canSeeMood(u.id) ? `<div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>` : ""}</div>${dayGraphHtml(u, colorsOf(u).color)}` : ""}
+    ${bday}`;   // (🎂 v281 Broo2a: the birthday card with the character and balloons at the bottom of the page)   // (🚪 Sign out: top right of every screen)
 }
 // ⚙️ My settings (its own page) and its 5 small pages
 const mpKids = () => data.users.filter(x => !isParentId(x.id));
