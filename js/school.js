@@ -801,9 +801,10 @@ function schoolSubjectHtml(s, isDad, u) {
   }
   // 🗂️ More: the older parts
   const fid = safe(f.id), checked = checkedOf(schoolKid, f.name);
-  html += `<div class="sc-subrow">${[["marks", "📊 Marks"], ["reviews", "⭐ Reviews"], ["reports", "📄 Reports"]]
-      .map(([v, label]) => `<button class="pill" data-scgo="${v}|${fid}">${label}</button>`).join("")}
-    <button class="pill" data-scprof="${safe(schoolKid)}|info">🏫 School info</button><button class="pill" data-scprof="${safe(schoolKid)}">👤 Profile</button></div>`;
+  // (🎨 v281 Broo2a's design, picture 7: coloured 3D pills)
+  html += `<div class="sc-subrow sp9">${[["marks", "📊", "Marks", "g"], ["reviews", "⭐", "Reviews", "y"], ["reports", "📚", "Reports", "b"]]
+      .map(([v, e, label, t]) => `<button class="pill sp9-${t}" data-scgo="${v}|${fid}"><span aria-hidden="true">${e}</span> ${label}</button>`).join("")}
+    <button class="pill sp9-l" data-scprof="${safe(schoolKid)}|info"><span aria-hidden="true">🎒</span> School info</button><button class="pill sp9-p" data-scprof="${safe(schoolKid)}"><span aria-hidden="true">😄</span> Profile</button></div>`;
   if (isDad && !isKidDevice() && checked.length) html += aiMount(() => parentExtrasNode(s, checked));   // (🦉 the coach's tip, "By part")
   return html + subjectOlderHtml(s, f, c, isDad);
 }
@@ -1008,12 +1009,14 @@ function parentExtrasNode(s, list) {
     parts.get(k).list.push(w);
   });
   return h("div", { class: "sc-ov sc-parent" },
-    tip ? h("div", { class: "card bd-card sc-tip" }, h("h2", null, "🦉 Coach's tip"), h("p", null, tip.check.coach_tip),
-      h("small", null, `${shortDate(tip.check.at)} · ${partOf(tip, s)}`)) : null,
-    h("div", { class: "card bd-card" }, h("h2", null, "By part"), [...parts.values()].map(p => {
+    // (🎨 v281 Broo2a's design, picture 7: a yellow Coach's tip card with the kid's round face and the tip in a white box; "By part" green with white rows)
+    tip ? h("div", { class: "card bd-card sc-tip ct9" }, h("div", { class: "ct9-head" }, charPic(userById(schoolKid), "happy") ? h("span", { class: "wr9-face" }, h("img", { src: charPic(userById(schoolKid), "happy"), alt: "" })) : null, h("h2", null, "Coach's tip")),
+      h("p", { class: "ct9-box" }, tip.check.coach_tip),
+      h("small", { class: "ct9-when" }, h("span", { "aria-hidden": "true" }, "📅"), ` ${shortDate(tip.check.at)} · ${partOf(tip, s)}`)) : null,
+    h("div", { class: "card bd-card bp9" }, h("h2", null, "By part"), [...parts.values()].map(p => {
       const a = avgPct(p.list);
       return h("div", { class: "bd-avgrow" }, h("div", { class: "bd-avgtop" }, h("b", null, p.name),
-        h("span", null, h("b", { class: "lv-" + pctLevel(a) }, a + "%"), " ", h("small", null, `(${p.list.length})`))), pctBarNode(a));
+        h("span", null, h("b", { class: "lv-" + pctLevel(a) }, a + "%"), " ", h("small", { class: "bp9-n" }, String(p.list.length)))), pctBarNode(a));
     })));
 }
 
