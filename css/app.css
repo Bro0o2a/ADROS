@@ -6394,3 +6394,13 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 .tp9-t b { font: 500 16px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; word-break: break-word; }
 .tp9-pct { flex: none; padding: 3px 9px; border-radius: 999px; background: #fde4e4; font: 500 14px Fredoka, Nunito, sans-serif; color: #b02c2c; }
 .tp9-list button.tp9-go { flex: none; min-height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: linear-gradient(180deg, #fddc7a, #f6c04a) !important; box-shadow: 0 4px 0 #d39a22; font: 500 15px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; }
+/* 🧭 v284 key-word matches: how it matched + best guesses */
+.mf9-how { display: block; margin: 2px 0 0; font: 700 12px Nunito, sans-serif; color: #2f7a3d; }
+.mf9-sug { margin: 2px 0 8px; display: flex; flex-direction: column; gap: 6px; }
+.mf9-sug > small { font: 700 12px Nunito, sans-serif; color: #6b5440; }
+.mf9-g { text-align: left; min-height: 38px; padding: 7px 12px; border-radius: 12px; border: 1.5px solid #cfe7c8; background: #f2faef; color: #2f5a2a; font: 800 14px/1.25 Nunito, sans-serif; cursor: pointer; }
+.mf9-g.top { border-color: #7cc771; background: #e3f5dd; }
+.mf9-g::before { content: "✓ "; color: #3f9a45; }
+.mf9-sug + .mf9-pick.big { min-height: 38px; font-size: 15px; background: #fff; color: #3f7a3d; box-shadow: 0 2px 0 #cfe2c8, inset 0 0 0 1.5px #a9d39f; text-shadow: none; }
+.mf9-pick.small { display: flex; align-items: center; justify-content: center; }
+.mf9-busy { margin: 4px 2px 6px; font: 800 14px Nunito, sans-serif; color: #2f7a3d; }
