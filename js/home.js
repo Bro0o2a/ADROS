@@ -472,6 +472,8 @@ document.addEventListener("click", e => {
   if (!b) return;
   const ds = b.dataset;
   if (ds.needsx) { hideNeed(ds.needsx); if (needsOpen !== "list") needsOpen = null; toast("✕ Closed. It comes back if something new happens.", 2500); return render(); }
+  // (v274 Broo2a: "Omar asks you to check Q4" opens that worksheet straight away: the check box is at its top)
+  if (ds.needs === "ask") { const a = askedWs(); if (a.length === 1) { needsOpen = null; return openAiDoc("worksheet", a[0].id); } }
   if (ds.needs) { needsOpen = needsOpen === ds.needs || (ds.needs === "list" && needsOpen) ? null : ds.needs; return render(); }
   if ("homeaddplan" in ds) { homeAddPlan = !homeAddPlan; homeMore = false; return render(); }
   if (ds.kidpage) return openKidPage(ds.kidpage);

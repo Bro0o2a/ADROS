@@ -24,7 +24,7 @@
      This section only controls colors, sizes and spacing.
      ============================================================ -->
 <!-- THE LOOK (all the CSS) is in css/app.css -->
-<link rel="stylesheet" href="css/app.css?v=273">
+<link rel="stylesheet" href="css/app.css?v=274">
 </head>
 <body>
 <!-- ============================================================
@@ -434,7 +434,7 @@
       <div style="flex:0 0 96px"><label class="small" for="hbPoints">Points</label><select id="hbPoints"><option value="1">+1</option><option value="2">+2</option>
         <option value="3">+3</option><option value="5">+5</option><option value="10">+10</option></select></div>
     </div>
-    <label class="checkline"><input type="checkbox" id="hbMust"> ⭐ Must-do <small>(the week's ⭐ Score × how much of the must-dos was done)</small></label>
+    <label class="checkline hb-must"><input type="checkbox" id="hbMust"><span><b>⭐ Must-do</b><small>Each one missed takes 2 points off the week's score</small></span></label>
     <div class="btnrow">
       <button class="primary" id="hbAdd">Add habit</button>
       <button id="hbCancel" hidden>Cancel</button>
@@ -949,23 +949,23 @@
 <!-- 🕌 adhan: works out the prayer times on the device (sw.js keeps a copy, so it also works offline) -->
 <script src="https://cdn.jsdelivr.net/npm/adhan@4.4.3/lib/bundles/adhan.umd.min.js"></script>
 <!-- THE BRAIN: the app's JavaScript, split by feature in the js/ folder (they load in this order; see CLAUDE.md) -->
-<script src="js/core.js?v=273"></script>
-<script src="js/screens.js?v=273"></script>
-<script src="js/points.js?v=273"></script>
-<script src="js/fun.js?v=273"></script>
-<script src="js/reports.js?v=273"></script>
-<script src="js/profile.js?v=273"></script>
-<script src="js/home.js?v=273"></script>
-<script src="js/activities.js?v=273"></script>
-<script src="js/calendar.js?v=273"></script>
-<script src="js/school.js?v=273"></script>
-<script src="js/ai.js?v=273"></script>
-<script src="js/pictures.js?v=273"></script>
-<script src="js/study.js?v=273"></script>
-<script src="js/settings.js?v=273"></script>
-<script src="js/taps.js?v=273"></script>
-<script src="js/cloud.js?v=273"></script>
-<script src="js/news.js?v=273"></script>
-<script src="js/start.js?v=273"></script>
+<script src="js/core.js?v=274"></script>
+<script src="js/screens.js?v=274"></script>
+<script src="js/points.js?v=274"></script>
+<script src="js/fun.js?v=274"></script>
+<script src="js/reports.js?v=274"></script>
+<script src="js/profile.js?v=274"></script>
+<script src="js/home.js?v=274"></script>
+<script src="js/activities.js?v=274"></script>
+<script src="js/calendar.js?v=274"></script>
+<script src="js/school.js?v=274"></script>
+<script src="js/ai.js?v=274"></script>
+<script src="js/pictures.js?v=274"></script>
+<script src="js/study.js?v=274"></script>
+<script src="js/settings.js?v=274"></script>
+<script src="js/taps.js?v=274"></script>
+<script src="js/cloud.js?v=274"></script>
+<script src="js/news.js?v=274"></script>
+<script src="js/start.js?v=274"></script>
 </body>
 </html>

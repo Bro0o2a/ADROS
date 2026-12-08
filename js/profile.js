@@ -1124,8 +1124,8 @@ function drawHome() {
   $("homeNote").hidden = true;
   $("homeBig").hidden = false;
   $("homeBig").className = "p-home";
-  $("homeBig").innerHTML = `<div class="kid-cards kr5-list">${kidsList().map(kidRowHtml).join("")}</div>${kidsList().length ? "" : kidSetupHtml()}`
-    + homeWeekHtml() + homeNeedsHtml() + familyRowHtml();
+  $("homeBig").innerHTML = homeNeedsHtml() + `<div class="kid-cards kr5-list">${kidsList().map(kidRowHtml).join("")}</div>${kidsList().length ? "" : kidSetupHtml()}`
+    + homeWeekHtml() + familyRowHtml();   // (🔔 v274 Broo2a: Needs you right under the hello, before the kids)
   $("homeMenu").hidden = true;   // (v155: no ☰ More / ✏️ Add menus on a parent's home: everything is in the list above)
   $("homeMenu").innerHTML = "";
   $("homeHabits").innerHTML = "";
