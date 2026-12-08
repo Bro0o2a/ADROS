@@ -6117,3 +6117,35 @@ button.wr9-all .wr9-ic { width: auto; font-size: 28px; }
 .card.ws-askbox.wa9 { background: linear-gradient(180deg, #fff6d8, #fde9a8) !important; }
 .card.mist-card.wm9 { background: linear-gradient(180deg, #fff0f0, #fde2e2) !important; }
 .wa9-btns .ws-partrow { flex: 1 1 140px; }
+
+/* 📝 v281 All worksheets in Broo2a's design (picture 3) */
+.aw9-title { margin: 4px 2px 12px; font: 400 30px/1.15 "Lilita One", Fredoka, sans-serif; color: #8a4b16; }
+.aw9-say { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.aw9-say p { position: relative; flex: 1; margin: 0; padding: 12px 18px; border-radius: 26px; background: #fff; box-shadow: 0 4px 0 #ecdfcc; }
+.aw9-say p::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -9px; border: 9px solid transparent; border-right-color: #fff; border-left: 0; }
+.aw9-say b { display: block; font: 500 20px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.aw9-say small { display: block; font: 500 16px Fredoka, Nunito, sans-serif; color: #8a7666; }
+.aw9-say .wr9-face { width: 70px; height: 70px; }
+.aw9-chips { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-bottom: 14px; }
+.chip.aw9-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border: 2.5px solid transparent; border-radius: 999px; background: #fffdf8; box-shadow: 0 3px 0 #ecdfcc; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.chip.aw9-chip.on { background: #fffdf8; border-color: #3b2a1e; color: #3b2a1e; }
+.aw9-chip .i3d.aw9-sic { width: 24px; height: 24px; object-fit: contain; }
+ul.list.aw9-list { display: grid; gap: 14px; padding: 0; margin: 0; list-style: none; }
+ul.list.aw9-list li { padding: 0; border: none; background: none; }
+ul.list li .bd-file.aw9-row, .bd-file.aw9-row { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; padding: 14px; border: none; border-radius: 24px; text-align: left;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)); box-shadow: 0 6px 0 var(--aw-edge); }
+.aw9-top { display: flex; align-items: flex-start; gap: 12px; }
+.aw9-ic { flex: none; width: 54px; height: 54px; border-radius: 16px; background: #fffaf2; display: grid; place-items: center; }
+.aw9-ic .i3d { width: 44px; height: 44px; object-fit: contain; }
+.aw9-row .what { flex: 1; min-width: 0; }
+.aw9-row .what b { display: block; font: 500 18px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.aw9-row .what small { display: block; margin-top: 4px; font: 500 14.5px/1.35 Fredoka, Nunito, sans-serif; color: #7a5a3c; }
+.aw9-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.aw9-pill { padding: 5px 12px; border-radius: 999px; background: #fff; font: 500 14px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.aw9-pill.aw9-kind { color: #6a42a8; }
+.aw9-st { margin-left: auto; padding: 5px 12px; border-radius: 999px; font: 500 14px Fredoka, Nunito, sans-serif; white-space: nowrap; }
+.aw9-st.todo { background: #fde8b0; color: #3b2a1e; }
+.aw9-st.lv-good { background: #d7f2d4; color: #23692b; } .aw9-st.lv-mid { background: #fdf0c4; color: #8a5a0c; } .aw9-st.lv-low { background: #fbd9d9; color: #a8362c; }
+@media (max-width: 600px) { ul.list li .aw-row.aw9-row .ai-status { margin-left: 0; } }
+ul.list.aw9-list, ul.list.aw9-list li { border: none !important; box-shadow: none; }
+.aw9-st.lv-mid { background: #fff; }
