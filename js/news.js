@@ -104,7 +104,7 @@ function addNews(list) {
   feed.items = items;
   const args = [];
   changes.forEach((v, id) => args.push(new fb.FieldPath("items", id), v === null ? fb.deleteField() : v));
-  pushNews([...changes.values()].filter(Boolean));   // 📲 v277 also to the phones where ADROS is closed
+  pushNews([...changes.values()].filter(Boolean));   // 📲 v278 also to the phones where ADROS is closed
   fb.updateDoc(feed.ref, ...args).catch(err => {
     // The list isn't in the cloud yet: create it
     if (err && err.code === "not-found") fb.setDoc(feed.ref, { items: feed.items }, { merge: true }).catch(e => console.warn("News:", e));
@@ -180,7 +180,7 @@ function unreadNews() {
   return Object.values(feed.items).filter(it => it.dev !== DEVICE && newsForMe(it) && !opened.has(newsSig(it))).length;
 }
 function drawNews() {
-  pushSync();   // 📲 v277 (only talks to the server when something changed)
+  pushSync();   // 📲 v278 (only talks to the server when something changed)
   const n = unreadNews();
   document.querySelectorAll("[data-bell]").forEach(b => {
     const num = b.querySelector(".bell-num");
@@ -254,7 +254,7 @@ async function askNotify() {
     setNewsPrefs({ on: true });
     toast("🔔 Notifications are on for this device!");
     pushState.failed = false;
-    pushSync();   // 📲 v277 also when ADROS is closed
+    pushSync();   // 📲 v278 also when ADROS is closed
   } else toast("OK! You can still see the news with the 🔔 button.", 3500);
   render();
 }
@@ -266,7 +266,7 @@ document.addEventListener("change", e => {
 });
 
 // =====================================================================
-//  📲 v277 PHONE NOTIFICATIONS EVEN WHEN ADROS IS CLOSED (Firebase Cloud Messaging "web push")
+//  📲 v278 PHONE NOTIFICATIONS EVEN WHEN ADROS IS CLOSED (Firebase Cloud Messaging "web push")
 // =====================================================================
 // 1) This device gets a push address ("token") from Firebase and gives it to our AI server: POST AI_URL/push/register
 //    { token, person (me), parent, news (Show family news on), dev }. Sign out → /push/forget.
