@@ -6404,3 +6404,31 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 .mf9-sug + .mf9-pick.big { min-height: 38px; font-size: 15px; background: #fff; color: #3f7a3d; box-shadow: 0 2px 0 #cfe2c8, inset 0 0 0 1.5px #a9d39f; text-shadow: none; }
 .mf9-pick.small { display: flex; align-items: center; justify-content: center; }
 .mf9-busy { margin: 4px 2px 6px; font: 800 14px Nunito, sans-serif; color: #2f7a3d; }
+
+/* 🎨 v285 Settings in Broo2a's theme (9 Dec screenshots): clay icons in soft coloured squares, the open part = its own card */
+.set3-ic.set3-clay { background: var(--sq, #f6efe4) !important; box-shadow: 0 3px 0 rgba(0,0,0,.06) !important; border-radius: 18px !important; }
+.set3-ic.set3-clay .i3d { width: 38px !important; height: 38px !important; }
+#scr-settings .set3-grp { overflow: visible; background: transparent; box-shadow: none; }
+#scr-settings .set3-grp > * { background: #fff !important; }
+#scr-settings .set3-grp > :first-child, #scr-settings .set3-grp > .card.set3.open + *, #scr-settings .set3-grp > .card.set3.open { border-top-left-radius: 26px !important; border-top-right-radius: 26px !important; }
+#scr-settings .set3-grp > :last-child, #scr-settings .set3-grp > :has(+ .card.set3.open), #scr-settings .set3-grp > .card.set3.open { border-bottom-left-radius: 26px !important; border-bottom-right-radius: 26px !important; }
+#scr-settings .set3-grp > :last-child, #scr-settings .set3-grp > :has(+ .card.set3.open) { box-shadow: 0 4px 0 rgba(0,0,0,.06) !important; }
+#scr-settings .set3-grp > .card.set3.open { margin: 12px 0 !important; background: #fffbf3 !important; box-shadow: 0 5px 0 #eadfcf, 0 0 0 2px #f3e9da inset !important; }
+#scr-settings .set3-grp > .card.set3.open + *, #scr-settings .set3-grp > .card.set3.open:first-child { border-top: 0 !important; }
+#scr-settings .set3-grp > .card.set3.open > .set3-row { background: none !important; }
+/* 👨‍👩‍👧 Family members (picture 5) */
+#scr-settings .fm9-hint { margin: 0 0 12px; padding: 12px 14px; border-radius: 18px; background: #fdf0d2; font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #5c422b; }
+#scr-settings .fm9-hint .linkbtn { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 14px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #ead8b8; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; text-decoration: none; }
+#userList { display: grid; gap: 10px; }
+#userList li.fm9 { display: flex !important; align-items: center; gap: 10px; margin: 0 !important; padding: 12px !important; border: 2px solid #f3e9da !important; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #ece0cf; }
+#userList li.fm9.editing { border-color: #8fb5e8 !important; }
+#userList li.fm9 .uemoji { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--fm); font-size: 26px; }
+#userList li.fm9 .what { flex: 1; min-width: 0; font: 500 18px/1.2 Fredoka, Nunito, sans-serif; }
+#userList li.fm9 .what small { display: block; margin-top: 2px; font: 500 13.5px Fredoka, Nunito, sans-serif; color: #7a6250; }
+.fm9-tag { display: inline-block; margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: #dde9f8; font: 500 12.5px Fredoka, Nunito, sans-serif; font-style: normal; color: #3f6596; }
+#userList li.fm9 button.edit { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #fffaf2, #f2e9dc) !important; box-shadow: 0 3px 0 #dfd1bc; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+#userList li.fm9 button.x { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px; background: #fde4e4 !important; box-shadow: 0 3px 0 #f2c3c3; font: 500 14px Fredoka, Nunito, sans-serif; color: #b02c2c; }
+#userList li.fm9 .fm9-gap { flex: none; width: 1px; }
+@media (max-width: 370px) { #userList li.fm9 { gap: 7px; padding: 10px !important; } #userList li.fm9 .uemoji { width: 42px; height: 42px; font-size: 22px; } #userList li.fm9 button.edit { padding: 0 12px; } #userList li.fm9 button.x { padding: 0 9px; } }
+#userList, #userList li.fm9:first-child { border-top: 0 !important; } #scr-settings .fm9-hint { border-bottom: 0 !important; }
+#scr-settings .set3-grp > .card.set3:not(.open), #scr-settings .set3-grp > .set3-row { background: #fff !important; }

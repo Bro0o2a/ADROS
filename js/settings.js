@@ -79,7 +79,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 const SET_INK = { "#dff0d6": "#3f7d3a", "#fde3ea": "#b1455c", "#e1ecfa": "#3d6aa6", "#fbf0d4": "#9a6b12", "#efe6fb": "#6f4fa8", "#fdeacc": "#b0661c", "#e3e0f7": "#5b4fa0", "#f3ebe2": "#7a6656" };
 // 🧸 v239 (Broo2a "use all new icons"): the line icons become clay icons too, no coloured square
 const SET_CLAY = { sync: "c-shield", save: "c-starbox", sun: "c-clock", list: "c-check", star: "c-star", moon: "c-day", check: "c-check", sliders: "c-pencil", phone: "c-bell" };
-const setIcon = (ic, bg) => SET_CLAY[ic.slice(4)] || !ic.startsWith("svg:") ? `<span class="set3-ic set3-clay">${ico3d(SET_CLAY[ic.slice(4)] || ic)}</span>` : `<span class="set3-ic" style="background:${bg};color:${SET_INK[bg] || "#5c422b"}">${ic.startsWith("svg:")
+const setIcon = (ic, bg) => SET_CLAY[ic.slice(4)] || !ic.startsWith("svg:") ? `<span class="set3-ic set3-clay" style="--sq:${bg || "#f6efe4"}">${ico3d(SET_CLAY[ic.slice(4)] || ic)}</span>` : `<span class="set3-ic" style="background:${bg};color:${SET_INK[bg] || "#5c422b"}">${ic.startsWith("svg:")
   ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SET_SVG[ic.slice(4)]}</svg>` : ico3d(ic)}</span>`;
 const setRowInner = (ic, bg, title, sub, extra = "") => `${setIcon(ic, bg)}<span class="set3-t"><b>${title}</b><small>${safe(sub)}</small></span>${extra}<span class="set3-go" aria-hidden="true">›</span>`;
 const setOpen = new Set();
@@ -609,10 +609,11 @@ function deleteHabit(id) {
 function drawUsers() {
   $("userList").innerHTML = data.users.map(u => {
     const count = allActs().filter(a => a.users.includes(u.id)).length;
-    return `<li class="${u.id === editingUser ? "editing" : ""}"><span class="uemoji">${safe(u.emoji)}</span>
-      <span class="what" style="color:${colorsOf(u).ink}">${safe(u.name)}<small>${count} ${count === 1 ? "activity" : "activities"}${u.id === DAD ? " · can plan the week" : ""}</small></span>
+    // (🎨 v285 Broo2a's theme: a white card per person, the emoji in a soft circle of the person's colour, Edit + pink Remove pills)
+    return `<li class="fm9${u.id === editingUser ? " editing" : ""}" style="--fm:${colorsOf(u).soft || "#f3ece2"}"><span class="uemoji">${safe(u.emoji)}</span>
+      <span class="what" style="color:${colorsOf(u).ink}">${safe(u.name)}<small>${count} ${count === 1 ? "activity" : "activities"}</small>${u.id === DAD ? `<em class="fm9-tag">can plan the week</em>` : ""}</span>
       <button class="edit" data-edit-user="${safe(u.id)}">Edit</button>
-      ${u.id === DAD ? `<span style="width:44px"></span>` : `<button class="x" title="Remove" aria-label="Remove" data-del-user="${safe(u.id)}">× Remove</button>`}</li>`;
+      ${u.id === DAD ? `<span class="fm9-gap"></span>` : `<button class="x" title="Remove" aria-label="Remove" data-del-user="${safe(u.id)}">× Remove</button>`}</li>`;
   }).join("");
 }
 function resetUserForm() {
