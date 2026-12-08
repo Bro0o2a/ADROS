@@ -6149,3 +6149,21 @@ ul.list li .bd-file.aw9-row, .bd-file.aw9-row { display: flex; flex-direction: c
 @media (max-width: 600px) { ul.list li .aw-row.aw9-row .ai-status { margin-left: 0; } }
 ul.list.aw9-list, ul.list.aw9-list li { border: none !important; box-shadow: none; }
 .aw9-st.lv-mid { background: #fff; }
+
+/* 🧩 v281 Curriculum gaps in Broo2a's design (picture 4) */
+.cg9 .cg9-say { margin: 4px 0 8px; }
+.cg9 .cg9-bub b { display: block; font: 500 20px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cg9 .cg9-bub { font: 500 16px/1.35 Fredoka, Nunito, sans-serif; color: #8a7666; }
+.cg9 .cg-h { margin: 14px 4px 8px; font: 600 15px Fredoka, Nunito, sans-serif; letter-spacing: .16em; color: #8a6a4e; }
+.cg9 .cg-list { display: grid; gap: 14px; }
+.cg9 button.cg-row.cg9-row { padding: 16px; border-radius: 26px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)); box-shadow: 0 6px 0 var(--aw-edge); }
+.cg9 .cg-top { justify-content: flex-start; gap: 12px; }
+.cg9 .cg-top b { flex: 1; font: 500 24px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cg9 .cg-chip { padding: 8px 18px; font: 500 17px Fredoka, Nunito, sans-serif; }
+.cg9 .cg-chip.cg-ok { background: linear-gradient(180deg, #92da8c, #5fbf63); color: #fff; box-shadow: 0 4px 0 #3f9748; }
+.cg9 .cg-chip.cg-mid { background: linear-gradient(180deg, #ffd978, #f4b73b); color: #5a3a0e; box-shadow: 0 4px 0 #cf9420; }
+.cg9 .cg-chip.cg-low { background: linear-gradient(180deg, #fba8a3, #ef7b74); color: #fff; box-shadow: 0 4px 0 #c9564f; }
+.cg9 .cg-chip.cg-none { background: #fff; color: #7a6656; box-shadow: 0 4px 0 #e2d6c6; }
+.cg9 .cg-bar { height: 14px; background: #fff; }
+.cg9 .cg-bar.cg-ok i { background: linear-gradient(180deg, #7ed77c, #4cb556); }
+.cg9 .cg9-row small { font: 500 17px Fredoka, Nunito, sans-serif; color: #5a4030; }

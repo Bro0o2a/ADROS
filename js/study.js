@@ -3198,17 +3198,18 @@ function schoolGapsHtml(s, isDad, u) {
   const best = scored.length ? scored[scored.length - 1] : null, wName = weak && (weak.needs.length ? topicShort(weak.needs[0].title) : weak.f.name);
   const say = [weak ? `<b>${safe(wName)} ${/s$/i.test(wName) && !/ss$/i.test(wName) ? "need" : "needs"} a little help</b>` : `<b>No gaps found so far</b>`,
     best && best !== weak ? `${safe(best.f.name)} is going great 🌟` : scored.length ? "" : `A few worksheets first, then I can tell you more.`].filter(Boolean).join("<br>");
-  const pic = charPic(u, "think") || charPic(u);
-  const hero = `<div class="cg-hero"><span class="cg-pic">${SPARKLES}${pic ? `<img src="${pic}" alt="">` : `<span class="cg-emo">${safe(u.emoji)}</span>`}</span><p class="cg-bub">${say}</p></div>`;
-  const card = x => { const [label, cls] = GAP_CHIP[x.st], n = x.needs.length + x.missed.length;
-    return `<button type="button" class="cg-row" data-cgsub="${safe(x.f.id)}"><span class="cg-top"><b>${safe(x.f.name)}</b><span class="cg-chip ${cls}">${label}</span></span>
+  // (🎨 v281 Broo2a's design, picture 4: the kid's round face + a white bubble; each subject a soft colour card with its picture and a 3D chip)
+  const pic = charPic(u, "happy") || charPic(u);
+  const hero = `<div class="aw9-say cg9-say"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(u.emoji)}</span><p class="cg9-bub">${say}</p></div>`;
+  const card = x => { const [label, cls] = GAP_CHIP[x.st], n = x.needs.length + x.missed.length, ic = subjectIcon3d(x.f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
+    return `<button type="button" class="cg-row cg9-row" style="--aw-bg:${col[0]};--aw-edge:${col[1]}" data-cgsub="${safe(x.f.id)}"><span class="cg-top"><span class="aw9-ic">${ico3d(ic)}</span><b>${safe(x.f.name)}</b><span class="cg-chip ${cls}">${label}</span></span>
       <span class="cg-bar ${cls}"><i style="width:${Math.max(4, x.bar)}%"></i></span>
       <small>${x.avg != null ? `Average ${x.avg}%` : `${x.rows.length} ${x.rows.length === 1 ? "topic" : "topics"}`}${n ? ` · ${n} to practise` : ""}</small></button>`; };
   const low = x => x.rows.filter(t => t.info.results.length && t.st !== "mastered").sort((a, b) => meanPct(a.info.results.slice(-3).map(r => r.pct)) - meanPct(b.info.results.slice(-3).map(r => r.pct))).map(t => t.title);
   const pickT = weak ? (weak.needs.length ? weak.needs.map(t => t.title) : weak.missed.length ? weak.missed : low(weak)).slice(0, 3) : [];
   const sugg = weak && pickT.length ? `<div class="cg-sug"><span class="cg-sh">Suggested this week</span>
       <p><b>${safe(weak.f.name)}: ${safe(pickT.map(topicShort).join(", "))}</b></p><small>3 short worksheets this week</small></div>` : "";
-  return `<div class="cg-page">${hero}<h3 class="cg-h">Topics</h3><div class="cg-list">${list.map(card).join("")}</div>${sugg}
+  return `<div class="cg-page cg9">${hero}<h3 class="cg-h">Topics</h3><div class="cg-list">${list.map(card).join("")}</div>${sugg}
     <p class="hint cg-tip">Tap a subject to see each topic next to the official curriculum.</p></div>`;
 }
 document.addEventListener("click", e => {
