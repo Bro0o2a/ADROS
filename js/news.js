@@ -180,7 +180,8 @@ function unreadNews() {
   return Object.values(feed.items).filter(it => it.dev !== DEVICE && newsForMe(it) && !opened.has(newsSig(it))).length;
 }
 function drawNews() {
-  pushSync();   // 📲 v278 (only talks to the server when something changed)
+  pushSync();
+  appBadge();   // 🔴 v278   // 📲 v278 (only talks to the server when something changed)
   const n = unreadNews();
   document.querySelectorAll("[data-bell]").forEach(b => {
     const num = b.querySelector(".bell-num");
@@ -382,3 +383,22 @@ async function pushPlan() {
   await pushCall("plan", { to: "parents", items });
   setPushMeta({ plan: sig });
 }
+
+// 🔴 v278 (Broo2a): the number on the ADROS app icon = what waits for you: parents → the "Needs you" cards,
+// kids → news they haven't seen. sw.js adds 1 for each notification that comes while ADROS is closed.
+let iconBadgeLast = -1;
+function appBadge() {
+  if (!("setAppBadge" in navigator) || !exists(me)) return;
+  let n = 0;
+  try { n = isParentId(me) ? (hid => needsItems().filter(x => !hid[needsSig(x)]).length)(needsHidden()) : unreadNews(); } catch (e) { return; }
+  if (n === iconBadgeLast) return;
+  iconBadgeLast = n;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  if ("caches" in window) caches.open("adros-badge").then(c => c.put("count", new Response(String(n)))).catch(() => {});
+}
+// 📲 v278 Tapping a notification: news → the 🔔 list; a reminder → home ("Needs you" at the top)
+function openFromPush(go) {
+  if (go === "news") { if (typeof openNews === "function") openNews(); }
+  else if (exists(me)) go("home");
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.adrosOpen) openFromPush(e.data.adrosOpen); });

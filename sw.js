@@ -110,10 +110,22 @@ self.addEventListener("push", event => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
       if (d.kind === "news" && windows.some(w => w.visibilityState === "visible")) return;
       return self.registration.showNotification(title, { body: d.body || "", tag: d.tag || undefined,
-        icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: "./" } });
+        icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { open: d.kind === "news" ? "news" : "home" } })
+        .then(() => badgeAdd(1));
     })
   );
 });
+// 🔴 v278 The number on the ADROS icon: the app saves it (Needs you for parents, unread news for kids),
+//    and every notification that arrives while ADROS is closed adds 1. (Badges: iPhone Home Screen app, Android, computers.)
+const BADGE_CACHE = "adros-badge";
+function badgeAdd(n) {
+  if (!self.navigator || !self.navigator.setAppBadge) return;
+  return caches.open(BADGE_CACHE).then(c => c.match("count")
+    .then(r => (r ? r.text() : "0")).then(t => {
+      const count = (parseInt(t, 10) || 0) + n;
+      return c.put("count", new Response(String(count))).then(() => self.navigator.setAppBadge(count));
+    })).catch(() => {});
+}
 
 // 4) 🔔 Tapping a family notification ("🦄 Bana finished Math ✓"): open the app (or bring it to the front).
 //    (The app itself shows the notifications, through this service worker's showNotification.)
@@ -121,8 +133,10 @@ self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
-      const open = windows.find(w => "focus" in w);
-      return open ? open.focus() : self.clients.openWindow("./");
+      const open = windows.find(w => "focus" in w), go = (event.notification.data || {}).open === "news" ? "news" : "home";
+      // 📲 v278 news → the 🔔 What's new list; a reminder → home, where "Needs you" is at the top
+      if (open) { open.postMessage({ adrosOpen: go }); return open.focus(); }
+      return self.clients.openWindow("./?open=" + go);
     })
   );
 });

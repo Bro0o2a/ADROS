@@ -26,6 +26,11 @@ resetFixedForm(); resetFlexForm(); resetUserForm(); closeRoutineForm(); resetHab
 document.body.classList.toggle("kid-device", isKidDevice());
 go("start");
 startCloud();
+// 📲 v278 Opened by tapping a news notification (sw.js opens "./?open=news"): show the 🔔 list once the app is up
+if (new URLSearchParams(location.search).get("open") === "news") {
+  try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
+  setTimeout(() => { if (exists(me)) openNews(); }, 2500);
+}
 
 // ---------- Offline support ----------
 // Starts the "service worker" (sw.js), which keeps a copy of the app so it works without internet.
