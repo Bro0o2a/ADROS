@@ -6549,3 +6549,24 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 .card.dy9-notes { margin-top: 14px; }
 .dy9-notes .dy9-tip { padding: 10px 14px; border-radius: 16px; background: #fdf0d2; font: 500 14px/1.4 Fredoka, Nunito, sans-serif; color: #5c422b; }
 .dy9-notes label.small { font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+/* 🕗 Free hours (picture 7) */
+.free-title { margin-top: 18px; font: 400 28px "Lilita One", Fredoka, sans-serif; color: #3f9b5a; } .free-title small { font: 500 16px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.fh9-sub { margin: 2px 0 6px; font: 500 14px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.fh9-key { display: flex; gap: 14px; margin: 0 0 12px; font: 500 13px Fredoka, Nunito, sans-serif; color: #6b5444; } .fh9-key span { display: inline-flex; align-items: center; gap: 6px; }
+.fh9-key i { display: inline-block; width: 22px; height: 12px; border-radius: 6px; }
+i.fh9-free { background: #a9dc8c; } i.fh9-plan { background: #5e9de0; } i.fh9-not { background: repeating-linear-gradient(135deg, #efe2cf 0 3px, #fbf5ec 3px 6px); }
+.fh9-day { margin: 0 0 12px; padding: 12px 14px; border-radius: 22px; background: #fffdf8; box-shadow: 0 4px 0 #e9dccb; border: 2px solid #f3e9da; }
+.fh9-top { display: flex; align-items: center; gap: 10px; }
+.fh9-pill { flex: none; padding: 6px 14px; border-radius: 999px; background: #fde9c4; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.fh9-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; } .fh9-mid small { font: 500 13.5px Fredoka, Nunito, sans-serif; color: #6b5444; } .fh9-mid .fh9-pl { color: #3f6596; }
+.fh9-left { flex: none; text-align: right; } .fh9-left small { display: block; font: 600 11px Fredoka, Nunito, sans-serif; letter-spacing: .08em; color: #8a7262; } .fh9-left b { font: 500 25px Fredoka, Nunito, sans-serif; color: #2f8a46; }
+.fh9-bar { position: relative; height: 18px; margin: 12px 0 2px; border-radius: 9px; overflow: hidden; background: repeating-linear-gradient(135deg, #efe2cf 0 3px, #fbf5ec 3px 6px); }
+.fh9-bar i { position: absolute; top: 0; bottom: 0; } .fh9-bar i.fh9-plan { top: 2px; bottom: 2px; border-radius: 4px; }
+.fh9-ticks { position: relative; height: 16px; font: 500 11px Fredoka, Nunito, sans-serif; color: #8a7262; }
+.fh9-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; } .fh9-ticks span:first-child { transform: none; } .fh9-ticks span:last-child { transform: translateX(-100%); }
+.fh9-parts { margin: 4px 0 0; font: 500 12.5px/1.35 Fredoka, Nunito, sans-serif; color: #7a6250; }
+.fh9-acts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.fh9-acts li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 2px solid #f0e6d8; border-radius: 16px; background: #fff; }
+.fh9-t { flex: none; font: 500 13px Fredoka, Nunito, sans-serif; color: #5c422b; } .fh9-acts b { flex: 1; min-width: 0; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; text-align: center; }
+.fh9-who { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #fbecd4; display: grid; place-items: center; font-size: 15px; }
+.fh9-day.fh9-none { display: flex; align-items: center; gap: 10px; background: #f6efe5; box-shadow: none; } .fh9-none small { flex: 1; font: 500 15px Fredoka, Nunito, sans-serif; color: #6b5444; } .fh9-none .fh9-pill { background: #ece3d6; } .fh9-dash { color: #a8957f; }

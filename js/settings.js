@@ -168,37 +168,42 @@ let freeWho = null;   // (v257: starts as the person using the app)   // whose f
 function drawFreeTime() {
   if (!data.users.some(u => u.id === freeWho)) freeWho = exists(me) ? me : DAD;
   const who = userById(freeWho);
-  $("freeTitle").textContent = `${who.name}'s free time (calculated)`;
+  $("freeTitle").innerHTML = `Free hours <small>${safe(who.name)}</small>`;
   $("freeWho").innerHTML = data.users.map(x => {
     const c = colorsOf(x);
     return `<button type="button" class="chip ${x.id === freeWho ? "on" : ""}" data-freewho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"
       ${x.id === freeWho ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${safe(x.name)}</button>`;
   }).join("");
   const days = planDays();   // the saved plan (null = no plan yet)
-  $("freeRows").innerHTML = DAYS.map((d, i) => {
+  // (🎨 v285 Broo2a's theme: a card per day: day pill, "free / planned", big green time LEFT, a time bar (green free, blue planned, striped not free), the planned list)
+  const hrs = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h >= 12 ? "pm" : "am"}`; };
+  $("freeRows").innerHTML = `<p class="fh9-sub">The green number is the time left each day</p><p class="fh9-key"><span><i class="fh9-free"></i>Free</span><span><i class="fh9-plan"></i>Planned</span><span><i class="fh9-not"></i>Not free</span></p>`
+    + DAYS.map((d, i) => {
     const free = freeFor(i, freeWho), total = totalLength(free);
-    const parts = free.map(([s, e]) => `${showTime(s)}–${showTime(e)}`).join(", ");
-    let plan = "";
-    if (days && total) {
+    if (!total) return `<div class="fh9-day fh9-none"><b class="fh9-pill">${SHORT[i]}</b><small>No free time</small><span class="fh9-dash">—</span></div>`;
+    const parts = free.map(([s, e]) => `${showTime(s)}–${showTime(e)}`).join(" · ");
+    let acts = [], used = 0;
+    if (days) {
       // This person's flexible activities that day that are (at least partly) in their free time
       const inFree = (s, e) => free.some(([a, b]) => s < b && a < e);
-      const acts = days[i].items.filter(it => !it.fixed && it.people.includes(freeWho) && inFree(it.start, it.end));
+      acts = days[i].items.filter(it => !it.fixed && it.people.includes(freeWho) && inFree(it.start, it.end));
       // The time they take, with their get ready / break, counted only where it's inside the free time
       const pieces = acts.flatMap(it => {
         const act = data.flexible.find(a => a.id === baseActId(it.actId)) || {};
         const s = it.start - (act.getReady || 0), e = it.end + (act.breakAfter || 0);
         return free.map(([a, b]) => ({ start: Math.max(a, s), end: Math.min(b, e) })).filter(p => p.end > p.start);
       });
-      const used = busyMinutes(pieces), left = Math.max(0, total - used);
-      plan = `<div class="free-plan"><div class="sum">${acts.length
-        ? `planned <b>${acts.length} ${acts.length === 1 ? "activity" : "activities"} (${showDuration(used)})</b>`
-        : "nothing planned"} · <span class="left">left ${showDuration(left)}</span></div>
-        ${acts.length ? `<ul>${acts.map(it => `<li><span class="t">${showTime(it.start)}–${showTime(it.end)}</span>
-          ${safe(it.name)} ${it.users.map(id => safe(userById(id).emoji)).join("")}</li>`).join("")}</ul>` : ""}</div>`;
+      used = busyMinutes(pieces);
     }
-    return `<div class="free-row"><b>${SHORT[i]}</b>
-      <small>${parts ? "free " + parts : "No free time"}</small>
-      <span class="total ${total ? "" : "none"}">${total ? showDuration(total) : "—"}</span>${plan}</div>`;
+    const left = Math.max(0, total - used);
+    const [w0, w1] = dayWindow(i), span = Math.max(1, w1 - w0), pc = m => (Math.min(w1, Math.max(w0, m)) - w0) / span * 100;
+    const seg = (s, e, cls) => `<i class="${cls}" style="left:${pc(s).toFixed(2)}%;width:${(pc(e) - pc(s)).toFixed(2)}%"></i>`;
+    const ticks = []; for (let t = Math.ceil(w0 / 180) * 180; t < w1 - 60; t += 180) ticks.push(t);
+    const bar = `<div class="fh9-bar">${free.map(([s, e]) => seg(s, e, "fh9-free")).join("")}${acts.map(it => seg(it.start, it.end, "fh9-plan")).join("")}</div>
+      <div class="fh9-ticks">${[w0, ...ticks.filter(t => t - w0 >= 90), w1].map(t => `<span style="left:${pc(t).toFixed(2)}%">${hrs(t)}</span>`).join("")}</div>`;
+    return `<div class="fh9-day"><div class="fh9-top"><b class="fh9-pill">${SHORT[i]}</b><span class="fh9-mid"><small>${showDuration(total)} free</small><small class="fh9-pl">${!days ? "no plan yet" : acts.length ? `${acts.length} ${acts.length === 1 ? "activity" : "activities"} (${showDuration(used)})` : "nothing planned"}</small></span>
+      <span class="fh9-left"><small>LEFT</small><b>${showDuration(left)}</b></span></div>${bar}<p class="fh9-parts">Free: ${parts}</p>
+      ${acts.length ? `<ul class="fh9-acts">${acts.map(it => `<li><span class="fh9-t">${showTime(it.start)}–${showTime(it.end)}</span><b>${safe(it.name)}</b><span class="fh9-who">${it.users.map(id => safe(userById(id).emoji)).join("")}</span></li>`).join("")}</ul>` : ""}</div>`;
   }).join("") + (days ? "" : `<p class="hint">No plan yet, so nothing is planned in this free time.</p>`);
 }
 // Tap a person to see their free time and what's planned in it
