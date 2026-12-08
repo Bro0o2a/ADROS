@@ -340,23 +340,23 @@ function schoolAllWsHtml(s) {
   const checked = list.filter(x => x.checked), avg = checked.length ? Math.round(checked.reduce((n, x) => n + x.pct, 0) / checked.length) : null;
   // (🎨 v281 Broo2a's design, picture 3: big title, the kid's face saying how many + the average, chips with the subject pictures,
   //  one soft colour card per worksheet: subject picture · "Math · title" · its topics · date, kind and mark pills)
-  const subPic = name => ico3d(subjectIcon3d(name), "aw9-sic");
-  const chip = (v, label) => `<button class="chip aw9-chip ${awFilter === v ? "on" : ""}" data-awfilter="${safe(v)}" aria-pressed="${awFilter === v}">${label}</button>`;
+  const subPic = name => ico3d(subjectIcon3d(name), "awl9-sic");
+  const chip = (v, label) => `<button class="chip awl9-chip ${awFilter === v ? "on" : ""}" data-awfilter="${safe(v)}" aria-pressed="${awFilter === v}">${label}</button>`;
   const rows = list.map(x => {
     const col = SUBJ_TILE_COL[subjectIcon3d(x.subject)] || ["#fbefdc", "#e9cfa6"], kind = String(x.kind || "").replace(/^[^A-Za-z0-9]+/, "");
-    const score = x.checked ? `<span class="aw9-st lv-${awLevel(x.pct)}">${num(x.score)}/${num(x.total)} · ${x.pct}%</span>` : `<span class="aw9-st todo"><span aria-hidden="true">⏳</span> Not checked yet</span>`;
-    const inner = `<span class="aw9-top"><span class="aw9-ic">${subPic(x.subject)}</span>
+    const score = x.checked ? `<span class="awl9-st lv-${awLevel(x.pct)}">${num(x.score)}/${num(x.total)} · ${x.pct}%</span>` : `<span class="awl9-st todo"><span aria-hidden="true">⏳</span> Not checked yet</span>`;
+    const inner = `<span class="awl9-top"><span class="awl9-ic">${subPic(x.subject)}</span>
       <span class="what"><b>${x.subject ? `${safe(x.subject)} · ` : ""}${safe(x.title)}</b>${x.topics.length ? `<small>${safe(x.topics.join(", "))}</small>` : ""}${x.open ? "" : `<small>${x.hidden ? "🙈 deleted (still saved)" : "(the worksheet itself isn't here any more: its score is kept)"}</small>`}</span></span>
-      <span class="aw9-pills">${x.date ? `<span class="aw9-pill">${safe(shortDate(x.date))}</span>` : ""}${kind ? `<span class="aw9-pill aw9-kind">${safe(kind)}</span>` : ""}${score}</span>`;
+      <span class="awl9-pills">${x.date ? `<span class="awl9-pill">${safe(shortDate(x.date))}</span>` : ""}${kind ? `<span class="awl9-pill awl9-kind">${safe(kind)}</span>` : ""}${score}</span>`;
     const back = x.hidden && isDadNow() ? `<button class="chip aw-back" data-wsback="${safe(x.id)}">♻️ Bring back</button>` : "";
     const st = `style="--aw-bg:${col[0]};--aw-edge:${col[1]}"`;
-    return `<li>${x.open ? `<button class="bd-file aw-row aw9-row" ${st} data-aiopen="worksheet|${safe(x.id)}">${inner}</button>` : `<div class="bd-file aw-row aw9-row" ${st}>${inner}${back}</div>`}</li>`;
+    return `<li>${x.open ? `<button class="bd-file aw-row awl9-row" ${st} data-aiopen="worksheet|${safe(x.id)}">${inner}</button>` : `<div class="bd-file aw-row awl9-row" ${st}>${inner}${back}</div>`}</li>`;
   }).join("");
   const face = charPic(u, "happy");
-  return `<div class="aw9"><h2 class="aw9-title">All the worksheets ${safe(u.name)} did</h2>
-    <div class="aw9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${list.length} ${list.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>
-    <div class="chips aw-chips aw9-chips">${chip("all", "All")}${subs.map(([k, name]) => chip(k, `${subPic(name)} ${safe(name)}`)).join("")}${chip("todo", `<span aria-hidden="true">⏳</span> Not checked`)}</div>
-    ${list.length ? `<ul class="list aw-list aw9-list">${rows}</ul>` : `<p class="sc-empty">${all.length ? "None here." : "No worksheets yet."}</p>`}</div>`;
+  return `<div class="awl9"><h2 class="awl9-title">All the worksheets ${safe(u.name)} did</h2>
+    <div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${list.length} ${list.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>
+    <div class="chips aw-chips awl9-chips">${chip("all", "All")}${subs.map(([k, name]) => chip(k, `${subPic(name)} ${safe(name)}`)).join("")}${chip("todo", `<span aria-hidden="true">⏳</span> Not checked`)}</div>
+    ${list.length ? `<ul class="list aw-list awl9-list">${rows}</ul>` : `<p class="sc-empty">${all.length ? "None here." : "No worksheets yet."}</p>`}</div>`;
 }
 // ---------- ⏳ WAITING: answers not checked yet, and older asks a kid's device saved before kids could ask 🤖 themselves ----------
 async function doRequest(id) {

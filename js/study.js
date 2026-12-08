@@ -3200,9 +3200,9 @@ function schoolGapsHtml(s, isDad, u) {
     best && best !== weak ? `${safe(best.f.name)} is going great 🌟` : scored.length ? "" : `A few worksheets first, then I can tell you more.`].filter(Boolean).join("<br>");
   // (🎨 v281 Broo2a's design, picture 4: the kid's round face + a white bubble; each subject a soft colour card with its picture and a 3D chip)
   const pic = charPic(u, "happy") || charPic(u);
-  const hero = `<div class="aw9-say cg9-say"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(u.emoji)}</span><p class="cg9-bub">${say}</p></div>`;
+  const hero = `<div class="awl9-say cg9-say"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(u.emoji)}</span><p class="cg9-bub">${say}</p></div>`;
   const card = x => { const [label, cls] = GAP_CHIP[x.st], n = x.needs.length + x.missed.length, ic = subjectIcon3d(x.f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
-    return `<button type="button" class="cg-row cg9-row" style="--aw-bg:${col[0]};--aw-edge:${col[1]}" data-cgsub="${safe(x.f.id)}"><span class="cg-top"><span class="aw9-ic">${ico3d(ic)}</span><b>${safe(x.f.name)}</b><span class="cg-chip ${cls}">${label}</span></span>
+    return `<button type="button" class="cg-row cg9-row" style="--aw-bg:${col[0]};--aw-edge:${col[1]}" data-cgsub="${safe(x.f.id)}"><span class="cg-top"><span class="awl9-ic">${ico3d(ic)}</span><b>${safe(x.f.name)}</b><span class="cg-chip ${cls}">${label}</span></span>
       <span class="cg-bar ${cls}"><i style="width:${Math.max(4, x.bar)}%"></i></span>
       <small>${x.avg != null ? `Average ${x.avg}%` : `${x.rows.length} ${x.rows.length === 1 ? "topic" : "topics"}`}${n ? ` · ${n} to practise` : ""}</small></button>`; };
   const low = x => x.rows.filter(t => t.info.results.length && t.st !== "mastered").sort((a, b) => meanPct(a.info.results.slice(-3).map(r => r.pct)) - meanPct(b.info.results.slice(-3).map(r => r.pct))).map(t => t.title);
