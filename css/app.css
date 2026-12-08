@@ -938,7 +938,7 @@
   /* Buttons */
   button { font: inherit; font-size: 17px; font-weight: 700; border-radius: 16px; border: 2px solid var(--line);
            background: #fff; color: var(--text); padding: 8px 16px; cursor: pointer; min-height: 48px; }
-  button:hover { background: #fffaf0; }
+  button:where(:hover) { background: #fffaf0; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
   button.danger-text { color: var(--danger); }
@@ -2746,7 +2746,7 @@ h1, h2, h3, .big-title, .page-title, .home-date b, .kt-big, .k-hero h2 { font-fa
 .tile.primary { background: var(--coral); color: #fff; }
 /* buttons: rounded clay, coral for the main ones */
 button { border: 0; border-radius: 18px; background: var(--card); box-shadow: var(--clay); color: var(--text); }
-button:hover { background: #fff7ee; }
+button:where(:hover) { background: #fff7ee; }
 button.primary { background: var(--coral); color: #fff; box-shadow: var(--puff); }
 button.primary:hover { background: var(--accent-dark); }
 button.x, button.kc-open, .hub-row, button.k-row { box-shadow: none; }
