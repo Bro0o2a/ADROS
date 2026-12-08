@@ -5728,3 +5728,32 @@ ul.list.aw9-topics { grid-template-columns: minmax(0, 1fr); } ul.list.aw9-topics
 #kidHabitsCard .hb-must small { font-size: 13.5px; color: var(--muted); font-weight: 600; }
 .ws-asktop:not(:empty),.ws-misttop{margin-bottom:16px}
 .ws-papertop{margin-top:22px}
+/* ✨ Plan the study week (kModal) */
+.sw { text-align: left; padding: 4px 2px 6px; }
+.sw-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sw-top h2 { flex: 1; margin: 0; font: 400 22px/1.1 "Lilita One", Nunito, sans-serif; color: #5b3a1a; }
+.sw-topimg { width: 40px; height: 40px; object-fit: contain; }
+button.sw-x { min-height: 0; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: #f3e6d6; color: #5b3a1a; font: 800 14px/1 Nunito, sans-serif; box-shadow: none; }
+.sw-note { display: block; color: #8a6d55; font-size: 13px; margin: 6px 2px 10px; }
+.sw-kid { background: #fff; border-radius: 20px; padding: 10px 10px 6px; margin: 0 0 10px; box-shadow: 0 3px 0 rgba(0,0,0,.05); }
+.sw-kh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sw-kh .face-img, .sw-kh img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.sw-kh b { font: 400 18px/1.1 "Lilita One", Nunito, sans-serif; color: #3b2a1e; }
+.sw-kh small { margin-left: auto; color: #8a6d55; font-weight: 700; font-size: 12px; }
+.sw-hrs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.sw-hrs .qa3-pill { width: auto; min-width: 0; padding: 6px 2px; font-size: 14px; white-space: nowrap; }
+.sw-row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; row-gap: 4px; padding: 8px 0; border-top: 1px dashed #ecdccb; }
+.sw-row .sw-how { grid-column: 2 / 4; margin-top: 0; }
+.sw-row.off { opacity: .45; }
+.sw-ic .sw-img { width: 38px; height: 38px; object-fit: contain; }
+.sw-mid { flex: 1; min-width: 0; }
+.sw-mid b { display: block; font: 800 15px/1.2 Nunito, sans-serif; color: #3b2a1e; }
+.sw-mid small { display: block; color: #8a6d55; font-size: 12px; font-weight: 700; }
+.sw-how { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+.sw-how { flex-wrap: nowrap; }
+.sw-how .qa3-pill { flex: 0 0 auto; width: auto; min-width: 0; min-height: 0; padding: 3px 9px; font-size: 12px; white-space: nowrap; }
+.sw-n { display: flex; align-items: center; gap: 4px; }
+.sw-n b { min-width: 26px; text-align: center; font: 800 15px/1 Nunito, sans-serif; color: #3b2a1e; }
+button.sw-pm { min-height: 0; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 0; background: #f3e6d6; color: #5b3a1a; font: 800 17px/1 Nunito, sans-serif; box-shadow: 0 2px 0 rgba(0,0,0,.08); }
+.k-card .k-ok.sw-go { display: block; width: 100%; max-width: 100%; box-sizing: border-box; margin: 6px 0 0; }
+button.linkish.sw-back { display: block; margin: 8px auto 0; }

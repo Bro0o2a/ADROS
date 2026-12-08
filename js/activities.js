@@ -1467,7 +1467,7 @@ const clock24 = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(
 let missList = [];   // the fixes on screen (the button's number → the fix)
 function openMissed() {
   if (!isParentId(me)) return;
-  if (!hasPlan()) return toast("Press ✨ Plan my week first.", 3000);
+  if (!hasPlan()) return toast("Press 🔄 Update the calendar first.", 3000);
   missList = [];
   dayFix = null; $("missTitle").textContent = "🔍 Missed sessions"; $("missHint").hidden = false;
   const list = missedSessions();
@@ -1557,4 +1557,128 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-askyes], [data-askno]");
   if (!b) return;
   if (b.dataset.askyes) answerAsk(b.dataset.askyes, true); else answerAsk(b.dataset.askno, false);
+});
+
+// =====================================================================
+//  ✨ PLAN THE STUDY WEEK (Broo2a, after v277): a parent picks each kid's study time per day (½–3 h); ADROS shares it
+//  between the kid's subjects (30-min sessions: weak / stuck / a test coming = more, every subject at least once),
+//  copies Alone / With assistance from that subject's last study event, shows the list (change or remove) → ➕ Add these.
+//  The sessions are normal ✨ "ADROS picks the time" Study events for THIS week only (dates = the days left, no 🛌 rest days).
+//  Every first day of the week (Saturday) a 🔔 Needs you card asks the parents to do it (data.skips "<week start>|studyweek").
+// =====================================================================
+const SW_HOURS = [0.5, 1, 1.5, 2, 3], SW_LEN = 30;
+let sw = null;   // { step: "hours" | "list", hours: { kid: h }, rows: { kid: [{ fid, name, n, why, how, helper }] } }
+const swKey = () => `${calWeekDates(0)[0]}|studyweek`;
+const swDone = () => hasOwn(data.skips || {}, swKey());
+// The days left this week to study on: today (if an hour is still left of it) … the week's last day, no 🛌 rest days
+function swDays() {
+  const t = todayYmd(), now = dubaiMinutes();
+  return calWeekDates(0).filter(ds => ds >= t && !isRestDay(ds) && (ds > t || now < dayWindow(weekdayOf(ds))[1] - 60));
+}
+const swStudyActs = kid => [...data.fixed, ...data.flexible].filter(a => a.users.includes(kid) && defaultActType(a) === "study");
+// Sessions this kid already has this week (study events on these days)
+function swAlready(kid, days) {
+  return swStudyActs(kid).reduce((n, a) => n + (a.start ? days.filter(ds => (a.days || []).includes(weekdayOf(ds)) && actOnDate(a, ds)).length : timesIn(a, days)), 0);
+}
+// Alone / With assistance (and who helps): from this subject's newest study event, else Alone
+function swHowOf(kid, f) {
+  const last = swStudyActs(kid).filter(a => subjectIdsOf(a).includes(f.id) || sameSubject(a.name, f.name)).pop();
+  const helper = last && last.studyMode === "assisted" && data.users.some(u => u.id === last.helper && isParentId(u.id)) ? last.helper : "";
+  return helper ? { how: "assisted", helper } : { how: "sole", helper: "" };
+}
+// ADROS's list for one kid: [{ fid, name, n, why, how, helper }]
+function swPropose(kid, hours) {
+  const s = schoolOf(kid), days = swDays(), D = days.length;
+  const subs = subjectList(s).map(f0 => ({ id: f0.id, ...f0 }));
+  if (!D || !subs.length) return [];
+  const tests = (() => { try { return testsAhead(kid, 7).filter(x => days.includes(x.date)); } catch (e) { return []; } })();
+  const rows = subs.map(f => {
+    let g = null, stuck = 0;
+    try { g = gapStats(kid, s, f); stuck = g.rows.filter(t => isStuck(kid, f.id, t)).length; } catch (e) { g = null; }
+    const test = tests.find(x => x.f && x.f.id === f.id);
+    const st = g ? g.st : "none";
+    const w = ({ needs: 3, growing: 2, none: 2, strong: 1 })[st] + Math.min(2, stuck) + (test ? 3 : 0);
+    const why = test ? `📝 Test on ${SHORT[weekdayOf(test.date)]}` : stuck ? "🧩 Stuck on a topic"
+      : st === "needs" ? `Needs work${g && g.avg != null ? ` (${g.avg}%)` : ""}` : st === "growing" ? `Growing${g && g.avg != null ? ` (${g.avg}%)` : ""}`
+      : st === "strong" ? "Strong: keep it fresh" : "Not started yet";
+    return { fid: f.id, name: f.name, w, n: 0, why, ...swHowOf(kid, f) };
+  }).sort((a, b) => b.w - a.w);
+  let left = Math.min(Math.round(hours * 60 / SW_LEN) * D - swAlready(kid, days), rows.length * D);
+  rows.forEach(r => { if (left > 0) { r.n = 1; left--; } });                       // every subject at least once
+  while (left > 0) {                                                                // then the weakest get more (one a day at most)
+    const r = rows.filter(x => x.n < D).sort((a, b) => b.w / (b.n + 1) - a.w / (a.n + 1))[0];
+    if (!r) break;
+    r.n++; left--;
+  }
+  return rows;
+}
+function openStudyWeek() {
+  if (!isParentId(me)) return;
+  const kids = kidsList();
+  if (!kids.length) return toast("Add a kid first.", 3000);
+  const saved = data.studyHours || {};
+  sw = { step: "hours", hours: Object.fromEntries(kids.map(k => [k.id, SW_HOURS.includes(saved[k.id]) ? saved[k.id] : 1])), rows: {} };
+  drawStudyWeek();
+}
+const swH = h => h === 0.5 ? "½ h" : h === 1.5 ? "1½ h" : `${h} h`;
+function drawStudyWeek() {
+  const kids = kidsList().filter(k => sw.hours[k.id] !== undefined), days = swDays();
+  const pill = (attr, v, on, label) => `<button type="button" class="qa3-pill${on ? " on" : ""}" ${attr}="${v}" aria-pressed="${on}">${label}</button>`;
+  const dayTxt = days.length ? days.map(ds => SHORT[weekdayOf(ds)]).join(" · ") : "";
+  let body;
+  if (!days.length) body = `<p class="sw-note">There are no study days left this week. Come back on ${DAYS[calWeekStartOf()]}.</p>`;
+  else if (sw.step === "hours") body = `<p class="sw-note">How long should each kid study a day? ADROS shares it between their subjects.</p>
+    ${kids.map(k => `<div class="sw-kid"><div class="sw-kh">${faceHtml(k)}<b>${safe(k.name)}</b></div>
+      <div class="qa3-row sw-hrs">${SW_HOURS.map(h => pill("data-swh", `${safe(k.id)}|${h}`, sw.hours[k.id] === h, swH(h))).join("")}</div></div>`).join("")}
+    <small class="sw-note">Days: ${dayTxt}${restDaysOf().length ? " (no study on 🛌 rest days)" : ""}</small>
+    <button type="button" class="k-ok sw-go" data-swgo>✨ Show ADROS's plan</button>`;
+  else body = kids.map(k => {
+    const rows = sw.rows[k.id] || [], tot = rows.reduce((n, r) => n + r.n, 0);
+    const parents = data.users.filter(u => isParentId(u.id));
+    return `<div class="sw-kid"><div class="sw-kh">${faceHtml(k)}<b>${safe(k.name)}</b><small>${swH(sw.hours[k.id])} a day · ${tot} × ${SW_LEN} min</small></div>
+      ${!rows.length ? `<p class="sw-note">No subjects yet. Add them in 🎒 School.</p>` : rows.map((r, i) => `<div class="sw-row${r.n ? "" : " off"}">
+        <span class="sw-ic">${ico3d(subjectIcon3d(r.name), "sw-img")}</span>
+        <div class="sw-mid"><b>${safe(r.name)}</b><small>${safe(r.why)}${r.how === "assisted" && r.helper ? ` · 🤝 ${safe(userById(r.helper).name)} helps` : ""}</small></div>
+        <div class="sw-n"><button type="button" class="sw-pm" data-swn="${safe(k.id)}|${i}|-1" aria-label="Fewer">−</button><b>${r.n}×</b><button type="button" class="sw-pm" data-swn="${safe(k.id)}|${i}|1" aria-label="More">+</button></div>
+        <div class="sw-how">${pill("data-swhow", `${safe(k.id)}|${i}|sole`, r.how === "sole", "Alone")}${parents.length ? pill("data-swhow", `${safe(k.id)}|${i}|assisted`, r.how === "assisted", "With assistance") : ""}</div>
+      </div>`).join("")}</div>`;
+  }).join("") + `<small class="sw-note">Each one is ${SW_LEN} min, this week only (${dayTxt}). ADROS finds the free time. You can change them later like any event.</small>
+    <button type="button" class="k-ok sw-go" data-swadd>➕ Add these</button><button type="button" class="linkish sw-back" data-swback>⬅ Change the hours</button>`;
+  $("kCard").style.cssText = "--soft:#fdf3e3;--ink:#5b3a1a";
+  $("kCard").innerHTML = `<div class="sw">
+    <div class="sw-top">${ico3d("c-rocket", "sw-topimg")}<h2>Plan the study week</h2><button type="button" class="sw-x" data-swclose aria-label="Close">✕</button></div>
+    ${body}</div>`;
+  $("kModal").hidden = false;
+}
+function addStudyWeek() {
+  const days = swDays(), add = [];
+  Object.entries(sw.rows).forEach(([kid, rows]) => rows.filter(r => r.n > 0).forEach(r => {
+    const helper = r.how === "assisted" ? (r.helper || (data.users.find(u => isParentId(u.id)) || {}).id || "") : "";
+    add.push({ id: newId(), name: r.name, duration: SW_LEN, times: Math.min(r.n, days.length), overlapWith: [], users: [kid], getReady: 0, breakAfter: 0,
+      type: "study", dates: days, twice: false, subjectIds: [r.fid], subjectId: r.fid, studyMode: helper ? "assisted" : "sole", helper });
+  }));
+  if (!add.length) return toast("Nothing to add: every subject is at 0.", 3000);
+  data.flexible.push(...add);
+  data.studyHours = { ...(data.studyHours || {}), ...sw.hours };
+  data.skips = { ...(data.skips || {}), [swKey()]: { by: me, at: new Date().toISOString(), why: "skip" } };
+  sw = null; closeCard();
+  if (saveChanges()) toast(`✅ ${add.length} study ${add.length === 1 ? "event" : "events"} added. ADROS put them in free time.`, 3500, "#16a34a");
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-studyweek], [data-swh], [data-swgo], [data-swhow], [data-swn], [data-swadd], [data-swback], [data-swclose], [data-swnot]");
+  if (!b || !isParentId(me)) return;
+  const d = b.dataset;
+  if ("studyweek" in d) return openStudyWeek();
+  if ("swnot" in d) { data.skips = { ...(data.skips || {}), [swKey()]: { by: me, at: new Date().toISOString(), why: "skip" } }; writeData(); return render(); }
+  if (!sw) return;
+  if ("swclose" in d) { sw = null; return closeCard(); }
+  if (d.swh) { const [k, h] = d.swh.split("|"); sw.hours[k] = Number(h); }
+  if ("swgo" in d) { sw.step = "list"; sw.rows = Object.fromEntries(Object.entries(sw.hours).map(([k, h]) => [k, swPropose(k, h)])); }
+  if ("swback" in d) sw.step = "hours";
+  if (d.swhow) { const [k, i, how] = d.swhow.split("|"), r = sw.rows[k][+i], ps = data.users.filter(u => isParentId(u.id)).map(u => u.id);
+    if (how === "assisted") r.helper = r.how === "assisted" ? ps[(ps.indexOf(r.helper) + 1) % ps.length] : r.helper || ps[0] || "";   // (tap again: the other parent)
+    r.how = how; }
+  if (d.swn) { const [k, i, by] = d.swn.split("|"), r = sw.rows[k][+i]; r.n = Math.max(0, Math.min(swDays().length, r.n + Number(by))); }
+  if ("swadd" in d) return addStudyWeek();
+  drawStudyWeek();
 });
