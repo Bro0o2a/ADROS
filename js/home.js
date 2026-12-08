@@ -690,19 +690,21 @@ function kidSectionHtml(k, sec) {
 let wtWeek = false;
 function worksheetToolsHtml(k) {
   const s = schoolOf(k.id), subs = subjectList(s), c = colorsOf(k);
-  const rows = subs.map(f0 => { const f = { id: f0.id, ...f0 }, n = weakTopicsOf(k.id, f).length;
-    return `<li class="wt-row"><button class="primary wt-main" data-weakws="${safe(k.id)}|${safe(f.id)}" data-aiwait="weakws|${safe(k.id)}|${safe(f.id)}">🎯 ${safe(f.name)}
-        <small>Weak points worksheet${n ? ` · ${n} ${n === 1 ? "topic" : "topics"}` : ""}</small></button>
+  // (🎨 v281 Broo2a's design, picture 18: each subject its own pastel pill, 🎯 in a white circle on the left, a white 🧪 Test pill)
+  const WT9 = ["b", "g", "o", "y", "l", "p", "c", "r"];
+  const rows = subs.map((f0, i) => { const f = { id: f0.id, ...f0 }, n = weakTopicsOf(k.id, f).length;
+    return `<li class="wt-row"><button class="primary wt-main wt9-${WT9[i % WT9.length]}" data-weakws="${safe(k.id)}|${safe(f.id)}" data-aiwait="weakws|${safe(k.id)}|${safe(f.id)}"><span class="wt9-ic" aria-hidden="true">🎯</span><span class="wt9-t"><b>${safe(f.name)}</b>
+        <small>Weak points worksheet${n ? ` · ${n} ${n === 1 ? "topic" : "topics"}` : ""}</small></span></button>
       <button class="wt-side" data-placews="${safe(k.id)}|${safe(f.id)}" data-aiwait="placement|${safe(k.id)}|${safe(f.id)}" aria-label="${safe(f.name)} placement test">🧪 Test</button></li>`; }).join("");
   const wk = s.week, due = (s.reviewDue || [])[0];
   const week = !wtWeek ? "" : wk ? `<div class="card wt-week"><h3>📰 ${safe(wk.label || "This week")} <small>${dayMon(wk.start)} – ${dayMon(wk.end)}</small></h3>
       ${wk.subjects.map(x => `<p><b>${safe(x.subject)}:</b> ${safe(x.topics.join(", "))}</p>`).join("") || `<p class="sc-empty">No topics in this newsletter.</p>`}
       ${due ? `<p class="hint">📰 The week review comes on Friday ${dayMon(due.fri)} after school.</p>` : ""}</div>`
     : `<div class="card wt-week"><p class="sc-empty">No newsletter for this week yet.</p><div class="btnrow"><button class="primary" data-nlnudge="${safe(k.id)}">📰 Upload the newsletter</button></div></div>`;
-  return `<div class="card wt-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><h2>🛠️ Worksheet tools</h2>
-    <p class="hint">🎯 makes a ${WS_COUNT}-question worksheet on the topics ${safe(k.name)} needs to work on: the app picks them. It's in ${safe(k.name)}'s 🎒 School › Worksheets.</p>
+  return `<div class="card wt-card wt9" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><h2>Worksheet tools</h2>
+    <p class="hint wt9-hint">🎯 makes a ${WS_COUNT}-question worksheet on the topics ${safe(k.name)} needs to work on: the app picks them. It's in ${safe(k.name)}'s 🎒 School › Worksheets.</p>
     ${subs.length ? `<ul class="wt-list">${rows}</ul>` : `<p class="sc-empty">No subjects yet. Add them in 🎒 School.</p>`}
-    <div class="btnrow"><button class="wt-main" data-wtweek aria-expanded="${wtWeek}">📅 ${wtWeek ? "Hide" : "See"} week topics</button></div></div>${week}`;
+    <div class="btnrow"><button class="wt-main wt9-week" data-wtweek aria-expanded="${wtWeek}"><span aria-hidden="true">📅</span> ${wtWeek ? "Hide" : "See"} week topics</button></div></div>${week}`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-wtweek]");

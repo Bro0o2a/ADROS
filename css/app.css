@@ -6298,3 +6298,25 @@ ul.list.awl9-list, ul.list.awl9-list li { border: none !important; box-shadow: n
 .kw9-list .kw-time { flex: 0 0 66px; font: 500 13px Fredoka, Nunito, sans-serif; color: #7a6656; }
 .kw9-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fdeee0; display: grid; place-items: center; font-size: 20px; }
 .kw9-list li + li { border-top: none; } .kw9-list .kw-item { display: flex !important; }
+
+/* 🛠️ v281 Worksheet tools in Broo2a's design (picture 18) */
+.card.wt-card.wt9 { padding: 18px 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.wt9 h2 { font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .wt9 h2::before { display: none !important; }
+.wt9 .wt9-hint { padding: 12px 14px; border-radius: 18px; background: #fdf0d8; font: 500 14.5px/1.45 Fredoka, Nunito, sans-serif; color: #5a4030; }
+.wt9 .wt-list { gap: 12px; }
+.wt9 .wt-row { align-items: center; gap: 10px; }
+.wt9 button.wt-main:not(.wt9-week) { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 60px; padding: 8px 14px; border: none; border-radius: 22px; text-align: left; color: #3b2a1e; }
+.wt9 .wt9-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 22px; }
+.wt9 .wt9-t { display: flex; flex-direction: column; min-width: 0; }
+.wt9 .wt9-t b { font: 500 19px/1.2 Fredoka, Nunito, sans-serif; } .wt9 .wt9-t small { font: 500 13px Fredoka, Nunito, sans-serif !important; opacity: 1 !important; color: #6b5444; }
+.wt9 .wt9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7) !important; box-shadow: 0 5px 0 #a9c4ea !important; }
+.wt9 .wt9-g { background: linear-gradient(180deg, #e6f5de, #cfeac2) !important; box-shadow: 0 5px 0 #a8d197 !important; }
+.wt9 .wt9-o { background: linear-gradient(180deg, #ffeedd, #fddcbd) !important; box-shadow: 0 5px 0 #ecb98a !important; }
+.wt9 .wt9-y { background: linear-gradient(180deg, #fff3cf, #fde39a) !important; box-shadow: 0 5px 0 #e2c15c !important; }
+.wt9 .wt9-l { background: linear-gradient(180deg, #efe7fb, #e0d3f6) !important; box-shadow: 0 5px 0 #bba5e3 !important; }
+.wt9 .wt9-p { background: linear-gradient(180deg, #fde8ec, #fbd3dc) !important; box-shadow: 0 5px 0 #eeb0bb !important; }
+.wt9 .wt9-r { background: linear-gradient(180deg, #fde3ee, #fbcfe1) !important; box-shadow: 0 5px 0 #e9a8c4 !important; }
+.wt9 .wt9-c { background: linear-gradient(180deg, #e0f4f1, #c8ebe5) !important; box-shadow: 0 5px 0 #96cfc5 !important; }
+.wt9 .wt-side { min-height: 52px; padding: 0 16px; border: 2px solid #efe3d2; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #e6d7c3; font: 500 18px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wt9 .btnrow { margin-top: 14px; }
+.wt9 button.wt9-week { flex-direction: row; gap: 10px; width: 100%; min-height: 58px; border: 2px solid #efe3d2; border-radius: 999px; background: #fffaf2; box-shadow: 0 4px 0 #e6d7c3; font: 500 19px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
