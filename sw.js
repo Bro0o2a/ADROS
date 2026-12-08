@@ -100,6 +100,21 @@ self.addEventListener("fetch", event => {
   // Everything else from other websites (including the font, which comes from Google): not saved here.
 });
 
+// 📲 v277 A notification from our server (Firebase Cloud Messaging), also when ADROS is closed.
+//    Family news ("news") is skipped when ADROS is open on the screen: the app shows that one itself.
+self.addEventListener("push", event => {
+  let p = {};
+  try { p = event.data ? event.data.json() : {}; } catch (e) { p = { title: event.data ? event.data.text() : "" }; }
+  const d = p.data || p.notification || p, title = d.title || "ADROS";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
+      if (d.kind === "news" && windows.some(w => w.visibilityState === "visible")) return;
+      return self.registration.showNotification(title, { body: d.body || "", tag: d.tag || undefined,
+        icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: "./" } });
+    })
+  );
+});
+
 // 4) 🔔 Tapping a family notification ("🦄 Bana finished Math ✓"): open the app (or bring it to the front).
 //    (The app itself shows the notifications, through this service worker's showNotification.)
 self.addEventListener("notificationclick", event => {
