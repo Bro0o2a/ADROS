@@ -115,7 +115,7 @@ self.addEventListener("push", event => {
     })
   );
 });
-// 🔴 v278 The number on the ADROS icon: the app saves it (Needs you for parents, unread news for kids),
+// 🔴 v279 The number on the ADROS icon: the app saves it (Needs you for parents, unread news for kids),
 //    and every notification that arrives while ADROS is closed adds 1. (Badges: iPhone Home Screen app, Android, computers.)
 const BADGE_CACHE = "adros-badge";
 function badgeAdd(n) {
@@ -134,7 +134,7 @@ self.addEventListener("notificationclick", event => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
       const open = windows.find(w => "focus" in w), go = (event.notification.data || {}).open === "news" ? "news" : "home";
-      // 📲 v278 news → the 🔔 What's new list; a reminder → home, where "Needs you" is at the top
+      // 📲 v279 news → the 🔔 What's new list; a reminder → home, where "Needs you" is at the top
       if (open) { open.postMessage({ adrosOpen: go }); return open.focus(); }
       return self.clients.openWindow("./?open=" + go);
     })

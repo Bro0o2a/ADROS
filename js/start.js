@@ -26,7 +26,7 @@ resetFixedForm(); resetFlexForm(); resetUserForm(); closeRoutineForm(); resetHab
 document.body.classList.toggle("kid-device", isKidDevice());
 go("start");
 startCloud();
-// 📲 v278 Opened by tapping a news notification (sw.js opens "./?open=news"): show the 🔔 list once the app is up
+// 📲 v279 Opened by tapping a news notification (sw.js opens "./?open=news"): show the 🔔 list once the app is up
 if (new URLSearchParams(location.search).get("open") === "news") {
   try { history.replaceState(history.state, "", location.pathname); } catch (e) {}
   setTimeout(() => { if (exists(me)) openNews(); }, 2500);

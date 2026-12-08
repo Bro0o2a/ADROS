@@ -1525,7 +1525,7 @@ function askParent(kind, act, of, reset, del = false) {
   data.asks.push({ id: newId(), kind, act, of: of || null, by: me, at: new Date().toISOString(), ...(del ? { del: true } : {}) });
   reset();
   keepNow();
-  pushNow([{ title: `${userById(me).name} asks: ${del ? "delete " : ""}${act.name}`, body: "Tap to say yes or no.", tag: "asks-" + me, to: "parents" }]);   // 📲 v278
+  pushNow([{ title: `${userById(me).name} asks: ${del ? "delete " : ""}${act.name}`, body: "Tap to say yes or no.", tag: "asks-" + me, to: "parents" }]);   // 📲 v279
   toast(del ? `🙋 Sent to Mum or Dad. “${act.name}” is deleted when they say yes.` : `🙋 Sent to Mum or Dad. “${act.name}” goes on your calendar when they say yes.`, 4500);
 }
 const askWhen = a => a.kind === "fx" ? `📌 ${daysText(a.act.days)} · ${clock(toMin(a.act.start), true)}–${clock(toMin(a.act.end), true)}`

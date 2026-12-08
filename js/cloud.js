@@ -810,7 +810,7 @@ $("soGo").onclick = async () => {
   cloud.unsub.forEach(stop => stop());
   cloud.unsub = [];
   cloud.ready = false;
-  await soLimit(pushForget(), 3000);   // 📲 v278 no more phone notifications here
+  await soLimit(pushForget(), 3000);   // 📲 v279 no more phone notifications here
   await soLimit(fb.signOut(cloud.auth), 3000);
   // Forget the family's data on this device (it stays in the cloud), then start fresh at the login
   try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(CLOUD_META); } catch (e) {}
