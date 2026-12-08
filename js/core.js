@@ -999,6 +999,8 @@ function cleanData(d) {
     if (c.mode && typeof c.mode === "object") sc.mode = Object.fromEntries(Object.entries(c.mode).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && ["rest", "light", "normal"].includes(v)));
     if (Object.keys(sc).length) clean.schoolCal = sc;
   }
+  if (d.studyHours && typeof d.studyHours === "object" && !Array.isArray(d.studyHours)) clean.studyHours = Object.fromEntries(Object.entries(d.studyHours)
+    .filter(([k, h]) => k.length <= 40 && [0.5, 1, 1.5, 2, 3].includes(h)).slice(0, 20));   // ✨ the study week: each kid's study time a day (hours)
   if (Array.isArray(d.restDays) && d.restDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.restDays = [...new Set(d.restDays)].sort();   // 🛌 v262
   if (d.calSetup === true) clean.calSetup = true;   // (📅 v213 the Calendar setup box was saved once)
   if (Number.isInteger(d.calWeekStart) && d.calWeekStart >= 0 && d.calWeekStart <= 6) clean.calWeekStart = d.calWeekStart;

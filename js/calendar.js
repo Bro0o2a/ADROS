@@ -1318,7 +1318,7 @@ function unpin(day, actId) {
   editUndo.push(JSON.stringify(data.plan));
   delete it.pinned;
   changed();
-  toast("📌 Unpinned. ✨ Plan my week can move it again.");
+  toast("📌 Unpinned. 🔄 Update the calendar can move it again.");
 }
 
 // ---------- The small "Move" box (edit mode): tap a flexible activity, pick the day and start time ----------
@@ -1496,20 +1496,20 @@ function drawMine() {
       ${isParentId(me) && real && !editMode ? `<button class="cal-big edit-cal-btn" data-editcal><span class="e">✏️</span>Edit calendar</button>` : ""}
       <button class="cal-big" data-go="add"><span class="e">➕</span>Add event</button>
       ${parent ? `<button class="cal-big ${calMore ? "on" : ""}" data-calmore aria-expanded="${calMore}"><span class="e">☰</span>More</button>` : ""}</div>
-    ${needPlan ? `<button class="pill primary cal-plan" data-plan>✨ Plan my week</button>` : ""}
+    ${needPlan ? `<button class="pill primary cal-plan" data-plan>🔄 Update the calendar</button>` : ""}
     ${parent && calMore ? `<div class="cal-more">
-      ${real && !needPlan ? `<button class="pill" data-plan>✨ Plan my week</button>` : ""}
+      <button class="pill" data-studyweek>✨ Plan the study week</button>${""/* (Broo2a: was ✨ Plan my week; saving an event already plans) */}
       ${""/* 🧭 v267 (Broo2a): no 🔄 Make a new plan, 📌 One-day event or 👨‍👩‍👧 My own activity here: the Add your Event wizard does it all */}
       <button class="pill" data-printcal>🖨️ Print calendar</button></div>` : ""}`;
   // ⚠ The plan's notes (parents, on Everyone) / "not in the plan yet" (kids)
   let top = "";
   if (isParentId(me) && all && real) {
     const w = data.plan.warnings;
-    if (planIsOld()) top += `<div class="msg warn"><b>⚠ Things changed since this plan was made.</b> Tap ✨ Plan my week.</div>`;
+    if (planIsOld()) top += `<div class="msg warn"><b>⚠ Things changed since this plan was made.</b> Tap 🔄 Update the calendar.</div>`;
     if (w.length) top += `<details class="msg warn cal-warn"><summary><b>⚠ ${w.length} ${w.length === 1 ? "thing needs" : "things need"} your attention</b> <small>tap to see</small></summary><ul>${w.map(x => `<li>${safe(x)}</li>`).join("")}</ul></details>`;
   }
   $("calTop").innerHTML = top;
-  const note = !real ? (isParentId(me) ? "🗓️ No plan yet. Add activities, then tap ✨ Plan my week." : `🗓️ No plan yet. ${dadName()} will plan the week soon.`)
+  const note = !real ? (isParentId(me) ? "🗓️ No plan yet. Add events, then tap 🔄 Update the calendar." : `🗓️ No plan yet. ${dadName()} will plan the week soon.`)
     : !isParentId(me) && planIsOld() ? `🕐 Some changes aren't in the plan yet. ${dadName()} will update it soon.` : "";
   $("mineNote").hidden = !note;
   $("mineNote").textContent = note;
@@ -1768,7 +1768,7 @@ function weekRange() {
 // "Who should I print?" (Dad only)
 function openPrintMenu() {
   if (!isParentId(me)) return;
-  if (!printDays()) return toast("Press ✨ Plan my week first, then you can print it.", 3500);
+  if (!printDays()) return toast("Press 🔄 Update the calendar first, then you can print it.", 3500);
   const btn = (id, emoji, name, c) => `<button class="who-btn" data-print="${safe(id)}" style="--soft:${c.soft};--ink:${c.ink}">
       <span class="face">${safe(emoji)}</span><span class="nm">${safe(name)}</span></button>`;
   $("printWho").innerHTML = familyOrder(data.users).map(u => btn(u.id, u.emoji, u.name, colorsOf(u))).join("")
