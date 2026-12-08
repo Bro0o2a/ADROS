@@ -1092,22 +1092,24 @@ function codeCheckHtml(kid, f) {
   const { s, m, list, check } = D;
   const opts = m.units.map(u => `<optgroup label="${safe(u.title)}">${u.parts.map(p => { const t = m.list.find(x => x.unit === u.title && x.title === p);
     return t ? `<option value="${safe(t.code)}">${safe(p)}</option>` : ""; }).join("")}</optgroup>`).join("");
-  const pick = (t, first) => `<span class="cc9-selw"><select class="cc9-sel" data-ccpick="${safe(t.id)}" aria-label="Pick the official topic for ${safe(t.title)}"><option value="">${first}</option>${opts}</select></span>`;
-  const keep = t => `<button class="cc9-keep" data-ccextra="${safe(t.id)}">Keep as extra</button>`;
-  const del = t => `<button class="cc9-del" data-ccdel="${safe(t.id)}">Delete</button>`;
+  // 🎨 v282 (Broo2a's design, 8 Dec): face + title card on top; each topic = a white card, big green "Match it" (opens the official
+  // list), then one row of small pills: Keep as extra · Delete · Is it <sibling>'s?
+  const sel = (t, label, cls) => `<label class="mf9-pick ${cls}"><span>${label}</span><select data-ccpick="${safe(t.id)}" aria-label="Pick the official topic for ${safe(t.title)}"><option value="">${label}…</option>${opts}</select></label>`;
+  const pill = (attr, id, text) => `<button class="mf9-pill" ${attr}="${safe(id)}">${text}</button>`;
   // 🧭 v282 (Broo2a): not in this kid's list → maybe a brother's or sister's topic: "Is it Banah's?" moves it there
   const sibs = kidsList().filter(k => k.id !== kid && sibSubjectOf(k.id, f.name));
-  const sibBtns = t => sibs.length ? `<div class="cc9-sibs">${sibs.map(k => `<button class="cc9-sib" data-ccsib="${safe(t.id)}|${safe(k.id)}">Is it ${safe(kidNameOf(k.id))}'s?</button>`).join("")}</div>` : "";
-  const from = t => t.from ? `<small class="cc9-from">from “${safe(t.from)}”</small>` : "";
+  const sibPills = t => sibs.map(k => pill("data-ccsib", `${t.id}|${k.id}`, `Is it ${safe(kidNameOf(k.id))}'s?`)).join("");
+  const from = t => t.from ? `<small class="mf9-from">from “${safe(t.from)}”</small>` : "";
   const row = ({ t, hit, extra }) => hit || extra
-    ? `<div class="cc9-item"><b>${safe(t.title)}</b>${from(t)}
-        <div class="cc9-line">${hit ? `<span class="cc9-eq">= ${safe(hit.title)} ✓</span>` : `<span class="cc9-eq x">Extra, not counted</span>`}</div>
-        <div class="cc9-btns">${ccOpen === t.id ? pick(t, "Pick a topic…") : `<button class="cc9-chgb" data-ccopen="${safe(t.id)}" aria-expanded="false">Change</button>`}${hit ? keep(t) : ""}${del(t)}</div></div>`
-    : `<div class="cc9-item cc9-nf"><b>${safe(t.title)}</b>${from(t)}<small class="cc9-nfw">Not found in the official list</small>
-        <div class="cc9-btns">${pick(t, "Pick a topic…")}${keep(t)}${del(t)}</div>${sibBtns(t)}</div>`;
-  const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check;
-  return `<div class="cc9"><h3>Matched for you <span class="cc9-n">${check.length}</span></h3>${matchOldHtml(kid, f)}
-    <p class="cc9-hint">${check.length ? "One tap fixes a match, and the same words match by themselves next time." : `All ${list.length} school topics are matched. 👍`}</p>
+    ? `<div class="mf9-item"><b>${safe(t.title)}</b>${from(t)}<span class="mf9-eq ${hit ? "" : "x"}">${hit ? `= ${safe(hit.title)} ✓` : "Extra, not counted"}</span>
+        <div class="mf9-pills">${sel(t, "Change", "small")}${hit ? pill("data-ccextra", t.id, "Keep as extra") : ""}${pill("data-ccdel", t.id, "Delete")}</div></div>`
+    : `<div class="mf9-item"><b>${safe(t.title)}</b>${from(t)}<small class="mf9-nf">Not in the official list</small>
+        ${sel(t, "Match it", "big")}
+        <div class="mf9-pills">${pill("data-ccextra", t.id, "Keep as extra")}${pill("data-ccdel", t.id, "Delete")}${sibPills(t)}</div></div>`;
+  const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check, u = userById(kid), face = charPic(u, "happy");
+  return `<div class="cc9 mf9"><div class="mf9-head">${face ? `<span class="mf9-face"><img src="${face}" alt=""></span>` : `<span class="mf9-face mf9-emo">${safe(u.emoji)}</span>`}
+      <span><h3>Matched for you</h3><p>${check.length ? "One tap fixes a match, and the same words match by themselves next time." : `All ${list.length} school topics are matched. 👍`}</p></span></div>
+    <div class="mf9-count"><span class="cc9-n">${check.length}</span></div>${matchOldHtml(kid, f)}
     ${shown.map(row).join("")}${rest.length ? `<button class="cc9-more" data-ccall>${ccAll ? "Show less" : `Show all ${list.length} school topics`}</button>` : ""}</div>`;
 }
 // 💬 The kid's character + one sentence on top of Curriculum match

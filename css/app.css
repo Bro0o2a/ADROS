@@ -5975,3 +5975,27 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 .cc9-old:disabled { opacity: .7; cursor: default; }
 .cc9-sibs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .cc9-sib { border: 1.5px dashed #b98a5c; background: #fff8ef; color: #6b4520; border-radius: 999px; padding: 6px 12px; font: 800 13px Nunito, sans-serif; cursor: pointer; }
+/* 🎨 v282 Matched for you (Broo2a's design, 8 Dec) */
+.cc9.mf9 { background: transparent; box-shadow: none; padding: 0; }
+.mf9-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; background: linear-gradient(180deg, #fff6df, #fde9c0); box-shadow: 0 3px 0 #eed39f, inset 0 0 0 1.5px #f3dcae; }
+.mf9-face { flex: 0 0 auto; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 2px 0 #e9cf9c; display: grid; place-items: center; }
+.mf9-face img { width: 100%; height: 100%; object-fit: cover; }
+.mf9-emo { font-size: 32px; }
+.mf9-head h3 { display: block; margin: 0; font: 600 22px Fredoka, sans-serif; color: #7a4a1c; }
+.mf9-head p { margin: 2px 0 0; font: 600 13px/1.3 Nunito, sans-serif; color: #6b5440; }
+.mf9-count { display: flex; justify-content: flex-end; margin: 8px 2px 2px; }
+.mf9 .cc9-old { margin: 4px 0 6px; }
+.mf9-item { background: #fff; border-radius: 18px; padding: 12px 12px 10px; margin-top: 10px; box-shadow: 0 3px 0 #efe0c6; }
+.mf9-item > b { display: block; font: 600 16px/1.25 Fredoka, sans-serif; color: #3d2a17; }
+.mf9-from { display: block; font: 700 12px Nunito, sans-serif; color: #9a7d62; }
+.mf9-nf { display: block; margin: 1px 0 8px; font: 700 12px Nunito, sans-serif; color: #9a8a7a; }
+.mf9-eq { display: inline-block; margin: 6px 0 2px; padding: 4px 10px; border-radius: 999px; background: #e1f2dc; color: #2f7a3d; font: 800 13px/1.3 Nunito, sans-serif; }
+.mf9-eq.x { background: #f1ece4; color: #8a7560; }
+.mf9-pick { position: relative; display: grid; place-items: center; cursor: pointer; }
+.mf9-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.mf9-pick.big { width: 100%; min-height: 46px; border-radius: 14px; background: linear-gradient(180deg, #8edc7f, #5cbf5a); box-shadow: 0 3px 0 #3f9a45, inset 0 2px 0 rgba(255,255,255,.45); color: #fff; font: 800 17px Nunito, sans-serif; text-shadow: 0 1px 0 rgba(0,0,0,.12); }
+.mf9-pick.small { flex: 1 1 0; }
+.mf9-pills { display: flex; gap: 6px; margin-top: 8px; }
+.mf9-pill, .mf9-pick.small { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 4px 6px; border: 0; border-radius: 999px; background: #f3ece2; box-shadow: 0 2px 0 #e2d6c4; color: #5b4532; font: 800 11px/1.15 Nunito, sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; cursor: pointer; }
+.mf9-pick:focus-within { outline: 3px solid #2f7a3d55; outline-offset: 2px; }
+.mf9-pills > [data-ccextra] { flex-grow: 1.35; } .mf9-pills > [data-ccdel] { flex-grow: .8; } .mf9-pill { padding: 4px 3px; }
