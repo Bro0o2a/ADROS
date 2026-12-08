@@ -9,7 +9,7 @@
 
 // The name of our saved copy. Change the number (v2 → v3 …) whenever the app changes,
 // so phones throw away the old copy and get the new version.
-const CACHE = "family-planner-v279";
+const CACHE = "family-planner-v280";
 
 // 🤖 The family's AI helper (School: read school work, worksheets, explanations, checking): NEVER saved or touched here.
 // Every call must go straight to the internet (the app says so when there's no internet).
@@ -100,14 +100,43 @@ self.addEventListener("fetch", event => {
   // Everything else from other websites (including the font, which comes from Google): not saved here.
 });
 
+// 📲 v277 A notification from our server (Firebase Cloud Messaging), also when ADROS is closed.
+//    Family news ("news") is skipped when ADROS is open on the screen: the app shows that one itself.
+self.addEventListener("push", event => {
+  let p = {};
+  try { p = event.data ? event.data.json() : {}; } catch (e) { p = { title: event.data ? event.data.text() : "" }; }
+  const d = p.data || p.notification || p, title = d.title || "ADROS";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
+      if (d.kind === "news" && windows.some(w => w.visibilityState === "visible")) return;
+      return self.registration.showNotification(title, { body: d.body || "", tag: d.tag || undefined,
+        icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { open: d.kind === "news" ? "news" : "home" } })
+        .then(() => badgeAdd(1));
+    })
+  );
+});
+// 🔴 v280 The number on the ADROS icon: the app saves it (Needs you for parents, unread news for kids),
+//    and every notification that arrives while ADROS is closed adds 1. (Badges: iPhone Home Screen app, Android, computers.)
+const BADGE_CACHE = "adros-badge";
+function badgeAdd(n) {
+  if (!self.navigator || !self.navigator.setAppBadge) return;
+  return caches.open(BADGE_CACHE).then(c => c.match("count")
+    .then(r => (r ? r.text() : "0")).then(t => {
+      const count = (parseInt(t, 10) || 0) + n;
+      return c.put("count", new Response(String(count))).then(() => self.navigator.setAppBadge(count));
+    })).catch(() => {});
+}
+
 // 4) 🔔 Tapping a family notification ("🦄 Bana finished Math ✓"): open the app (or bring it to the front).
 //    (The app itself shows the notifications, through this service worker's showNotification.)
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
-      const open = windows.find(w => "focus" in w);
-      return open ? open.focus() : self.clients.openWindow("./");
+      const open = windows.find(w => "focus" in w), go = (event.notification.data || {}).open === "news" ? "news" : "home";
+      // 📲 v280 news → the 🔔 What's new list; a reminder → home, where "Needs you" is at the top
+      if (open) { open.postMessage({ adrosOpen: go }); return open.focus(); }
+      return self.clients.openWindow("./?open=" + go);
     })
   );
 });

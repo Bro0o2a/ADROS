@@ -104,6 +104,7 @@ function addNews(list) {
   feed.items = items;
   const args = [];
   changes.forEach((v, id) => args.push(new fb.FieldPath("items", id), v === null ? fb.deleteField() : v));
+  pushNews([...changes.values()].filter(Boolean));   // 📲 v280 also to the phones where ADROS is closed
   fb.updateDoc(feed.ref, ...args).catch(err => {
     // The list isn't in the cloud yet: create it
     if (err && err.code === "not-found") fb.setDoc(feed.ref, { items: feed.items }, { merge: true }).catch(e => console.warn("News:", e));
@@ -143,21 +144,41 @@ const newsForMe = it => it.kind === "cm" ? cmFor(it.to) : it.kind !== "school" |
 function announce(list) {
   if (!newsPrefs().on) return;
   list = list.filter(newsForMe);
-  list.filter(it => it.kind === "school").forEach(it => showNews(it.what, newsAt(it), "school-" + it.id));
-  list.filter(it => it.kind !== "tick" && it.kind !== "school").forEach(it => showNews(newsLine(it), newsAt(it), "plan-" + it.id));
+  list.filter(it => it.kind === "school").forEach(it => showNews(it.what, newsAt(it), "school-" + it.id, it));
+  list.filter(it => it.kind !== "tick" && it.kind !== "school").forEach(it => showNews(newsLine(it), newsAt(it), "plan-" + it.id, it));
   const ticks = list.filter(it => it.kind === "tick");
   if (!ticks.length) return;
   if (!feed.bundle || Date.now() - feed.bundle.start > NEWS_MINUTE) feed.bundle = { start: Date.now(), items: new Map() };
   ticks.forEach(it => feed.bundle.items.set(it.id, it));
   const all = [...feed.bundle.items.values()], count = all.reduce((sum, it) => sum + (it.n || 1), 0);
-  if (all.length === 1) showNews(newsLine(all[0]), newsAt(all[0]), "ticks-" + feed.bundle.start);
-  else showNews(`✓ ${count} new ticks in the family`, all.map(it => `${newsLine(it)} (${whenText(it.at).split(" · ")[1] || ""})`).join("\n"), "ticks-" + feed.bundle.start);
+  if (all.length === 1) showNews(newsLine(all[0]), newsAt(all[0]), "ticks-" + feed.bundle.start, all[0]);
+  else showNews(`${count} new ticks in the family!`, "See the stars grow.", "ticks-" + feed.bundle.start);
 }
 // 🕘 v253: the time under a pop-up ("🕘 Sun 29 Nov · 9:14 PM")
 const newsAt = it => whenText(it.at) ? "🕘 " + whenText(it.at) : "";
-function showNews(title, body, tag) {
-  toast(body && !body.startsWith("🕘") ? `🔔 ${title}` : title, 4500);
+// 🎨 v280 (Broo2a's design): the same words as the phone notification ("Bana finished Math!" · "See the stars grow."),
+// in a white box with a border at the top of the screen (newsCard). Tap it → the 🔔 list.
+function showNews(title, body, tag, it) {
+  if (it) [title, body] = pushText(it);
+  newsCard(title, body);
   systemNotify(title, body, tag);
+}
+let newsCardTimer = null;
+function newsCard(title, body) {
+  let el = $("newsCard");
+  if (!el) {
+    el = document.createElement("button");
+    el.id = "newsCard"; el.className = "nc8"; el.type = "button"; el.hidden = true;
+    el.setAttribute("role", "status");
+    el.onclick = () => { el.hidden = true; openNews(); };
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<img class="nc8-ic" src="icons/icon-192.png" alt=""><span class="nc8-txt"><span class="nc8-top"><b>ADROS</b><span>now</span></span>
+    <b class="nc8-t">${safe(title)}</b>${body ? `<span class="nc8-b">${safe(body)}</span>` : ""}</span>`;
+  el.hidden = true; void el.offsetWidth;   // (restart the slide-in)
+  el.hidden = false;
+  clearTimeout(newsCardTimer);
+  newsCardTimer = setTimeout(() => el.hidden = true, 5000);
 }
 // A phone/computer notification. Through the service worker, so it also shows when the app is in the background.
 // The same tag replaces the old notification quietly (that's how a minute of ticks stays ONE notification).
@@ -179,6 +200,8 @@ function unreadNews() {
   return Object.values(feed.items).filter(it => it.dev !== DEVICE && newsForMe(it) && !opened.has(newsSig(it))).length;
 }
 function drawNews() {
+  pushSync();
+  appBadge();   // 🔴 v280   // 📲 v280 (only talks to the server when something changed)
   const n = unreadNews();
   document.querySelectorAll("[data-bell]").forEach(b => {
     const num = b.querySelector(".bell-num");
@@ -238,7 +261,7 @@ function notifyHtml() {
   const status = !can ? "This browser can't show notifications. On iPhone or iPad: add the app to the Home Screen, then open it from there."
     : perm === "granted" ? "✅ Notifications are allowed on this device."
     : perm === "denied" ? "🚫 Notifications are blocked. Allow them in this browser's settings for this app, then come back."
-    : "Get a message when someone in the family ticks something or changes the plan.";
+    : "Get a message when someone in the family ticks something or changes the plan, and reminders before events. It works even when ADROS is closed.";
   return `<p class="hint">${status}</p>
     ${perm === "default" ? `<button class="primary" data-notifyask>🔔 Allow notifications</button>` : ""}
     <label class="checkline"><input type="checkbox" data-notifyon ${newsPrefs().on ? "checked" : ""}> Show family news on this device</label>`;
@@ -251,6 +274,8 @@ async function askNotify() {
   if (answer === "granted") {
     setNewsPrefs({ on: true });
     toast("🔔 Notifications are on for this device!");
+    pushState.failed = false;
+    pushSync();   // 📲 v280 also when ADROS is closed
   } else toast("OK! You can still see the news with the 🔔 button.", 3500);
   render();
 }
@@ -260,3 +285,140 @@ document.addEventListener("change", e => {
   toast(e.target.checked ? "🔔 Family news is on for this device." : "🔕 Family news is off for this device. The 🔔 list still works.", 3500);
   render();
 });
+
+// =====================================================================
+//  📲 v280 PHONE NOTIFICATIONS EVEN WHEN ADROS IS CLOSED (Firebase Cloud Messaging "web push")
+// =====================================================================
+// 1) This device gets a push address ("token") from Firebase and gives it to our AI server: POST AI_URL/push/register
+//    { token, person (me), parent, news (Show family news on), dev }. Sign out → /push/forget.
+// 2) Family news (a tick, a plan change, a school result, a 🏡 post) → /push/now: the server sends it at once to the
+//    family's OTHER devices (the same "who sees it" rules as the pop-ups here: newsForMe).
+// 3) 🧭 Reminders (a parent's device works them out): "Dentist (Sara) is tomorrow at 4:30 PM" (the day before, 6 PM),
+//    "Piano (Bana) ended on Tue 8. Add it again?" (the morning after, 9 AM), "Piano didn't fit this week" (now)
+//    → /push/plan: the server keeps the list and sends each one once, at its time (it checks every 10 minutes).
+// 4) sw.js shows the notification (its "push" event), also when the app is closed.
+// iPhone/iPad: only in the app added to the Home Screen (iOS 16.4+).
+const PUSH_VAPID = "BFxYm4wgCbPOMUU9OcmyekGgU76UfZkoSbjssipwT1Bl8UgmNRd2rCpCnZJ9UmHcjB-va-hZNWlDPgBwcSuANAk";   // (public: Firebase → Cloud Messaging → Web Push certificates)
+const PUSH_KEY = SAVE_KEY + ".push";   // what this device last told the server: { token, sig, plan }
+function pushMeta() { try { return JSON.parse(localStorage.getItem(PUSH_KEY)) || {}; } catch (e) { return {}; } }
+function setPushMeta(change) { try { localStorage.setItem(PUSH_KEY, JSON.stringify({ ...pushMeta(), ...change })); } catch (e) {} }
+const pushState = { token: null, busy: false, failed: false, timer: null };
+const pushCan = () => location.protocol === "https:" && "serviceWorker" in navigator && "PushManager" in window
+  && "Notification" in window && Notification.permission === "granted";
+// The push address from Firebase (once per app start)
+async function pushToken() {
+  if (pushState.token) return pushState.token;
+  const mod = await import(FIREBASE_URL + "firebase-messaging.js");
+  if (!(await mod.isSupported())) return null;
+  const reg = await navigator.serviceWorker.ready;
+  pushState.token = await mod.getToken(mod.getMessaging(cloud.app), { vapidKey: PUSH_VAPID, serviceWorkerRegistration: reg });
+  return pushState.token;
+}
+async function pushCall(path, body) {
+  if (!cloud.user) throw new Error("not signed in");
+  const token = await cloud.user.getIdToken();
+  const res = await fetch(AI_URL + "/push/" + path, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+                                                     body: JSON.stringify(body) });
+  if (!res.ok) throw new Error("push " + path + " " + res.status);
+  return res.json().catch(() => ({}));
+}
+// Tell the server about this device (only when something changed: the token, who uses it, the news switch)
+function pushSync() {
+  clearTimeout(pushState.timer);
+  pushState.timer = setTimeout(pushSyncNow, 1500);   // (many redraws in a row = one check)
+}
+async function pushSyncNow() {
+  if (pushState.busy || pushState.failed || !cloud.user || !cloud.app || !exists(me) || !pushCan()) return;
+  pushState.busy = true;
+  try {
+    const token = await pushToken();
+    if (!token) { pushState.failed = true; return; }
+    const meta = pushMeta(), dev = { token, person: me, parent: isParentId(me), news: newsPrefs().on, dev: DEVICE };
+    const sig = sameText({ ...dev, fam: cloud.familyId });
+    if (meta.sig !== sig) {
+      await pushCall("register", { ...dev, old: meta.token && meta.token !== token ? meta.token : undefined });
+      setPushMeta({ token, sig });
+    }
+    if (isParentId(me) && !isKidDevice()) await pushPlan();
+  } catch (e) { console.warn("Push:", e); }
+  finally { pushState.busy = false; }
+}
+// Sign out: this device gets no more notifications for the family
+async function pushForget() {
+  const token = pushMeta().token;
+  if (!token) return;
+  try { await pushCall("forget", { token }); } catch (e) {}
+  try { localStorage.removeItem(PUSH_KEY); } catch (e) {}
+}
+// Send now to the family's other devices. items = [{ title, body?, tag, to: "all" | "parents" | "kids" | [ids] }]
+function pushNow(items) {
+  if (!cloud.user || !items.length) return;
+  pushCall("now", { dev: DEVICE, items: items.map(it => ({ kind: "news", ...it })) }).catch(e => console.warn("Push:", e));
+}
+// A news line → a push. 🎨 v280 (Broo2a's design): a short title with no emoji ("Bana finished Math!")
+// and a friendly line under it ("See the stars grow."). The phone shows the ADROS icon by itself.
+const pushPlain = t => String(t || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s*[✓✔]\s*$/, "").trim();
+function pushText(it) {
+  const name = exists(it.by) ? userById(it.by).name : pushPlain(it.who) || "Someone", n = it.n || 1;
+  if (it.kind === "tick") return n > 1 ? [`${name} made ${n} ticks!`, "See the stars grow."]
+                                       : [`${name} ${pushPlain(it.what)}!`, "See the stars grow."];
+  if (it.kind === "plan") return [`${name} ${pushPlain(it.what)}`, "Open ADROS to see what's new."];
+  if (it.kind === "school") return [pushPlain(it.what), "Open ADROS to see more."];
+  return [`${name}: ${pushPlain(it.what)}`, "Open ADROS to see more."];
+}
+function pushNews(lines) {
+  pushNow(lines.map(it => { const [title, body] = pushText(it);
+    return { title, body, tag: it.kind + "-" + it.id, to: it.kind === "school" ? "parents" : it.kind === "cm" ? (it.to || "all") : "all" }; }));
+}
+// 🧭 The reminders for the parents, from the events with dates (made without "↻ Repeat every week") and the ones that didn't fit
+function pushReminders() {
+  const out = [], now = new Date(), t = todayYmd(), at = (ds, h) => { const d = fromYmd(ds); d.setHours(h, 0, 0, 0); return d; },
+        d1 = ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`, iso = d => (d < now ? now : d).toISOString();
+  const evs = [...data.fixed.map(a => ["fx", a]), ...data.flexible.map(a => ["fl", a])].filter(([, a]) => a.dates && a.dates.length);
+  evs.forEach(([k, a]) => {
+    const who = namesOf(a.users || []), last = a.dates[a.dates.length - 1];
+    // 📅 a short one (1-3 dates): the day before, 6 PM
+    if (k === "fx" && a.dates.length <= 3) a.dates.forEach(ds => {
+      if (ds <= t || ds > addDaysYmd(t, 14)) return;
+      const send = at(addDaysYmd(ds, -1), 18);
+      out.push({ key: `evsoon-${a.id}-${ds}-${a.start}`, at: iso(send), tag: "evsoon-" + a.id,
+                 title: `${a.name} (${who}) is tomorrow${a.allDay || !a.start ? "" : " at " + clock(toMin(a.start), true)}`, body: "Tap to see the calendar." });
+    });
+    // 🔚 ended: the morning after its last date, 9 AM (only if that's within the last 7 days or the next 14)
+    if (last >= addDaysYmd(t, -7) && last <= addDaysYmd(t, 14)) {
+      const send = at(addDaysYmd(last, 1), 9);
+      out.push({ key: `evend-${a.id}-${last}`, at: iso(send), tag: "evend-" + a.id,
+                 title: `${a.name} (${who}) ended on ${d1(last)}`, body: "Add it again for next week?" });
+    }
+  });
+  // ✨ didn't fit this week (now, once a week for each event)
+  const wk = addDaysYmd(t, -weekdayOf(t));
+  (hasPlan() ? missedSessions() : []).forEach(x => out.push({ key: `nofit-${x.act.id}-${wk}-${x.missing}`, at: now.toISOString(), tag: "nofit-" + x.act.id,
+    title: `${x.act.name} (${namesOf(x.act.users || [])}) didn't fit this week`, body: "ADROS has ideas to fix it." }));
+  return out;
+}
+async function pushPlan() {
+  const items = pushReminders(), sig = sameText(items.map(({ at, ...rest }) => rest));
+  if (pushMeta().plan === sig) return;
+  await pushCall("plan", { to: "parents", items });
+  setPushMeta({ plan: sig });
+}
+
+// 🔴 v280 (Broo2a): the number on the ADROS app icon = what waits for you: parents → the "Needs you" cards,
+// kids → news they haven't seen. sw.js adds 1 for each notification that comes while ADROS is closed.
+let iconBadgeLast = -1;
+function appBadge() {
+  if (!("setAppBadge" in navigator) || !exists(me)) return;
+  let n = 0;
+  try { n = isParentId(me) ? (hid => needsItems().filter(x => !hid[needsSig(x)]).length)(needsHidden()) : unreadNews(); } catch (e) { return; }
+  if (n === iconBadgeLast) return;
+  iconBadgeLast = n;
+  (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+  if ("caches" in window) caches.open("adros-badge").then(c => c.put("count", new Response(String(n)))).catch(() => {});
+}
+// 📲 v280 Tapping a notification: news → the 🔔 list; a reminder → home ("Needs you" at the top)
+function openFromPush(go) {
+  if (go === "news") { if (typeof openNews === "function") openNews(); }
+  else if (exists(me)) go("home");
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.adrosOpen) openFromPush(e.data.adrosOpen); });

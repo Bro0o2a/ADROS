@@ -2539,6 +2539,7 @@ function askQuestion(wsId, number, to) {
   const ids = to && to !== "all" && isParentId(to) ? [to] : parentsList().map(u => u.id);
   const qs = w.check.questions.map(q => q.number === number ? { ...q, ask: true, askTo: ids, askAt: new Date().toISOString() } : q);
   aiSave("worksheets", wsId, { ...w, check: { ...w.check, questions: qs } });
+  pushNow([{ title: `${kidNameOf(w.kid)} asks you to check Q${number}`, body: `${w.subject}: tap to check it.`, tag: "ask-" + wsId, to: ids }]);   // 📲 v280
   schoolFresh = true;
   render();
   toast(`🙋 Sent! ${askNames({ askTo: ids })} will check Q${number}.`, 3000);
