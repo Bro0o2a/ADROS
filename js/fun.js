@@ -13,6 +13,7 @@ function habitDone(h, v) {
 
 // The card "⭐ My good habits today": big rows to tap, small round ticks in the kid's color
 // The one-tick habits are round picture buttons; 🕌 prayers and 💧 water keep their small ticks in a row.
+const HB9_LOCK = `<svg class="hb9-lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3" fill="currentColor"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.6" fill="#fff"/></svg>`;
 function habitsCardHtml(who) {
   const list = habitsFor(who);
   if (!list.length) return "";
@@ -29,12 +30,12 @@ function habitsCardHtml(who) {
   const rows = list.map(h => {
     const v = mark(h), full = habitDone(h, v);
     const head = `<span class="hb-emoji">${habitPic(h)}</span><span class="hb-name">${safe(h.name)}</span>`;
-    if (h.kind === "prayers") return `<div class="hb-row multi ${full ? "done" : ""}">${head}<span class="hb-parts">${PRAYERS.map((p, i) => {
+    if (h.kind === "prayers") return `<div class="hb-row multi hb9-pray ${full ? "done" : ""}">${head}<span class="hb-parts">${PRAYERS.map((p, i) => {
         const on = Array.isArray(v) && !!v[i], lock = !on && canTick ? prayerLockAt(date, i) : null;   // (🔒 v261: not before its adhan time)
-        return `<span class="hb-part">${tick(h, i, on, on ? "✓" : lock != null ? "🔒" : "", lock != null ? `${p}: you can tick it at ${clock(lock, true).toUpperCase()}` : p)
+        return `<span class="hb-part">${tick(h, i, on, on ? "✓" : lock != null ? HB9_LOCK : "", lock != null ? `${p}: you can tick it at ${clock(lock, true).toUpperCase()}` : p)
           .replace('class="k-check hb-check', lock != null ? 'class="k-check hb-check time-lock' : 'class="k-check hb-check')}<small>${p}</small></span>`;
       }).join("")}</span></div>`;
-    if (h.kind === "water") return `<div class="hb-row multi ${full ? "done" : ""}">${head}<span class="hb-parts">${Array.from({ length: WATER_DROPS }, (_, i) => {
+    if (h.kind === "water") return `<div class="hb-row multi hb9-water ${full ? "done" : ""}">${head}<span class="hb-parts">${Array.from({ length: WATER_DROPS }, (_, i) => {
         const on = (v || 0) > i;
         return tick(h, i, on, `<span class="e">💧</span>`, `Glass ${i + 1} of ${WATER_DROPS}`);
       }).join("")}</span></div>`;
@@ -44,9 +45,11 @@ function habitsCardHtml(who) {
   const singles = list.filter(h => h.kind !== "prayers" && h.kind !== "water").map(h => { const on = habitDone(h, mark(h)); return `<button class="pic-btn ${on ? "on" : ""}"
     data-hb="${safe(who)}|${safe(h.id)}|0" ${dis} aria-pressed="${on}"><span class="pic-dot"><span class="e">${habitPic(h)}</span>${on ? `<b class="pic-ok" aria-hidden="true">✓</b>` : ""}</span>
     <small>${safe(h.name)}</small></button>`; }).join("");
-  return `<div class="card hb-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
+  // (🎨 v281 Broo2a's design: a yellow "0 / 16 today" pill with one little bar per habit, blue Prayers + Drink water boxes, big round ticks)
+  const bars = list.map(h => `<i class="${habitDone(h, mark(h)) ? "on" : ""}"></i>`).join("");
+  return `<div class="card hb-card hb9" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
     <div class="hb-top"><h2>${who === me ? "⭐ My good habits" : `⭐ ${safe(u.name)}'s good habits`}${isToday ? " today" : ""}</h2>
-      <span class="hb-progress">${done} / ${list.length}${isToday ? " today" : ""} ${done === list.length ? "🌟" : "💪"}</span></div>
+      <div class="hb9-prog"><span class="hb-progress hb9-pill">${done} / ${list.length}${isToday ? " today" : ""}${done === list.length ? " 🌟" : ""}</span><span class="hb9-bars" aria-hidden="true">${bars}</span></div></div>
     <div class="hb-nav">
       <button data-hbday="-1" ${d === 0 ? "disabled" : ""} aria-label="Day before">◀ Before</button>
       <b>${isToday ? "Today" : DAYS[weekdayOf(date)]}, ${dateOfDay(d)}</b>

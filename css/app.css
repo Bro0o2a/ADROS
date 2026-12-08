@@ -5999,3 +5999,57 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 .mf9-pill, .mf9-pick.small { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 4px 6px; border: 0; border-radius: 999px; background: #f3ece2; box-shadow: 0 2px 0 #e2d6c4; color: #5b4532; font: 800 11px/1.15 Nunito, sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; cursor: pointer; }
 .mf9-pick:focus-within { outline: 3px solid #2f7a3d55; outline-offset: 2px; }
 .mf9-pills > [data-ccextra] { flex-grow: 1.35; } .mf9-pills > [data-ccdel] { flex-grow: .8; } .mf9-pill { padding: 4px 3px; }
+
+/* ⭐ v281 Good habits in Broo2a's design (picture 14): yellow "0 / 16 today" pill + one bar per habit, blue Prayers and
+   Drink water boxes with big round ticks (orange ring, orange when done, grey with a lock before its time), round habit pictures */
+.hb-card.hb9 { background: #fffdf8; border-radius: 28px; padding: 18px 16px 16px; }
+#scr-kid .hb-card.hb9 .hb-top h2 { display: none; }
+#scr-kid .hb-card.hb9 .ph-change { display: none; }
+.hb9 .hb-top { display: block; }
+.hb9-prog { display: flex; align-items: center; gap: 12px; margin: 2px 0 6px; }
+.hb9 .hb9-pill { flex: none; padding: 6px 18px; border-radius: 999px; background: linear-gradient(180deg, #ffd968, #f6c135); color: #5a3a0e;
+  font: 800 20px/1.2 Fredoka, Nunito, sans-serif; box-shadow: 0 4px 0 #d9a11c; white-space: nowrap; }
+.hb9-bars { flex: 1; display: flex; gap: 4px; min-width: 0; }
+.hb9-bars i { flex: 1; height: 9px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1.5px #efe3d2; }
+.hb9-bars i.on { background: #f39a45; box-shadow: none; }
+.hb9 .hb-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin: 14px 0; }
+.hb9 .hb-nav b { text-align: center; font: 700 19px/1.2 Fredoka, Nunito, sans-serif; color: #4a2f18; }
+.hb9 .hb-nav button { width: auto !important; min-width: 0; min-height: 40px; padding: 0 14px !important; border-radius: 999px !important; background: #fff;
+  border: none; box-shadow: 0 3px 0 #eadfcf; font: 700 16px/1 Fredoka, Nunito, sans-serif; color: #4a2f18; }
+.hb9 .hb-nav button:disabled { background: #efe7dc; box-shadow: none; color: #b5a796; opacity: 1; }
+.hb9 .hb-nav .hb-look { grid-column: 1 / -1; text-align: center; }
+.hb9 .hb-rows { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.hb9 .hb-row.multi { display: block; padding: 14px 14px 16px; border: none; border-radius: 22px; background: linear-gradient(180deg, #e6effd, #d5e4f8); box-shadow: 0 5px 0 #b3cbea; }
+.hb9 .hb-row.multi.hb9-water { background: linear-gradient(180deg, #e3f2fb, #cfe6f5); box-shadow: 0 5px 0 #a8cde6; }
+.hb9 .hb-row.multi .hb-emoji { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; vertical-align: middle; margin-right: 8px; overflow: hidden; }
+.hb9 .hb-row.multi .hb-emoji img { width: 32px; height: 32px; object-fit: contain; }
+.hb9 .hb-row.multi .hb-name { font: 600 20px/1.2 Fredoka, Nunito, sans-serif; color: #4a2f18; vertical-align: middle; }
+.hb9 .hb-parts { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
+.hb9 .hb9-pray .hb-parts { justify-content: space-between; }
+.hb9 .hb-part { gap: 5px; flex: 1; }
+.hb9 .hb-part small { font: 700 14px/1 Fredoka, Nunito, sans-serif; color: #7a5a3c; }
+.hb9 .k-check.hb-check { width: 48px !important; height: 48px !important; border-radius: 50% !important; background: #fff !important; border: 4px solid #f4a057 !important;
+  box-shadow: 0 3px 0 rgba(120, 80, 40, .12) !important; color: #fff !important; font: 900 22px/1 Nunito, sans-serif; display: grid; place-items: center; padding: 0; }
+.hb9 .k-check.hb-check.on { background: linear-gradient(180deg, #ffb46c, #f08a38) !important; border-color: #f08a38 !important; box-shadow: 0 3px 0 #c96a22 !important; }
+.hb9 .k-check.hb-check.time-lock { background: linear-gradient(180deg, #e2dfdb, #cfcbc6) !important; border-color: #cfcbc6 !important; color: #8c857e !important; box-shadow: 0 3px 0 #b4aea7 !important; }
+.hb9 .hb9-lock { width: 22px; height: 22px; }
+.hb9 .hb9-water .k-check.hb-check .e { font-size: 22px; }
+.hb9 .hb9-water .k-check.hb-check.on .e { filter: brightness(1.15); }
+.hb9 .pic-grid { grid-template-columns: repeat(4, 1fr); gap: 16px 6px; margin-top: 20px; }
+.hb9 .pic-dot { width: 70px; height: 70px; background: #fff; border: 5px solid #f2e4d1; box-shadow: 0 4px 0 #e7d8c3; }
+.hb9 .pic-dot .e .hb-pic { width: 46px; height: 46px; }
+.hb9 .pic-btn.on .pic-dot { background: #fff1e2; border-color: #f08a38; box-shadow: 0 4px 0 #c96a22; }
+.hb9 .pic-btn small { font: 600 14px/1.2 Fredoka, Nunito, sans-serif; color: #6b4a2b; }
+@media (max-width: 370px) {
+  .hb9 .k-check.hb-check { width: 42px !important; height: 42px !important; }
+  .hb9 .pic-dot { width: 62px; height: 62px; }
+  .hb9 .pic-dot .e .hb-pic { width: 40px; height: 40px; }
+  .hb9 .pic-btn small { font-size: 12.5px; }
+}
+.hb9 .hb-row.multi { box-sizing: border-box; width: 100%; }
+.hb9-bars i { display: block; min-width: 0; width: auto; font-style: normal; }
+.hb9 .hb-row.multi { min-width: 0; }
+.hb9 .hb9-water .hb-parts { gap: 6px; justify-content: space-between; }
+.hb9 .hb9-water .k-check.hb-check { flex: 0 1 48px; width: auto !important; height: auto !important; aspect-ratio: 1; min-width: 0 !important; }
+.hb9 .hb9-pray .hb-part { min-width: 0; }
+.hb9-bars { gap: 3px; }

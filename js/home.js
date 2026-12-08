@@ -459,7 +459,7 @@ function calSetupSummary() {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-calsetopen], [data-addopen], [data-rtopen]"); if (!b || !isParentId(me)) return;
-  if ("rtopen" in b.dataset) { setOpen.add("rtSetCard"); go("settings"); settingsMenu(); return setTimeout(() => { const c = $("rtSetCard"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }   // (🧺 v267 Routines live in ⚙️ Settings)
+  if ("rtopen" in b.dataset) { setOpen.add("rtSetCard"); setSec = "calendar"; go("settings"); settingsMenu(); return setTimeout(() => { const c = $("rtSetCard"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }   // (🧺 v267 Routines live in ⚙️ Settings)
   if ("calsetopen" in b.dataset) {
     bedDraft = null;
     qePop("⚙️ Calendar settings", "", [["Close", null]]);
