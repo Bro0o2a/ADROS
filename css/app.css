@@ -6497,3 +6497,41 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 .pr9-c0 { background: #e2edfb; box-shadow: 0 3px 0 #b8cde9; color: #3f6596; } .pr9-c1 { background: #fdf0c4; box-shadow: 0 3px 0 #e8cf78; color: #8a6510; } .pr9-c2 { background: #e3f3dc; box-shadow: 0 3px 0 #b5d9a6; color: #3d7a35; } .pr9-c3 { background: #fde3d6; box-shadow: 0 3px 0 #f0bba3; color: #b0532c; } .pr9-c4 { background: #ece4fa; box-shadow: 0 3px 0 #cbbbe9; color: #6a4aa8; }
 @media (max-width: 370px) { .pr9-t b { font-size: 16px; } .pr9-times { gap: 4px; } }
 .card.pr9 .pray-seg button.on[data-prmine="off"] { background: #fff !important; box-shadow: 0 3px 0 #ddd0bd; color: #3b2a1e; }
+/* 🏡 Our Community (pictures 3, 4) */
+.cy9-hi { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; padding: 12px 16px; border-radius: 26px; background: #fffdf8; box-shadow: 0 4px 0 #e9dccb; }
+.cy9-hi b { font: 500 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9-face { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.08); font-size: 26px; }
+.cy9-face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.cy9 .btnrow { margin: 0; } .cy9 button.cy9-write { width: 100%; min-height: 58px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #f9c4a4, #f2a67f) !important; box-shadow: 0 5px 0 #d9845a !important; font: 500 21px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; }
+.cy9-count { margin: 14px 4px 8px; font: 500 14px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.cy9 .cm-list { display: grid; gap: 14px; padding: 0; }
+.cy9 .card.cm-post { margin: 0; padding: 14px; border: 0 !important; border-radius: 24px; background: #fffdf8 !important; box-shadow: 0 5px 0 #e9dccb; }
+.cy9 .cy9-top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.cy9 .cy9-top .cy9-face { width: 44px; height: 44px; }
+.cy9-nm { flex: 1; min-width: 0; } .cy9-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.cy9-line b { font: 500 19px Fredoka, Nunito, sans-serif; color: var(--ink); }
+.cy9 .cm-kind.cy9-k { padding: 2px 10px; border-radius: 999px; background: #fdf0c4; font: 500 13px Fredoka, Nunito, sans-serif; color: #6b5420; }
+.cy9 .cm-review .cy9-k { background: #dde9f8; color: #2f5f96; } .cy9 .cm-need .cy9-k, .cy9 .cm-please .cy9-k { background: #fde3e8; color: #a8344f; }
+.cy9 .cm-time { display: block; font: 500 13px Fredoka, Nunito, sans-serif; color: #8a7262; }
+.cy9 .cm-starsline { margin: 4px 0; font-size: 22px; } .cy9 .cm-starsline small { font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9 .cm-text { margin: 6px 0 12px; font: 500 17px/1.4 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9 .cm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 2px dashed #eadfcf; }
+.cy9 button.cm-react { min-height: 38px; padding: 0 14px; border: 2px solid #f0e6d8; border-radius: 999px; background: #fff !important; box-shadow: 0 3px 0 #e6d7c3; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cy9 button.cm-react.on { border-color: #8fb5e8; background: #e3eefb !important; }
+.cy9 button.cm-react.danger-text { margin-left: auto; border: 0; box-shadow: none; background: transparent !important; color: #c0392b; }
+.cy9-clear { margin-top: 18px; padding: 14px; border: 2px dashed #f0b8b8; border-radius: 24px; background: #fdf0ef; }
+.cy9-clear p { margin: 0 0 10px; font: 500 17px Fredoka, Nunito, sans-serif; color: #b3261e; }
+.cy9-clrow { display: flex; align-items: center; gap: 10px; }
+.cy9 button.cy9-wipe { flex: 1; min-height: 50px; border: 2px solid #d9534f; border-radius: 999px; background: #fff !important; font: 500 17px Fredoka, Nunito, sans-serif; color: #b3261e; }
+.cy9-clrow small { flex: none; padding: 6px 12px; border-radius: 999px; background: #fff; font: 500 13px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.cy9-pop { text-align: center; padding: 6px 4px; }
+.cy9-bin { display: grid; place-items: center; width: 86px; height: 86px; margin: 0 auto 10px; border-radius: 50%; background: #fde0de; font-size: 40px; }
+.cy9-pop h2 { margin: 0 0 8px; font: 500 25px Fredoka, Nunito, sans-serif; color: #a8322a; }
+.cy9-pop p { margin: 0 0 14px; font: 500 16px/1.45 Fredoka, Nunito, sans-serif; color: #5c422b; }
+.cy9-pop label { display: block; text-align: left; margin: 0 0 6px 4px; font: 500 15px Fredoka, Nunito, sans-serif; color: #5c422b; }
+.cy9-pop input { width: 100%; box-sizing: border-box; min-height: 54px; border: 2px solid #eadcc6; border-radius: 20px; background: #fff; padding: 0 16px; font: 500 20px Fredoka, Nunito, sans-serif; letter-spacing: .12em; color: #3b2a1e; }
+.cy9-pbtns { display: flex; gap: 10px; margin-top: 14px; }
+.cy9-pbtns button { flex: 1; min-height: 54px; border-radius: 999px; font: 500 17px Fredoka, Nunito, sans-serif; }
+.cy9-pbtns .cy9-keep { border: 2px solid #eadcc6; background: #fffaf2 !important; color: #5c422b; }
+.cy9-pbtns .cy9-yes { border: 0; background: linear-gradient(180deg, #e0574a, #c94336) !important; box-shadow: 0 4px 0 #9b2a20; color: #fff; }
+.cy9 button.cy9-write::before, .cy9 button.cy9-write::after { display: none !important; }

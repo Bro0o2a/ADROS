@@ -850,7 +850,9 @@ const cmNewCount = () => { const seen = cmSeen(); return cmPosts().filter(p => p
 const cmWhen = at => at ? new Date(at).toLocaleString("en-GB", { timeZone: "Asia/Dubai", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
 function communityHtml() {
   const posts = cmPosts(), d = cmDraft, parent = isParentDevice();
-  const write = !d ? `<div class="btnrow"><button class="primary" data-cmwrite>➕ Write</button></div>`
+  // (🎨 v285 Broo2a's theme: a hello card, a big peach Write, the post count, white post cards with a tag, a parents-only "Clear the community")
+  const pic = u => u && charPic(u, "happy") ? `<img class="cy9-pic" src="${charPic(u, "happy")}" alt="">` : u ? faceHtml(u) : "🙂", meU = exists(me) ? userById(me) : null;
+  const write = !d ? `<div class="cy9-hi"><span class="cy9-face">${pic(meU)}</span><b>Have fun together!</b></div><div class="btnrow"><button class="primary cy9-write" data-cmwrite>+ Write</button></div>${posts.length ? `<p class="cy9-count">${posts.length} ${posts.length === 1 ? "post" : "posts"}</p>` : ""}`
     : !d.type ? `<div class="card sc-form cm-form"><h2>➕ What do you want to write?</h2><div class="cm-types">${cmTypesFor(me).map(t => { const [e, label, sub] = CM_TYPES[t];
         return `<button class="cm-type" data-cmtype="${t}"><span class="e">${e}</span><b>${label}</b><small>${sub}</small></button>`; }).join("")}</div>
         <div class="btnrow"><button data-cmcancel>Cancel</button></div></div>`
@@ -867,8 +869,8 @@ function communityHtml() {
     const canDone = (p.type === "need" || p.type === "please") && !done && p.by !== me;
     const forWho = p.type === "please" ? (p.to && p.to.length ? p.to.filter(exists).map(id => userById(id).name).join(", ") : "all kids") : "";
     return `<li class="card cm-post cm-${p.type}" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-      <div class="cm-top"><span class="cm-who"><span class="e">${u ? faceHtml(u) : "🙂"}</span><b>${safe(u ? u.name : "Someone")}</b></span>
-        <span class="cm-kind">${e} ${label}${forWho ? ` · for ${safe(forWho)}` : ""}</span><small class="cm-time">${safe(cmWhen(p.at))}</small></div>
+      <div class="cm-top cy9-top"><span class="cy9-face">${pic(u)}</span><span class="cy9-nm"><span class="cy9-line"><b>${safe(u ? u.name : "Someone")}</b>
+        <span class="cm-kind cy9-k">${e} ${label}${forWho ? ` · for ${safe(forWho)}` : ""}</span></span><small class="cm-time">${safe(cmWhen(p.at))}</small></span></div>
       ${p.type === "review" && p.stars ? `<p class="cm-starsline" aria-label="${p.stars} of 5 stars">${"⭐".repeat(p.stars)}<small> ${p.stars}/5</small></p>` : ""}
       <p class="cm-text">${safe(p.text)}</p>
       <div class="cm-acts">${CM_REACTS.map(r => { const n = reacts.filter(([, v]) => v === r).length, mine = data.points.cmReact[`${p.id}|${me}`] === r;
@@ -876,7 +878,8 @@ function communityHtml() {
         ${done ? `<span class="cm-done">✅ Done${exists(done.by) ? ` · ${safe(userById(done.by).name)}` : ""}</span>` : canDone ? `<button class="cm-react" data-cmdone="${safe(p.id)}">✅ Done</button>` : ""}
         ${p.by === me || parent ? `<button class="cm-react danger-text" data-cmdel="${safe(p.id)}">🗑️ Delete</button>` : ""}</div></li>`;
   }).join("") : "";
-  return write + (list ? `<ul class="cm-list">${list}</ul>` : `<div class="card"><p class="sc-empty">Nothing yet. Tap ➕ Write to start our board! 🏡</p></div>`);
+  const clear = !d && parent && posts.length ? `<div class="cy9-clear"><p><span aria-hidden="true">🗑️</span> Clear the community</p><div class="cy9-clrow"><button type="button" class="cy9-wipe" data-cmwipe>Delete all posts</button><small>parents only</small></div></div>` : "";
+  return `<div class="cy9">${write + (list ? `<ul class="cm-list">${list}</ul>` : `<div class="card"><p class="sc-empty">Nothing yet. Tap + Write to start our board! 🏡</p></div>`)}${clear}</div>`;
 }
 // 🔔 Who gets a new post: 🙏 all parents · 📣 the kids named (or all kids) · 📝 ⭐ everyone
 const cmFor = to => !to || to === "all" || (to === "parents" ? isParentId(me) : to === "kids" ? !isParentId(me) : Array.isArray(to) && to.includes(me));
@@ -916,6 +919,27 @@ function communityTap(ds) {
     data.points.cmDone[ds.cmdone] = { by: me, at: new Date().toISOString() };
     keepNow();
     return toast("✅ Done! Thank you 💛", 2200);
+  }
+  // 🗑️ v285 parents: delete ALL posts (type DELETE to confirm)
+  if ("cmwipe" in ds) {
+    if (!isParentDevice()) return;
+    const n = Object.keys(data.points.community).length;
+    $("kCard").style.cssText = "";
+    $("kCard").innerHTML = `<div class="cy9-pop"><span class="cy9-bin" aria-hidden="true">🗑️</span><h2>Delete all ${n} ${n === 1 ? "post" : "posts"}?</h2>
+      <p>Every review and note goes away for everyone in the family. You cannot get them back.</p>
+      <label for="cmWipeWord">Type DELETE to confirm</label><input type="text" id="cmWipeWord" autocomplete="off" placeholder="DELETE">
+      <div class="cy9-pbtns"><button type="button" class="cy9-keep" data-cmwipeno>Keep posts</button><button type="button" class="cy9-yes" data-cmwipeok>Yes, delete all</button></div></div>`;
+    $("kModal").hidden = false;
+    return;
+  }
+  if ("cmwipeno" in ds) { $("kModal").hidden = true; return; }
+  if ("cmwipeok" in ds) {
+    if (!isParentDevice()) return;
+    if (($("cmWipeWord").value || "").trim().toUpperCase() !== "DELETE") { $("cmWipeWord").focus(); return toast("Type DELETE first 🙂", 2000); }
+    data.points.community = {}; data.points.cmDone = {}; data.points.cmReact = {};
+    $("kModal").hidden = true;
+    keepNow();
+    return toast("🗑️ All posts deleted", 2200);
   }
   if (ds.cmdel) {
     const p = data.points.community[ds.cmdel];
@@ -973,7 +997,7 @@ function choresPageHtml() {
 }
 
 // ---------- The taps on these pages ----------
-const EXTRA_KEYS = ["extra", "extrakid", "cmwrite", "cmcancel", "cmtype", "cmstar", "cmkid", "cmsave", "cmreact", "cmdone", "cmdel",
+const EXTRA_KEYS = ["extra", "extrakid", "cmwrite", "cmcancel", "cmtype", "cmstar", "cmkid", "cmsave", "cmreact", "cmdone", "cmdel", "cmwipe", "cmwipeok", "cmwipeno",
                     "qsurah", "qword", "qheard",
                     "chore", "chnew", "chedit", "chcancel", "chdel", "chsave"];
 const isExtraTap = ds => Object.keys(ds).some(k => EXTRA_KEYS.includes(k));
