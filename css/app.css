@@ -6337,25 +6337,25 @@ ul.list.awl9-list, ul.list.awl9-list li { border: none !important; box-shadow: n
 .ks9 button.ks9-open { font: 500 19px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; min-height: 58px !important; }
 
 /* 💪 v281 Kid page "strong and weak points" in Broo2a's design (picture 19) */
-.card.ks-card.ss9 { padding: 16px; border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)) !important; box-shadow: 0 6px 0 var(--aw-edge); }
-.ss9 .ks-head { display: flex; align-items: center; gap: 12px; }
-.ss9 .ss9-t { flex: 1; min-width: 0; }
-.ss9 .ss9-t h2 { margin: 0; font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .ss9 .ss9-t h2::before { display: none !important; }
-.ss9 .ss9-t small { font: 500 14px Fredoka, Nunito, sans-serif; color: #6b5444; }
-.ss9-ring { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--aw-edge) calc(var(--p) * 1%), #fff 0); }
-.ss9-ring b { width: 48px; height: 48px; border-radius: 50%; background: #fffdf8; display: grid; place-items: center; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
-.ss9-bar { display: block; height: 8px; margin: 12px 0; border-radius: 9px; background: rgba(255, 255, 255, .75); overflow: hidden; }
-.ss9-bar i { display: block; height: 100%; border-radius: 9px; background: var(--aw-edge); }
-.ss9 .sum-line { margin: 0 0 10px; padding: 10px 12px; border-radius: 16px; background: #fff; font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
-.ss9 .sum-tag { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; font: 600 12px Fredoka, Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
-.ss9 .sum-tag.sum-good { background: #dcf2d6; color: #2f7a35; } .ss9 .sum-tag.sum-weak { background: #fde6c8; color: #a8591c; } .ss9 .sum-tag.sum-prac { background: #ebe1fa; color: #6a42a8; }
-.ss9 details.ks-more > summary { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; cursor: pointer; }
-.card.ks-card.ss9-none { display: flex; align-items: center; gap: 14px; background: linear-gradient(180deg, #fffaf0, #fdf0d6) !important; box-shadow: 0 6px 0 #ecd9b0; }
-.ss9-none .wr9-face { width: 60px; height: 60px; }
-.ss9-none p { margin: 0; font: 500 16px/1.4 Fredoka, Nunito, sans-serif; color: #6b5444; }
-.ss9-none p b { display: block; color: #3b2a1e; font-size: 18px; }
-.card.ks-card.ss9 { margin: 0 0 16px !important; }
-.ss9 details.ks-more > summary::before { content: "▶ "; font-size: 12px; } .ss9 details.ks-more[open] > summary::before { content: "▼ "; } .ss9 details.ks-more > summary::-webkit-details-marker { display: none; } .ss9 details.ks-more > summary { list-style: none; }
+.card.ks-card.sw9 { padding: 16px; border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)) !important; box-shadow: 0 6px 0 var(--aw-edge); }
+.sw9 .ks-head { display: flex; align-items: center; gap: 12px; }
+.sw9 .sw9-t { flex: 1; min-width: 0; }
+.sw9 .sw9-t h2 { margin: 0; font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .sw9 .sw9-t h2::before { display: none !important; }
+.sw9 .sw9-t small { font: 500 14px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.sw9-ring { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--aw-edge) calc(var(--p) * 1%), #fff 0); }
+.sw9-ring b { width: 48px; height: 48px; border-radius: 50%; background: #fffdf8; display: grid; place-items: center; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.sw9-bar { display: block; height: 8px; margin: 12px 0; border-radius: 9px; background: rgba(255, 255, 255, .75); overflow: hidden; }
+.sw9-bar i { display: block; height: 100%; border-radius: 9px; background: var(--aw-edge); }
+.sw9 .sum-line { margin: 0 0 10px; padding: 10px 12px; border-radius: 16px; background: #fff; font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.sw9 .sum-tag { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; font: 600 12px Fredoka, Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.sw9 .sum-tag.sum-good { background: #dcf2d6; color: #2f7a35; } .sw9 .sum-tag.sum-weak { background: #fde6c8; color: #a8591c; } .sw9 .sum-tag.sum-prac { background: #ebe1fa; color: #6a42a8; }
+.sw9 details.ks-more > summary { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; cursor: pointer; }
+.card.ks-card.sw9-none { display: flex; align-items: center; gap: 14px; background: linear-gradient(180deg, #fffaf0, #fdf0d6) !important; box-shadow: 0 6px 0 #ecd9b0; }
+.sw9-none .wr9-face { width: 60px; height: 60px; }
+.sw9-none p { margin: 0; font: 500 16px/1.4 Fredoka, Nunito, sans-serif; color: #6b5444; }
+.sw9-none p b { display: block; color: #3b2a1e; font-size: 18px; }
+.card.ks-card.sw9 { margin: 0 0 16px !important; }
+.sw9 details.ks-more > summary::before { content: "▶ "; font-size: 12px; } .sw9 details.ks-more[open] > summary::before { content: "▼ "; } .sw9 details.ks-more > summary::-webkit-details-marker { display: none; } .sw9 details.ks-more > summary { list-style: none; }
 
 /* 📚 v281 Kid page "study per subject" in Broo2a's design (picture 12) */
 .card.rp-card.st9 { padding: 18px 14px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }

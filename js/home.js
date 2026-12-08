@@ -627,12 +627,12 @@ function kidSubjectsHtml(kid) {
   // (🎨 v281 Broo2a's design, picture 19: one soft colour card per subject: its picture, name, a ring with the %, a thin bar,
   //  each line in a white box with a coloured tag; a subject with no checked work = the kid's face + a short line)
   return list.map(x => { const ic = subjectIcon3d(x.f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"], st = `style="--aw-bg:${col[0]};--aw-edge:${col[1]}"`;
-    if (!x.has) return `<div class="card ks-card ss9 ss9-none" ${st}>${face ? `<span class="wr9-face"><img src="${face}" alt=""></span>` : ""}<p><b>${safe(x.f.name)}</b> No checked worksheets in this subject yet.</p></div>`;
+    if (!x.has) return `<div class="card ks-card sw9 sw9-none" ${st}>${face ? `<span class="wr9-face"><img src="${face}" alt=""></span>` : ""}<p><b>${safe(x.f.name)}</b> No checked worksheets in this subject yet.</p></div>`;
     const p = x.avg != null ? x.avg : 0;
-    return `<div class="card ks-card ss9" ${st}><div class="ks-head"><span class="awl9-ic">${ico3d(ic)}</span><span class="ss9-t"><h2>${safe(x.f.name)}</h2>
+    return `<div class="card ks-card sw9" ${st}><div class="ks-head"><span class="awl9-ic">${ico3d(ic)}</span><span class="sw9-t"><h2>${safe(x.f.name)}</h2>
       <small>${x.count} ${x.count === 1 ? "worksheet" : "worksheets"}${x.level ? ` · Level ${x.level}/10` : ""}</small></span>
-      <span class="ss9-ring" style="--p:${p}"><b>${x.avg != null ? `${x.avg}%` : "–"}</b></span></div>
-      <span class="ss9-bar"><i style="width:${p}%"></i></span>
+      <span class="sw9-ring" style="--p:${p}"><b>${x.avg != null ? `${x.avg}%` : "–"}</b></span></div>
+      <span class="sw9-bar"><i style="width:${p}%"></i></span>
       ${sumLinesHtml(x) + (!x.good.length && !x.weak.length && !x.practise.length ? `<p class="sc-empty">Not enough checked work yet to tell.</p>` : "")}
       ${(schoolOf(kid).learn || {})[x.f.id] ? `<details class="ks-more"><summary>All the details</summary>${learnCardHtml(kid, x.f)}</details>` : ""}</div>`; }).join("");
 }
