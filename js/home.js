@@ -705,7 +705,7 @@ function kidSecLine(k, id) {
   if (id === "score") return `${sc.overall} / ${sc.max}`;
   if (id === "study") return `Sessions ${sc.sp ? sc.sp.study + "%" : "–"} · Marks ${sc.wsCount ? sc.marks + "%" : "–"}`;
   if (id === "points") { const n = subjectList(schoolOf(k.id)).length; return n ? `${n} ${n === 1 ? "subject" : "subjects"}: good at, weak at, practise` : "No subjects yet"; }
-  if (id === "tasks") { const t = sc.tk || {}; return t.planned ? `${Math.round(t.done / t.planned * 100)}% done this week` : "Nothing planned yet"; }
+  if (id === "tasks") { const t = sc.tk || {}; return t.allPlanned ? `${Math.round(t.allDone / t.allPlanned * 100)}% done this week` : "Nothing planned yet"; }   // (v277 with 📚 study)
   if (id === "school") return "Files, worksheets, marks";
   if (id === "tools") return "Weak points worksheets, week topics";
   if (id === "work") { const n = kidsWorkItems().filter(x => x.kid === k.id).length; return n ? `${n} ${n === 1 ? "thing" : "things"} today` : "Nothing yet today"; }
