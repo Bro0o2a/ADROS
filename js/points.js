@@ -517,10 +517,10 @@ function scoreMarks(id) {
   return { count: list.length, extraCount: extras.length, wsCount: all.length, extraPts: Math.min(EXTRA_MAX, Math.round(raw * 10) / 10),
            avg: all.length ? Math.round(all.reduce((n, x) => n + x.pct, 0) / all.length) : null };
 }
-// ✅ Ticks: 📚 ⚽ 🌱 items this week; today's items count only once they're ticked (so the score never drops in the morning)
+// ✅ Ticks: ⚽ 🌱 items this week (📚 study not, v277); today's items count only once they're ticked (so the score never drops in the morning)
 function ticksTally(id) {
   const days = planDays(), today = todayYmd(), acts = allActs();
-  let planned = 0, done = 0;
+  let planned = 0, done = 0, allPlanned = 0, allDone = 0;   // (all… = with 📚 study too, for the ✅ Tasks line)
   (days || []).forEach(day => {
     if (day.date > today) return;
     day.items.forEach(it => {
@@ -529,10 +529,12 @@ function ticksTally(id) {
       if (!a || !isScoredType(actTypeOf(a))) return;
       const ok = isDone(day.date, it.actId, id);
       if ((day.date === today || isRestDay(day.date)) && !ok) return;   // (🏖️ v231 a weekend day: only a tick counts, a miss doesn't)
+      allPlanned++; if (ok) allDone++;
+      if (actTypeOf(a) === "study") return;   // (📚 v277 Broo2a: a study session already counts in the 60 sessions part, so not again here)
       planned++; if (ok) done++;
     });
   });
-  return { planned, done };
+  return { planned, done, allPlanned, allDone };
 }
 // ⭐ Must-do habits (⭐ Kids' habits, Must-do ticked): how much of them was done this week, from the day each became a Must-do
 // until yesterday (today never counts: the kid has until midnight). Each habit-day counts its part done: 🕌 3 of 5 prayers = 0.6,
