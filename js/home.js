@@ -459,7 +459,7 @@ function calSetupSummary() {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-calsetopen], [data-addopen], [data-rtopen]"); if (!b || !isParentId(me)) return;
-  if ("rtopen" in b.dataset) { setOpen.add("rtSetCard"); go("settings"); settingsMenu(); return setTimeout(() => { const c = $("rtSetCard"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }   // (🧺 v267 Routines live in ⚙️ Settings)
+  if ("rtopen" in b.dataset) { setOpen.add("rtSetCard"); setSec = "calendar"; go("settings"); settingsMenu(); return setTimeout(() => { const c = $("rtSetCard"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }   // (🧺 v267 Routines live in ⚙️ Settings)
   if ("calsetopen" in b.dataset) {
     bedDraft = null;
     qePop("⚙️ Calendar settings", "", [["Close", null]]);
@@ -505,15 +505,22 @@ function openKidPage(id) {
 }
 // Today's list for one kid, with ✅ ticks (a parent ticks for the kid; ⏰ not before the start)
 function kidTodayHtml(k) {
-  const d = todayYmd(), all = todayItems(k.id), c = colorsOf(k);
-  return `<div class="card td-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><div class="sc-head"><h2>📋 Today</h2>
-    <span class="td-count">${all.filter(x => isDone(d, x.id, k.id)).length} / ${all.length} ✓</span></div>
+  // (🎨 v281 Broo2a's design, picture 15: the kid's face says how many are left, white rows with big round ticks (orange ✓, grey 🔒),
+  //  then 3 coloured boxes: done · to go · today)
+  const d = todayYmd(), all = todayItems(k.id), c = colorsOf(k), done = all.filter(x => isDone(d, x.id, k.id)).length, left = all.length - done;
+  const W = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"], w = n => W[n] || String(n);
+  const say = !all.length ? "Nothing today!" : !left ? "All done today!" : !done ? `${w(left)[0].toUpperCase() + w(left).slice(1)} to go today!` : `${w(done)[0].toUpperCase() + w(done).slice(1)} done, ${w(left)} to go!`;
+  const face = charPic(k, done && !left ? "jump" : "happy") || charPic(k);
+  return `<div class="kt9-say awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(k.emoji)}</span><p><b>${say}</b></p></div>
+    <div class="card td-card kt9" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><div class="sc-head"><h2>Today</h2>
+    <span class="td-count">${done} / ${all.length} ✓</span></div>
     ${all.length ? all.map(x => { const on = isDone(d, x.id, k.id), lock = !on && tickTimeLock(d, x.start) != null;
       return `<div class="td-row ${on ? "done" : ""}"><button class="k-check td-check ${on ? "on" : ""} ${lock ? "time-lock" : ""}" data-check="${d}|${safe(x.id)}|${safe(k.id)}" style="--c:${c.color}"
-        aria-pressed="${on}" aria-label="${safe(`${on ? "Done" : lock ? `Locked until ${clock(x.start, true)}` : "Tap when done"}: ${x.name}`)}">${on ? "✓" : lock ? "🔒" : ""}</button>
+        aria-pressed="${on}" aria-label="${safe(`${on ? "Done" : lock ? `Locked until ${clock(x.start, true)}` : "Tap when done"}: ${x.name}`)}">${on ? "✓" : lock ? HB9_LOCK : ""}</button>
         <span class="td-what"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clockSpan(x.start, x.end)}` : "All day"}</small></span></div>`; }).join("")
       : `<p class="sc-empty">Nothing today. 🎈</p>`}
-    <div class="td-more"><button class="linkbtn" data-viewcal="${safe(k.id)}">📅 The week (tick earlier days) ›</button></div></div>`;
+    <div class="td-more"><button class="linkbtn" data-viewcal="${safe(k.id)}"><span aria-hidden="true">📅</span> The week (tick earlier days) ›</button></div></div>
+    <div class="kt9-nums"><div class="kt9-g"><span aria-hidden="true">✅</span><b>${done}</b><small>done</small></div><div class="kt9-y"><span aria-hidden="true">⏳</span><b>${left}</b><small>to go</small></div><div class="kt9-b"><span aria-hidden="true">📅</span><b>${all.length}</b><small>today</small></div></div>`;
 }
 // 👧 The kid page is a MENU of big buttons (each with a one-line status); a tap opens ONLY that part (kidSec).
 //    ⬅️ Back (or "All about …") → the menu again. Sections: today · habits · star · score · study · points (💪 strong / 🎯 weak per subject)
@@ -615,14 +622,39 @@ function kidSubjectSummary(kid, f) {
 const sumLinesHtml = x => [["sum-good", "Good at", x.good], ["sum-weak", "Weak at", x.weak], ["sum-prac", "Practise", x.practise]]
   .filter(r => r[2].length).map(([c, label, xs]) => `<p class="sum-line"><span class="sum-tag ${c}">${label}</span>${safe(xs.join(", "))}</p>`).join("");
 function kidSubjectsHtml(kid) {
-  const s = schoolOf(kid), list = subjectList(s).map(f => kidSubjectSummary(kid, f));
+  const s = schoolOf(kid), list = subjectList(s).map(f => kidSubjectSummary(kid, f)), u = userById(kid), face = charPic(u, "happy");
   if (!list.length) return `<div class="card"><p class="sc-empty">No subjects yet. Add them in 🎒 School.</p></div>`;
-  return list.map(x => `<div class="card ks-card"><div class="ks-head"><h2>${safe(x.f.name)}</h2>
-      <span class="ks-avg">${x.avg != null ? `${x.avg}%` : "–"}<small>${x.count} ${x.count === 1 ? "worksheet" : "worksheets"}${x.level ? ` · Level ${x.level}/10` : ""}</small></span></div>
-      ${x.has ? sumLinesHtml(x)
-        + (!x.good.length && !x.weak.length && !x.practise.length ? `<p class="sc-empty">Not enough checked work yet to tell.</p>` : "")
-        : `<p class="sc-empty">No checked worksheets in this subject yet.</p>`}
-      ${(schoolOf(kid).learn || {})[x.f.id] ? `<details class="ks-more"><summary>All the details</summary>${learnCardHtml(kid, x.f)}</details>` : ""}</div>`).join("");
+  // (🎨 v281 Broo2a's design, picture 19: one soft colour card per subject: its picture, name, a ring with the %, a thin bar,
+  //  each line in a white box with a coloured tag; a subject with no checked work = the kid's face + a short line)
+  return list.map(x => { const ic = subjectIcon3d(x.f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"], st = `style="--aw-bg:${col[0]};--aw-edge:${col[1]}"`;
+    if (!x.has) return `<div class="card ks-card sw9 sw9-none" ${st}>${face ? `<span class="wr9-face"><img src="${face}" alt=""></span>` : ""}<p><b>${safe(x.f.name)}</b> No checked worksheets in this subject yet.</p></div>`;
+    const p = x.avg != null ? x.avg : 0;
+    return `<div class="card ks-card sw9" ${st}><div class="ks-head"><span class="awl9-ic">${ico3d(ic)}</span><span class="sw9-t"><h2>${safe(x.f.name)}</h2>
+      <small>${x.count} ${x.count === 1 ? "worksheet" : "worksheets"}${x.level ? ` · Level ${x.level}/10` : ""}</small></span>
+      <span class="sw9-ring" style="--p:${p}"><b>${x.avg != null ? `${x.avg}%` : "–"}</b></span></div>
+      <span class="sw9-bar"><i style="width:${p}%"></i></span>
+      ${sumLinesHtml(x) + (!x.good.length && !x.weak.length && !x.practise.length ? `<p class="sc-empty">Not enough checked work yet to tell.</p>` : "")}
+      ${(schoolOf(kid).learn || {})[x.f.id] ? `<details class="ks-more"><summary>All the details</summary>${learnCardHtml(kid, x.f)}</details>` : ""}</div>`; }).join("");
+}
+// 👀 v281 (Broo2a's design, picture 17): the kid's work today on the Kid page: a yellow School strip, a green Activities box with
+// one chip per activity (✅ + time, or ⏳), 3 coloured boxes (habits · prayers · mood), then everything they did today, one white row each
+function kidWork9Html(k, items, mine) {
+  const date = todayYmd(), school = mine.filter(x => x.cat === "school").slice(0, 4), acts = todayItems(k.id), done = acts.filter(x => isDone(date, x.id, k.id));
+  const markAt = id => (data.points.marks[markKey(date, id, k.id)] || {}).at;
+  const habits = mine.filter(x => x.cat === "habit").length, prayers = mine.filter(x => x.cat === "prayer").length;
+  const hasPrayers = habitsFor(k.id).some(h => h.kind === "prayers"), mood = (mine.find(x => x.cat === "mood") || {}).text, face = mood ? mood.replace("📔 My day: ", "") : "";
+  const pic = charPic(k, "happy");
+  const box = (cls, ic, n, label) => `<div class="kw9-${cls}"><span aria-hidden="true">${ic}</span><b>${n}</b><small>${label}</small></div>`;
+  const split = t => { const m = String(t).match(/^(\S+)\s+(.*)$/u); return m && /\p{Extended_Pictographic}/u.test(m[1]) ? [m[1], m[2]] : ["•", t]; };
+  return `<div class="card kw9"><div class="kw9-name"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(k.emoji)}</span><b>${safe(k.name)}</b></div>
+    <div class="kw9-school"><span aria-hidden="true">📚</span> <b>School:</b> <span>${school.length ? school.map(kwShort).join(" · ") : "nothing yet"}</span></div>
+    <div class="kw9-acts"><p><span aria-hidden="true">✅</span> <b>Activities:</b> <span class="kw9-n">${acts.length ? `${done.length} of ${acts.length} done` : "none today"}</span></p>
+      ${acts.length ? `<div class="kw9-chips">${acts.map(x => { const ok = done.includes(x), at = ok && markAt(x.id);
+        return `<span class="kw9-chip"><span aria-hidden="true">${ok ? "✅" : "⏳"}</span> ${safe(x.name)}${at ? ` <small>${kwTime(at)}</small>` : ""}</span>`; }).join("")}</div>` : ""}</div>
+    <div class="kw9-nums">${box("y", "⭐", habits, "Habits")}${hasPrayers ? box("b", "🕌", `${prayers}/5`, "Prayers") : ""}${feat("diary") ? box("p", "📔", face || "–", "Mood") : ""}</div></div>
+    <div class="card kw9-all"><h2>Everything ${safe(k.name)} did today (${mine.length})</h2>
+    ${mine.length ? `<ul class="kw-list kw9-list">${mine.map(x => { const [ic, txt] = split(x.text); const inner = `<span class="kw-time">${x.cat === "school" || x.cat === "act" ? kwTime(x.at) : ""}</span><span class="kw9-ic" aria-hidden="true">${ic}</span><span class="kw-what">${safe(txt)}</span>`;
+      return `<li>${x.open ? `<button class="kw-item" data-kwopen="${safe(x.kid)}|${safe(x.open)}">${inner}</button>` : `<div class="kw-item">${inner}</div>`}</li>`; }).join("")}</ul>` : `<p class="sc-empty">No work yet today 🙂</p>`}</div>`;
 }
 // The part that's open (kidSec), with its big title
 function kidSectionHtml(k, sec) {
@@ -639,18 +671,18 @@ function kidSectionHtml(k, sec) {
         ${stars().includes(k.id) ? `<p>${want && want.text ? `🎁 Gift: <b>${safe(want.text)}</b>${want.ok ? " ✅" : ""}` : "🎁 No gift picked yet."}</p>` : ""}
         <div class="btnrow"><button class="pill" data-go="points">🏆 Points and leaderboard</button></div></div>`,
     score: () => `<div class="card"><h2>🏆 Score this week</h2>${scoreBlockHtml(sc)}${sc.free && sc.free.count ? `<p class="kid-free">${freeLine(sc.free)}</p>` : ""}</div>${dayGraphHtml(k, c.color)}`,
-    study: () => `<div class="card rp-card"><h2>📚 Study per subject</h2><p class="rp-free">📚 Sessions: ${sc.sp ? sc.sp.study + "%" : "–"} · 📝 Worksheet marks: ${sc.wsCount ? sc.marks + "%" : "–"} · 🏫 School marks: ${typedMarksText(x.typed)}${
-        sc.free.count ? ` <small>(${sc.free.count} ${sc.free.count === 1 ? "worksheet" : "worksheets"}, ${sc.free.points} points)</small>` : ""}</p>${studyTableHtml(k.id, null)}</div>
-      <div class="card rp-card"><h2>🎒 Topics</h2>${topicsSummaryHtml(k.id)}</div>`,
+    // (🎨 v281 Broo2a's design, pictures 12 + 10: white pills for the 3 numbers, the table in a white box with coloured pills; Topics per subject in colour cards)
+    study: () => `<div class="card rp-card st9"><h2>Study per subject</h2><div class="st9-pills"><span><span aria-hidden="true">📚</span> Sessions: ${sc.sp ? sc.sp.study + "%" : "–"}</span><span><span aria-hidden="true">✅</span> Worksheet marks: ${sc.wsCount ? sc.marks + "%" : "–"}</span><span><span aria-hidden="true">🎒</span> School marks: ${typedMarksText(x.typed)}</span></div>${
+        sc.free.count ? `<p class="st9-free">(${sc.free.count} ${sc.free.count === 1 ? "worksheet" : "worksheets"}, ${sc.free.points} points)</p>` : ""}${studyTableHtml(k.id, null)}</div>
+      <h2 class="ks9-h tp9-h">Topics</h2>${topicsSummaryHtml(k.id)}`,
     points: () => `<p class="hint ks-intro">Each subject in a few words, from ${safe(k.name)}'s checked worksheets.</p>${kidSubjectsHtml(k.id)}`,
     tasks: () => `<div class="card rp-card"><h2>✅ Tasks this week</h2><div class="rp-nums">${x.tasksPct != null ? big(x.tasksPct + "%", `of planned activities done (${x.done} of ${x.planned})`) : big("–", "no planned activities this week")}</div>
         <div class="btnrow"><button class="pill" data-viewcal="${safe(k.id)}">📅 The week</button></div></div>${dutyRowsCardHtml([k], `✅ Did ${safe(k.name)} do the duties on time today?`)}`,
-    school: () => `<div class="card rp-card"><h2>🎒 School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
-        <div class="btnrow"><button class="primary" data-school="${safe(k.id)}">🎒 Open ${safe(k.name)}'s School</button></div></div>`,
-    work: () => `${kwCardHtml(k, items).replace("data-kwdetail", "data-kwsame").replace("<small>Details ›</small>", "")}
-      <div class="card"><h2>📋 Everything ${safe(k.name)} did today (${mine.length})</h2>
-      ${mine.length ? `<ul class="kw-list">${mine.map(x => { const inner = `<span class="kw-time">${x.cat === "school" || x.cat === "act" ? kwTime(x.at) : ""}</span><span class="kw-what">${safe(x.text)}</span>`;
-        return `<li>${x.open ? `<button class="kw-item" data-kwopen="${safe(x.kid)}|${safe(x.open)}">${inner}</button>` : `<div class="kw-item">${inner}</div>`}</li>`; }).join("")}</ul>` : `<p class="sc-empty">No work yet today 🙂</p>`}</div>`,
+    // (🎨 v281 Broo2a's design, picture 20: the kid's face says how the week goes, 4 coloured boxes, a blue Open button)
+    school: () => `<div class="kt9-say awl9-say"><span class="wr9-face">${charPic(k, "happy") ? `<img src="${charPic(k, "happy")}" alt="">` : safe(k.emoji)}</span><p><b>${x.sheets + x.files >= 5 ? "Busy school week!" : x.sheets + x.files ? "Good start this week!" : "A quiet school week so far."}</b></p></div>
+      <div class="card rp-card ks9"><h2><span aria-hidden="true">🎒</span> School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
+        <div class="btnrow"><button class="primary ks9-open" data-school="${safe(k.id)}"><span aria-hidden="true">🎒</span> Open ${safe(k.name)}'s School</button></div></div>`,
+    work: () => kidWork9Html(k, items, mine),
     moods: () => `${feat("diary") ? `<div class="card"><h2>📔 Moods this week</h2><div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>
       <div class="btnrow"><button class="pill" data-dyopen="${safe(k.id)}">📔 ${safe(k.name)}'s day</button></div></div>` : ""}${wishesListHtml(k.id)}`,
     tools: () => worksheetToolsHtml(k),
@@ -666,19 +698,21 @@ function kidSectionHtml(k, sec) {
 let wtWeek = false;
 function worksheetToolsHtml(k) {
   const s = schoolOf(k.id), subs = subjectList(s), c = colorsOf(k);
-  const rows = subs.map(f0 => { const f = { id: f0.id, ...f0 }, n = weakTopicsOf(k.id, f).length;
-    return `<li class="wt-row"><button class="primary wt-main" data-weakws="${safe(k.id)}|${safe(f.id)}" data-aiwait="weakws|${safe(k.id)}|${safe(f.id)}">🎯 ${safe(f.name)}
-        <small>Weak points worksheet${n ? ` · ${n} ${n === 1 ? "topic" : "topics"}` : ""}</small></button>
+  // (🎨 v281 Broo2a's design, picture 18: each subject its own pastel pill, 🎯 in a white circle on the left, a white 🧪 Test pill)
+  const WT9 = ["b", "g", "o", "y", "l", "p", "c", "r"];
+  const rows = subs.map((f0, i) => { const f = { id: f0.id, ...f0 }, n = weakTopicsOf(k.id, f).length;
+    return `<li class="wt-row"><button class="primary wt-main wt9-${WT9[i % WT9.length]}" data-weakws="${safe(k.id)}|${safe(f.id)}" data-aiwait="weakws|${safe(k.id)}|${safe(f.id)}"><span class="wt9-ic" aria-hidden="true">🎯</span><span class="wt9-t"><b>${safe(f.name)}</b>
+        <small>Weak points worksheet${n ? ` · ${n} ${n === 1 ? "topic" : "topics"}` : ""}</small></span></button>
       <button class="wt-side" data-placews="${safe(k.id)}|${safe(f.id)}" data-aiwait="placement|${safe(k.id)}|${safe(f.id)}" aria-label="${safe(f.name)} placement test">🧪 Test</button></li>`; }).join("");
   const wk = s.week, due = (s.reviewDue || [])[0];
   const week = !wtWeek ? "" : wk ? `<div class="card wt-week"><h3>📰 ${safe(wk.label || "This week")} <small>${dayMon(wk.start)} – ${dayMon(wk.end)}</small></h3>
       ${wk.subjects.map(x => `<p><b>${safe(x.subject)}:</b> ${safe(x.topics.join(", "))}</p>`).join("") || `<p class="sc-empty">No topics in this newsletter.</p>`}
       ${due ? `<p class="hint">📰 The week review comes on Friday ${dayMon(due.fri)} after school.</p>` : ""}</div>`
     : `<div class="card wt-week"><p class="sc-empty">No newsletter for this week yet.</p><div class="btnrow"><button class="primary" data-nlnudge="${safe(k.id)}">📰 Upload the newsletter</button></div></div>`;
-  return `<div class="card wt-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><h2>🛠️ Worksheet tools</h2>
-    <p class="hint">🎯 makes a ${WS_COUNT}-question worksheet on the topics ${safe(k.name)} needs to work on: the app picks them. It's in ${safe(k.name)}'s 🎒 School › Worksheets.</p>
+  return `<div class="card wt-card wt9" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><h2>Worksheet tools</h2>
+    <p class="hint wt9-hint">🎯 makes a ${WS_COUNT}-question worksheet on the topics ${safe(k.name)} needs to work on: the app picks them. It's in ${safe(k.name)}'s 🎒 School › Worksheets.</p>
     ${subs.length ? `<ul class="wt-list">${rows}</ul>` : `<p class="sc-empty">No subjects yet. Add them in 🎒 School.</p>`}
-    <div class="btnrow"><button class="wt-main" data-wtweek aria-expanded="${wtWeek}">📅 ${wtWeek ? "Hide" : "See"} week topics</button></div></div>${week}`;
+    <div class="btnrow"><button class="wt-main wt9-week" data-wtweek aria-expanded="${wtWeek}"><span aria-hidden="true">📅</span> ${wtWeek ? "Hide" : "See"} week topics</button></div></div>${week}`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-wtweek]");

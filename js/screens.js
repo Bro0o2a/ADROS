@@ -32,7 +32,7 @@ function go(name, fromHistory) {
   if (name === "school" && !isParentId(me)) schoolKid = me;   // 🎒 a kid only sees their own School page
   if (name === "school" && name !== screen) { schoolEdit = schoolEditId = null; schoolFresh = true; }
   // Remember each screen in the browser history, so Back goes to the previous screen (not out of the app)
-  if (!fromHistory && name !== screen) { try { history.pushState({ screen: name }, ""); } catch (e) {} }
+  if (!fromHistory && name !== screen) { try { history.pushState(name === "settings" && setSec ? { screen: name, sec: setSec } : { screen: name }, ""); } catch (e) {} }   // (v281: ⚙️ which Settings part was open, so Back opens that part again, not all of them)
   // 📅 Calendar opens on the last day / view / chip chosen on this device (first time: today; kids "Me", parents "Everyone").
   // Tapping "📅 Calendar" while already on it goes back to that first chip.
   if (name === "mine" && screen !== "mine") restoreMine();
@@ -278,6 +278,7 @@ window.addEventListener("popstate", e => {
       if (e.state.doc) schoolDoc = e.state.doc;
       schoolEdit = schoolEditId = null; schoolFresh = true; schoolReport = false;
     }
+    if (target === "settings") setSec = (e.state && e.state.sec) || null;   // (⚙️ only the part that was open: School, Calendar, Family …)
     go(target, true);
   };
   if (!hasDraft()) return back();

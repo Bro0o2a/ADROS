@@ -1334,10 +1334,13 @@ function benchPageHtml(kid, f) {
 function topicsSummaryHtml(kid) {
   const s = schoolOf(kid), subs = subjectList(s).filter(f => topicsOf(s, f.id).length);
   if (!subs.length) return `<p class="sc-empty">No school topics yet. They come from ⬆️ Upload topic in 🎒 School.</p>`;
+  // (🎨 v281 Broo2a's design, picture 10: a colour card per subject with its picture, white count pills, white rows with a red dot, the % and a yellow Practise)
   return subs.map(f => { const rows = topicRows(kid, s, f), n = k => rows.filter(t => t.st === k).length, red = rows.filter(t => t.st === "needs");
-    return `<div class="st-sum"><p><b>${safe(f.emoji)} ${safe(f.name)}</b> <small>⚪ ${n("new")} not practised · 🔴 ${n("needs")} needs work · 🟢 ${n("mastered")} mastered</small></p>
-      ${red.length ? `<ul class="learn-weak">${red.map(t => `<li><span>🔴 ${safe(t.title)} <small>${meanPct(t.info.results.slice(-3).map(x => x.pct))}%</small></span>
-        <button class="pill" data-learntp="${safe(kid)}|${safe(f.id)}|${safe(encodeURIComponent(t.title))}|school" data-aiwait="ltp|${safe(kid)}|${safe(t.title)}">✏️ Practise</button></li>`).join("")}</ul>` : ""}</div>`; }).join("");
+    const ic = subjectIcon3d(f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
+    return `<div class="st-sum tp9" style="--aw-bg:${col[0]};--aw-edge:${col[1]}"><p class="tp9-head"><span class="awl9-ic">${ico3d(ic)}</span><b>${safe(f.name)}</b></p>
+      <p class="tp9-chips"><span><i class="tp9-dot new"></i>${n("new")} not practised</span><span><i class="tp9-dot needs"></i>${n("needs")} needs work</span><span><i class="tp9-dot ok"></i>${n("mastered")} mastered</span></p>
+      ${red.length ? `<ul class="learn-weak tp9-list">${red.map(t => `<li><span class="tp9-t"><i class="tp9-dot needs"></i><b>${safe(t.title)}</b></span><small class="tp9-pct">${meanPct(t.info.results.slice(-3).map(x => x.pct))}%</small>
+        <button class="pill tp9-go" data-learntp="${safe(kid)}|${safe(f.id)}|${safe(encodeURIComponent(t.title))}|school" data-aiwait="ltp|${safe(kid)}|${safe(t.title)}">Practise</button></li>`).join("")}</ul>` : ""}</div>`; }).join("");
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#scr-school button");
@@ -2420,7 +2423,7 @@ function wsViewNode(w, id, s, isDad) {
   const checkCard =
     // ✅ Upload the answers → 🤖 Check
     h("div", { class: done ? "ws-donebox ai-narrow" : "card bd-card ai-narrow" },
-      done ? h("div", { class: "ws-done-h" }, h("h2", null, "Marked homework"), h("small", null, [w.subject, w.title, kidNameOf(w.kid)].filter(Boolean).join(" · ")))
+      done ? h("div", { class: "ws-done-h" }, h("h2", null, h("span", { class: "wr9-ic", "aria-hidden": "true" }, "📚"), "Marked homework"), h("small", null, [w.subject, w.title, kidNameOf(w.kid)].filter(Boolean).join(" · ")))
         : h("div", { class: "sc-head" }, h("h2", null, "✅ Finished? Check it!"), h("span", { class: "ai-status " + (files.length ? "up" : "") }, w.status)),
       done ? resultNode(w) : h("p", { class: "hint" }, files.length
         ? "The answers are uploaded. Tap ✅ Check now!"
@@ -2481,21 +2484,23 @@ function mistakesNode(w, c) {
   // (v255 Broo2a: the mistakes show straight away, one by one, like before; Done folds them away)
   if (!wsMist.show) return h("div", { class: "btnrow" }, h("button", { data: { wsact: "mistagain" } }, `❌ See the mistakes again (${wrong.length})`));
   const i = Math.min(wsMist.i, wrong.length - 1), q = wrong[i], wq = w.questions.find(x => x.number === q.number) || {}, rtl = isArabicWs(w);
-  return h("div", { class: "card mist-card" + (rtl ? " ws-rtl" : ""), dir: rtl ? "rtl" : null },
-    h("div", { class: "mist-head", dir: "ltr" }, h("b", null, q.points > 0 ? `🟡 Almost! ${i + 1} of ${wrong.length}` : `❌ Mistake ${i + 1} of ${wrong.length}`),
+  // (🎨 v281 Broo2a's design: pink card, a round red ✕ (yellow for Almost!), "Question 8" in a white pill, the why in a white box with ⭐, green Done)
+  return h("div", { class: "card mist-card wm9" + (q.points > 0 ? " wm9-part" : "") + (rtl ? " ws-rtl" : ""), dir: rtl ? "rtl" : null },
+    h("div", { class: "mist-head", dir: "ltr" }, h("span", { class: "wm9-x", "aria-hidden": "true" }, q.points > 0 ? "½" : "✕"),
+      h("b", null, q.points > 0 ? `Almost! ${i + 1} of ${wrong.length}` : `Mistake ${i + 1} of ${wrong.length}`),
       h("small", null, `Question ${q.number}${q.points > 0 && wq.points ? ` · ${num(q.points)}/${num(wq.points)}` : ""}`)),
     h("p", { class: "mist-q" }, wq.prompt || `Question ${q.number}`),
     wq.question_ar && !rtl ? h("p", { class: "ws-ar", dir: "rtl", lang: "ar" }, wq.question_ar) : null,
     wq.picture && typeof wsPicNode === "function" ? wsPicNode(wq.picture) : null,
     h("div", { class: "mist-row bad" }, h("span", null, "Your answer"), h("b", null, q.your_answer || "—")),
     h("div", { class: "mist-row ok" }, h("span", null, "Correct answer"), h("b", null, wq.answer || "—")),
-    q.explanation || q.note ? h("p", { class: "mist-why" }, "💡 " + (q.explanation || q.note)) : null,
+    q.explanation || q.note ? h("p", { class: "mist-why" }, h("span", { class: "wm9-star", "aria-hidden": "true" }, "⭐"), h("span", null, q.explanation || q.note)) : null,
     q.fixed ? h("p", { class: "ws-fixed" }, `✓ Checked by ${fixerName(q)}`)
       : isParentDevice() ? null : q.ask ? h("p", { class: "ws-fixed" }, wsAskLine(q))
       : askButtonsNode(q.number),
     h("div", { class: "btnrow", dir: "ltr" },
       i < wrong.length - 1 ? h("button", { class: "primary", data: { wsact: "mistnext" } }, `Next mistake ➡️ (${i + 2} of ${wrong.length})`) : null,
-      h("button", { data: { wsact: "mistdone" } }, "Done")));
+      h("button", { class: "wm9-done", data: { wsact: "mistdone" } }, "Done")));
 }
 // ✏️ Words to spell right (from the check notes "Spelling: wrong → right"): shown with the result; no marks were taken off
 const spellsOf = (c, tag = "Spelling") => c.questions.flatMap(q => [...String(q.note || "").replace(/->/g, "→").matchAll(new RegExp(tag + ":\\s*([^.;\\n]+)", "gi"))].flatMap(m => m[1].split(/,\s*(?=[^,]*→)/)))
@@ -2535,10 +2540,13 @@ function wsResTopNode(w, c, pct) {
   const say = !c.questions.length ? (pct >= 85 ? "Brilliant work!" : pct >= 60 ? "Good work! Keep going." : "Let's practise this together.")
     : !wrong ? "Every answer is right!" : wrong === 1 ? "One little fix and it is perfect." : pct >= 60 ? `${wrong} little fixes and it is perfect.` : "Let's fix them together, one by one.";
   const col = pct >= 70 ? "#6cc070" : pct >= 40 ? "#f2b84b" : "#ee8a7d";
-  return [h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
+  // (🎨 v281 Broo2a's design: ONE card: the ring, "Checked!" big with the %, the kid's round face on the right; a kid also gets the buddy's line)
+  const face = charPic(u, "happy") || src, tone = pct >= 70 ? "ok" : pct >= 40 ? "mid" : "low";
+  return [isParentDevice() ? null : h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
       h("p", null, `${num(c.score)} of ${num(c.max_score)}, ${name}! ${say}`)),
-    h("div", { class: "ws-ring3" }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
-      h("div", null, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!wrong ? "No mistakes at all." : isParentDevice() ? "" : "Your mistakes are below."}`)))];
+    h("div", { class: "ws-ring3 wr9-top wr9-" + tone }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
+      h("div", { class: "wr9-txt" }, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!wrong ? "No mistakes at all." : isParentDevice() ? "" : "Your mistakes are below."}`)),
+      face ? h("span", { class: "wr9-face" }, h("img", { src: face, alt: "" })) : h("span", { class: "wr9-face" }, (u && u.emoji) || "🙂"))];
 }
 // 🙋 v260 (Broo2a): on the question itself, for the kid AND the parents: who was asked to check it and when, then who checked it
 // "⏳ Waiting for Bro2a to check · asked Fri 4 Dec · 12:06 PM" → "✓ Bro2a checked Q5: right"
@@ -2562,20 +2570,27 @@ function wsAskedNode(w, c) {
   const list = c.questions.filter(q => q.ask && !q.fixed);
   if (!list.length) return null;
   const most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), parent = isParentDevice();
-  return h("div", { class: "card ws-askbox" },
-    h("b", null, parent ? (list.every(askedMe) ? `🙋 ${kidNameOf(w.kid)} asks you to check` : `🙋 ${kidNameOf(w.kid)} asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)
-      : `🙋 You asked ${[...new Set(list.map(askNames))].join(" and ")} to check`),
+  // (🎨 v281 Broo2a's design: a yellow card, the kid's round face + 🤝 + the line, each question in a white box with a Q tag,
+  //  then a green ✓ Mark right, the part marks, a pink ✕ Keep it wrong)
+  const ku = userById(w.kid), face = charPic(ku, "happy");
+  return h("div", { class: "card ws-askbox wa9" },
+    h("div", { class: "wa9-head" }, h("span", { class: "wr9-face wa9-face" }, face ? h("img", { src: face, alt: "" }) : (ku && ku.emoji) || "🙂"),
+      h("span", { class: "wa9-hand", "aria-hidden": "true" }, "🤝"),
+      h("b", null, parent ? (list.every(askedMe) ? `${kidNameOf(w.kid)} asks you to check` : `${kidNameOf(w.kid)} asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)
+        : `You asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)),
     list.map(q => { const wq = w.questions.find(x => x.number === q.number) || {}, t = String(wq.prompt || `Question ${q.number}`);
       return h("div", { class: "ws-askq" },
-        h("p", null, h("b", null, `Q${q.number} `), t.length > 140 ? t.slice(0, 138) + "…" : t),
-        h("small", null, `Answer: ${q.your_answer || "—"} · Key: ${wq.answer || "—"}`),
-        parent ? (askedMe(q) ? h("div", { class: "btnrow" },
-            h("button", { class: "pill", data: { wsqfix: `${q.number}|right` } }, "✓ Mark right"),
+        h("div", { class: "wa9-q" }, h("p", null, h("b", { class: "wa9-tag" }, `Q${q.number}`), " ", t.length > 140 ? t.slice(0, 138) + "…" : t),
+          h("small", null, `Answer: ${q.your_answer || "—"} · Key: ${wq.answer || "—"}`)),
+        parent ? (askedMe(q) ? h("div", { class: "btnrow wa9-btns" },
+            h("button", { class: "pill wa9-right", data: { wsqfix: `${q.number}|right` } }, "✓ Mark right"),
             partMarksNode(q, most[q.number]),
-            h("button", { class: "pill", data: { wsqfix: `${q.number}|wrong` } }, "✕ Keep it wrong"))
+            h("button", { class: "pill wa9-wrong", data: { wsqfix: `${q.number}|wrong` } }, "✕ Keep it wrong"))
           : h("small", null, `${askNames(q)} will check this.`))
         : h("small", null, wsAskLine(q))); }));
 }
+// 🎨 v281 a note card: colour, a picture on the left, the text
+const wr9Note = (tone, ic, text) => h("div", { class: "ai-note wr9-note wr9-" + tone }, h("span", { class: "wr9-ic", "aria-hidden": "true" }, ic), h("p", null, text));
 // The score big, the notes, then the mistakes one by one (parents: "See all answers" for ✓ / ✗ on every question)
 function resultNode(w) {
   const c = w.check, most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), pct = Math.round(c.score / c.max_score * 100), parent = isParentDevice();
@@ -2583,19 +2598,20 @@ function resultNode(w) {
   // (v255 Broo2a's order: 1 the result · 2 the notes · 3 every checked question · 4 the mistakes one by one · 5 the questions the kid asked a parent to check)
   return h("div", { class: "ws-res3" },
     wsResTopNode(w, c, pct),
-    c.overall_note ? h("p", { class: "ai-note" }, c.overall_note) : null,
+    // (🎨 v281 Broo2a's design: each note its own colour card with a picture on the left)
+    c.overall_note ? wr9Note("blue", "🎉", c.overall_note) : null,
     levelUpNode(w, pct),
     c.dadNote ? h("p", { class: "ai-note dad" }, `${userById(DAD).emoji} ${dadName()}: ${c.dadNote}`) : null,
-    c.strong_points && c.strong_points.length ? h("p", { class: "ai-note" }, "Strong: " + c.strong_points.join(" · ")) : null,
-    c.weak_points && c.weak_points.length ? h("p", { class: "ai-note" }, "Practise: " + c.weak_points.join(" · ")) : null,
-    c.coach_tip ? h("p", { class: "ai-note" }, "Coach tip: " + c.coach_tip) : null,
+    c.strong_points && c.strong_points.length ? wr9Note("green", "⭐", "Strong: " + c.strong_points.join(" · ")) : null,
+    c.weak_points && c.weak_points.length ? wr9Note("pink", "💪", "Practise: " + c.weak_points.join(" · ")) : null,
+    c.coach_tip ? wr9Note("yellow", "🎯", "Coach tip: " + c.coach_tip) : null,
     spellingNode(c),
     // (v274 Broo2a: no ✓ / ✕ question list for parents: "See all answers" has every question with its buttons;
     //  a parent's mistakes are at the top of the page)
     c.questions.length && !parent ? wsAnsListNode(w, c) : null,
     c.questions.length && !parent ? mistakesNode(w, c) : null,
     parent ? null : wsAskedNode(w, c),
-    parent && c.questions.length ? h("div", { class: "btnrow" }, h("button", { data: { wsact: "allans" }, "aria-expanded": String(wsAllAns) }, wsAllAns ? "Hide all answers" : "📋 See all answers")) : null,
+    parent && c.questions.length ? h("div", { class: "btnrow" }, h("button", { class: "wr9-all", data: { wsact: "allans" }, "aria-expanded": String(wsAllAns) }, h("span", { class: "wr9-ic", "aria-hidden": "true" }, "📚"), wsAllAns ? "Hide all answers" : "See all answers")) : null,
     fixedNode(c),
     parent && wsAllAns && c.questions.length ? h("ul", { class: "list" }, c.questions.map(q => h("li", { class: q.ask && !q.fixed ? "ws-asked" : null },
       h("span", { class: "ai-mk " + (q.correct ? "ok" : "no"), "aria-label": q.correct ? "Right" : q.points > 0 ? "Part marks" : "Not right yet" }, q.correct ? "✓" : q.points > 0 ? "🟡" : "✗"),
@@ -3185,17 +3201,18 @@ function schoolGapsHtml(s, isDad, u) {
   const best = scored.length ? scored[scored.length - 1] : null, wName = weak && (weak.needs.length ? topicShort(weak.needs[0].title) : weak.f.name);
   const say = [weak ? `<b>${safe(wName)} ${/s$/i.test(wName) && !/ss$/i.test(wName) ? "need" : "needs"} a little help</b>` : `<b>No gaps found so far</b>`,
     best && best !== weak ? `${safe(best.f.name)} is going great 🌟` : scored.length ? "" : `A few worksheets first, then I can tell you more.`].filter(Boolean).join("<br>");
-  const pic = charPic(u, "think") || charPic(u);
-  const hero = `<div class="cg-hero"><span class="cg-pic">${SPARKLES}${pic ? `<img src="${pic}" alt="">` : `<span class="cg-emo">${safe(u.emoji)}</span>`}</span><p class="cg-bub">${say}</p></div>`;
-  const card = x => { const [label, cls] = GAP_CHIP[x.st], n = x.needs.length + x.missed.length;
-    return `<button type="button" class="cg-row" data-cgsub="${safe(x.f.id)}"><span class="cg-top"><b>${safe(x.f.name)}</b><span class="cg-chip ${cls}">${label}</span></span>
+  // (🎨 v281 Broo2a's design, picture 4: the kid's round face + a white bubble; each subject a soft colour card with its picture and a 3D chip)
+  const pic = charPic(u, "happy") || charPic(u);
+  const hero = `<div class="awl9-say cg9-say"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(u.emoji)}</span><p class="cg9-bub">${say}</p></div>`;
+  const card = x => { const [label, cls] = GAP_CHIP[x.st], n = x.needs.length + x.missed.length, ic = subjectIcon3d(x.f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
+    return `<button type="button" class="cg-row cg9-row" style="--aw-bg:${col[0]};--aw-edge:${col[1]}" data-cgsub="${safe(x.f.id)}"><span class="cg-top"><span class="awl9-ic">${ico3d(ic)}</span><b>${safe(x.f.name)}</b><span class="cg-chip ${cls}">${label}</span></span>
       <span class="cg-bar ${cls}"><i style="width:${Math.max(4, x.bar)}%"></i></span>
       <small>${x.avg != null ? `Average ${x.avg}%` : `${x.rows.length} ${x.rows.length === 1 ? "topic" : "topics"}`}${n ? ` · ${n} to practise` : ""}</small></button>`; };
   const low = x => x.rows.filter(t => t.info.results.length && t.st !== "mastered").sort((a, b) => meanPct(a.info.results.slice(-3).map(r => r.pct)) - meanPct(b.info.results.slice(-3).map(r => r.pct))).map(t => t.title);
   const pickT = weak ? (weak.needs.length ? weak.needs.map(t => t.title) : weak.missed.length ? weak.missed : low(weak)).slice(0, 3) : [];
   const sugg = weak && pickT.length ? `<div class="cg-sug"><span class="cg-sh">Suggested this week</span>
       <p><b>${safe(weak.f.name)}: ${safe(pickT.map(topicShort).join(", "))}</b></p><small>3 short worksheets this week</small></div>` : "";
-  return `<div class="cg-page">${hero}<h3 class="cg-h">Topics</h3><div class="cg-list">${list.map(card).join("")}</div>${sugg}
+  return `<div class="cg-page cg9">${hero}<h3 class="cg-h">Topics</h3><div class="cg-list">${list.map(card).join("")}</div>${sugg}
     <p class="hint cg-tip">Tap a subject to see each topic next to the official curriculum.</p></div>`;
 }
 document.addEventListener("click", e => {

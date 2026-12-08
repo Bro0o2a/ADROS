@@ -338,19 +338,25 @@ function schoolAllWsHtml(s) {
   if (awFilter !== "all" && awFilter !== "todo" && !subs.some(([k]) => k === awFilter)) awFilter = "all";
   const list = all.filter(x => awFilter === "all" || (awFilter === "todo" ? !x.checked : subOf(x) === awFilter));
   const checked = list.filter(x => x.checked), avg = checked.length ? Math.round(checked.reduce((n, x) => n + x.pct, 0) / checked.length) : null;
-  const chip = (v, label) => `<button class="chip ${awFilter === v ? "on" : ""}" data-awfilter="${safe(v)}" aria-pressed="${awFilter === v}">${label}</button>`;
+  // (🎨 v281 Broo2a's design, picture 3: big title, the kid's face saying how many + the average, chips with the subject pictures,
+  //  one soft colour card per worksheet: subject picture · "Math · title" · its topics · date, kind and mark pills)
+  const subPic = name => ico3d(subjectIcon3d(name), "awl9-sic");
+  const chip = (v, label) => `<button class="chip awl9-chip ${awFilter === v ? "on" : ""}" data-awfilter="${safe(v)}" aria-pressed="${awFilter === v}">${label}</button>`;
   const rows = list.map(x => {
-    const what = [x.topics.length ? x.topics.join(", ") : "", x.date ? shortDate(x.date) : "", x.kind].filter(Boolean).join(" · ");
-    const score = x.checked ? `<span class="ai-status lv-${awLevel(x.pct)}">${num(x.score)}/${num(x.total)} · ${x.pct}%</span>` : `<span class="ai-status">⏳ Not checked yet</span>`;
-    const inner = `<span class="e">${safe(subjectEmoji(s, x.subject) || "📝")}</span>
-      <span class="what">${x.subject ? `<b>${safe(x.subject)}</b> · ` : ""}${safe(x.title)}<small>${safe(what)}${x.open ? "" : x.hidden ? " · 🙈 deleted (still saved)" : " · (the worksheet itself isn't here any more: its score is kept)"}</small></span>${score}`;
+    const col = SUBJ_TILE_COL[subjectIcon3d(x.subject)] || ["#fbefdc", "#e9cfa6"], kind = String(x.kind || "").replace(/^[^A-Za-z0-9]+/, "");
+    const score = x.checked ? `<span class="awl9-st lv-${awLevel(x.pct)}">${num(x.score)}/${num(x.total)} · ${x.pct}%</span>` : `<span class="awl9-st todo"><span aria-hidden="true">⏳</span> Not checked yet</span>`;
+    const inner = `<span class="awl9-top"><span class="awl9-ic">${subPic(x.subject)}</span>
+      <span class="what"><b>${x.subject ? `${safe(x.subject)} · ` : ""}${safe(x.title)}</b>${x.topics.length ? `<small>${safe(x.topics.join(", "))}</small>` : ""}${x.open ? "" : `<small>${x.hidden ? "🙈 deleted (still saved)" : "(the worksheet itself isn't here any more: its score is kept)"}</small>`}</span></span>
+      <span class="awl9-pills">${x.date ? `<span class="awl9-pill">${safe(shortDate(x.date))}</span>` : ""}${kind ? `<span class="awl9-pill awl9-kind">${safe(kind)}</span>` : ""}${score}</span>`;
     const back = x.hidden && isDadNow() ? `<button class="chip aw-back" data-wsback="${safe(x.id)}">♻️ Bring back</button>` : "";
-    return `<li>${x.open ? `<button class="bd-file aw-row" data-aiopen="worksheet|${safe(x.id)}">${inner}</button>` : `<div class="bd-file aw-row">${inner}${back}</div>`}</li>`;
+    const st = `style="--aw-bg:${col[0]};--aw-edge:${col[1]}"`;
+    return `<li>${x.open ? `<button class="bd-file aw-row awl9-row" ${st} data-aiopen="worksheet|${safe(x.id)}">${inner}</button>` : `<div class="bd-file aw-row awl9-row" ${st}>${inner}${back}</div>`}</li>`;
   }).join("");
-  return `<div class="card bd-card aw-card"><h2>📝 All the worksheets ${safe(u.name)} did</h2>
-    <div class="chips aw-chips">${chip("all", "All")}${subs.map(([k, name]) => chip(k, `${safe(subjectEmoji(s, name) || "📘")} ${safe(name)}`)).join("")}${chip("todo", "⏳ Not checked")}</div>
-    <p class="aw-sum">${list.length} ${list.length === 1 ? "worksheet" : "worksheets"}${avg != null ? ` · average ${avg}%` : ""}</p>
-    ${list.length ? `<ul class="list aw-list">${rows}</ul>` : `<p class="sc-empty">${all.length ? "None here." : "No worksheets yet."}</p>`}</div>`;
+  const face = charPic(u, "happy");
+  return `<div class="awl9"><h2 class="awl9-title">All the worksheets ${safe(u.name)} did</h2>
+    <div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${list.length} ${list.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>
+    <div class="chips aw-chips awl9-chips">${chip("all", "All")}${subs.map(([k, name]) => chip(k, `${subPic(name)} ${safe(name)}`)).join("")}${chip("todo", `<span aria-hidden="true">⏳</span> Not checked`)}</div>
+    ${list.length ? `<ul class="list aw-list awl9-list">${rows}</ul>` : `<p class="sc-empty">${all.length ? "None here." : "No worksheets yet."}</p>`}</div>`;
 }
 // ---------- ⏳ WAITING: answers not checked yet, and older asks a kid's device saved before kids could ask 🤖 themselves ----------
 async function doRequest(id) {
@@ -780,7 +786,7 @@ function schoolSubjectHtml(s, isDad, u) {
   if (!stSec) return html + subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns);
   if (stSec === "bench") return levelBannerHtml() + benchPageHtml(schoolKid, f);   // 📊 (its own head with ‹ Curriculum match)
   const t = secs.find(x => x.id === stSec);
-  if (stSec !== "curr") html += `<div class="ks-top" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;   // (🎨 v274 Curriculum match: its own headings)
+  if (stSec !== "curr") html += `<div class="ks-top ks-${stSec}" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;   // (🎨 v274 Curriculum match: its own headings)
   if (stSec === "marks") return html + myMarksHtml(s, f, u);
   if (stSec === "ws") { const opts = wsWordsHtml(schoolKid, f.name) + translateToggleHtml(schoolKid, f.name);   // (🎨 v236 the options in one tidy card)
     return html + wsPickHtml(schoolKid, f.name) + (opts ? `<div class="ws-opts3"><h3>Worksheet options</h3>${opts}</div>` : "") + wsGroupedHtml(s, all); }
@@ -795,9 +801,10 @@ function schoolSubjectHtml(s, isDad, u) {
   }
   // 🗂️ More: the older parts
   const fid = safe(f.id), checked = checkedOf(schoolKid, f.name);
-  html += `<div class="sc-subrow">${[["marks", "📊 Marks"], ["reviews", "⭐ Reviews"], ["reports", "📄 Reports"]]
-      .map(([v, label]) => `<button class="pill" data-scgo="${v}|${fid}">${label}</button>`).join("")}
-    <button class="pill" data-scprof="${safe(schoolKid)}|info">🏫 School info</button><button class="pill" data-scprof="${safe(schoolKid)}">👤 Profile</button></div>`;
+  // (🎨 v281 Broo2a's design, picture 7: coloured 3D pills)
+  html += `<div class="sc-subrow sp9">${[["marks", "📊", "Marks", "g"], ["reviews", "⭐", "Reviews", "y"], ["reports", "📚", "Reports", "b"]]
+      .map(([v, e, label, t]) => `<button class="pill sp9-${t}" data-scgo="${v}|${fid}"><span aria-hidden="true">${e}</span> ${label}</button>`).join("")}
+    <button class="pill sp9-l" data-scprof="${safe(schoolKid)}|info"><span aria-hidden="true">🎒</span> School info</button><button class="pill sp9-p" data-scprof="${safe(schoolKid)}"><span aria-hidden="true">😄</span> Profile</button></div>`;
   if (isDad && !isKidDevice() && checked.length) html += aiMount(() => parentExtrasNode(s, checked));   // (🦉 the coach's tip, "By part")
   return html + subjectOlderHtml(s, f, c, isDad);
 }
@@ -913,8 +920,9 @@ function myMarksHtml(s, f, u) {
     : tr.kind === "down" ? [`Down ${-tr.diff}%. Let's practise ${needs[0] ? safe(topicShort(needs[0].t.title)) : "a little more"} together!`, "point"]
     : [`Steady, ${name}! A little practice every week makes it grow.`, "think"];
   const pic = charPic(u, say[1]);
-  const chart = `<div class="card sj7-card"><div class="sj7-ch"><h2>My progress</h2><small>Last 8 weeks</small></div>${sparkSvg(wk, tr.col, true) || `<p class="sc-empty">No marks yet.</p>`}
-    <div class="sj7-say">${pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${say[0]}</p></div>
+  // (🎨 v281 Broo2a's design, picture 5: the chart in a white box, the kid's round face, coloured 3D number boxes)
+  const chart = `<div class="card sj7-card sm9"><div class="sj7-ch"><h2>My progress</h2><small>Last 8 weeks</small></div><div class="sm9-chart">${sparkSvg(wk, tr.col, true) || `<p class="sc-empty">No marks yet.</p>`}</div>
+    <div class="sj7-say">${pic ? `<span class="wr9-face"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${say[0]}</p></div>
     <div class="sj7-nums"><span><b>${checked.length}</b>checked</span><span><b>${good.length}/${rows.length}</b>topics mastered</span><span><b>${lv ? `${lv}/10` : "–"}</b>level</span></div></div>`;
   const great = good.length ? `<div class="card sj7-great"><h2>Great at</h2><div class="sj7-chips">${good.slice(0, 6).map(t => `<span>${safe(topicShort(t.title))}</span>`).join("")}${good.length > 6 ? `<span>+${good.length - 6} more</span>` : ""}</div></div>` : "";
   const prac = needs.length ? `<div class="card sj7-prac"><h2>Let's practise</h2>${needs.map(x => `<div class="sj7-bar"><div><b>${safe(topicShort(x.t.title))}</b><i>${x.p}%</i></div><span><em style="width:${Math.max(4, x.p)}%"></em></span></div>`).join("")}</div>` : "";
@@ -1001,12 +1009,14 @@ function parentExtrasNode(s, list) {
     parts.get(k).list.push(w);
   });
   return h("div", { class: "sc-ov sc-parent" },
-    tip ? h("div", { class: "card bd-card sc-tip" }, h("h2", null, "🦉 Coach's tip"), h("p", null, tip.check.coach_tip),
-      h("small", null, `${shortDate(tip.check.at)} · ${partOf(tip, s)}`)) : null,
-    h("div", { class: "card bd-card" }, h("h2", null, "By part"), [...parts.values()].map(p => {
+    // (🎨 v281 Broo2a's design, picture 7: a yellow Coach's tip card with the kid's round face and the tip in a white box; "By part" green with white rows)
+    tip ? h("div", { class: "card bd-card sc-tip ct9" }, h("div", { class: "ct9-head" }, charPic(userById(schoolKid), "happy") ? h("span", { class: "wr9-face" }, h("img", { src: charPic(userById(schoolKid), "happy"), alt: "" })) : null, h("h2", null, "Coach's tip")),
+      h("p", { class: "ct9-box" }, tip.check.coach_tip),
+      h("small", { class: "ct9-when" }, h("span", { "aria-hidden": "true" }, "📅"), ` ${shortDate(tip.check.at)} · ${partOf(tip, s)}`)) : null,
+    h("div", { class: "card bd-card bp9" }, h("h2", null, "By part"), [...parts.values()].map(p => {
       const a = avgPct(p.list);
       return h("div", { class: "bd-avgrow" }, h("div", { class: "bd-avgtop" }, h("b", null, p.name),
-        h("span", null, h("b", { class: "lv-" + pctLevel(a) }, a + "%"), " ", h("small", null, `(${p.list.length})`))), pctBarNode(a));
+        h("span", null, h("b", { class: "lv-" + pctLevel(a) }, a + "%"), " ", h("small", { class: "bp9-n" }, String(p.list.length)))), pctBarNode(a));
     })));
 }
 
@@ -1185,7 +1195,9 @@ function schoolReviewsHtml(s, isDad, u) {
       ${isDad ? `<span>${itemBtns("review", w)}</span>` : ""}</div>
       <div class="sc-rates">${REVIEW_PARTS.map(([k, label]) => `<span>${label} ${starsHtml(x[k])}</span>`).join("")}</div>
       ${x.note ? `<p>${safe(x.note)}</p>` : ""}</div>`;
-  let html = `<div class="sc-grid"><div class="card bd-card"><div class="sc-head"><h2>⭐ This week</h2>${isDad && !open ? `<button class="edit" data-scedit="review">${r ? "✏️ Change" : "➕ Add"}</button>` : ""}</div>`;
+  // (🎨 v281 Broo2a's design, picture 6: a peach "This week" card with a green + Add, the kid's big round face when there's no review,
+  //  then 4 coloured 3D point boxes)
+  let html = `<div class="sc-grid rv9"><div class="card bd-card rv9-week"><div class="sc-head"><h2>This week</h2>${isDad && !open ? `<button class="edit rv9-add" data-scedit="review">${r ? "✏️ Change" : "+ Add"}</button>` : ""}</div>`;
   if (open) {
     const x = schoolEditId ? s.reviews[schoolEditId] || {} : r || {};
     html += `<div class="sc-form">
@@ -1197,10 +1209,11 @@ function schoolReviewsHtml(s, isDad, u) {
       <textarea id="scrNote" rows="3" maxlength="600" placeholder="Great week! Keep reading every day.">${safe(x.note || "")}</textarea>
       ${scButtons("review", true)}</div>`;
   }
-  html += r ? review(week, r) : `<p class="sc-empty">No review for this week yet.</p>`;
-  html += `</div><div class="card bd-card"><h2>🏆 Points this week</h2>
-    <div class="bd-points"><div><b>${acts}</b><small>📅 Activities</small></div><div><b>${habits}</b><small>⭐ Habits</small></div>
-      <div><b>${hw}</b><small>📝 Homework</small></div><div class="total"><b>${acts + habits + hw}</b><small>Total</small></div></div></div></div>`;
+  const face = charPic(u, "happy");
+  html += r ? review(week, r) : `<div class="rv9-none">${face ? `<span class="wr9-face"><img src="${face}" alt=""></span>` : ""}<p>No review for this week yet.</p></div>`;
+  html += `</div><div class="card bd-card rv9-pts"><h2>Points this week</h2>
+    <div class="bd-points"><div class="rv9-b"><b>${acts}</b><small>📅 Activities</small></div><div class="rv9-y"><b>${habits}</b><small>⭐ Habits</small></div>
+      <div class="rv9-g"><b>${hw}</b><small>📝 Homework</small></div><div class="total rv9-p"><b>${acts + habits + hw}</b><small>🏆 Total</small></div></div></div></div>`;
   return html + `<div class="card bd-card" style="margin-top:18px"><h2>Past weeks</h2>${past.length ? past.map(([w, x]) => review(w, x)).join("") : `<p class="sc-empty">No past reviews yet.</p>`}</div>`;
 }
 

@@ -5999,3 +5999,398 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 .mf9-pill, .mf9-pick.small { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 4px 6px; border: 0; border-radius: 999px; background: #f3ece2; box-shadow: 0 2px 0 #e2d6c4; color: #5b4532; font: 800 11px/1.15 Nunito, sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.1px; cursor: pointer; }
 .mf9-pick:focus-within { outline: 3px solid #2f7a3d55; outline-offset: 2px; }
 .mf9-pills > [data-ccextra] { flex-grow: 1.35; } .mf9-pills > [data-ccdel] { flex-grow: .8; } .mf9-pill { padding: 4px 3px; }
+
+/* ⭐ v281 Good habits in Broo2a's design (picture 14): yellow "0 / 16 today" pill + one bar per habit, blue Prayers and
+   Drink water boxes with big round ticks (orange ring, orange when done, grey with a lock before its time), round habit pictures */
+.hb-card.hb9 { background: #fffdf8; border-radius: 28px; padding: 18px 16px 16px; }
+#scr-kid .hb-card.hb9 .hb-top h2 { display: none; }
+#scr-kid .hb-card.hb9 .ph-change { display: none; }
+.hb9 .hb-top { display: block; }
+.hb9-prog { display: flex; align-items: center; gap: 12px; margin: 2px 0 6px; }
+.hb9 .hb9-pill { flex: none; padding: 6px 18px; border-radius: 999px; background: linear-gradient(180deg, #ffd968, #f6c135); color: #5a3a0e;
+  font: 800 20px/1.2 Fredoka, Nunito, sans-serif; box-shadow: 0 4px 0 #d9a11c; white-space: nowrap; }
+.hb9-bars { flex: 1; display: flex; gap: 4px; min-width: 0; }
+.hb9-bars i { flex: 1; height: 9px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1.5px #efe3d2; }
+.hb9-bars i.on { background: #f39a45; box-shadow: none; }
+.hb9 .hb-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; margin: 14px 0; }
+.hb9 .hb-nav b { text-align: center; font: 700 19px/1.2 Fredoka, Nunito, sans-serif; color: #4a2f18; }
+.hb9 .hb-nav button { width: auto !important; min-width: 0; min-height: 40px; padding: 0 14px !important; border-radius: 999px !important; background: #fff;
+  border: none; box-shadow: 0 3px 0 #eadfcf; font: 700 16px/1 Fredoka, Nunito, sans-serif; color: #4a2f18; }
+.hb9 .hb-nav button:disabled { background: #efe7dc; box-shadow: none; color: #b5a796; opacity: 1; }
+.hb9 .hb-nav .hb-look { grid-column: 1 / -1; text-align: center; }
+.hb9 .hb-rows { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.hb9 .hb-row.multi { display: block; padding: 14px 14px 16px; border: none; border-radius: 22px; background: linear-gradient(180deg, #e6effd, #d5e4f8); box-shadow: 0 5px 0 #b3cbea; }
+.hb9 .hb-row.multi.hb9-water { background: linear-gradient(180deg, #e3f2fb, #cfe6f5); box-shadow: 0 5px 0 #a8cde6; }
+.hb9 .hb-row.multi .hb-emoji { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; vertical-align: middle; margin-right: 8px; overflow: hidden; }
+.hb9 .hb-row.multi .hb-emoji img { width: 32px; height: 32px; object-fit: contain; }
+.hb9 .hb-row.multi .hb-name { font: 600 20px/1.2 Fredoka, Nunito, sans-serif; color: #4a2f18; vertical-align: middle; }
+.hb9 .hb-parts { display: flex; flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
+.hb9 .hb9-pray .hb-parts { justify-content: space-between; }
+.hb9 .hb-part { gap: 5px; flex: 1; }
+.hb9 .hb-part small { font: 700 14px/1 Fredoka, Nunito, sans-serif; color: #7a5a3c; }
+.hb9 .k-check.hb-check { width: 48px !important; height: 48px !important; border-radius: 50% !important; background: #fff !important; border: 4px solid #f4a057 !important;
+  box-shadow: 0 3px 0 rgba(120, 80, 40, .12) !important; color: #fff !important; font: 900 22px/1 Nunito, sans-serif; display: grid; place-items: center; padding: 0; }
+.hb9 .k-check.hb-check.on { background: linear-gradient(180deg, #ffb46c, #f08a38) !important; border-color: #f08a38 !important; box-shadow: 0 3px 0 #c96a22 !important; }
+.hb9 .k-check.hb-check.time-lock { background: linear-gradient(180deg, #e2dfdb, #cfcbc6) !important; border-color: #cfcbc6 !important; color: #8c857e !important; box-shadow: 0 3px 0 #b4aea7 !important; }
+.hb9 .hb9-lock { width: 22px; height: 22px; }
+.hb9 .hb9-water .k-check.hb-check .e { font-size: 22px; }
+.hb9 .hb9-water .k-check.hb-check.on .e { filter: brightness(1.15); }
+.hb9 .pic-grid { grid-template-columns: repeat(4, 1fr); gap: 16px 6px; margin-top: 20px; }
+.hb9 .pic-dot { width: 70px; height: 70px; background: #fff; border: 5px solid #f2e4d1; box-shadow: 0 4px 0 #e7d8c3; }
+.hb9 .pic-dot .e .hb-pic { width: 46px; height: 46px; }
+.hb9 .pic-btn.on .pic-dot { background: #fff1e2; border-color: #f08a38; box-shadow: 0 4px 0 #c96a22; }
+.hb9 .pic-btn small { font: 600 14px/1.2 Fredoka, Nunito, sans-serif; color: #6b4a2b; }
+@media (max-width: 370px) {
+  .hb9 .k-check.hb-check { width: 42px !important; height: 42px !important; }
+  .hb9 .pic-dot { width: 62px; height: 62px; }
+  .hb9 .pic-dot .e .hb-pic { width: 40px; height: 40px; }
+  .hb9 .pic-btn small { font-size: 12.5px; }
+}
+.hb9 .hb-row.multi { box-sizing: border-box; width: 100%; }
+.hb9-bars i { display: block; min-width: 0; width: auto; font-style: normal; }
+.hb9 .hb-row.multi { min-width: 0; }
+.hb9 .hb9-water .hb-parts { gap: 6px; justify-content: space-between; }
+.hb9 .hb9-water .k-check.hb-check { flex: 0 1 48px; width: auto !important; height: auto !important; aspect-ratio: 1; min-width: 0 !important; }
+.hb9 .hb9-pray .hb-part { min-width: 0; }
+.hb9-bars { gap: 3px; }
+
+/* ✅ v281 Checked worksheet in Broo2a's design (picture 1): one green card (ring · Checked! · round face), colour note cards with a
+   picture on the left and a thick bottom edge, a yellow "See all answers" button */
+.ws-ring3.wr9-top { gap: 16px; padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #f6fbf2, #e6f4dc); box-shadow: 0 6px 0 #b5d9a2; }
+.ws-ring3.wr9-mid { background: linear-gradient(180deg, #fffaf0, #fdf0cf); box-shadow: 0 6px 0 #eccd84; }
+.ws-ring3.wr9-low { background: linear-gradient(180deg, #fff6f4, #fde3df); box-shadow: 0 6px 0 #f0b7ae; }
+.wr9-top .ws-ring { width: 92px; height: 92px; }
+.wr9-top .ws-ring b { width: 68px; height: 68px; font: 700 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wr9-top .wr9-txt { flex: 1; min-width: 0; }
+.ws-ring3.wr9-top .wr9-txt b { font: 600 32px/1.1 Fredoka, Nunito, sans-serif; color: #2f6b2c; }
+.ws-ring3.wr9-mid .wr9-txt b { color: #8a5a0c; } .ws-ring3.wr9-low .wr9-txt b { color: #a8443a; }
+.ws-ring3.wr9-top .wr9-txt small { font: 600 18px/1.3 Fredoka, Nunito, sans-serif; color: #4f7f45; }
+.wr9-face { flex: none; width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 4px solid #fff; box-shadow: 0 4px 0 #dcd3c5; overflow: hidden; display: grid; place-items: center; font-size: 40px; }
+.wr9-face img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.ai-note.wr9-note { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 16px 16px 18px; border: none; border-radius: 26px; font: 600 17px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wr9-note p { margin: 0; flex: 1; min-width: 0; }
+.wr9-ic { flex: none; font-size: 30px; line-height: 1; width: 40px; text-align: center; }
+.wr9-note.wr9-blue { background: linear-gradient(180deg, #e8f0fd, #d4e3f9); box-shadow: 0 6px 0 #a9c4ea; }
+.wr9-note.wr9-green { background: linear-gradient(180deg, #e9f6e1, #d4edc6); box-shadow: 0 6px 0 #a8d197; }
+.wr9-note.wr9-yellow { background: linear-gradient(180deg, #fff6d9, #feeaa9); box-shadow: 0 6px 0 #e2c15c; }
+.wr9-note.wr9-pink { background: linear-gradient(180deg, #fdeef0, #fbdbe0); box-shadow: 0 6px 0 #eeb0bb; }
+button.wr9-all { display: inline-flex; align-items: center; gap: 12px; min-height: 58px; padding: 0 26px 0 18px; border: none; border-radius: 999px;
+  background: linear-gradient(180deg, #ffe39a, #fbcf6a); box-shadow: 0 6px 0 #ddae3f; font: 600 20px/1 Fredoka, Nunito, sans-serif; color: #4a2f18; }
+button.wr9-all .wr9-ic { width: auto; font-size: 28px; }
+.ai-note.wr9-note { font-weight: 500; }
+.ws-res3 > .ai-note.ws-lvl-tip { margin: 0; padding: 16px; border-radius: 26px; background: linear-gradient(180deg, #fff1e3, #fde0c4); box-shadow: 0 6px 0 #edbd8c; font: 500 17px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+
+/* 🙋 v281 "asks you to check" + ❌ mistake card in Broo2a's design (picture 2) */
+.ws-askbox.wa9 { gap: 14px; padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #fff6d8, #fde9a8); box-shadow: 0 6px 0 #e3c46a; }
+.wa9-head { display: flex; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 2.5px dashed #e8c96a; }
+.wa9-head b { flex: 1; font: 500 21px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wr9-face.wa9-face { width: 66px; height: 66px; }
+.wa9-hand { font-size: 30px; flex: none; }
+.ws-askbox.wa9 .ws-askq { border: none; padding: 0; font-weight: 500; }
+.wa9-q { background: #fff; border: 2px solid #f5df9a; border-radius: 20px; padding: 12px 14px; }
+.wa9-q p { margin: 0 0 6px !important; font: 500 19px/1.35 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wa9-tag { display: inline-block; padding: 1px 8px; border-radius: 8px; background: #fbdc85; font-weight: 500; }
+.wa9-q small { font: 500 15px Fredoka, Nunito, sans-serif !important; color: #7a6656 !important; }
+.wa9-btns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 14px !important; margin-top: 14px !important; }
+.wa9-btns .pill.wa9-right, .wa9-btns .pill.wa9-wrong { min-height: 52px; padding: 0 24px; border: none; border-radius: 999px; font: 500 20px/1 Fredoka, Nunito, sans-serif; }
+.wa9-btns .pill.wa9-right { background: linear-gradient(180deg, #8fd98a, #5cbf62); color: #fff; box-shadow: 0 5px 0 #3f9748; }
+.wa9-btns .pill.wa9-wrong { background: linear-gradient(180deg, #fdd0d3, #f8aab0); color: #4a2f18; box-shadow: 0 5px 0 #d97a83; }
+.wa9-btns .ws-partrow { margin: 0; gap: 8px; font: 500 15px Fredoka, Nunito, sans-serif; color: #7a5a3c; }
+.wa9-btns .ws-partrow .pill { min-width: 52px; min-height: 46px; border: none; border-radius: 999px; background: #fff; box-shadow: 0 4px 0 #e2c15c; font: 500 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wa9-btns .ws-partrow .pill.on { background: #fbdc85; color: #3b2a1e; }
+.mist-card.wm9 { padding: 18px 16px; border-radius: 28px; border: none; background: linear-gradient(180deg, #fff0f0, #fde2e2); box-shadow: 0 6px 0 #eebcbc; }
+.wm9 .mist-head { align-items: center; justify-content: flex-start; gap: 10px; }
+.wm9 .mist-head b { flex: 1; font: 500 23px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9 .mist-head small { padding: 6px 14px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #ecd6d0; font: 500 15px Fredoka, Nunito, sans-serif; color: #5a3d6b; white-space: nowrap; }
+.wm9-x { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #f26468; border: 3px solid #fff; color: #fff; font: 900 20px/1 Nunito, sans-serif; box-shadow: 0 2px 4px rgba(0,0,0,.12); }
+.wm9-part .wm9-x { background: #f6b93b; }
+.wm9 .mist-q { margin: 14px 0 12px; font: 500 19px/1.35 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9 .mist-row { align-items: center; margin: 0 0 10px; padding: 14px 16px; border-radius: 18px; font: 500 19px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9 .mist-row b { font-weight: 500; text-align: right; }
+.wm9 .mist-row.bad { background: linear-gradient(180deg, #fde0e3, #fbd2d8); box-shadow: 0 4px 0 #efb3bc; }
+.wm9 .mist-row.ok { background: linear-gradient(180deg, #def6e2, #c9eecf); box-shadow: 0 4px 0 #9fd5a8; }
+.wm9 .mist-why { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 6px; padding: 14px; border-radius: 20px; background: #fff; border: 2px solid #f5df9a; font: 500 17px/1.4 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wm9-star { font-size: 26px; line-height: 1; flex: none; }
+.wm9 .btnrow button.wm9-done { min-height: 50px; padding: 0 28px; border: none; border-radius: 999px; background: linear-gradient(180deg, #8fd98a, #5cbf62); color: #fff; box-shadow: 0 5px 0 #3f9748; font: 500 20px Fredoka, Nunito, sans-serif; }
+.ws-done-h h2 { display: flex; align-items: center; gap: 10px; font: 400 30px/1.15 "Lilita One", Fredoka, sans-serif; color: #a8362c; }
+.ws-done-h h2 .wr9-ic { width: auto; font-size: 32px; }
+.card.ws-askbox.wa9 { background: linear-gradient(180deg, #fff6d8, #fde9a8) !important; }
+.card.mist-card.wm9 { background: linear-gradient(180deg, #fff0f0, #fde2e2) !important; }
+.wa9-btns .ws-partrow { flex: 1 1 140px; }
+
+/* 📝 v281 All worksheets in Broo2a's design (picture 3) */
+.awl9-title { margin: 4px 2px 12px; font: 400 30px/1.15 "Lilita One", Fredoka, sans-serif; color: #8a4b16; }
+.awl9-say { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.awl9-say p { position: relative; flex: 1; margin: 0; padding: 12px 18px; border-radius: 26px; background: #fff; box-shadow: 0 4px 0 #ecdfcc; }
+.awl9-say p::before { content: ""; position: absolute; left: -9px; top: 50%; margin-top: -9px; border: 9px solid transparent; border-right-color: #fff; border-left: 0; }
+.awl9-say b { display: block; font: 500 20px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.awl9-say small { display: block; font: 500 16px Fredoka, Nunito, sans-serif; color: #8a7666; }
+.awl9-say .wr9-face { width: 70px; height: 70px; }
+.awl9-chips { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-bottom: 14px; }
+.chip.awl9-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 14px; border: 2.5px solid transparent; border-radius: 999px; background: #fffdf8; box-shadow: 0 3px 0 #ecdfcc; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.chip.awl9-chip.on { background: #fffdf8; border-color: #3b2a1e; color: #3b2a1e; }
+.awl9-chip .i3d.awl9-sic { width: 24px; height: 24px; object-fit: contain; }
+ul.list.awl9-list { display: grid; gap: 14px; padding: 0; margin: 0; list-style: none; }
+ul.list.awl9-list li { padding: 0; border: none; background: none; }
+ul.list li .bd-file.awl9-row, .bd-file.awl9-row { display: flex; flex-direction: column; align-items: stretch; gap: 12px; width: 100%; padding: 14px; border: none; border-radius: 24px; text-align: left;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)); box-shadow: 0 6px 0 var(--aw-edge); }
+.awl9-top { display: flex; align-items: flex-start; gap: 12px; }
+.awl9-ic { flex: none; width: 54px; height: 54px; border-radius: 16px; background: #fffaf2; display: grid; place-items: center; }
+.awl9-ic .i3d { width: 44px; height: 44px; object-fit: contain; }
+.awl9-row .what { flex: 1; min-width: 0; }
+.awl9-row .what b { display: block; font: 500 18px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.awl9-row .what small { display: block; margin-top: 4px; font: 500 14.5px/1.35 Fredoka, Nunito, sans-serif; color: #7a5a3c; }
+.awl9-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.awl9-pill { padding: 5px 12px; border-radius: 999px; background: #fff; font: 500 14px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.awl9-pill.awl9-kind { color: #6a42a8; }
+.awl9-st { margin-left: auto; padding: 5px 12px; border-radius: 999px; font: 500 14px Fredoka, Nunito, sans-serif; white-space: nowrap; }
+.awl9-st.todo { background: #fde8b0; color: #3b2a1e; }
+.awl9-st.lv-good { background: #d7f2d4; color: #23692b; } .awl9-st.lv-mid { background: #fdf0c4; color: #8a5a0c; } .awl9-st.lv-low { background: #fbd9d9; color: #a8362c; }
+@media (max-width: 600px) { ul.list li .aw-row.awl9-row .ai-status { margin-left: 0; } }
+ul.list.awl9-list, ul.list.awl9-list li { border: none !important; box-shadow: none; }
+.awl9-st.lv-mid { background: #fff; }
+
+/* 🧩 v281 Curriculum gaps in Broo2a's design (picture 4) */
+.cg9 .cg9-say { margin: 4px 0 8px; }
+.cg9 .cg9-bub b { display: block; font: 500 20px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cg9 .cg9-bub { font: 500 16px/1.35 Fredoka, Nunito, sans-serif; color: #8a7666; }
+.cg9 .cg-h { margin: 14px 4px 8px; font: 600 15px Fredoka, Nunito, sans-serif; letter-spacing: .16em; color: #8a6a4e; }
+.cg9 .cg-list { display: grid; gap: 14px; }
+.cg9 button.cg-row.cg9-row { padding: 16px; border-radius: 26px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)); box-shadow: 0 6px 0 var(--aw-edge); }
+.cg9 .cg-top { justify-content: flex-start; gap: 12px; }
+.cg9 .cg-top b { flex: 1; font: 500 24px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.cg9 .cg-chip { padding: 8px 18px; font: 500 17px Fredoka, Nunito, sans-serif; }
+.cg9 .cg-chip.cg-ok { background: linear-gradient(180deg, #92da8c, #5fbf63); color: #fff; box-shadow: 0 4px 0 #3f9748; }
+.cg9 .cg-chip.cg-mid { background: linear-gradient(180deg, #ffd978, #f4b73b); color: #5a3a0e; box-shadow: 0 4px 0 #cf9420; }
+.cg9 .cg-chip.cg-low { background: linear-gradient(180deg, #fba8a3, #ef7b74); color: #fff; box-shadow: 0 4px 0 #c9564f; }
+.cg9 .cg-chip.cg-none { background: #fff; color: #7a6656; box-shadow: 0 4px 0 #e2d6c6; }
+.cg9 .cg-bar { height: 14px; background: #fff; }
+.cg9 .cg-bar.cg-ok i { background: linear-gradient(180deg, #7ed77c, #4cb556); }
+.cg9 .cg9-row small { font: 500 17px Fredoka, Nunito, sans-serif; color: #5a4030; }
+
+/* 🏆 v281 My marks in Broo2a's design (picture 5) */
+.ks-top.ks-marks .ks-title { font: 400 34px/1.1 "Lilita One", Fredoka, sans-serif !important; color: #a8362c !important; }
+#schoolBody .card.sj7-card.sm9 { padding: 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.sm9 .sj7-ch h2 { font: 500 22px Fredoka, sans-serif !important; }
+.sm9 .sj7-ch small { padding: 4px 12px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #ecdfcc; font: 500 13px Fredoka, sans-serif; color: #7a6656; }
+.sm9-chart { margin: 8px 0 12px; padding: 10px 8px 4px; border: 2px solid #f1e7da; border-radius: 22px; background: #fff; }
+.sm9 .sj7-say { gap: 10px; margin: 0 0 12px; }
+.sm9 .sj7-say .wr9-face { width: 58px; height: 58px; }
+.sm9 .sj7-say p { flex: 1; padding: 10px 14px; border-radius: 20px; box-shadow: 0 3px 0 #ecdfcc; font: 500 16px/1.3 Fredoka, sans-serif; }
+.sm9 .sj7-nums { gap: 8px; }
+.sm9 .sj7-nums span { padding: 10px 4px; border-radius: 18px; font: 500 13px Fredoka, sans-serif; color: #5a4030; }
+.sm9 .sj7-nums span:nth-child(1) { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 4px 0 #a9c4ea; }
+.sm9 .sj7-nums span:nth-child(2) { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 4px 0 #a8d197; }
+.sm9 .sj7-nums span:nth-child(3) { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 4px 0 #e2c15c; }
+.sm9 .sj7-nums b { font: 500 26px Fredoka, sans-serif; color: #3b2a1e; }
+#schoolBody .card.sj7-great { padding: 16px; border-radius: 26px; background: linear-gradient(180deg, #e8f6df, #d3edc6) !important; box-shadow: 0 6px 0 #a8d197; }
+#schoolBody .card.sj7-great h2::before { content: "⭐" !important; display: inline !important; margin-right: 8px; }
+.sj7-great h2, .sj7-prac h2 { font: 500 22px Fredoka, sans-serif !important; }
+.sj7-great .sj7-chips { gap: 8px; }
+.sj7-great .sj7-chips span { padding: 7px 14px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #a8d197; font: 500 15px Fredoka, sans-serif; color: #2f7a35; }
+#schoolBody .card.sj7-prac { padding: 16px; border-radius: 26px; background: linear-gradient(180deg, #fff5d8, #fde7a6) !important; box-shadow: 0 6px 0 #e2c15c; }
+.sj7-prac .sj7-bar { padding: 12px 14px; border-radius: 18px; box-shadow: 0 3px 0 #ecd28a; }
+.sj7-prac .sj7-bar b { font: 500 16px Fredoka, sans-serif; color: #3b2a1e; }
+.sj7-prac .sj7-bar i { font: 500 16px Fredoka, sans-serif; font-style: normal; color: #d0582a; }
+.sj7-prac .sj7-bar > span { height: 12px; background: #f6efe4; }
+.sj7-prac .sj7-bar em { background: linear-gradient(180deg, #ffa766, #f2833a); }
+#schoolBody button.sj7-more { padding: 14px 16px; border-radius: 26px; background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 6px 0 #eeb0bb; }
+.sj7-more .i3d { width: 54px; height: 54px; }
+.sj7-more b { font: 500 20px Fredoka, sans-serif !important; } .sj7-more small { font: 500 14px Fredoka, sans-serif !important; }
+#schoolBody .card:is(.sj7-card.sm9, .sj7-great, .sj7-prac) { margin: 0 0 16px !important; }
+
+/* ⭐ v281 Reviews page in Broo2a's design (picture 6) */
+.rv9 .card.rv9-week { padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #fff3e6, #fde6cc) !important; box-shadow: 0 6px 0 #ecd3b4; }
+.rv9 .card h2 { font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; }
+.rv9 .card h2::before { display: none !important; }
+.rv9 .sc-head .edit.rv9-add { min-height: 46px; padding: 0 22px; border: none; border-radius: 999px; background: linear-gradient(180deg, #8fd98a, #5cbf62); color: #fff; box-shadow: 0 5px 0 #3f9748; font: 500 20px Fredoka, Nunito, sans-serif; }
+.rv9-none { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 16px; border-radius: 24px; background: #fff; }
+.rv9-none .wr9-face { width: 84px; height: 84px; }
+.rv9-none p { margin: 0; font: 500 19px/1.3 Fredoka, Nunito, sans-serif; color: #6b5444; }
+.rv9 .card.rv9-pts { padding: 18px 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.rv9-pts .bd-points { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+.rv9-pts .bd-points div { padding: 16px 6px 14px; border-radius: 22px; }
+.rv9-pts .bd-points b { font: 500 40px/1.1 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.rv9-pts .bd-points small { font: 500 16px Fredoka, Nunito, sans-serif; color: #5a4030; }
+.rv9-pts .bd-points .rv9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 5px 0 #a9c4ea; }
+.rv9-pts .bd-points .rv9-y { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 5px 0 #e2c15c; }
+.rv9-pts .bd-points .rv9-g { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 5px 0 #a8d197; }
+.rv9-pts .bd-points .rv9-p { background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 5px 0 #eeb0bb; }
+.rv9-none .wr9-face { background: #fbf1e4; border-color: #fbf1e4; box-shadow: 0 4px 0 #e6d6c2; }
+
+/* 🦉 v281 subject extras in Broo2a's design (picture 7): coloured 3D pills, yellow Coach's tip, green By part */
+.sc-subrow.sp9 { gap: 12px 10px; }
+.sc-subrow.sp9 .pill { min-height: 48px; padding: 0 18px; border: none; border-radius: 999px; font: 500 18px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.sp9 .sp9-g { background: linear-gradient(180deg, #dff3d6, #c6e8b8); box-shadow: 0 5px 0 #9fcc8c; }
+.sp9 .sp9-y { background: linear-gradient(180deg, #fff1c6, #fde294); box-shadow: 0 5px 0 #dfbd56; }
+.sp9 .sp9-b { background: linear-gradient(180deg, #e6effc, #d1e2f8); box-shadow: 0 5px 0 #a9c4ea; }
+.sp9 .sp9-l { background: linear-gradient(180deg, #efe7fb, #e0d3f6); box-shadow: 0 5px 0 #bba5e3; }
+.sp9 .sp9-p { background: linear-gradient(180deg, #fde8ee, #fbd5df); box-shadow: 0 5px 0 #ebaabb; }
+.card.sc-tip.ct9 { padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #fff6d8, #fde9a8) !important; box-shadow: 0 6px 0 #e3c46a; }
+.ct9-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.ct9-head .wr9-face { width: 66px; height: 66px; }
+.ct9 .ct9-head h2 { margin: 0 !important; font: 500 28px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; }
+.ct9 .ct9-head h2::before { display: none !important; }
+.ct9 .ct9-box { margin: 0; padding: 14px 16px; border-radius: 22px; background: #fff; border: 2px solid #f5df9a; font: 500 17px/1.5 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.ct9 .ct9-when { display: block; margin-top: 12px; padding: 10px 14px; border-radius: 18px; background: rgba(253, 222, 150, .55); font: 500 14.5px/1.35 Fredoka, Nunito, sans-serif; color: #7a5410; }
+.card.bp9 { padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #e8f6df, #d3edc6) !important; box-shadow: 0 6px 0 #a8d197; }
+.bp9 h2 { font: 500 28px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; }
+.bp9 h2::before { display: none !important; }
+.bp9 .bd-avgrow { margin-top: 12px; padding: 14px; border: none; border-radius: 22px; background: #fff; box-shadow: 0 4px 0 #b9dcab; }
+.bp9 .bd-avgtop { align-items: center; }
+.bp9 .bd-avgtop > b { font: 500 18px/1.3 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.bp9 .bd-avgtop > span { flex: none; display: flex; align-items: center; gap: 6px; }
+.bp9 .bd-avgtop > span > b { font: 500 22px Fredoka, Nunito, sans-serif; color: #2f7a35; }
+.bp9 .bp9-n { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; background: #e1f2d8; font: 500 15px Fredoka, Nunito, sans-serif; color: #3f7d3a; }
+.bp9 .bd-bar { height: 14px; border-radius: 999px; background: #f2ede4; }
+.bp9 .bd-bar i { border-radius: 999px; background: linear-gradient(180deg, #7ed77c, #4cb556) !important; }
+
+/* 👧 v281 Kid page in Broo2a's design: brown titles; Today (picture 15) */
+#scr-kid .ks-top .ks-title { font: 600 30px/1.15 Fredoka, Nunito, sans-serif; color: #8a4b16; margin-top: 10px; }
+#scr-kid .ks-top > .pill { min-height: 44px; padding: 0 18px; border: none; background: #fffdf8; box-shadow: 0 4px 0 #ecdfcc; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kt9-say { margin: 4px 0 14px; }
+.kt9-say p b { font: 500 20px/1.25 Fredoka, Nunito, sans-serif !important; }
+.card.td-card.kt9 { padding: 18px 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.kt9 .sc-head h2 { font: 500 30px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; }
+.kt9 .sc-head h2::before { display: none !important; }
+.kt9 .td-count { padding: 6px 16px; border-radius: 999px; background: #fdeab0; font: 500 20px Fredoka, Nunito, sans-serif; color: #6b4a10; }
+.kt9 .td-row { margin-top: 12px; padding: 12px 14px; border: 2px solid #f3e9dc !important; border-radius: 24px; background: #fff; box-shadow: 0 4px 0 #ecdfcc; }
+.kt9 .k-check.td-check { width: 56px !important; height: 56px !important; flex: none; border: 4px solid #f4a057 !important; background: #fff !important; color: #fff !important; font: 900 26px/1 Nunito, sans-serif; display: grid; place-items: center; box-shadow: 0 3px 0 rgba(120, 80, 40, .14) !important; }
+.kt9 .k-check.td-check.on { background: linear-gradient(180deg, #ffb46c, #f08a38) !important; border-color: #f08a38 !important; box-shadow: 0 4px 0 #c96a22 !important; }
+.kt9 .k-check.td-check.time-lock { background: linear-gradient(180deg, #e2dfdb, #cfcbc6) !important; border-color: #cfcbc6 !important; color: #8c857e !important; box-shadow: 0 4px 0 #b4aea7 !important; }
+.kt9 .td-check .hb9-lock { width: 24px; height: 24px; }
+.kt9 .td-what b { font: 500 22px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kt9 .td-what small { font: 500 16px Fredoka, Nunito, sans-serif; color: #7a5a3c; }
+.kt9 .td-row.done .td-what { opacity: 1; } .kt9 .td-row.done .td-what b { color: #8a7666; }
+.kt9 .td-more { margin-top: 14px; }
+.kt9 .td-more .linkbtn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 2px solid #f3e9dc; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #ecdfcc; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; text-decoration: none; }
+.kt9-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.kt9-nums > div { display: flex; flex-direction: column; align-items: center; padding: 14px 4px; border-radius: 24px; }
+.kt9-nums span { font-size: 30px; line-height: 1; }
+.kt9-nums b { margin-top: 6px; font: 500 34px/1 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kt9-nums small { font: 500 17px Fredoka, Nunito, sans-serif; color: #5a4030; }
+.kt9-nums .kt9-g { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 5px 0 #a8d197; }
+.kt9-nums .kt9-y { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 5px 0 #e2c15c; }
+.kt9-nums .kt9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 5px 0 #a9c4ea; }
+
+/* 👀 v281 Kid page "work today" in Broo2a's design (picture 17) */
+.card.kw9, .card.kw9-all { padding: 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.kw9-name { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.kw9-name .wr9-face { width: 52px; height: 52px; background: #fdeee0; }
+.kw9-name b { font: 500 22px Fredoka, Nunito, sans-serif; color: #8a4b16; }
+.kw9-school { padding: 12px 14px; border-radius: 18px; background: #fdf0d2; font: 500 16px/1.4 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kw9-school span:last-child { color: #8a7666; }
+.kw9-acts { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: #e3f3da; }
+.kw9-acts p { margin: 0; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; } .kw9-n { color: #2f7a35; }
+.kw9-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.kw9-chip { padding: 6px 12px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #c8e2bb; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kw9-chip small { color: #8a7666; font-size: 12px; }
+.kw9-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.kw9-nums > div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 20px; }
+.kw9-nums span { font-size: 22px; } .kw9-nums b { font: 500 24px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; } .kw9-nums small { font: 500 14px Fredoka, Nunito, sans-serif; color: #5a4030; }
+.kw9-nums .kw9-y { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 4px 0 #e2c15c; }
+.kw9-nums .kw9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 4px 0 #a9c4ea; }
+.kw9-nums .kw9-p { background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 4px 0 #eeb0bb; }
+.kw9-all h2 { font: 500 21px/1.25 Fredoka, Nunito, sans-serif !important; color: #3b2a1e; }
+.kw9-all h2::before { display: none !important; }
+.kw9-list { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.kw9-list .kw-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 2px solid #f3e9dc; border-radius: 20px; background: #fff; text-align: left; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kw9-list .kw-time { flex: 0 0 66px; font: 500 13px Fredoka, Nunito, sans-serif; color: #7a6656; }
+.kw9-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fdeee0; display: grid; place-items: center; font-size: 20px; }
+.kw9-list li + li { border-top: none; } .kw9-list .kw-item { display: flex !important; }
+
+/* 🛠️ v281 Worksheet tools in Broo2a's design (picture 18) */
+.card.wt-card.wt9 { padding: 18px 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.wt9 h2 { font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .wt9 h2::before { display: none !important; }
+.wt9 .wt9-hint { padding: 12px 14px; border-radius: 18px; background: #fdf0d8; font: 500 14.5px/1.45 Fredoka, Nunito, sans-serif; color: #5a4030; }
+.wt9 .wt-list { gap: 12px; }
+.wt9 .wt-row { align-items: center; gap: 10px; }
+.wt9 button.wt-main:not(.wt9-week) { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 60px; padding: 8px 14px; border: none; border-radius: 22px; text-align: left; color: #3b2a1e; }
+.wt9 .wt9-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 22px; }
+.wt9 .wt9-t { display: flex; flex-direction: column; min-width: 0; }
+.wt9 .wt9-t b { font: 500 19px/1.2 Fredoka, Nunito, sans-serif; } .wt9 .wt9-t small { font: 500 13px Fredoka, Nunito, sans-serif !important; opacity: 1 !important; color: #6b5444; }
+.wt9 .wt9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7) !important; box-shadow: 0 5px 0 #a9c4ea !important; }
+.wt9 .wt9-g { background: linear-gradient(180deg, #e6f5de, #cfeac2) !important; box-shadow: 0 5px 0 #a8d197 !important; }
+.wt9 .wt9-o { background: linear-gradient(180deg, #ffeedd, #fddcbd) !important; box-shadow: 0 5px 0 #ecb98a !important; }
+.wt9 .wt9-y { background: linear-gradient(180deg, #fff3cf, #fde39a) !important; box-shadow: 0 5px 0 #e2c15c !important; }
+.wt9 .wt9-l { background: linear-gradient(180deg, #efe7fb, #e0d3f6) !important; box-shadow: 0 5px 0 #bba5e3 !important; }
+.wt9 .wt9-p { background: linear-gradient(180deg, #fde8ec, #fbd3dc) !important; box-shadow: 0 5px 0 #eeb0bb !important; }
+.wt9 .wt9-r { background: linear-gradient(180deg, #fde3ee, #fbcfe1) !important; box-shadow: 0 5px 0 #e9a8c4 !important; }
+.wt9 .wt9-c { background: linear-gradient(180deg, #e0f4f1, #c8ebe5) !important; box-shadow: 0 5px 0 #96cfc5 !important; }
+.wt9 .wt-side { min-height: 52px; padding: 0 16px; border: 2px solid #efe3d2; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #e6d7c3; font: 500 18px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.wt9 .btnrow { margin-top: 14px; }
+.wt9 button.wt9-week { flex-direction: row; gap: 10px; width: 100%; min-height: 58px; border: 2px solid #efe3d2; border-radius: 999px; background: #fffaf2; box-shadow: 0 4px 0 #e6d7c3; font: 500 19px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+
+/* 🎒 v281 Kid page "school" in Broo2a's design (picture 20) */
+.card.rp-card.ks9 { padding: 18px 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.ks9 h2 { display: flex; align-items: center; gap: 10px; font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .ks9 h2::before { display: none !important; }
+.ks9 .rp-nums { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.ks9 .rp-num { padding: 16px 6px 14px; border-radius: 22px; text-align: center; }
+.ks9 .rp-num b { display: block; font: 500 38px/1.1 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.ks9 .rp-num small { font: 500 16px Fredoka, Nunito, sans-serif; color: #5a4030; }
+.ks9 .rp-num:nth-child(1) { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 5px 0 #a9c4ea; }
+.ks9 .rp-num:nth-child(2) { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 5px 0 #a8d197; }
+.ks9 .rp-num:nth-child(3) { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 5px 0 #e2c15c; }
+.ks9 .rp-num:nth-child(4) { background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 5px 0 #eeb0bb; }
+.ks9 .btnrow { margin-top: 16px; }
+.ks9 button.ks9-open { width: 100%; min-height: 58px; border: none; border-radius: 999px; background: linear-gradient(180deg, #b9d4f5, #8fb5e8) !important; box-shadow: 0 5px 0 #6c92c8; font: 500 19px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.ks9 button.ks9-open { font: 500 19px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; min-height: 58px !important; }
+
+/* 💪 v281 Kid page "strong and weak points" in Broo2a's design (picture 19) */
+.card.ks-card.sw9 { padding: 16px; border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)) !important; box-shadow: 0 6px 0 var(--aw-edge); }
+.sw9 .ks-head { display: flex; align-items: center; gap: 12px; }
+.sw9 .sw9-t { flex: 1; min-width: 0; }
+.sw9 .sw9-t h2 { margin: 0; font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .sw9 .sw9-t h2::before { display: none !important; }
+.sw9 .sw9-t small { font: 500 14px Fredoka, Nunito, sans-serif; color: #6b5444; }
+.sw9-ring { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--aw-edge) calc(var(--p) * 1%), #fff 0); }
+.sw9-ring b { width: 48px; height: 48px; border-radius: 50%; background: #fffdf8; display: grid; place-items: center; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.sw9-bar { display: block; height: 8px; margin: 12px 0; border-radius: 9px; background: rgba(255, 255, 255, .75); overflow: hidden; }
+.sw9-bar i { display: block; height: 100%; border-radius: 9px; background: var(--aw-edge); }
+.sw9 .sum-line { margin: 0 0 10px; padding: 10px 12px; border-radius: 16px; background: #fff; font: 500 15px/1.45 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.sw9 .sum-tag { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; font: 600 12px Fredoka, Nunito, sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+.sw9 .sum-tag.sum-good { background: #dcf2d6; color: #2f7a35; } .sw9 .sum-tag.sum-weak { background: #fde6c8; color: #a8591c; } .sw9 .sum-tag.sum-prac { background: #ebe1fa; color: #6a42a8; }
+.sw9 details.ks-more > summary { display: inline-block; padding: 8px 16px; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; cursor: pointer; }
+.card.ks-card.sw9-none { display: flex; align-items: center; gap: 14px; background: linear-gradient(180deg, #fffaf0, #fdf0d6) !important; box-shadow: 0 6px 0 #ecd9b0; }
+.sw9-none .wr9-face { width: 60px; height: 60px; }
+.sw9-none p { margin: 0; font: 500 16px/1.4 Fredoka, Nunito, sans-serif; color: #6b5444; }
+.sw9-none p b { display: block; color: #3b2a1e; font-size: 18px; }
+.card.ks-card.sw9 { margin: 0 0 16px !important; }
+.sw9 details.ks-more > summary::before { content: "▶ "; font-size: 12px; } .sw9 details.ks-more[open] > summary::before { content: "▼ "; } .sw9 details.ks-more > summary::-webkit-details-marker { display: none; } .sw9 details.ks-more > summary { list-style: none; }
+
+/* 📚 v281 Kid page "study per subject" in Broo2a's design (picture 12) */
+.card.rp-card.st9 { padding: 18px 14px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.st9 h2 { font: 500 26px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; } .st9 h2::before { display: none !important; }
+.st9-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.st9-pills > span { padding: 8px 14px; border: 2px solid #efe3d2; border-radius: 999px; background: #fff; box-shadow: 0 3px 0 #e6d7c3; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.st9-free { margin: 2px 4px 10px; font: 500 14px Fredoka, Nunito, sans-serif; color: #7a6250; }
+.st9 .st-wrap { border: 2px solid #f0e6d8; border-radius: 20px; background: #fff; padding: 4px 8px; overflow-x: auto; }
+.st9 .st-table { width: 100%; border-collapse: collapse; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.st9 .st-table thead th { padding: 8px 4px; font: 500 12.5px/1.2 Fredoka, Nunito, sans-serif; color: #8a6a50; text-align: center; vertical-align: bottom; border-bottom: 2px solid #f0e6d8; }
+.st9 .st-table thead th:first-child { text-align: left; }
+.st9 .st-table tbody th { padding: 10px 4px; text-align: left; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; word-break: break-word; }
+.st9 .st-table tbody td { padding: 10px 3px; text-align: center; }
+.st9 .st-table tbody tr + tr > * { border-top: 2px solid #f4ece1; }
+.st9 .st-table tr.st9-all > * { background: #fff1c4; }
+.st9-v { display: inline-block; min-width: 40px; padding: 3px 8px; border-radius: 999px; font: 500 15px Fredoka, Nunito, sans-serif; }
+.st9-good { background: #d9f1d3; color: #2f6b2c; } .st9-mid { background: #fdecc0; color: #7a5410; } .st9-low { background: #fde0e0; color: #a83232; }
+.st9 .st-hist-title { margin: 16px 4px 8px; font: 500 20px Fredoka, Nunito, sans-serif; color: #3b2a1e; } .st9 .st-hist-title small { font-size: 14px; color: #8a6a50; }
+.st9 .st-hist { background: transparent; } .st9 .st-wrap:has(.st-hist) { background: linear-gradient(180deg, #fffaf0, #fdf0d9); }
+@media (max-width: 400px) { .st9 .st-table, .st9 .st-table tbody th { font-size: 14px; } .st9 .st-table thead th { font-size: 11.5px; } .st9-v { min-width: 34px; padding: 3px 6px; font-size: 14px; } }
+
+/* 🧩 v281 Kid page "topics" in Broo2a's design (picture 10) */
+.ks9-h.tp9-h { margin: 18px 4px 10px; font: 500 30px Fredoka, Nunito, sans-serif; color: #7a3f12; }
+.st-sum.tp9 { margin: 0 0 16px; padding: 14px 12px; border-radius: 28px; background: linear-gradient(180deg, color-mix(in srgb, var(--aw-bg) 55%, #fff), var(--aw-bg)); box-shadow: 0 6px 0 var(--aw-edge); }
+.tp9-head { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.tp9-head .awl9-ic { flex: none; width: 52px; height: 52px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
+.tp9-head .awl9-ic img { width: 42px; height: 42px; }
+.tp9-head b { font: 500 26px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.tp9-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.tp9-chips > span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #fff; font: 500 14px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.tp9-dot { flex: none; display: inline-block; width: 16px; height: 16px; border-radius: 50%; box-shadow: inset -2px -3px 0 rgba(0,0,0,.12); }
+.tp9-dot.new { background: radial-gradient(circle at 35% 30%, #fff, #d9d6d2); } .tp9-dot.needs { background: radial-gradient(circle at 35% 30%, #ffb3b3, #e0403f); } .tp9-dot.ok { background: radial-gradient(circle at 35% 30%, #b8f0a8, #3aa63a); }
+ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tp9-list li { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 10px 10px 10px 12px !important; border: 2px solid rgba(255,255,255,.8); border-radius: 22px; background: #fff !important; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+.tp9-t { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; } .tp9-t .tp9-dot { width: 20px; height: 20px; }
+.tp9-t b { font: 500 16px/1.25 Fredoka, Nunito, sans-serif; color: #3b2a1e; word-break: break-word; }
+.tp9-pct { flex: none; padding: 3px 9px; border-radius: 999px; background: #fde4e4; font: 500 14px Fredoka, Nunito, sans-serif; color: #b02c2c; }
+.tp9-list button.tp9-go { flex: none; min-height: 40px; padding: 0 14px; border: none; border-radius: 999px; background: linear-gradient(180deg, #fddc7a, #f6c04a) !important; box-shadow: 0 4px 0 #d39a22; font: 500 15px Fredoka, Nunito, sans-serif !important; color: #3b2a1e !important; }
