@@ -9,7 +9,7 @@
 
 // The name of our saved copy. Change the number (v2 → v3 …) whenever the app changes,
 // so phones throw away the old copy and get the new version.
-const CACHE = "family-planner-v279";
+const CACHE = "family-planner-v280";
 
 // 🤖 The family's AI helper (School: read school work, worksheets, explanations, checking): NEVER saved or touched here.
 // Every call must go straight to the internet (the app says so when there's no internet).
@@ -115,7 +115,7 @@ self.addEventListener("push", event => {
     })
   );
 });
-// 🔴 v279 The number on the ADROS icon: the app saves it (Needs you for parents, unread news for kids),
+// 🔴 v280 The number on the ADROS icon: the app saves it (Needs you for parents, unread news for kids),
 //    and every notification that arrives while ADROS is closed adds 1. (Badges: iPhone Home Screen app, Android, computers.)
 const BADGE_CACHE = "adros-badge";
 function badgeAdd(n) {
@@ -134,7 +134,7 @@ self.addEventListener("notificationclick", event => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(windows => {
       const open = windows.find(w => "focus" in w), go = (event.notification.data || {}).open === "news" ? "news" : "home";
-      // 📲 v279 news → the 🔔 What's new list; a reminder → home, where "Needs you" is at the top
+      // 📲 v280 news → the 🔔 What's new list; a reminder → home, where "Needs you" is at the top
       if (open) { open.postMessage({ adrosOpen: go }); return open.focus(); }
       return self.clients.openWindow("./?open=" + go);
     })

@@ -104,7 +104,7 @@ function addNews(list) {
   feed.items = items;
   const args = [];
   changes.forEach((v, id) => args.push(new fb.FieldPath("items", id), v === null ? fb.deleteField() : v));
-  pushNews([...changes.values()].filter(Boolean));   // 📲 v279 also to the phones where ADROS is closed
+  pushNews([...changes.values()].filter(Boolean));   // 📲 v280 also to the phones where ADROS is closed
   fb.updateDoc(feed.ref, ...args).catch(err => {
     // The list isn't in the cloud yet: create it
     if (err && err.code === "not-found") fb.setDoc(feed.ref, { items: feed.items }, { merge: true }).catch(e => console.warn("News:", e));
@@ -156,7 +156,7 @@ function announce(list) {
 }
 // 🕘 v253: the time under a pop-up ("🕘 Sun 29 Nov · 9:14 PM")
 const newsAt = it => whenText(it.at) ? "🕘 " + whenText(it.at) : "";
-// 🎨 v279 (Broo2a's design): the same words as the phone notification ("Bana finished Math!" · "See the stars grow."),
+// 🎨 v280 (Broo2a's design): the same words as the phone notification ("Bana finished Math!" · "See the stars grow."),
 // in a white box with a border at the top of the screen (newsCard). Tap it → the 🔔 list.
 function showNews(title, body, tag, it) {
   if (it) [title, body] = pushText(it);
@@ -201,7 +201,7 @@ function unreadNews() {
 }
 function drawNews() {
   pushSync();
-  appBadge();   // 🔴 v279   // 📲 v279 (only talks to the server when something changed)
+  appBadge();   // 🔴 v280   // 📲 v280 (only talks to the server when something changed)
   const n = unreadNews();
   document.querySelectorAll("[data-bell]").forEach(b => {
     const num = b.querySelector(".bell-num");
@@ -275,7 +275,7 @@ async function askNotify() {
     setNewsPrefs({ on: true });
     toast("🔔 Notifications are on for this device!");
     pushState.failed = false;
-    pushSync();   // 📲 v279 also when ADROS is closed
+    pushSync();   // 📲 v280 also when ADROS is closed
   } else toast("OK! You can still see the news with the 🔔 button.", 3500);
   render();
 }
@@ -287,7 +287,7 @@ document.addEventListener("change", e => {
 });
 
 // =====================================================================
-//  📲 v279 PHONE NOTIFICATIONS EVEN WHEN ADROS IS CLOSED (Firebase Cloud Messaging "web push")
+//  📲 v280 PHONE NOTIFICATIONS EVEN WHEN ADROS IS CLOSED (Firebase Cloud Messaging "web push")
 // =====================================================================
 // 1) This device gets a push address ("token") from Firebase and gives it to our AI server: POST AI_URL/push/register
 //    { token, person (me), parent, news (Show family news on), dev }. Sign out → /push/forget.
@@ -355,7 +355,7 @@ function pushNow(items) {
   if (!cloud.user || !items.length) return;
   pushCall("now", { dev: DEVICE, items: items.map(it => ({ kind: "news", ...it })) }).catch(e => console.warn("Push:", e));
 }
-// A news line → a push. 🎨 v279 (Broo2a's design): a short title with no emoji ("Bana finished Math!")
+// A news line → a push. 🎨 v280 (Broo2a's design): a short title with no emoji ("Bana finished Math!")
 // and a friendly line under it ("See the stars grow."). The phone shows the ADROS icon by itself.
 const pushPlain = t => String(t || "").replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, "").replace(/\s*[✓✔]\s*$/, "").trim();
 function pushText(it) {
@@ -404,7 +404,7 @@ async function pushPlan() {
   setPushMeta({ plan: sig });
 }
 
-// 🔴 v279 (Broo2a): the number on the ADROS app icon = what waits for you: parents → the "Needs you" cards,
+// 🔴 v280 (Broo2a): the number on the ADROS app icon = what waits for you: parents → the "Needs you" cards,
 // kids → news they haven't seen. sw.js adds 1 for each notification that comes while ADROS is closed.
 let iconBadgeLast = -1;
 function appBadge() {
@@ -416,7 +416,7 @@ function appBadge() {
   (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
   if ("caches" in window) caches.open("adros-badge").then(c => c.put("count", new Response(String(n)))).catch(() => {});
 }
-// 📲 v279 Tapping a notification: news → the 🔔 list; a reminder → home ("Needs you" at the top)
+// 📲 v280 Tapping a notification: news → the 🔔 list; a reminder → home ("Needs you" at the top)
 function openFromPush(go) {
   if (go === "news") { if (typeof openNews === "function") openNews(); }
   else if (exists(me)) go("home");
