@@ -6535,3 +6535,17 @@ ul.learn-weak.tp9-list { list-style: none; margin: 0; padding: 0; display: grid;
 .cy9-pbtns .cy9-keep { border: 2px solid #eadcc6; background: #fffaf2 !important; color: #5c422b; }
 .cy9-pbtns .cy9-yes { border: 0; background: linear-gradient(180deg, #e0574a, #c94336) !important; box-shadow: 0 4px 0 #9b2a20; color: #fff; }
 .cy9 button.cy9-write::before, .cy9 button.cy9-write::after { display: none !important; }
+/* 📔 My days (picture 10) */
+.dy-strip-card h2.dy9-h { display: flex; align-items: center; gap: 8px; font: 400 28px "Lilita One", Fredoka, sans-serif !important; color: #e0574a !important; }
+.dy-strip-card h2.dy9-h::before { display: none !important; } .dy9-ic { width: 38px !important; height: 38px !important; }
+.dy-moods .dy-mood { border-radius: 22px !important; box-shadow: 0 4px 0 rgba(0,0,0,.07); }
+.dy-moods .dy9-happy { background: linear-gradient(180deg, #fff3cf, #fde7a6) !important; } .dy-moods .dy9-ok { background: linear-gradient(180deg, #e8f4e0, #d4ebc8) !important; }
+.dy-moods .dy9-sad { background: linear-gradient(180deg, #e6effb, #d3e2f6) !important; } .dy-moods .dy9-angry { background: linear-gradient(180deg, #fde8ec, #f9d3dc) !important; }
+.dy-moods .dy9-scared { background: linear-gradient(180deg, #efe8fb, #e0d4f6) !important; } .dy-moods .dy9-tired { background: linear-gradient(180deg, #fdeadb, #f9d6bd) !important; }
+.dy-moods .dy-mood.on { position: relative; outline: 3px solid #f0985e; outline-offset: -3px; }
+.dy-moods .dy-mood.on::after { content: "✓"; position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; background: #f0985e; color: #fff; font: 800 13px/24px Nunito, sans-serif; text-align: center; }
+.dy9-say { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; }
+.dy9-say > span:last-child { flex: 1; padding: 12px 16px; border-radius: 20px; background: #fff; box-shadow: 0 3px 0 #ece0cf; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.card.dy9-notes { margin-top: 14px; }
+.dy9-notes .dy9-tip { padding: 10px 14px; border-radius: 16px; background: #fdf0d2; font: 500 14px/1.4 Fredoka, Nunito, sans-serif; color: #5c422b; }
+.dy9-notes label.small { font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
