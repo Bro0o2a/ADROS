@@ -136,10 +136,11 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 // Puts the saved "My day" hours into the boxes: "Day starts at" / "Day ends at" for each day, Monday … Sunday.
 function fillMyDay() {
   const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-  $("dayHours").innerHTML = DAYS.map((name, i) => { const [s, e] = dayWindow(i);
-    return `<div class="day-hrow"><b>${name}</b>
-      <label><span class="small">Day starts at</span><input type="time" id="dh-s-${i}" value="${hm(s)}" aria-label="${name}: day starts at"></label>
-      <label><span class="small">Day ends at</span><input type="time" id="dh-e-${i}" value="${hm(e)}" aria-label="${name}: day ends at"></label></div>`; }).join("");
+  // (🎨 v279 Broo2a's design: one table, the two column names once at the top, a dashed line between the days)
+  $("dayHours").innerHTML = `<div class="dh-head" aria-hidden="true"><span></span><span>Day starts at</span><span>Day ends at</span></div>` + DAYS.map((name, i) => { const [s, e] = dayWindow(i);
+    return `<div class="day-hrow"><b><span class="dh-long">${name}</span><span class="dh-short" aria-hidden="true">${name.slice(0, 3)}</span></b>
+      <input type="time" id="dh-s-${i}" value="${hm(s)}" aria-label="${name}: day starts at">
+      <input type="time" id="dh-e-${i}" value="${hm(e)}" aria-label="${name}: day ends at"></div>`; }).join("");
   $("dayErr").textContent = "";
 }
 // Any change in the boxes: check every day, then save (a wrong time: a message, and nothing is saved until it's fixed).

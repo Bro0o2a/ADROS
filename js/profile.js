@@ -41,7 +41,7 @@ function dayStreak(id) {
 // 🎨 v279 (Broo2a's design, 8 Dec): the Me page = a big character card · 🎂 a birthday countdown card · ❤️ "Things I love" chips ·
 //   the My settings button. ⚙️ My settings is its OWN page (no more long box that jumped to the top): 5 tiles, each opens a small
 //   page with its own Save (meEdit = "menu" | "name" | "birthday" | "loves" | "spark" | "school"; true = "menu", older callers).
-let meBackTo = false, meLovesDraft = null, meSparkDraft = null, meSchoolKid = null;
+let meBackTo = false, meLovesDraft = null, meSparkDraft = null, meSchoolKid = null, meSubAdds = [];
 const LOVE_IDEAS = ["Pizza", "Reading", "Football", "Drawing", "Music", "Swimming"];
 const mpPic = name => `<img class="mp9-pic" src="icons/3d/p-${name}.png" alt="" aria-hidden="true">`;
 const mpChip = (t, i, extra = "") => `<span class="mp9-chip mp9-t${i % 6}">${safe(t)}${extra}</span>`;
@@ -159,16 +159,21 @@ function drawMeSettings(u) {
       </div>${btns}`;
   } else if (page === "school") {
     const kids = mpKids();
-    if (!meSchoolKid || !kids.some(x => x.id === meSchoolKid)) meSchoolKid = !isParentId(u.id) ? u.id : (kids[0] || {}).id;
+    if (!meSchoolKid || !kids.some(x => x.id === meSchoolKid)) { meSchoolKid = !isParentId(u.id) ? u.id : (kids[0] || {}).id; meSubAdds = []; }
     const k = userById(meSchoolKid), s = schoolFor(k.id);
+    // (v279 Broo2a's design: plain labels, "Choose" in the empty lists, subject tiles with their clay picture)
+    const fields = schoolFieldsHtml("ms", k).replace(/>🏫 School</, ">School<").replace(/>📚 Curriculum</, ">Curriculum<").replace(/>🎓 Year \/ Grade</, ">Year / Grade<")
+      .replace(/<option value="">—<\/option>/g, `<option value="">Choose</option>`);
+    const tileOf = (id, name, on) => `<label class="mp9-subj"><img src="icons/3d/${subjectIcon3d(name)}.png" alt="" aria-hidden="true"><span>${safe(name)}</span><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="Show ${safe(name)}"></label>`;
     html = `${head("school", "School and subjects", isParentId(u.id) ? "Set up for one of your kids" : `For ${safe(k.name)}`)}${bub("Pick the school and the subjects!")}
       <div class="card mp9-panel mp9-green">
         ${isParentId(u.id) && kids.length > 1 ? `<p class="mp9-l">For which kid?</p><div class="mp9-kids">${kids.map(x => `<button class="mp9-kid ${x.id === k.id ? "on" : ""}" data-meskid="${safe(x.id)}" aria-pressed="${x.id === k.id}">${safe(x.name)}</button>`).join("")}</div>` : ""}
-        ${schoolFieldsHtml("ms", k)}
+        ${fields}
         <p class="mp9-l">Subjects</p>
-        <div class="mp9-subs">${subjectList(s, true).map(f => `<label class="mp9-subj"><span>${safe(f.emoji)} ${safe(f.name)}</span><input type="checkbox" id="msshow-${safe(f.id)}" ${f.hidden ? "" : "checked"} aria-label="Show ${safe(f.name)}"></label>`).join("")}</div>
-        <p class="hint">Untick to hide a subject (its work is kept).</p>
-        <label class="mp9-l" for="msSubNew">Add a subject</label><input type="text" id="msSubNew" maxlength="30" placeholder="French, Computing…">
+        <div class="mp9-subs">${subjectList(s, true).map(f => tileOf(`msshow-${safe(f.id)}`, f.name, !f.hidden)).join("")}${meSubAdds.map((n, i) => tileOf(`msnew-${i}`, n, true)).join("")}</div>
+        <p class="mp9-note">Untick to hide a subject (its work is kept).</p>
+        <label class="mp9-l" for="msSubNew">Add a subject</label>
+        <div class="mp9-addrow"><input type="text" id="msSubNew" maxlength="30" placeholder="French, Computing…" enterkeyhint="done"><button class="mp9-add" data-mesubadd>+ Add</button></div>
       </div>${btns}`;
   }
   $("meBody").innerHTML = html;
@@ -364,13 +369,23 @@ function saveMe() {
     const s = schoolFor(k.id);
     subjectList(s, true).forEach(f => { const show = $("msshow-" + f.id); if (!show) return;
       if (show.checked) delete s.subjects[f.id].hidden; else s.subjects[f.id].hidden = true; });
-    const add = $("msSubNew").value.trim().slice(0, 30);
-    if (add) ensureFolder(s, add);   // (a new folder; one with that name already: shown again)
+    mpSubAdd();   // (a name still in the box counts too)
+    meSubAdds.forEach((n, i) => { const t = $("msnew-" + i); if (!t || t.checked) ensureFolder(s, n); });   // (a new folder; one with that name already: shown again)
+    meSubAdds = [];
   } else return;
   meEdit = meBackTo; meBackTo = false;
   keepNow();
   window.scrollTo(0, 0);
   toast("✓ Saved", 2000);
+}
+// 🏫 "+ Add" a subject: shown as a ticked tile, made on 💾 Save (the ticks and boxes above keep what was typed)
+function mpSubAdd() {
+  const box = $("msSubNew"), t = box ? box.value.trim().slice(0, 30) : ""; if (box) box.value = "";
+  if (!t || meSubAdds.some(x => sameSubject(x, t)) || subjectList(schoolFor(meSchoolKid), true).some(f => sameSubject(f.name, t))) return false;
+  meSubAdds.push(t);
+  const grid = $("meBody").querySelector(".mp9-subs"), i = meSubAdds.length - 1;
+  grid.insertAdjacentHTML("beforeend", `<label class="mp9-subj"><img src="icons/3d/${subjectIcon3d(t)}.png" alt="" aria-hidden="true"><span>${safe(t)}</span><input type="checkbox" id="msnew-${i}" checked aria-label="Show ${safe(t)}"></label>`);
+  return true;
 }
 // ❤️ add what is typed in the box to the list (no doubles)
 function mpLoveAdd(text) {
@@ -380,8 +395,9 @@ function mpLoveAdd(text) {
   if (meLovesDraft.length >= 20) { toast("That's a lot of loves! 20 at most.", 2500); return false; }
   meLovesDraft.push(t); return true;
 }
-const mpGo = (page, back) => { meEdit = page; meBackTo = back; mePhoto = null; meLovesDraft = null; meSparkDraft = null; render(); window.scrollTo(0, 0); };
+const mpGo = (page, back) => { meEdit = page; meBackTo = back; mePhoto = null; meLovesDraft = null; meSparkDraft = null; meSubAdds = []; render(); window.scrollTo(0, 0); };
 document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target && e.target.id === "msSubNew") { e.preventDefault(); mpSubAdd(); return; }
   if (e.key !== "Enter" || !e.target || e.target.id !== "meLoveNew") return;
   e.preventDefault(); if (mpLoveAdd()) { drawMe(); const b = $("meLoveNew"); if (b) b.focus(); }
 });
@@ -409,7 +425,8 @@ document.addEventListener("click", e => {
   if ("meloveadd" in ds) { mpLoveAdd(); drawMe(); const bx = $("meLoveNew"); if (bx) bx.focus(); return; }
   if (ds.melovex != null) { meLovesDraft.splice(+ds.melovex, 1); return drawMe(); }
   if (ds.mesparkpick) { meSparkDraft = ds.mesparkpick; const n = $("meSpark") ? $("meSpark").value : null; drawMe(); if (n != null) $("meSpark").value = n; return; }
-  if (ds.meskid) { meSchoolKid = ds.meskid; return drawMe(); }
+  if (ds.meskid) { meSchoolKid = ds.meskid; meSubAdds = []; return drawMe(); }
+  if ("mesubadd" in ds) { mpSubAdd(); const bx = $("msSubNew"); if (bx) bx.focus(); return; }
   // 🎨 The character list on the Me page: tapping a character saves it straight away (v241: no hidden "Save my buddy" button)
   if ("meavatar" in ds && b.closest(".me3-pick")) {
     const u = data.users.find(x => x.id === meWho);
