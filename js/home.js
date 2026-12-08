@@ -426,16 +426,18 @@ function openWorkSummary() {
   qePop("🏆 Work summary", "", [["Close", null]]);
   const card = document.querySelector(".qe-pop .qe-popcard"); card.classList.add("cal-popcard", "ws8-pop");
   card.querySelector(".qe-popbtns").insertAdjacentHTML("beforebegin", `<div class="ws8">
-    ${row('data-go="kidswork"', "c-pencil", "Kids' work today", "Live, as they do it")}
-    ${row("data-report", "c-star", "How are my kids doing?", "Scores, study and habits")}
-    ${row('data-go="points"', "c-trophy", "Points and leaderboard", "This week's scores")}
-    ${row("data-calall", "c-calendar", "Family calendar", "Everyone's week, what was ticked")}
-    ${row('data-fsweek="this"', "c-book", "Family summary: this week", "A PDF to read or print")}
-    ${row('data-fsweek="last"', "c-book", "Family summary: last week", "A PDF to read or print")}</div>`);
+    ${row('data-go="kidswork"', "c-pencil", "Today", "What each kid did today, live")}
+    ${row("data-report", "c-star", "This week's report", "Score, study and habits for each kid")}
+    ${row("data-wspdf", "c-book", "Family summary PDF", "This week or last week, to read or print")}</div>`);
 }
 document.addEventListener("click", e => {   // (capture: the pop-up closes first, then the button does its job)
   if (e.target.closest && e.target.closest(".ws8 .ws8-row")) qePopClose();
 }, true);
+// 📄 v276 (Broo2a: Work summary was too much): ONE Family summary button, then "which week?"
+document.addEventListener("click", e => {
+  if (!(e.target.closest && e.target.closest("[data-wspdf]"))) return;
+  qePop("📄 Family summary", "Which week?", [["This week", () => familySummaryPdf("this")], ["Last week", () => familySummaryPdf("last")], ["Cancel", null]]);
+});
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-worksum], [data-setsec]"); if (!b || !isParentId(me)) return;
   if ("worksum" in b.dataset) return openWorkSummary();
