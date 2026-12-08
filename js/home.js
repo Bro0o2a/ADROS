@@ -631,6 +631,26 @@ function kidSubjectsHtml(kid) {
         : `<p class="sc-empty">No checked worksheets in this subject yet.</p>`}
       ${(schoolOf(kid).learn || {})[x.f.id] ? `<details class="ks-more"><summary>All the details</summary>${learnCardHtml(kid, x.f)}</details>` : ""}</div>`).join("");
 }
+// 👀 v281 (Broo2a's design, picture 17): the kid's work today on the Kid page: a yellow School strip, a green Activities box with
+// one chip per activity (✅ + time, or ⏳), 3 coloured boxes (habits · prayers · mood), then everything they did today, one white row each
+function kidWork9Html(k, items, mine) {
+  const date = todayYmd(), school = mine.filter(x => x.cat === "school").slice(0, 4), acts = todayItems(k.id), done = acts.filter(x => isDone(date, x.id, k.id));
+  const markAt = id => (data.points.marks[markKey(date, id, k.id)] || {}).at;
+  const habits = mine.filter(x => x.cat === "habit").length, prayers = mine.filter(x => x.cat === "prayer").length;
+  const hasPrayers = habitsFor(k.id).some(h => h.kind === "prayers"), mood = (mine.find(x => x.cat === "mood") || {}).text, face = mood ? mood.replace("📔 My day: ", "") : "";
+  const pic = charPic(k, "happy");
+  const box = (cls, ic, n, label) => `<div class="kw9-${cls}"><span aria-hidden="true">${ic}</span><b>${n}</b><small>${label}</small></div>`;
+  const split = t => { const m = String(t).match(/^(\S+)\s+(.*)$/u); return m && /\p{Extended_Pictographic}/u.test(m[1]) ? [m[1], m[2]] : ["•", t]; };
+  return `<div class="card kw9"><div class="kw9-name"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(k.emoji)}</span><b>${safe(k.name)}</b></div>
+    <div class="kw9-school"><span aria-hidden="true">📚</span> <b>School:</b> <span>${school.length ? school.map(kwShort).join(" · ") : "nothing yet"}</span></div>
+    <div class="kw9-acts"><p><span aria-hidden="true">✅</span> <b>Activities:</b> <span class="kw9-n">${acts.length ? `${done.length} of ${acts.length} done` : "none today"}</span></p>
+      ${acts.length ? `<div class="kw9-chips">${acts.map(x => { const ok = done.includes(x), at = ok && markAt(x.id);
+        return `<span class="kw9-chip"><span aria-hidden="true">${ok ? "✅" : "⏳"}</span> ${safe(x.name)}${at ? ` <small>${kwTime(at)}</small>` : ""}</span>`; }).join("")}</div>` : ""}</div>
+    <div class="kw9-nums">${box("y", "⭐", habits, "Habits")}${hasPrayers ? box("b", "🕌", `${prayers}/5`, "Prayers") : ""}${feat("diary") ? box("p", "📔", face || "–", "Mood") : ""}</div></div>
+    <div class="card kw9-all"><h2>Everything ${safe(k.name)} did today (${mine.length})</h2>
+    ${mine.length ? `<ul class="kw-list kw9-list">${mine.map(x => { const [ic, txt] = split(x.text); const inner = `<span class="kw-time">${x.cat === "school" || x.cat === "act" ? kwTime(x.at) : ""}</span><span class="kw9-ic" aria-hidden="true">${ic}</span><span class="kw-what">${safe(txt)}</span>`;
+      return `<li>${x.open ? `<button class="kw-item" data-kwopen="${safe(x.kid)}|${safe(x.open)}">${inner}</button>` : `<div class="kw-item">${inner}</div>`}</li>`; }).join("")}</ul>` : `<p class="sc-empty">No work yet today 🙂</p>`}</div>`;
+}
 // The part that's open (kidSec), with its big title
 function kidSectionHtml(k, sec) {
   const c = colorsOf(k), sc = scoreOf(k.id), items = kidsWorkItems(), mine = items.filter(x => x.kid === k.id), want = wantItem(k.id), st = weekStats(k.id);
@@ -654,10 +674,7 @@ function kidSectionHtml(k, sec) {
         <div class="btnrow"><button class="pill" data-viewcal="${safe(k.id)}">📅 The week</button></div></div>${dutyRowsCardHtml([k], `✅ Did ${safe(k.name)} do the duties on time today?`)}`,
     school: () => `<div class="card rp-card"><h2>🎒 School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
         <div class="btnrow"><button class="primary" data-school="${safe(k.id)}">🎒 Open ${safe(k.name)}'s School</button></div></div>`,
-    work: () => `${kwCardHtml(k, items).replace("data-kwdetail", "data-kwsame").replace("<small>Details ›</small>", "")}
-      <div class="card"><h2>📋 Everything ${safe(k.name)} did today (${mine.length})</h2>
-      ${mine.length ? `<ul class="kw-list">${mine.map(x => { const inner = `<span class="kw-time">${x.cat === "school" || x.cat === "act" ? kwTime(x.at) : ""}</span><span class="kw-what">${safe(x.text)}</span>`;
-        return `<li>${x.open ? `<button class="kw-item" data-kwopen="${safe(x.kid)}|${safe(x.open)}">${inner}</button>` : `<div class="kw-item">${inner}</div>`}</li>`; }).join("")}</ul>` : `<p class="sc-empty">No work yet today 🙂</p>`}</div>`,
+    work: () => kidWork9Html(k, items, mine),
     moods: () => `${feat("diary") ? `<div class="card"><h2>📔 Moods this week</h2><div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>
       <div class="btnrow"><button class="pill" data-dyopen="${safe(k.id)}">📔 ${safe(k.name)}'s day</button></div></div>` : ""}${wishesListHtml(k.id)}`,
     tools: () => worksheetToolsHtml(k),

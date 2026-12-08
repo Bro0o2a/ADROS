@@ -6272,3 +6272,29 @@ ul.list.awl9-list, ul.list.awl9-list li { border: none !important; box-shadow: n
 .kt9-nums .kt9-g { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 5px 0 #a8d197; }
 .kt9-nums .kt9-y { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 5px 0 #e2c15c; }
 .kt9-nums .kt9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 5px 0 #a9c4ea; }
+
+/* 👀 v281 Kid page "work today" in Broo2a's design (picture 17) */
+.card.kw9, .card.kw9-all { padding: 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.kw9-name { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.kw9-name .wr9-face { width: 52px; height: 52px; background: #fdeee0; }
+.kw9-name b { font: 500 22px Fredoka, Nunito, sans-serif; color: #8a4b16; }
+.kw9-school { padding: 12px 14px; border-radius: 18px; background: #fdf0d2; font: 500 16px/1.4 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kw9-school span:last-child { color: #8a7666; }
+.kw9-acts { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: #e3f3da; }
+.kw9-acts p { margin: 0; font: 500 16px Fredoka, Nunito, sans-serif; color: #3b2a1e; } .kw9-n { color: #2f7a35; }
+.kw9-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.kw9-chip { padding: 6px 12px; border-radius: 999px; background: #fff; box-shadow: 0 2px 0 #c8e2bb; font: 500 15px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kw9-chip small { color: #8a7666; font-size: 12px; }
+.kw9-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.kw9-nums > div { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 20px; }
+.kw9-nums span { font-size: 22px; } .kw9-nums b { font: 500 24px/1.2 Fredoka, Nunito, sans-serif; color: #3b2a1e; } .kw9-nums small { font: 500 14px Fredoka, Nunito, sans-serif; color: #5a4030; }
+.kw9-nums .kw9-y { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 4px 0 #e2c15c; }
+.kw9-nums .kw9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 4px 0 #a9c4ea; }
+.kw9-nums .kw9-p { background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 4px 0 #eeb0bb; }
+.kw9-all h2 { font: 500 21px/1.25 Fredoka, Nunito, sans-serif !important; color: #3b2a1e; }
+.kw9-all h2::before { display: none !important; }
+.kw9-list { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+.kw9-list .kw-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 2px solid #f3e9dc; border-radius: 20px; background: #fff; text-align: left; font: 500 17px Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kw9-list .kw-time { flex: 0 0 66px; font: 500 13px Fredoka, Nunito, sans-serif; color: #7a6656; }
+.kw9-ic { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fdeee0; display: grid; place-items: center; font-size: 20px; }
+.kw9-list li + li { border-top: none; } .kw9-list .kw-item { display: flex !important; }
