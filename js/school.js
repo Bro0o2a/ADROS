@@ -1192,7 +1192,9 @@ function schoolReviewsHtml(s, isDad, u) {
       ${isDad ? `<span>${itemBtns("review", w)}</span>` : ""}</div>
       <div class="sc-rates">${REVIEW_PARTS.map(([k, label]) => `<span>${label} ${starsHtml(x[k])}</span>`).join("")}</div>
       ${x.note ? `<p>${safe(x.note)}</p>` : ""}</div>`;
-  let html = `<div class="sc-grid"><div class="card bd-card"><div class="sc-head"><h2>⭐ This week</h2>${isDad && !open ? `<button class="edit" data-scedit="review">${r ? "✏️ Change" : "➕ Add"}</button>` : ""}</div>`;
+  // (🎨 v281 Broo2a's design, picture 6: a peach "This week" card with a green + Add, the kid's big round face when there's no review,
+  //  then 4 coloured 3D point boxes)
+  let html = `<div class="sc-grid rv9"><div class="card bd-card rv9-week"><div class="sc-head"><h2>This week</h2>${isDad && !open ? `<button class="edit rv9-add" data-scedit="review">${r ? "✏️ Change" : "+ Add"}</button>` : ""}</div>`;
   if (open) {
     const x = schoolEditId ? s.reviews[schoolEditId] || {} : r || {};
     html += `<div class="sc-form">
@@ -1204,10 +1206,11 @@ function schoolReviewsHtml(s, isDad, u) {
       <textarea id="scrNote" rows="3" maxlength="600" placeholder="Great week! Keep reading every day.">${safe(x.note || "")}</textarea>
       ${scButtons("review", true)}</div>`;
   }
-  html += r ? review(week, r) : `<p class="sc-empty">No review for this week yet.</p>`;
-  html += `</div><div class="card bd-card"><h2>🏆 Points this week</h2>
-    <div class="bd-points"><div><b>${acts}</b><small>📅 Activities</small></div><div><b>${habits}</b><small>⭐ Habits</small></div>
-      <div><b>${hw}</b><small>📝 Homework</small></div><div class="total"><b>${acts + habits + hw}</b><small>Total</small></div></div></div></div>`;
+  const face = charPic(u, "happy");
+  html += r ? review(week, r) : `<div class="rv9-none">${face ? `<span class="wr9-face"><img src="${face}" alt=""></span>` : ""}<p>No review for this week yet.</p></div>`;
+  html += `</div><div class="card bd-card rv9-pts"><h2>Points this week</h2>
+    <div class="bd-points"><div class="rv9-b"><b>${acts}</b><small>📅 Activities</small></div><div class="rv9-y"><b>${habits}</b><small>⭐ Habits</small></div>
+      <div class="rv9-g"><b>${hw}</b><small>📝 Homework</small></div><div class="total rv9-p"><b>${acts + habits + hw}</b><small>🏆 Total</small></div></div></div></div>`;
   return html + `<div class="card bd-card" style="margin-top:18px"><h2>Past weeks</h2>${past.length ? past.map(([w, x]) => review(w, x)).join("") : `<p class="sc-empty">No past reviews yet.</p>`}</div>`;
 }
 

@@ -6198,3 +6198,22 @@ ul.list.aw9-list, ul.list.aw9-list li { border: none !important; box-shadow: non
 .sj7-more .i3d { width: 54px; height: 54px; }
 .sj7-more b { font: 500 20px Fredoka, sans-serif !important; } .sj7-more small { font: 500 14px Fredoka, sans-serif !important; }
 #schoolBody .card:is(.sj7-card.sm9, .sj7-great, .sj7-prac) { margin: 0 0 16px !important; }
+
+/* ⭐ v281 Reviews page in Broo2a's design (picture 6) */
+.rv9 .card.rv9-week { padding: 18px 16px; border-radius: 28px; background: linear-gradient(180deg, #fff3e6, #fde6cc) !important; box-shadow: 0 6px 0 #ecd3b4; }
+.rv9 .card h2 { font: 500 24px Fredoka, Nunito, sans-serif !important; color: #3b2a1e; }
+.rv9 .card h2::before { display: none !important; }
+.rv9 .sc-head .edit.rv9-add { min-height: 46px; padding: 0 22px; border: none; border-radius: 999px; background: linear-gradient(180deg, #8fd98a, #5cbf62); color: #fff; box-shadow: 0 5px 0 #3f9748; font: 500 20px Fredoka, Nunito, sans-serif; }
+.rv9-none { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 16px; border-radius: 24px; background: #fff; }
+.rv9-none .wr9-face { width: 84px; height: 84px; }
+.rv9-none p { margin: 0; font: 500 19px/1.3 Fredoka, Nunito, sans-serif; color: #6b5444; }
+.rv9 .card.rv9-pts { padding: 18px 16px; border-radius: 28px; background: #fffdf8 !important; box-shadow: 0 6px 0 #e9dccb; }
+.rv9-pts .bd-points { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+.rv9-pts .bd-points div { padding: 16px 6px 14px; border-radius: 22px; }
+.rv9-pts .bd-points b { font: 500 40px/1.1 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.rv9-pts .bd-points small { font: 500 16px Fredoka, Nunito, sans-serif; color: #5a4030; }
+.rv9-pts .bd-points .rv9-b { background: linear-gradient(180deg, #e4eefc, #cfe0f7); box-shadow: 0 5px 0 #a9c4ea; }
+.rv9-pts .bd-points .rv9-y { background: linear-gradient(180deg, #fff3cf, #fde39a); box-shadow: 0 5px 0 #e2c15c; }
+.rv9-pts .bd-points .rv9-g { background: linear-gradient(180deg, #e6f5de, #cfeac2); box-shadow: 0 5px 0 #a8d197; }
+.rv9-pts .bd-points .rv9-p { background: linear-gradient(180deg, #fde8ec, #fbd3dc); box-shadow: 0 5px 0 #eeb0bb; }
+.rv9-none .wr9-face { background: #fbf1e4; border-color: #fbf1e4; box-shadow: 0 4px 0 #e6d6c2; }
