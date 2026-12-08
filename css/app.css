@@ -5489,6 +5489,226 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 #schoolBody button.bm7-more { all: unset; box-sizing: border-box; cursor: pointer; display: block; width: 100%; text-align: center; margin-top: 12px; padding: 10px; border-radius: 18px;
   background: #fde0cc; font: 600 16px Fredoka, sans-serif; color: #c0702a; box-shadow: 0 4px 0 rgba(120, 90, 60, .1); }
 #schoolBody button.bm7-make { margin-top: 12px; } #schoolBody button.bm7-open { margin-top: 12px; }
+
+/* ---------- 📖 v274 official codes: the upload's lines, "Is this right?" one-tap fixes ---------- */
+.aw-topics small.aw-code { color: #2e7d4f; font-weight: 700; }
+.aw-topics small.aw-maybe { color: #a15c00; font-weight: 700; }
+.aw-topics small.aw-other { color: #6b5a48; }
+.cc8-most p { margin: 0 0 8px; }
+.cc8-most-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.aw-topics .aw-pickdot { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 7px; background: #fde9c8; color: #a15c00; font-weight: 900; display: grid; place-items: center; }
+.aw-close { display: block; }
+.aw-choose { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.aw-ch { min-height: 34px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid #ecd3ad; background: #fff8ee; color: #6b4a2b; font: 700 13.5px "Nunito", sans-serif; }
+.aw-ch.on { background: #f7c873; border-color: #e0a23f; color: #4a2f12; box-shadow: 0 2px 0 #d39233; }
+/* Your school topics (This year's topics, parents) */
+.cc9 h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; font-family: "Fredoka", sans-serif; font-size: 20px; }
+.cc9-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 0; border-top: 1.5px dashed #ecdcc6; }
+.cc9-fact { flex: 1 1 200px; min-width: 0; font-size: 15px; line-height: 1.35; }
+.cc9-fact > i { font-style: normal; color: #b08a65; font-weight: 800; margin: 0 2px; }
+.cc9-fact > span { color: #5b4532; }
+.cc9-ok { font-style: normal; color: #2e8b57; font-weight: 900; }
+.cc9-x { font-style: normal; color: #8b7560; }
+.cc9-acts { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.cc9-chg { min-height: 30px; font-size: 13.5px; padding: 0 4px; }
+.cc9-del { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #ecd9c3; background: #fffaf3; box-shadow: 0 2px 0 #e6d2b8; font-size: 15px; display: grid; place-items: center; padding: 0; }
+.cc9-edit { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cc9-sel { flex: 1 1 170px; min-width: 0; max-width: 100%; min-height: 40px; padding: 6px 12px; border-radius: 14px; border: 1.5px solid #e9cfa8; background: #fffaf2; color: #5b3d22; font: 700 14px "Nunito", sans-serif; }
+.cc9-other { min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 0; background: #fde2c6; color: #7a4a1c; font: 800 14px "Nunito", sans-serif; box-shadow: 0 3px 0 #eebf8d; }
+.cc9-off { margin: 8px 0; padding: 12px 14px; border-radius: 18px; background: #fdeeec; border: 1.5px solid #f3c2bb; }
+.cc9-off > b { display: block; font-size: 16px; color: #4a2c1e; }
+.cc9-off > small { display: block; margin: 2px 0 10px; color: #c0392b; font-weight: 800; }
+.cc9-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cc9-more { margin-top: 6px; }
+
+/* ---------- 🎨 v274 Upload topic in the School design (Broo2a): clay pictures, Fredoka, white rounded cards, one big green button ---------- */
+.aw9 .k-card { background: #fbf3e9; border-radius: 28px; padding: 18px 16px 14px; }
+.aw9 #awTitle { display: flex; align-items: center; gap: 12px; text-align: left; margin: 0 0 6px; }
+.aw9 .aw9-ic { width: 54px; height: 54px; flex: 0 0 auto; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(120, 90, 60, .2)); }
+.aw9-t { display: flex; flex-direction: column; min-width: 0; }
+.aw9-t b { font: 600 26px/1.05 Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-t small { font: 700 14px Nunito, sans-serif; color: #8b6e55; margin-top: 3px; }
+.aw9-hint { color: #7d6150; font-size: 14.5px; margin: 4px 2px 10px; line-height: 1.4; }
+.aw9-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+.aw9-kind { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: #fff; border: 0; border-radius: 22px; padding: 14px 10px; box-shadow: 0 4px 0 rgba(120, 90, 60, .14); color: #4a2f1c; }
+.aw9-kind .i3d { width: 52px; height: 52px; object-fit: contain; }
+.aw9-kind b { font: 600 17px/1.1 Fredoka, sans-serif; }
+.aw9-kind small { font-size: 12.5px; color: #8b6e55; line-height: 1.3; }
+.aw9-drop { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 16px 12px; border-radius: 22px; border: 2.5px dashed #e3c79f; background: #fff8ee; color: #5b3d22; }
+.aw9-drop .i3d { width: 44px; height: 44px; object-fit: contain; }
+.aw9-drop b { font: 600 18px Fredoka, sans-serif; } .aw9-drop small { color: #8b6e55; font-size: 13px; }
+.aw9-files { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.aw9-files li { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 8px 10px; box-shadow: 0 3px 0 rgba(120, 90, 60, .1); }
+.aw9-fe { font-size: 22px; } .aw9-fn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.aw9-fn b { font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .aw9-fn small { color: #8b6e55; font-size: 12.5px; }
+.aw9-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: #fbeee0; color: #8b5a33; font-weight: 900; flex: 0 0 auto; }
+.aw9-go { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; min-height: 56px; border: 0; border-radius: 20px;
+  background: #5fb971; color: #fff; font: 600 20px Fredoka, sans-serif; box-shadow: 0 5px 0 #3f9152; }
+.aw9-go:active { transform: translateY(3px); box-shadow: 0 2px 0 #3f9152; }
+.aw9-go .i3d { width: 30px; height: 30px; object-fit: contain; }
+.aw9-close { display: block; margin: 10px auto 0; background: none; border: 0; color: #8b6e55; font: 800 15px Nunito, sans-serif; min-height: 40px; padding: 0 16px; }
+.aw9-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.aw9-sum span { display: flex; align-items: baseline; gap: 5px; padding: 6px 12px; border-radius: 999px; font: 700 13px Nunito, sans-serif; }
+.aw9-sum b { font: 600 18px Fredoka, sans-serif; }
+.aw9-sum .ok { background: #e3f2e2; color: #2e7d4f; } .aw9-sum .cl { background: #fdecc8; color: #9a5a00; }
+.aw9-sum .no { background: #fde3e0; color: #b03a2e; } .aw9-sum .ot { background: #efe7dc; color: #6b5a48; }
+.aw9-sub { display: flex; align-items: center; gap: 8px; margin: 14px 2px 8px; font: 600 20px Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-sub .i3d { width: 34px; height: 34px; object-fit: contain; }
+ul.list.aw9-topics { display: grid; gap: 10px; border: 0; }
+ul.list.aw9-topics > li { background: #fff; border: 0; border-radius: 18px; padding: 10px 12px; box-shadow: 0 3px 0 rgba(120, 90, 60, .12); border-left: 6px solid #eadbc8; }
+ul.list.aw9-topics > li.aw9-ok { border-left-color: #6cbf7f; } ul.list.aw9-topics > li.aw9-cl { border-left-color: #f2b14c; }
+ul.list.aw9-topics > li.aw9-no { border-left-color: #e26a5c; background: #fff6f5; } ul.list.aw9-topics > li.aw9-oth { border-left-color: #c9b8a3; }
+.aw9-topics .checkline { align-items: flex-start; gap: 12px; }
+.aw9-topics .checkline b { font: 600 17px/1.2 Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-topics .checkline small { display: block; margin-top: 3px; }
+.aw9-topics input[type=checkbox] { width: 24px; height: 24px; accent-color: #5fb971; flex: 0 0 auto; margin-top: 2px; }
+.aw9 .aw-ch { font-family: Nunito, sans-serif; }
+.cc9-from { display: block; font-size: 12.5px; color: #9a7d62; font-weight: 700; margin: 1px 0 2px; }
+/* 🔔 v274 school reminders (kid home card + parents' Needs you + upload) */
+.rm9-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1.5px dashed #ecdcc6; }
+.rm9-row:first-of-type { border-top: 0; } .kh6-h + .rm9-row { border-top: 0; }
+.rm9-ic { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 16px; background: #fdecc8; display: grid; place-items: center; }
+.rm9-ic .i3d { width: 36px; height: 36px; object-fit: contain; }
+.rm9-t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.rm9-t b { font-size: 15.5px; color: #4a2f1c; line-height: 1.25; } .rm9-t small { color: #9a7d62; font-weight: 700; font-size: 12.5px; }
+.rm9-done { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 14px; border: 2px solid #cfe7d2; background: #f3fbf3; display: grid; place-items: center; padding: 0; box-shadow: 0 3px 0 #cfe7d2; }
+.rm9-done .i3d { width: 28px; height: 28px; object-fit: contain; }
+.aw9-rem-note { margin: -2px 2px 8px; padding: 8px 12px; border-radius: 14px; background: #fff3d6; color: #7a5410; font-weight: 700; font-size: 14px; }
+ul.list.aw9-topics > li.aw9-rem { border-left-color: #f5bd55; }
+
+/* 🎨 v274 (Broo2a, 7 Dec): School kid picker = small tiles in the corner */
+#scr-school #schoolKids { display: flex !important; flex-wrap: wrap; justify-content: flex-start; gap: 8px; max-width: none; margin: 4px 0 10px !important; }
+#scr-school #schoolKids .chip { all: unset; box-sizing: border-box; cursor: pointer; display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: 76px; min-height: 64px; padding: 6px 4px 6px; border-radius: 16px; background: #fffaf3 !important; box-shadow: 0 3px 0 #ecdcc8; border: 2px solid transparent !important; transform: none !important; outline: 0 !important; }
+#scr-school #schoolKids .chip.on { background: #e3f1dc !important; border-color: #7cc07a !important; box-shadow: 0 3px 0 #b9dcae; }
+#scr-school #schoolKids .chip:active { transform: translateY(2px) !important; }
+#scr-school #schoolKids .kp9-face { width: 36px; height: 36px; object-fit: contain; display: block; }
+#scr-school #schoolKids .kp9-emo { font-size: 28px; line-height: 36px; }
+#scr-school #schoolKids .kp9-name { font: 700 12.5px/1.15 Fredoka, sans-serif; color: #492d15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 🎨 v274 Curriculum match (Broo2a's design): character line · Matched for you · coloured cards with white rows */
+.cm9-say { margin: 2px 0 14px; }
+.cm9-say .bm7-pic { width: 74px; height: 74px; }
+.cm9-say p { font-size: 16px; }
+.cm9-h { margin: 16px 4px 8px !important; font: 600 22px/1.15 Fredoka, sans-serif !important; color: #492d15 !important; }
+.cc9 { background: #fdf0d4; border-radius: 22px; padding: 14px 14px 12px; box-shadow: 0 4px 0 #f0dfba; }
+.cc9 h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; font: 600 19px Fredoka, sans-serif; color: #492d15; }
+.cc9-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; background: #fff; font: 800 13px Nunito, sans-serif; color: #6b5440; }
+.cc9-hint { margin: 0 0 10px; font: 600 13.5px/1.35 Nunito, sans-serif; color: #8a7058; }
+.cc9-item { background: #fff; border-radius: 16px; padding: 11px 13px; margin-top: 8px; box-shadow: 0 2px 0 #f1e3c9; }
+.cc9-item > b { display: block; font: 600 16px/1.25 Fredoka, sans-serif; color: #492d15; }
+.cc9-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 2px; }
+.cc9-eq { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #e1f2dc; color: #2f7a3d; font: 800 13.5px/1.3 Nunito, sans-serif; }
+.cc9-eq.x { background: #f1ece4; color: #8a7560; }
+#schoolBody .cc9-chg { min-height: 0; padding: 0; font: 700 14px Nunito, sans-serif; color: #2f6fb0; text-decoration: underline; background: none; border: 0; box-shadow: none; }
+.cc9-nfw { display: block; margin: 2px 0 0; font: 700 12.5px Nunito, sans-serif; color: #9a7f6a; }
+.cc9-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+#schoolBody .cc9-keep, #schoolBody .cc9-del, #schoolBody .cc9-more { all: unset; box-sizing: border-box; cursor: pointer; padding: 7px 14px; border-radius: 999px; font: 800 13.5px Nunito, sans-serif; }
+#schoolBody .cc9-keep { background: #fde3cb; color: #b5652a; box-shadow: 0 2px 0 #f2c9a3; }
+#schoolBody .cc9-del { background: #fbdcdc; color: #b33a3a; box-shadow: 0 2px 0 #efbcbc; }
+#schoolBody .cc9-more { display: block; margin: 10px auto 0; background: #fff; color: #7a5a3c; box-shadow: 0 2px 0 #ecdcc8; }
+.cc9-selw { position: relative; display: inline-block; max-width: 100%; }
+.cc9-selw .cc9-sel { appearance: none; -webkit-appearance: none; min-height: 0; width: 140px; padding: 7px 26px 7px 14px; border: 0; border-radius: 999px; background: #dfeafa; color: #2f5f98; font: 800 13.5px Nunito, sans-serif; box-shadow: 0 2px 0 #bcd0ec; }
+.cc9-selw::after { content: "▾"; position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: #2f5f98; font-size: 12px; pointer-events: none; }
+.cc9-from { display: block; font-size: 12px; color: #9a7d62; font-weight: 700; margin: 1px 0 0; }
+.cm9-prog { background: #fdf8ee; border-radius: 20px; padding: 14px 16px; box-shadow: 0 3px 0 #efe2cc; }
+.cm9-prog .cur-bar { height: 12px; background: #ebe4d8; }
+.cm9-prog .cur-bar i { background: #5cb46c; }
+.cm9-prog p { margin: 8px 0 0; font: 600 15px Fredoka, sans-serif; color: #492d15; }
+.cm9-prog p b { font-weight: 600; }
+.cm9-next { display: grid; gap: 4px; margin-top: 12px; padding: 14px 18px; border-radius: 20px; background: #e8e0f5; box-shadow: 0 3px 0 #d6cbea; }
+.cm9-next.now { background: #dcf0f2; box-shadow: 0 3px 0 #c0dfe3; }
+.cm9-next span { font: 800 11.5px Nunito, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #8a7a92; }
+.cm9-next b { font: 500 17px/1.3 Fredoka, sans-serif; color: #3b3191; }
+.cm9-card { margin-top: 12px; border-radius: 22px; padding: 14px 14px 12px; }
+.cm9-card h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 4px; font: 600 19px Fredoka, sans-serif; color: #492d15; }
+.cm9-card.risk { background: #fbe0cc; box-shadow: 0 4px 0 #f0c9ac; }
+.cm9-card.weak { background: #f9dcdf; box-shadow: 0 4px 0 #efc0c6; }
+.cm9-row { background: #fff; border-radius: 14px; padding: 10px 14px; margin-top: 8px; }
+.cm9-row b { display: block; font: 500 16px/1.25 Fredoka, sans-serif; color: #492d15; }
+.cm9-row small { display: block; font: 700 12px Nunito, sans-serif; color: #8a7058; margin-top: 1px; }
+.cm9-none { margin: 4px 0 0; font: 700 14px Nunito, sans-serif; color: #8a6040; }
+#schoolBody .cm9-go { all: unset; box-sizing: border-box; display: block; width: 100%; margin-top: 14px; padding: 14px; text-align: center; cursor: pointer; border-radius: 18px; background: #6ea6dc; color: #fff; font: 600 18px Fredoka, sans-serif; box-shadow: 0 4px 0 #4f86bd; }
+#schoolBody .cm9-go:active { transform: translateY(3px); box-shadow: 0 1px 0 #4f86bd; }
+.cm9-fold { margin-top: 12px; border-radius: 18px; padding: 0 14px; }
+.cm9-fold summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 13px 0; cursor: pointer; }
+.cm9-fold summary::-webkit-details-marker { display: none; }
+.cm9-fold summary b { flex: 1; font: 500 17px Fredoka, sans-serif; color: #492d15; }
+.cm9-fold summary i { font-style: normal; color: #b8a28c; font-size: 18px; transition: transform .2s; }
+.cm9-fold[open] summary i { transform: rotate(90deg); }
+.cm9-fold .cm9-in { padding-bottom: 12px; } .cm9-fold .cm9-row:first-child { margin-top: 0; }
+.cm9-fold.ok { background: #e3f0da; box-shadow: 0 3px 0 #cde2c0; }
+.cm9-fold.extra { background: #fdf0d4; box-shadow: 0 3px 0 #f0dfba; }
+.cur-wrap > .bm7-open { margin-top: 12px; }
+#scr-school.sj-insub #schoolTitle, #scr-school.sj-insub #schoolSub { display: none !important; }
+
+/* 🎨 v274 Upload topic (Broo2a's designs): character line, green clay ticks, red ! notes, 2×2 "right kid?" buttons */
+.aw9-say { margin: 4px 0 12px; }
+.aw9-say .bm7-pic { width: 76px; height: 76px; }
+.aw9-say p { font-size: 17px; }
+.aw9-topics input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 30px; height: 30px; margin: 0; border-radius: 10px; background: #fff; border: 2.5px solid #eadcc6;
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 0 #eadcc6; }
+.aw9-topics input[type=checkbox]:checked { background: #5fb971; border-color: #5fb971; box-shadow: 0 3px 0 #3f9152; }
+.aw9-topics input[type=checkbox]:checked::after { content: "✓"; color: #fff; font: 900 17px/1 Nunito, sans-serif; }
+.aw9-topics input[type=checkbox]:disabled { opacity: .55; }
+.aw9 .aw-code { color: #2f7a3d; font-weight: 800; }
+.aw9 .aw-maybe { color: #b07418; font-weight: 800; }
+.aw9 .aw-choose { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.aw9 .aw-ch { padding: 8px 14px; border-radius: 999px; border: 0; background: #fff8ee; color: #6b4f37; font: 800 14px Nunito, sans-serif; box-shadow: 0 2px 0 #eadcc6; min-height: 0; }
+.aw9 .aw-ch.on { background: #f2b84b; color: #4a2f1c; box-shadow: 0 3px 0 #d39a2e; }
+.aw9 .aw-off { color: #c0392b; font-weight: 800; }
+.cc8-most .aw-off, .aw9-no .aw-off { display: inline-block; }
+.aw9 .cc8-most ~ ul .aw-off { padding: 3px 10px; border-radius: 999px; background: #fde0dd; }
+.aw9-bang { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #e2554a; color: #fff; font: 900 14px Nunito, sans-serif; font-style: normal; }
+.aw9-err { display: flex; align-items: center; gap: 10px; margin: 12px 2px 0; color: #c0392b; font: 700 14.5px Nunito, sans-serif; }
+.aw9 .cc8-most { background: #fdeceb; border: 2px solid #f3bcb5; border-radius: 22px; padding: 14px; }
+.aw9 .cc8-most > p { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; color: #b3372c; font: 700 15px/1.35 Nunito, sans-serif; }
+.aw9 .cc8-most-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.aw9 .aw9-mb { min-height: 46px; padding: 6px 8px; border: 0; border-radius: 16px; font: 600 15px Fredoka, sans-serif; color: #4a2f1c; }
+.aw9-mb.c0 { background: #fbe0cc; box-shadow: 0 3px 0 #efc9ab; } .aw9-mb.c1 { background: #dce8f4; box-shadow: 0 3px 0 #bfd2e6; }
+.aw9-mb.c2 { background: #fcefcf; box-shadow: 0 3px 0 #ecd9a6; } .aw9-mb.c3 { background: #e9e2f6; box-shadow: 0 3px 0 #d3c8ea; }
+.aw9-end.row { display: flex; gap: 10px; align-items: stretch; margin-top: 14px; }
+.aw9-end.row .aw9-go { flex: 2; margin: 0; } .aw9-end.row .aw9-close { flex: 1; margin: 0; }
+.aw9 .aw9-go { font: 600 21px Fredoka, sans-serif; }
+.aw9 .aw9-close { background: #fff; border-radius: 999px; box-shadow: 0 3px 0 #eadcc6; color: #6b4f37; padding: 0 28px; min-height: 46px; font: 600 17px Fredoka, sans-serif; }
+.aw9-end.row .aw9-close { border-radius: 20px; min-height: 56px; }
+.aw9 .k-card { background: #fffaf2; } .aw9 #awTitle.print-title { background: transparent !important; box-shadow: none !important; position: static; }
+
+/* 🎨 v274 Matched for you: all buttons in ONE line */
+.cc9-item .cc9-btns { flex-wrap: nowrap; gap: 6px; }
+#schoolBody .cc9-item .cc9-keep, #schoolBody .cc9-item .cc9-del, #schoolBody .cc9-chgb { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  padding: 7px 11px; border-radius: 999px; font: 800 13px Nunito, sans-serif; }
+#schoolBody .cc9-chgb { background: #dfeafa; color: #2f5f98; box-shadow: 0 2px 0 #bcd0ec; }
+#schoolBody .cc9-item .cc9-keep { background: #fde3cb; color: #b5652a; box-shadow: 0 2px 0 #f2c9a3; }
+#schoolBody .cc9-item .cc9-del { background: #fbdcdc; color: #b33a3a; box-shadow: 0 2px 0 #efbcbc; }
+.cc9-item .cc9-selw { flex: 0 1 auto; min-width: 0; }
+.cc9-item .cc9-selw .cc9-sel { width: 112px; max-width: 100%; padding: 7px 22px 7px 11px; font-size: 13px; }
+.cc9-item .cc9-selw::after { right: 8px; }
+
+/* 🎟 v274 Upload: Events = tickets (Broo2a's design) */
+.aw9-evh { gap: 10px; flex-wrap: wrap; }
+.aw9-evchip { padding: 4px 12px; border-radius: 999px; background: #d6eef0; color: #23707a; font: 700 13.5px Nunito, sans-serif; }
+.aw9-evnote { margin: 0 0 10px; padding: 10px 14px; border-radius: 16px; border: 2px dashed #8cc8cf; background: #e4f3f4; color: #1f5f68; font: 700 14px/1.4 Nunito, sans-serif; }
+.aw9-tk { position: relative; display: flex; align-items: stretch; margin: 0 0 10px; border-radius: 20px; overflow: hidden; cursor: pointer; background: linear-gradient(90deg, #e3f3f4, #d3ecee);
+  box-shadow: 0 4px 0 #a9d3d8; }
+.aw9-tk.off { filter: grayscale(.85); opacity: .55; }
+.aw9-tkbox { position: absolute; opacity: 0; pointer-events: none; }
+.aw9-tk:focus-within { outline: 3px solid #5fb6c0; }
+.aw9-tkd { flex: 0 0 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px; background: linear-gradient(180deg, #3bb2c0, #2496a3); color: #fff;
+  border-right: 3px dotted #e6f6f7; }
+.aw9-tkd small { font: 800 11px Nunito, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.aw9-tkd b { font: 600 24px/1 Fredoka, sans-serif; }
+.aw9-tkm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 6px 10px 12px; }
+.aw9-tkm small { font: 800 10.5px Nunito, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #2a8995; }
+.aw9-tkm b { font: 600 17px/1.2 Fredoka, sans-serif; color: #1d3f45; }
+.aw9-tkm em { font: 700 12.5px Nunito, sans-serif; font-style: normal; color: #2a8995; }
+.aw9-tkb { flex: 0 0 auto; align-self: center; width: 50px; height: 50px; margin-right: 10px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 3px 0 #a9d3d8; }
+.aw9-tkb .i3d { width: 36px; height: 36px; object-fit: contain; }
+.aw9 .aw-choose { flex-wrap: nowrap; gap: 6px; } .aw9 .aw-choose .aw-ch { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 7px 11px; font-size: 13px; }
+.aw9-topics .checkline > span { flex: 1; min-width: 0; }
+.aw9 .aw-close { display: flex; flex-direction: column; min-width: 0; }
+.aw9 .aw-off.aw-offpill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #fde0dd; }
+ul.list.aw9-topics { grid-template-columns: minmax(0, 1fr); } ul.list.aw9-topics > li { min-width: 0; } .aw9-topics .checkline { flex: 1; min-width: 0; } .aw9 .aw-choose { min-width: 0; }
 /* ⭐ v274 (Broo2a): Kids' habits list in Family settings was squeezed (names 2 letters wide, kid chips standing up).
    Now each habit = a neat card: emoji + name on top, the kids in one row, then ▲ ▼ Edit Remove in one row. */
 #hbList li:not(.empty) { display: flex !important; flex-wrap: wrap; align-items: flex-start; gap: 8px 10px; padding: 12px 4px; }

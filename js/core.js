@@ -1292,7 +1292,7 @@ function emptySchool() {
            subjects: JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)), files: {}, notes: {}, work: {},
            profile: { asked: false, subjects: {}, other: "", skip: [] }, events: {}, week: null, requests: {}, syllabus: null, brief: null, topics: {},
            learn: {}, reviewDue: [], previewDue: [], revDone: [], gapDone: "",   // (🧠 the learning profile per subject: see LEARNING PROFILE · 📖 v191 previews, 📝 test revisions, 📋 missing topics)
-           curr: {}, currGone: [], map: {}, bench: {},   // (📚 the school topics, 🌍 the official curriculum, 📏 the benchmark: see STUDY TOPICS)
+           curr: {}, currGone: [], map: {}, bench: {}, remind: {},   // (🔔 v274 school reminders for the home screens)   // (📚 the school topics, 🌍 the official curriculum, 📏 the benchmark: see STUDY TOPICS)
            wsScores: {} };   // (📝 a small copy of every worksheet's check, so the score stays: see ALL MY WORKSHEETS)
 }
 const isHm = x => typeof x === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(x);   // "08:30"
@@ -1470,11 +1470,21 @@ function cleanSchool(s) {
               files: (Array.isArray(t.files) ? t.files : []).filter(x => okKey(String(x || ""))).slice(0, 30), ...(okKey(String(t.by || "")) ? { by: t.by } : {}),
               // (⚡ added from a worksheet; 🔗 the worksheets that practise it: worksheet id → the topic as that worksheet words it)
               ...(t.src === "ws" ? { src: "ws" } : {}),
+              // (📖 v274 its official code (the kid's list), how sure the AI was, and "other" = not a learning topic (a test, a week label …))
+              ...(txt(t.from, 60) ? { from: txt(t.from, 60) } : {}), ...(txt(t.code, 24) ? { code: txt(t.code, 24) } : {}),
+               ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
               ...(t.links && typeof t.links === "object" && !Array.isArray(t.links) ? { links: Object.fromEntries(Object.entries(t.links)
                 .filter(([id, w]) => okKey(id) && txt(w, 80)).slice(-200).map(([id, w]) => [id, txt(w, 80)])) } : {}) })
       : currFromOld(c);
     // 🗑 v205: the school topics a parent deleted (topic ids): a worksheet on it doesn't bring it back into 📚 My topics
     c.currGone = (Array.isArray(k.currGone) ? k.currGone : []).filter(x => okKey(String(x || "")) && !c.curr[x]).slice(-300);
+    // 📖 v274 a parent's fixes: [{ w: the school's wording (lower case), c: the official code ("-" = keep as extra) }], so the same words match next time
+    if (Array.isArray(k.codeFix)) c.codeFix = k.codeFix.filter(x => x && txt(x.w, 80) && txt(x.c, 24)).slice(-300).map(x => ({ w: txt(x.w, 80).toLowerCase(), c: txt(x.c, 24) }));
+    // 🔔 v274 school reminders from an upload ("Bring the trip form on Thursday"): on the kid's home + the parents' Needs you, until ✓ Done,
+    //    the day after their date, or 7 days after they came (no date)
+    c.remind = Object.fromEntries(Object.entries(k.remind && typeof k.remind === "object" && !Array.isArray(k.remind) ? k.remind : {})
+      .filter(([id, x]) => okKey(id) && x && txt(x.text, 120)).slice(-30)
+      .map(([id, x]) => [id, { text: txt(x.text, 120), date: isDate(x.date) ? x.date : "", added: isDate(x.added) ? x.added : "", ...(okKey(String(x.by || "")) ? { by: x.by } : {}) }]));
     // 🌍 The official curriculum per subject (parents only, never mixed with the school topics): subject id → { at, list: [{ title, term, now }] }
     //    (older data: the 🤖 /topics lists kept by subject name)
     c.map = {};

@@ -136,7 +136,7 @@ function drawSchool() {
   $("schoolKids").innerHTML = isDad ? kids.map(x => {
     const c = colorsOf(x);
     return `<button class="chip ${x.id === schoolKid ? "on" : ""}" data-sckid="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}"
-      ${x.id === schoolKid ? `aria-current="true"` : ""}>${kidPickPic(x, x.id === schoolKid)}<span class="kp3-pill">${safe(x.name)}</span></button>`;   // (🌈 v233: their character's face)
+      ${x.id === schoolKid ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="kp9-face" src="${charPic(x)}" alt="">` : `<span class="kp9-emo">${safe(x.emoji)}</span>`}<span class="kp9-name">${safe(x.name)}</span></button>`;   // (🎨 v274 Broo2a: small tiles in the corner)   // (🌈 v233: their character's face)
   }).join("") : "";
   if (!schoolKid) {
     $("schoolTitle").textContent = "School";
@@ -148,6 +148,7 @@ function drawSchool() {
   if ((schoolView === "subject" && !s.subjects[schoolSubject]) || schoolView === "subjects" || schoolView === "seesaw" || schoolView === "homework") schoolView = "home";
   // 🫧 v159: inside a subject, its banner says the subject's name (Math, Science …)
   $("schoolTitle").textContent = schoolView === "subject" && s.subjects[schoolSubject] ? s.subjects[schoolSubject].name : isDad ? `${u.name}'s School` : "My School";
+  $("scr-school").classList.toggle("sj-insub", schoolView === "subject" && !!s.subjects[schoolSubject]);   // (🎨 v274 Broo2a: the subject's name sits in its head line, next to ‹ back)
   $("schoolSub").textContent = "";
   // Drawn again while a form is open (e.g. a change from another phone): keep what was typed
   const typed = {}, focus = document.activeElement && document.activeElement.id;
@@ -764,7 +765,7 @@ function schoolSubjectHtml(s, isDad, u) {
   const editing = isDad && schoolEdit === "subject" && schoolEditId === schoolSubject;
   // 🎨 v270 (Broo2a): picture · name · "Year 5 · Level 6" · ‹ School (inside a part: ‹ Math)
   const lvA = subjectLevelOf(schoolKid, f).lv, under = [gradeOf(schoolKid), lvA ? `Level ${lvA}` : ""].filter(Boolean).join(" · ");
-  let html = `<div class="sj7-head">${ico3d(subjectIcon3d(f.name))}<span class="sj7-t">${under ? `<small>${safe(under)}</small>` : ""}</span>${stSec && stSub === f.id
+  let html = `<div class="sj7-head">${ico3d(subjectIcon3d(f.name))}<span class="sj7-t"><h2>${safe(f.name)}</h2>${under ? `<small>${safe(under)}</small>` : ""}</span>${stSec && stSub === f.id
       ? `<button class="sj7-back" data-stsec="">‹ ${safe(f.name)}</button>` : `<button class="sj7-back" data-scgo="home">‹ School</button>`}</div>`;
   if (editing) html += subjectFormHtml(f);
   const edBtns = isDad && !editing ? `<span class="bd-head-btns">${itemBtns("subject", schoolSubject)}</span>` : "";   // (✏️ 🗑️ parents: under the tiles)
@@ -779,7 +780,7 @@ function schoolSubjectHtml(s, isDad, u) {
   if (!stSec) return html + subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns);
   if (stSec === "bench") return levelBannerHtml() + benchPageHtml(schoolKid, f);   // 📊 (its own head with ‹ Curriculum match)
   const t = secs.find(x => x.id === stSec);
-  html += `<div class="ks-top" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;
+  if (stSec !== "curr") html += `<div class="ks-top" style="--ink:${c.ink}"><h1 class="ks-title">${t.label}</h1></div>`;   // (🎨 v274 Curriculum match: its own headings)
   if (stSec === "marks") return html + myMarksHtml(s, f, u);
   if (stSec === "ws") { const opts = wsWordsHtml(schoolKid, f.name) + translateToggleHtml(schoolKid, f.name);   // (🎨 v236 the options in one tidy card)
     return html + wsPickHtml(schoolKid, f.name) + (opts ? `<div class="ws-opts3"><h3>Worksheet options</h3>${opts}</div>` : "") + wsGroupedHtml(s, all); }
@@ -1633,6 +1634,27 @@ function eventHtml(e, who) {
   return `<button class="k-event" data-kevent="${safe(e.kid)}|${safe(e.id)}" title="${safe(`📌 ${e.title} · ${when} (${kids.map(u => u.name).join(", ")})`)}">
     📌 ${who === e.kid ? "" : safe(kids.map(u => u.emoji).join("")) + " "}${e.time ? `<b>${clock(toMin(e.time))}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
 }
+// 🔔 v274 SCHOOL REMINDERS (from an upload): shown on the kid's home and in the parents' Needs you; ✓ Done removes it.
+// They go by themselves the day after their date, or 7 days after they came (no date).
+function remindersOf(kid) {
+  const t = todayYmd();
+  return Object.entries(schoolOf(kid).remind || {}).map(([id, x]) => ({ id, kid, ...x }))
+    .filter(x => x.date ? x.date >= t : addDaysYmd(x.added || t, 7) >= t).sort((a, b) => (a.date || "9").localeCompare(b.date || "9") || (b.added || "").localeCompare(a.added || ""));
+}
+const remindWhen = x => x.date ? (x.date === todayYmd() ? "Today" : shortDate(x.date)) : "From school";
+function remindRowHtml(x, who) {
+  return `<div class="rm9-row"><span class="rm9-ic">${ico3d("c-bell")}</span><span class="rm9-t"><b>${who ? `${safe(kidNameOf(x.kid))}: ` : ""}${safe(x.text)}</b><small>${safe(remindWhen(x))}</small></span>
+    <button class="rm9-done" data-remdone="${safe(x.kid)}|${safe(x.id)}" aria-label="Done: ${safe(x.text)}">${ico3d("c-check")}</button></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-remdone]");
+  if (!b) return;
+  const [kid, id] = b.dataset.remdone.split("|"), s = data.school[kid];
+  if (!s || !s.remind || !s.remind[id]) return;
+  delete s.remind[id];
+  writeData(); render();
+  toast("✓ Done!", 1500);
+});
 // Tap one: its details (Bro2a can delete it from there)
 function showEvent(kid, id) {
   const s = data.school[kid], e = s && s.events[id];
