@@ -1095,13 +1095,16 @@ function codeCheckHtml(kid, f) {
   const pick = (t, first) => `<span class="cc9-selw"><select class="cc9-sel" data-ccpick="${safe(t.id)}" aria-label="Pick the official topic for ${safe(t.title)}"><option value="">${first}</option>${opts}</select></span>`;
   const keep = t => `<button class="cc9-keep" data-ccextra="${safe(t.id)}">Keep as extra</button>`;
   const del = t => `<button class="cc9-del" data-ccdel="${safe(t.id)}">Delete</button>`;
+  // 🧭 v282 (Broo2a): not in this kid's list → maybe a brother's or sister's topic: "Is it Banah's?" moves it there
+  const sibs = kidsList().filter(k => k.id !== kid && sibSubjectOf(k.id, f.name));
+  const sibBtns = t => sibs.length ? `<div class="cc9-sibs">${sibs.map(k => `<button class="cc9-sib" data-ccsib="${safe(t.id)}|${safe(k.id)}">Is it ${safe(kidNameOf(k.id))}'s?</button>`).join("")}</div>` : "";
   const from = t => t.from ? `<small class="cc9-from">from “${safe(t.from)}”</small>` : "";
   const row = ({ t, hit, extra }) => hit || extra
     ? `<div class="cc9-item"><b>${safe(t.title)}</b>${from(t)}
         <div class="cc9-line">${hit ? `<span class="cc9-eq">= ${safe(hit.title)} ✓</span>` : `<span class="cc9-eq x">Extra, not counted</span>`}</div>
         <div class="cc9-btns">${ccOpen === t.id ? pick(t, "Pick a topic…") : `<button class="cc9-chgb" data-ccopen="${safe(t.id)}" aria-expanded="false">Change</button>`}${hit ? keep(t) : ""}${del(t)}</div></div>`
     : `<div class="cc9-item cc9-nf"><b>${safe(t.title)}</b>${from(t)}<small class="cc9-nfw">Not found in the official list</small>
-        <div class="cc9-btns">${pick(t, "Pick a topic…")}${keep(t)}${del(t)}</div></div>`;
+        <div class="cc9-btns">${pick(t, "Pick a topic…")}${keep(t)}${del(t)}</div>${sibBtns(t)}</div>`;
   const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check;
   return `<div class="cc9"><h3>Matched for you <span class="cc9-n">${check.length}</span></h3>${matchOldHtml(kid, f)}
     <p class="cc9-hint">${check.length ? "One tap fixes a match, and the same words match by themselves next time." : `All ${list.length} school topics are matched. 👍`}</p>
@@ -1205,6 +1208,25 @@ async function matchOldTopics(kid, sid) {
 }
 const matchOldHtml = (kid, f) => { const n = oldUnmatched(schoolOf(kid), f.id).length, busy = matchOld === kid + "|" + f.id;
   return n && isParentDevice() ? `<button class="cc9-old" data-matchold="${safe(f.id)}" ${busy ? "disabled" : ""}>${busy ? "🧭 Matching…" : `🧭 Match my old topics (${n})`}</button>` : ""; };
+// 🧭 v282 "Is it Banah's?": the sibling's subject with the same name (or null)
+const sibSubjectOf = (sib, name) => { const ss = schoolOf(sib).subjects || {}; return Object.keys(ss).find(id => lowerT(ss[id].name) === lowerT(name)) || null; };
+// Moves a school topic to a sibling's same subject (its files + worksheet links go too), then matches it to THAT kid's official list
+async function moveTopicToSib(id, sib) {
+  if (!isParentId(me)) return;
+  const s = schoolFor(schoolKid), t = s.curr[id], f = t && s.subjects[t.sub], sid = f && sibSubjectOf(sib, f.name);
+  if (!t || !sid) return toast(`${kidNameOf(sib)} has no ${f ? f.name : "such"} subject yet.`, 3500);
+  const to = schoolFor(sib), have = Object.values(to.curr || {}).find(x => x.sub === sid && lowerT(x.title) === lowerT(t.title));
+  const nid = have ? null : (to.curr[id] ? id + "s" : id);
+  if (nid) { const x = { ...t, sub: sid }; delete x.code; delete x.sure; delete x.conf; delete x.other; to.curr = to.curr || {}; to.curr[nid] = x; }
+  delete s.curr[id];
+  s.currGone = [...new Set([...(s.currGone || []), id])].slice(-300);
+  writeData(); render();
+  const m = mapOf(to, sid);
+  if (!nid || !m || !m.official || !aiOkNow() || !aiReady()) return toast(`➡️ Moved to ${kidNameOf(sib)}'s ${f.name}.`, 3500);
+  await matchTopics(sib, sid, [nid]);
+  const y = schoolOf(sib).curr[nid], hit = y && y.code && m.list.find(o => o.code === y.code);
+  toast(hit ? `➡️ Moved to ${kidNameOf(sib)}'s ${f.name}: = ${hit.title} ✓` : `➡️ Moved to ${kidNameOf(sib)}'s ${f.name} (not in ${kidNameOf(sib)}'s official list either).`, 4500);
+}
 // (a parent's own pick → the server's shared table; no AI, nothing counted)
 function matchLearn(kid, sid, title, code) {
   const m = mapOf(schoolOf(kid), sid);
@@ -1330,6 +1352,7 @@ document.addEventListener("click", e => {
   if ("ccall" in ds) { ccAll = !ccAll; return render(); }
   if (ds.ccextra) return codeFixSave(ds.ccextra, "");
   if (ds.matchold) return matchOldTopics(schoolKid, ds.matchold);   // 🧭 v282
+  if (ds.ccsib) { const [id, sib] = ds.ccsib.split("|"); return moveTopicToSib(id, sib); }
   if (ds.ccdel) return deleteTopics([ds.ccdel]);
   if ("stdelpick" in ds) return deleteTopics([...stPick]);
   if (ds.stoffpick) { stPick = [...new Set([...stPick, ...ds.stoffpick.split(",").filter(Boolean)])]; return render(); }

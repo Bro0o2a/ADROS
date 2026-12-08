@@ -5973,3 +5973,5 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 /* 🧭 v282 Match my old topics (one tap, parents) */
 .cc9-old { display: block; width: 100%; margin: 4px 0 12px; padding: 11px 14px; border: 0; border-radius: 14px; background: #3f9b5a; color: #fff; font: 800 15px Nunito, sans-serif; box-shadow: 0 3px 0 #2c7442; cursor: pointer; }
 .cc9-old:disabled { opacity: .7; cursor: default; }
+.cc9-sibs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cc9-sib { border: 1.5px dashed #b98a5c; background: #fff8ef; color: #6b4520; border-radius: 999px; padding: 6px 12px; font: 800 13px Nunito, sans-serif; cursor: pointer; }
