@@ -1481,6 +1481,9 @@ function cleanSchool(s) {
                ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
               // (🧭 v282 matched by meaning: how sure the AI was, 0 to 1)
               ...(Number(t.conf) >= 0 && Number(t.conf) <= 1 && t.conf !== null && t.conf !== "" ? { conf: Math.round(Number(t.conf) * 100) / 100 } : {}),
+              // (🧭 v284 who matched it: kw key words / ai / table saved answers / you · its best guesses (codes) · the day it matched by itself)
+              ...(["kw", "ai", "table", "you"].includes(t.mby) ? { mby: t.mby } : {}), ...(isDate(t.auto) ? { auto: t.auto } : {}),
+              ...(Array.isArray(t.sug) && t.sug.length ? { sug: t.sug.map(c => txt(c, 24)).filter(Boolean).slice(0, 3) } : {}),
               ...(t.links && typeof t.links === "object" && !Array.isArray(t.links) ? { links: Object.fromEntries(Object.entries(t.links)
                 .filter(([id, w]) => okKey(id) && txt(w, 80)).slice(-200).map(([id, w]) => [id, txt(w, 80)])) } : {}) })
       : currFromOld(c);
