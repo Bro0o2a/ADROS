@@ -144,21 +144,41 @@ const newsForMe = it => it.kind === "cm" ? cmFor(it.to) : it.kind !== "school" |
 function announce(list) {
   if (!newsPrefs().on) return;
   list = list.filter(newsForMe);
-  list.filter(it => it.kind === "school").forEach(it => showNews(it.what, newsAt(it), "school-" + it.id));
-  list.filter(it => it.kind !== "tick" && it.kind !== "school").forEach(it => showNews(newsLine(it), newsAt(it), "plan-" + it.id));
+  list.filter(it => it.kind === "school").forEach(it => showNews(it.what, newsAt(it), "school-" + it.id, it));
+  list.filter(it => it.kind !== "tick" && it.kind !== "school").forEach(it => showNews(newsLine(it), newsAt(it), "plan-" + it.id, it));
   const ticks = list.filter(it => it.kind === "tick");
   if (!ticks.length) return;
   if (!feed.bundle || Date.now() - feed.bundle.start > NEWS_MINUTE) feed.bundle = { start: Date.now(), items: new Map() };
   ticks.forEach(it => feed.bundle.items.set(it.id, it));
   const all = [...feed.bundle.items.values()], count = all.reduce((sum, it) => sum + (it.n || 1), 0);
-  if (all.length === 1) showNews(newsLine(all[0]), newsAt(all[0]), "ticks-" + feed.bundle.start);
-  else showNews(`✓ ${count} new ticks in the family`, all.map(it => `${newsLine(it)} (${whenText(it.at).split(" · ")[1] || ""})`).join("\n"), "ticks-" + feed.bundle.start);
+  if (all.length === 1) showNews(newsLine(all[0]), newsAt(all[0]), "ticks-" + feed.bundle.start, all[0]);
+  else showNews(`${count} new ticks in the family!`, "See the stars grow.", "ticks-" + feed.bundle.start);
 }
 // 🕘 v253: the time under a pop-up ("🕘 Sun 29 Nov · 9:14 PM")
 const newsAt = it => whenText(it.at) ? "🕘 " + whenText(it.at) : "";
-function showNews(title, body, tag) {
-  toast(body && !body.startsWith("🕘") ? `🔔 ${title}` : title, 4500);
+// 🎨 v278 (Broo2a's design): the same words as the phone notification ("Bana finished Math!" · "See the stars grow."),
+// in a white box with a border at the top of the screen (newsCard). Tap it → the 🔔 list.
+function showNews(title, body, tag, it) {
+  if (it) [title, body] = pushText(it);
+  newsCard(title, body);
   systemNotify(title, body, tag);
+}
+let newsCardTimer = null;
+function newsCard(title, body) {
+  let el = $("newsCard");
+  if (!el) {
+    el = document.createElement("button");
+    el.id = "newsCard"; el.className = "nc8"; el.type = "button"; el.hidden = true;
+    el.setAttribute("role", "status");
+    el.onclick = () => { el.hidden = true; openNews(); };
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<img class="nc8-ic" src="icons/icon-192.png" alt=""><span class="nc8-txt"><span class="nc8-top"><b>ADROS</b><span>now</span></span>
+    <b class="nc8-t">${safe(title)}</b>${body ? `<span class="nc8-b">${safe(body)}</span>` : ""}</span>`;
+  el.hidden = true; void el.offsetWidth;   // (restart the slide-in)
+  el.hidden = false;
+  clearTimeout(newsCardTimer);
+  newsCardTimer = setTimeout(() => el.hidden = true, 5000);
 }
 // A phone/computer notification. Through the service worker, so it also shows when the app is in the background.
 // The same tag replaces the old notification quietly (that's how a minute of ticks stays ONE notification).
