@@ -5949,3 +5949,5 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 .nc8-b { font-size: 13.5px; color: #4b5563; line-height: 1.3; }
 @keyframes nc8In { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .nc8 { animation: none; } }
+/* v280 the settings tiles on the Me page itself */
+#meBody h2.mp9-sech { margin: 22px 4px 10px; font: 900 23px/1.15 Nunito, sans-serif; color: #4a3324; text-align: left; }
