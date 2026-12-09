@@ -425,6 +425,8 @@ const canReadDiary = (who, e) => who === me || (isParentViewer() && !isParentId(
 function diaryPoints(user, from, to) {
   return Object.entries(data.points.diary).filter(([key, e]) => { const [date, who] = key.split("|"); return who === user && e.pts && date >= from && date < to; }).length * DIARY_POINTS;
 }
+// 🏖 v288: is this a day off? Weekend → "Weekend", a school day off → its name (National Day …), else null
+const diaryOffName = ymd => (weekendDaysOf().includes(weekdayOf(ymd)) ? "Weekend" : schoolOffDay(ymd));
 function openDiary(who) {
   if (!feat("diary")) return go("home");
   if (kidLockedOut(who)) return lockedToast(who);
@@ -447,9 +449,11 @@ function drawDiary() {
   const wk0 = addDaysYmd(pointsWeekOf(new Date()), -7);
   const strip = Array.from({ length: DIARY_DAYS }, (_, i) => addDaysYmd(wk0, i)).map(date => {
     const e = diaryOf(who, date), on = (diaryDay || today) === date;
-    if (date > today) return `<span class="dy-day dy-later" aria-hidden="true"><small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">·</span><small>${fromYmd(date).getDate()}</small></span>`;
-    return `<button class="dy-day ${on ? "on" : ""}" data-dyday="${date}" aria-label="${safe(shortDate(date))}${e ? ": " + moodWord(e.mood) : ""}">
-      <small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">${e ? moodFace(e.mood) : "·"}</span><small>${fromYmd(date).getDate()}</small></button>`;
+    // 🏖 v288 (Broo2a): weekends + school days off (National Day, winter break …) are marked "Off" on the grid
+    const off = diaryOffName(date), offTag = off ? `<small class="dy-offtag">Off</small>` : "", offCls = off ? " dy-off" : "", offTip = off ? ` (${off})` : "";
+    if (date > today) return `<span class="dy-day dy-later${offCls}" title="${safe(off || "")}" aria-hidden="true"><small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">${off ? "🏖️" : "·"}</span><small>${fromYmd(date).getDate()}</small>${offTag}</span>`;
+    return `<button class="dy-day ${on ? "on" : ""}${offCls}" data-dyday="${date}" title="${safe(off || "")}" aria-label="${safe(shortDate(date))}${safe(offTip)}${e ? ": " + moodWord(e.mood) : ""}">
+      <small>${SHORT[(fromYmd(date).getDay() + 6) % 7]}</small><span class="e">${e ? moodFace(e.mood) : off ? "🏖️" : "·"}</span><small>${fromYmd(date).getDate()}</small>${offTag}</button>`;
   }).join("");
   const date = diaryDay || today, e = diaryOf(who, date);
   let body;
