@@ -396,7 +396,7 @@ document.addEventListener("click", e => {
 function addRowHtml(f, kind, editing, what) {
   const [, te, tw] = actTypeInfo(actTypeOf(f));   // (⭐ its type, e.g. "📚 Study")
   const sub = actTypeOf(f) === "study" && actSubjectsText(f);   // (📚 its subjects, or "All my subjects")
-  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.allDay ? " · all day" : ""}${f.dates ? ` · ${actEnded(f) ? "✔️ ended" : `📅 only ${f.dates.filter(ds => ds >= todayYmd()).map(ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`).join(", ")}`}` : ""}</small></span>`;
+  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${f.allDay && f.dates ? "📌 fixed" : what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.allDay ? " · all day" : ""}${f.dates ? ` · ${actEnded(f) ? "✔️ ended" : `📅 only ${datesRangeText(f.dates.filter(ds => ds >= todayYmd()))}`}` : ""}</small></span>`;
   return `<li class="${editing ? "editing" : ""}">${can ? `<button class="add-row" data-edit-${kind}="${f.id}" aria-label="Edit ${safe(f.name)}">${inner}<span class="add-go" aria-hidden="true">✏️</span></button>`
     : `<div class="add-row look">${inner}<span class="tag">👀 shared</span></div>`}</li>`;
 }
@@ -1687,3 +1687,13 @@ document.addEventListener("click", e => {
   if ("swadd" in d) return addStudyWeek();
   drawStudyWeek();
 });
+
+// 📅 (Broo2a, 9 Dec) dates as short text, days in a row as one range: "Thu 24 – Sat 26, Mon 28"
+function datesRangeText(list) {
+  const d = [...list].sort(), out = [], sd = x => `${SHORT[weekdayOf(x)]} ${fromYmd(x).getDate()}`;
+  for (let i = 0; i < d.length; i++) {
+    let j = i; while (j + 1 < d.length && d[j + 1] === addDaysYmd(d[j], 1)) j++;
+    out.push(j - i >= 1 ? `${sd(d[i])} – ${sd(d[j])}` : sd(d[i])); i = j;
+  }
+  return out.join(", ");
+}

@@ -6633,3 +6633,6 @@ body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-
 .mf9-bub .mf9-pills { margin: 0; }
 /* 📅 a week ahead past the plan: small note */
 .cal-ahead { margin: 0 4px 10px; padding: 8px 12px; border-radius: 14px; background: #eef4fb; color: #3d5a78; font: 700 13px/1.35 Nunito, sans-serif; }
+/* ✈️ an all-day event over several days: one card, then a thin "continues" line */
+.gp-cont { display: block; margin: 4px 0 2px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.6); color: #7a5a3c; font: 700 12px/1.2 Nunito, sans-serif; border: 1.5px dashed #e2cfb8; }
+.gp-act.gp-multi small { color: #3d6fa8; font-weight: 800; white-space: normal; overflow-wrap: anywhere; }
