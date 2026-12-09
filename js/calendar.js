@@ -11,7 +11,7 @@ function oneDayClashes(e) {
   const s = toMin(e.from), t = toMin(e.to), hits = it => it.start < t && s < it.end && it.people.some(p => e.who.includes(p));
   if (hasPlan() && data.plan.dates[e.date]) return planDay(e.date).items.filter(it => !it.gone && hits(it))
     .map(it => ({ actId: it.actId, name: it.name, fixed: !!it.fixed, start: it.start, end: it.end, users: it.users }));
-  return data.fixed.filter(f => f.days.includes(weekdayOf(e.date)) && actOnDate(f, e.date)).map(f => ({ actId: f.id, name: f.name, fixed: true, start: toMin(f.start), end: toMin(f.end), users: f.users, people: peopleOf(f) }))
+  return data.fixed.filter(f => f.days.includes(weekdayOf(e.date)) && actOnDate(f, e.date)).map(f => ({ actId: f.id, name: f.name, fixed: true, start: toMin(f.start), end: endMin(f.start, f.end), users: f.users, people: peopleOf(f) }))
     .filter(hits);
 }
 let od = null;   // the open form: { id (null = new), title, who, date, from, to, clashes? }
@@ -143,7 +143,7 @@ function planDay(ds) {
   // (🏫 v180: a fixed activity changed for this date: its get ready / break move with it, or go when it didn't happen)
   const moved = data.fixed.filter(f => fixedOnOf(ds, f.id)), gone = new Set(moved.map(f => f.id));
   const rt = routinesOn(wd).filter(r => !(r.pad && [...gone].some(id => r.id.startsWith(`ready-${id}-`) || r.id.startsWith(`break-${id}-`))));
-  moved.forEach(f => { const o = fixedOnOf(ds, f.id); if (!o.off) rt.push(...padsFor(f, toMin(o.start), toMin(o.end))); });
+  moved.forEach(f => { const o = fixedOnOf(ds, f.id); if (!o.off) rt.push(...padsFor(f, toMin(o.start), endMin(o.start, o.end))); });
   return { date: ds, window: dayWindow(wd), items, routines: [...rt, ...flexPads].sort((a, b) => a.start - b.start) };
 }
 // This points week, Monday … Sunday (scores, reports, print, free time). null = no plan yet.
@@ -417,7 +417,7 @@ function weekHtml(days, opts) {
         return picked + `<button class="k-sess" data-sessstart="${safe(x.key)}">${safe(who)}📝 My worksheet</button>${
           more ? ` <button class="k-sess" data-sessmore="${safe(x.key)}" data-aiwait="more|${safe(x.key)}">➕ More questions</button>`
           : live && !w.check ? ` <button class="k-sess" data-sessdone="${safe(wsId)}">🙋 I'm done</button>` : ""}`; }).join(" ");
-      parts.push({ start: b.start, end: b.end, padIds: padIdsOf(b), html: `<div class="k-block ${b.fixed ? "fixed" : ""} ${checks && b.acts.length > 1 ? "many" : ""} ${drag ? "draggable editable" : ""} ${opts.drag && (b.fixed || past) ? "locked" : ""} ${faded ? "faded" : ""} ${done ? "done" : ""}" data-kblock="${n}" role="button" tabindex="0" ${drag}
+      parts.push({ start: b.start, end: b.end, keep: !!b.fixed, padIds: padIdsOf(b), html: `<div class="k-block ${b.fixed ? "fixed" : ""} ${checks && b.acts.length > 1 ? "many" : ""} ${drag ? "draggable editable" : ""} ${opts.drag && (b.fixed || past) ? "locked" : ""} ${faded ? "faded" : ""} ${done ? "done" : ""}" data-kblock="${n}" role="button" tabindex="0" ${drag}
                  style="--soft:${info.soft};--ink:${info.ink};--line-c:${info.line}">
         ${mark}${pin}<span class="k-checks">${checks}${done ? `<span class="k-donetag">Done!</span>` : ""}</span>
         <span class="who">${sameBtn}${actIcon3d(b.name, b.type)}<span class="t-full">${b.fixed || b.users.length > 1 ? nm : info.titleHtml}</span><span class="t-short">${shortHtml}</span></span>
@@ -425,8 +425,9 @@ function weekHtml(days, opts) {
           ? ` <span class="what">${whatHtml}</span>` : ""}</span>${sessHtml ? `<span class="k-sessrow">${sessHtml}</span>` : ""}${praysIn(b).map(p => prayLineHtml(p, true)).join("")}</div>` });
     });
     // 🕗 Only that day's time (Day starts at … Day ends at): anything wholly before or after it isn't drawn
+    // (🌙 v289: except a fixed activity the family put there, like a late movie night: that one always shows)
     const [ws, we] = day.window || [0, 24 * 60];
-    dayParts.push(parts.filter(p => p.free || (p.end > ws && p.start < we)).sort((a, b) => a.start - b.start));
+    dayParts.push(parts.filter(p => p.free || p.keep || (p.end > ws && p.start < we)).sort((a, b) => a.start - b.start));
   });
   // ✈️ Travel: one bar across its days (under the day names)
   const bars = travelBars(opts.only || null, dates).map(x => ({ ...x, html: travelBarHtml(x, opts) }));
@@ -996,7 +997,7 @@ function setFixedToday(key, val, quiet, also = []) {
   const people = [...new Set(data.fixed.filter(f => ids.includes(f.id)).flatMap(peopleOf))];
   let moved = 0;
   if (hasPlan() && data.plan.dates[ds]) {
-    const day = data.plan.dates[ds], s = val && !val.off ? toMin(val.start) : null, e = val && !val.off ? toMin(val.end) : null;
+    const day = data.plan.dates[ds], s = val && !val.off ? toMin(val.start) : null, e = val && !val.off ? endMin(val.start, val.end) : null;
     const ticked = id => Object.keys(data.points.marks).some(k => k.startsWith(`${ds}|${id}|`));
     day.items = day.items.filter(it => {
       if (it.fixed) return !ids.includes(it.actId);   // (placed again with the new times, or left out)
@@ -1016,7 +1017,7 @@ function setFixedToday(key, val, quiet, also = []) {
   const left = missedSessions().reduce((n, x) => n + x.missing, 0);
   // ✏️ v180 (Broo2a): then the parent adds or removes that day's activities themselves
   if (val && was) {
-    const now = val.off ? [] : [[toMin(val.start), toMin(val.end)]];
+    const now = val.off ? [] : [[toMin(val.start), endMin(val.start, val.end)]];
     const freed = cutOut(was, now).filter(([a, b]) => b - a >= 15);
     if (freed.length || val.off) return openDayFix(ds, people, freed.length ? freed : [was]);
   }

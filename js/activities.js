@@ -169,7 +169,7 @@ function addWhoListHtml(id) {
   const has = f => peopleOf(f).includes(id), u = userById(id);
   const fixed = data.fixed.filter(has).sort((a, b) => (Math.min(...a.days) - Math.min(...b.days)) || toMin(a.start) - toMin(b.start));
   const flex = data.flexible.filter(has).sort((a, b) => a.name.localeCompare(b.name));
-  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 fixed · ${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(toMin(f.end))}`)),
+  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 fixed · ${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(endMin(f.start, f.end))}`)),
                 ...flex.map(f => addRowHtml(f, "flex", false, `🔄 flexible · ${f.duration} min × ${f.times} a week${f.onDays ? ` · 📅 ${daysText(f.onDays)}` : ""}${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`))];
   return `<div class="card add-who-list"><h3>${faceHtml(u)} ${safe(u.name)}: ${rows.length} ${rows.length === 1 ? "activity" : "activities"}</h3>
     <ul class="list add-list">${rows.join("") || `<li class="empty">Nothing here yet.</li>`}</ul></div>`;
@@ -444,12 +444,12 @@ function listFor(list) { return isParentId(me) ? list : list.filter(f => f.users
 // (except the ones allowed to be at the same time). Different people at the same time is always fine.
 // Returns clear messages like "🦸‍♂️ Dad is busy twice on Monday: Gym (9am–10:30am) and Math with Bana (9:30am–10:15am)".
 function findFixedOverlaps(act, ignoreId) {
-  const a = { ...act, start: toMin(act.start), end: toMin(act.end) }, mine = peopleOf(act), found = [];
+  const a = { ...act, start: toMin(act.start), end: endMin(act.start, act.end) }, mine = peopleOf(act), found = [];
   for (const other of data.fixed) {
     if (other.id === ignoreId || act.overlapWith.includes(other.id) || actEnded(other) || other.allDay) continue;
     const both = peopleOf(other).filter(p => mine.includes(p));
     if (!both.length) continue;                                     // different people: no problem
-    const b = { ...other, start: toMin(other.start), end: toMin(other.end) };
+    const b = { ...other, start: toMin(other.start), end: endMin(other.start, other.end) };
     if (!(a.start < b.end && b.start < a.end)) continue;           // times don't touch: no problem
     const days = act.days.filter(d => other.days.includes(d));
     if (!days.length) continue;                                     // different days: no problem
@@ -459,9 +459,9 @@ function findFixedOverlaps(act, ignoreId) {
 }
 // ⭐ v196 (Broo2a): the other FIXED activities a new/changed one clashes with → [{ other, days: the shared weekdays }]
 function fixedClashes(act, ignoreId) {
-  const s = toMin(act.start), e = toMin(act.end), mine = peopleOf(act);
+  const s = toMin(act.start), e = endMin(act.start, act.end), mine = peopleOf(act);
   return data.fixed.filter(o => o.id !== ignoreId && !actEnded(o) && !o.allDay && !act.overlapWith.includes(o.id) && peopleOf(o).some(p => mine.includes(p))
-    && s < toMin(o.end) && toMin(o.start) < e && act.days.some(d => o.days.includes(d)))
+    && s < endMin(o.start, o.end) && toMin(o.start) < e && act.days.some(d => o.days.includes(d)))
     .map(other => ({ other, days: act.days.filter(d => other.days.includes(d)) }));
 }
 let fxWinPending = false;   // ⭐ "Use this one" was tapped: the clashing fixed activities make room
@@ -497,7 +497,9 @@ $("fxAdd").onclick = () => {
   if (!name) return $("fxErr").textContent = "Please type a name.";
   if (!users.length) return $("fxErr").textContent = "Tick “Who?” — at least one person.";
   if (!days.length) return $("fxErr").textContent = "Pick at least one day.";
-  if (!start || !end || toMin(end) <= toMin(start)) return $("fxErr").textContent = "End time must be after start time.";
+  // 🌙 v289 (Broo2a): an end time earlier than the start = the next day (10 PM – 12:30 AM), at most 12 hours
+  if (!start || !end || toMin(end) === toMin(start)) return $("fxErr").textContent = "End time must be after start time.";
+  if (endMin(start, end) - toMin(start) > 12 * 60) return $("fxErr").textContent = "End time must be after start time (an evening activity may end after midnight).";
   if (help.err) return $("fxErr").textContent = help.err;
 
   // ⭐ v196: "Use this one" → the new one wins: the other fixed activities lose those days (no days left → deleted)
@@ -587,7 +589,7 @@ $("fxCancel").onclick = resetFixedForm;
 function drawFixedList() {
   const mine = listFor(data.fixed);
   $("fxList").innerHTML = mine.length ? mine.map(f => addRowHtml(f, "fixed", f.id === editingFixed,
-      `${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(toMin(f.end))}`)).join("")
+      `${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(endMin(f.start, f.end))}`)).join("")
     : `<li class="empty">Nothing here yet.</li>`;
   drawPickList("fxOverlapList", editingFixed); // refresh the checklist too (keeps your current ticks)
   if ($("fxCount")) $("fxCount").textContent = `(${mine.length})`;
@@ -854,7 +856,7 @@ function freeFor(i, person, ymd) {
   // A kid's fixed activities (like School) always block the kid. Only a parent's can be shared with a lesson they allowed.
   const blocks = f => !isParentId(person) ||!f.overlapWith.some(id => data.flexible.some(x => x.id === id && peopleOf(x).includes(person)));
   const busy = data.fixed.filter(f => f.days.includes(i) && (ymd ? actOnDate(f, ymd) : !actEnded(f)) && peopleOf(f).includes(person) && blocks(f))
-    .map(f => [toMin(f.start), toMin(f.end)]);
+    .map(f => [toMin(f.start), endMin(f.start, f.end)]);
   routinesOn(i).filter(r => r.users.includes(person)).forEach(r => busy.push([r.start, r.end]));  // routines aren't free time
   const bed = bedUsual(person, i); if (bed != null) busy.push([bed, 24 * 60]);   // 🌙 after bedtime: no free time
   return cutOut(dayWindow(i), busy);
@@ -871,7 +873,7 @@ function routinesOn(i) {
     const s = toMin(r.start);
     return { routine: true, id: r.id, name: r.name, emoji: r.emoji, start: s, end: s + r.duration, users: r.users };
   });
-  data.fixed.filter(f => f.days.includes(i)).forEach(f => list.push(...padsFor(f, toMin(f.start), toMin(f.end))));
+  data.fixed.filter(f => f.days.includes(i)).forEach(f => list.push(...padsFor(f, toMin(f.start), endMin(f.start, f.end))));
   return list.sort((a, b) => a.start - b.start);
 }
 
@@ -1087,8 +1089,8 @@ function makePlan(mode = "replan") {
       // fixed: its weekday taken off, or new times → placed again with the new times (STEP B)
       // (🏫 v180: or changed for this date only: didn't happen / other times)
       const once = it.fixed && fixedOnOf(day.date, it.actId);
-      if (once && (once.off || it.start !== toMin(once.start) || it.end !== toMin(once.end))) return;
-      if (it.fixed && !once && (!act.days.includes(weekdayOf(day.date)) || it.start !== toMin(act.start) || it.end !== toMin(act.end))) return;
+      if (once && (once.off || it.start !== toMin(once.start) || it.end !== endMin(once.start, once.end))) return;
+      if (it.fixed && !once && (!act.days.includes(weekdayOf(day.date)) || it.start !== toMin(act.start) || it.end !== endMin(act.start, act.end))) return;
       // flexible: new length, and it hasn't started → placed again
       if (!it.fixed && it.start > now && it.end - it.start !== act.duration && !it.longer && !it.ownLen) return;   // (⏱️ v213 ownLen: its own length that day stays)
       // 🌙 v215: a session that hasn't started and now ends after someone's bedtime (bedtime changed) → placed again
@@ -1114,7 +1116,7 @@ function makePlan(mode = "replan") {
       const once = fixedOnOf(day.date, f.id);   // (🏫 v180: changed for this date only)
       if (once && once.off) continue;
       if (defaultActType(f) === "school" && schoolOffDay(day.date)) continue;   // (🏫 v268 School calendar: a school day off)
-      let s = toMin(once ? once.start : f.start), e = toMin(once ? once.end : f.end);
+      let s = toMin(once ? once.start : f.start), e = once ? endMin(once.start, once.end) : endMin(f.start, f.end);
       if (f.allDay && !once) [s, e] = dayWindow(weekdayOf(day.date));   // (📅 v267 All day: that day's hours)
       if (day.items.some(it => it.kept && it.actId === f.id)) continue;   // (already there)
       // ⭐ v195 (Broo2a): a fixed activity comes first. A flexible session already on that date at the same time for the
@@ -1530,7 +1532,7 @@ function askParent(kind, act, of, reset, del = false) {
   pushNow([{ title: `${userById(me).name} asks: ${del ? "delete " : ""}${act.name}`, body: "Tap to say yes or no.", tag: "asks-" + me, to: "parents" }]);   // 📲 v280
   toast(del ? `🙋 Sent to Mum or Dad. “${act.name}” is deleted when they say yes.` : `🙋 Sent to Mum or Dad. “${act.name}” goes on your calendar when they say yes.`, 4500);
 }
-const askWhen = a => a.kind === "fx" ? `📌 ${daysText(a.act.days)} · ${clock(toMin(a.act.start), true)}–${clock(toMin(a.act.end), true)}`
+const askWhen = a => a.kind === "fx" ? `📌 ${daysText(a.act.days)} · ${clockSpan(toMin(a.act.start), endMin(a.act.start, a.act.end))}`
   : `🔄 ${showDuration(a.act.duration)} × ${a.act.times} a week${a.act.onDays ? ` · 📅 ${daysText(a.act.onDays)}` : ""}`;
 function asksMine() { const all = data.asks || []; return isParentId(me) ? all : all.filter(a => a.by === me); }
 function asksCardHtml() {
