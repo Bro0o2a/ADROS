@@ -1517,6 +1517,11 @@ function cleanSchool(s) {
       return { pct: Math.max(0, Math.min(100, Math.round(Number(x.pct)) || 0)), score, total, at: txt(x.at, 40),
                title: txt(x.title, 120), subject: txt(x.subject, 30), date: isDate(x.date) ? x.date : "", kind: txt(x.kind, 30) };
     });
+    // 💬 v293 the kid's answers about a subject, one per day: "day-subject" → { d, sid, like 1–3 (0 = none), t: what I learned, at }
+    c.feel = list(k.feel, x => isDate(x.d) && okKey(String(x.sid || "")) && ([1, 2, 3].includes(x.like) || txt(x.t, 200))
+      ? { d: x.d, sid: x.sid, like: [1, 2, 3].includes(x.like) ? x.like : 0, t: txt(x.t, 200), at: txt(x.at, 40) } : null);
+    c.feel = Object.fromEntries(Object.entries(c.feel).sort((a, b) => a[1].d.localeCompare(b[1].d)).slice(-300));   // (the newest 300 only)
+    if (!Object.keys(c.feel).length) delete c.feel;
     c.reviews = list(k.reviews, (r, week) => !isDate(week) ? null
       : { note: txt(r.note, 600), effort: stars(r.effort), behaviour: stars(r.behaviour), focus: stars(r.focus) });
     c.seesaw = list(k.seesaw, x => {
