@@ -8,12 +8,12 @@ function drawSettings() {
   fillMyDay();
   drawFreeTime();
   $("maxTogether").value = data.maxTogether;
-  $("starDay").innerHTML = DAYS.map((d, i) => `<option value="${i}" ${i === starTime().day ? "selected" : ""}>${d}</option>`).join("");
+  $("starDay").innerHTML = weekOrder().map(i => [DAYS[i], i]).map(([d, i]) => `<option value="${i}" ${i === starTime().day ? "selected" : ""}>${d}</option>`).join("");
   $("starClock").value = starTime().time;
   $("extraLimit").value = String(data.extraLimit || 3);
   $("moodRemind").value = data.moodRemind === undefined ? "18:00" : data.moodRemind;
   const pa = previewAtOf();
-  $("previewDay").innerHTML = DAYS.map((d, i) => `<option value="${i}" ${pa && i === pa.day ? "selected" : ""}>${d}</option>`).join("") + `<option value="" ${pa ? "" : "selected"}>Off</option>`;
+  $("previewDay").innerHTML = weekOrder().map(i => [DAYS[i], i]).map(([d, i]) => `<option value="${i}" ${pa && i === pa.day ? "selected" : ""}>${d}</option>`).join("") + `<option value="" ${pa ? "" : "selected"}>Off</option>`;
   $("previewClock").value = pa ? pa.time : "09:00";
   $("previewClock").disabled = !pa;
   drawBedtimes();
@@ -137,7 +137,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 function fillMyDay() {
   const hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
   // (🎨 v279 Broo2a's design: one table, the two column names once at the top, a dashed line between the days)
-  $("dayHours").innerHTML = `<div class="dh-head" aria-hidden="true"><span></span><span>Day starts at</span><span>Day ends at</span></div>` + DAYS.map((name, i) => { const [s, e] = dayWindow(i);
+  $("dayHours").innerHTML = `<div class="dh-head" aria-hidden="true"><span></span><span>Day starts at</span><span>Day ends at</span></div>` + weekOrder().map(i => [DAYS[i], i]).map(([name, i]) => { const [s, e] = dayWindow(i);
     return `<div class="day-hrow"><b><span class="dh-long">${name}</span><span class="dh-short" aria-hidden="true">${name.slice(0, 3)}</span></b>
       <input type="time" id="dh-s-${i}" value="${hm(s)}" aria-label="${name}: day starts at">
       <input type="time" id="dh-e-${i}" value="${hm(e)}" aria-label="${name}: day ends at"></div>`; }).join("");
@@ -178,7 +178,7 @@ function drawFreeTime() {
   // (🎨 v285 Broo2a's theme: a card per day: day pill, "free / planned", big green time LEFT, a time bar (green free, blue planned, striped not free), the planned list)
   const hrs = m => { const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h >= 12 ? "pm" : "am"}`; };
   $("freeRows").innerHTML = `<p class="fh9-sub">The green number is the time left each day</p><p class="fh9-key"><span><i class="fh9-free"></i>Free</span><span><i class="fh9-plan"></i>Planned</span><span><i class="fh9-not"></i>Not free</span></p>`
-    + DAYS.map((d, i) => {
+    + weekOrder().map(i => [DAYS[i], i]).map(([d, i]) => {
     const free = freeFor(i, freeWho), total = totalLength(free);
     if (!total) return `<div class="fh9-day fh9-none"><b class="fh9-pill">${SHORT[i]}</b><small>No free time</small><span class="fh9-dash">—</span></div>`;
     const parts = free.map(([s, e]) => `${showTime(s)}–${showTime(e)}`).join(" · ");

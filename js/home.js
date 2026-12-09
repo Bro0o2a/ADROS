@@ -994,7 +994,7 @@ function choresPageHtml() {
       <div class="row"><div style="flex:0 0 70px"><label class="small" for="chEmoji">Emoji</label><input type="text" id="chEmoji" maxlength="8" value="${safe(ed.emoji || "🧹")}"></div>
         <div><label class="small" for="chTitle">What</label><input type="text" id="chTitle" maxlength="40" value="${safe(ed.title || "")}" placeholder="Set the table"></div></div>
       <label class="small">Who</label><div class="daypick">${kidsList().map(k => `<label><input type="checkbox" name="chKid" value="${safe(k.id)}" ${(ed.kids || []).includes(k.id) ? "checked" : ""}><span>${safe(k.emoji)} ${safe(k.name)}</span></label>`).join("")}</div>
-      <label class="small">Days</label><div class="daypick">${SHORT.map((d, i) => `<label><input type="checkbox" name="chDay" value="${i}" ${(ed.days || [0, 1, 2, 3, 4, 5, 6]).includes(i) ? "checked" : ""}><span>${d}</span></label>`).join("")}</div>
+      <label class="small">Days</label><div class="daypick">${weekOrder().map(i => [SHORT[i], i]).map(([d, i]) => `<label><input type="checkbox" name="chDay" value="${i}" ${(ed.days || [0, 1, 2, 3, 4, 5, 6]).includes(i) ? "checked" : ""}><span>${d}</span></label>`).join("")}</div>
       <label class="checkline"><input type="checkbox" id="chTurns" ${ed.turns ? "checked" : ""}> 🔄 Take turns</label>
       <select id="chEvery" aria-label="Change turns every"><option value="day" ${ed.every !== "week" ? "selected" : ""}>Every day</option><option value="week" ${ed.every === "week" ? "selected" : ""}>Every week</option></select>
       <div class="err" id="chErr"></div>

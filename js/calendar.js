@@ -1667,7 +1667,7 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
 }
 // the 7 day chips under the day card (Mo 23 … Su 29): tap = that day
 function glDayChips(ds) {
-  const start = addDaysYmd(ds, -weekdayOf(ds));
+  const start = addDaysYmd(ds, -((weekdayOf(ds) - calWeekStartOf() + 7) % 7));   // (📅 v291 from the family's week start day)
   return `<div class="gd3-chips">${[0, 1, 2, 3, 4, 5, 6].map(k => { const d = addDaysYmd(start, k);
     return `<button class="gd3-chip${d === ds ? " on" : ""}" data-glopen="${d}">${SHORT[weekdayOf(d)].slice(0, 2)} ${fromYmd(d).getDate()}</button>`; }).join("")}</div>`;
 }
@@ -1841,7 +1841,7 @@ function paperPage(id) {
     ${paperTable(id)}
     ${habitsTableHtml(id)}
     <div class="p-foot">
-      <div class="p-stars">My stars this week: ${SHORT.map(s => `<span class="s"><b>☆</b><small>${s}</small></span>`).join("")}</div>
+      <div class="p-stars">My stars this week: ${weekOrder().map(i => SHORT[i]).map(s => `<span class="s"><b>☆</b><small>${s}</small></span>`).join("")}</div>
       <div class="p-sign">Parent signature:<span class="line"></span></div>
     </div></section>`;
 }
@@ -1920,7 +1920,7 @@ function habitsTableHtml(who) {
   const list = habitsFor(who);
   if (!list.length) return "";
   const boxes = h => `<span class="p-box"></span>`.repeat(h.kind === "prayers" ? PRAYERS.length : h.kind === "water" ? WATER_DROPS : 1);
-  const table = rows => `<table class="hb-table"><thead><tr><th></th>${SHORT.map(s => `<th>${s}</th>`).join("")}</tr></thead>
+  const table = rows => `<table class="hb-table"><thead><tr><th></th>${weekOrder().map(i => SHORT[i]).map(s => `<th>${s}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(h => `<tr><td class="hb-tname">${safe(h.emoji)} ${safe(h.name)}${h.kind === "prayers" ? " <small>(5)</small>" : h.kind === "water" ? " <small>(6 glasses)</small>" : ""}</td>${
       SHORT.map(() => `<td>${boxes(h)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const half = Math.ceil(list.length / 2);
