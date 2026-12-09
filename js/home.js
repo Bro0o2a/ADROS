@@ -435,7 +435,7 @@ function familyRowHtml() {
     ${tile('data-setsec="events"', "c-day", "#dff0d6", "Events", w.events)}
     ${tile('data-setsec="family"', "c-heart", "#fde3ea", "Family", w.family)}
     ${tile('data-setsec="account"', "c-shield", "#efe6fb", "Account", w.account)}
-    <div class="ht8-logo"><small>made by</small><img src="icons/codeula.jpg" alt="Codeula"></div></div>`;
+    <div class="ht8-logo"><small>made by</small><img src="icons/codeula.png" alt="Codeula"></div></div>`;
 }
 // 🏆 Work summary: the kids' work in a few clear buttons (a pop-up; each button closes it and opens that page)
 function openWorkSummary() {

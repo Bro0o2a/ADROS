@@ -5337,7 +5337,7 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 .ht8-go { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #fff; box-shadow: 0 3px 0 rgba(120, 90, 60, .15); font: 900 18px/1 Nunito, sans-serif; color: #6b3a1c; }
 .ht8-logo { text-align: center; margin: 16px 0 4px; }
 .ht8-logo small { display: block; font: 700 11px/1.4 Nunito, sans-serif; color: #9a7a63; }
-.ht8-logo img { width: 80px; border-radius: 10px; }
+.ht8-logo img { width: 130px; display: block; margin: 4px auto 0; }   /* v294: see-through Codeula logo, no box */
 /* 🏆 Work summary pop-up */
 .ws8 { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
 .ws8-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; border-radius: 14px; padding: 7px 12px; background: #fffaf3; box-shadow: 0 2px 0 #ecdcc8; color: #4a2e1c; font: inherit; cursor: pointer; }
