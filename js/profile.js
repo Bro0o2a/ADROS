@@ -1117,7 +1117,7 @@ function myStarsHtml(id) {
   const bars = days.map((d, i) => `<div class="ms-bar${d === today ? " now" : ""}${d > today ? " later" : ""}"><b>${d > today ? "" : pts[i]}</b><i style="height:${Math.max(8, Math.round(pts[i] / hi * 100))}%"></i><small>${wd(d)}</small></div>`).join("");
   const star = stars(), fi = fairInfo(), lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0];
   const starTxt = star.length ? `${star.map(k => safe(userById(k).name)).join(" & ")} ${star.length > 1 ? "are" : "is"} the Shining Star!`
-    : lead && fi[lead.id].fair > 0 ? `Leading now: ${safe(lead.name)} · Score ${fi[lead.id].fair}` : "Who will it be this week?";
+    : lead && fi[lead.id].fair > 0 ? `Leading now: ${safe(lead.name)} · 🎯 Score ${fi[lead.id].fair}` : "Who will it be this week?";
   const starPic = charPic(star.length ? userById(star[0]) : lead || u, "confetti") || charPic(u, "jump");
   return `<div class="ms3"><div class="ms-title"><h2>My Stars</h2><small>${safe(u.name)} · points and habits</small></div>
     <div class="ms-buddy">${charPic(u, now > best ? "proud" : "happy") ? `<img src="${charPic(u, now > best ? "proud" : "happy")}" alt="">` : `<span class="ms-e">${safe(u.emoji)}</span>`}
@@ -1125,6 +1125,7 @@ function myStarsHtml(id) {
     <div class="ms-today"><div class="ms-ring" style="--p:${pct}"><b>${now}<small>of ${goal}</small></b></div>
       <div><h3>Today</h3><div class="ms-stars" aria-label="${now} of ${goal} stars">${"★".repeat(on)}<span>${"★".repeat(10 - on)}</span></div><p>${sub}</p></div></div>
     <div class="ms-week"><div class="ms-wh"><h3>This week</h3><span>${DAYS[weekdayOf(days[0])].slice(0, 3)} – ${DAYS[weekdayOf(days[6])].slice(0, 3)}</span></div><div class="ms-bars">${bars}</div><p class="ms-what">★ Stars each day · beat yourself, not anyone else</p></div>
+    ${(sc => sc ? `<div class="ms-score">🎯 <span><b>My score this week: ${sc.overall} / ${sc.max || 100}</b><small>A different number from stars: it comes from study sessions, extra work and ticks</small></span></div>` : "")(scoredUsers().some(x => x.id === id) ? scoreOf(id) : null)}
     <div class="ms-shine">${starPic ? `<img src="${starPic}" alt="">` : "🌟"}<span><b>Shining Star of the week</b><small>${starTxt}</small></span><i aria-hidden="true">★</i></div>
   </div>`;
 }
@@ -1213,7 +1214,7 @@ function drawHome() {
     if (charPic(u)) $("homeFace").innerHTML = `<img class="hello-char" src="${charPic(u, "wave")}" alt="">` + starBadge(me);
   } else { $("homeDate").className = "home-date kh6-off"; $("homeDate").innerHTML = ""; }   // 🌈 v239 a kid: the date is in the hero card now
   const myPoints = pointsByUser()[me], myFair = scoreText(scoreOf(me));
-  $("homePoints").textContent = (stars().includes(me) ? `🌟 Shining Star of the Week · ⭐ Score ${myFair} · ${plWord(myPoints, "point")}` : `⭐ Score ${myFair} · ${plWord(myPoints, "point")} this week`)
+  $("homePoints").textContent = (stars().includes(me) ? `🌟 Shining Star of the Week · 🎯 Score ${myFair} · ${plWord(myPoints, "point")}` : `🎯 Score ${myFair} · ⭐ ${plWord(myPoints, "point")} this week`)
     + ` · ${kindsText(weekKinds(me))}`;
   const isDad = isParentId(me), parent = isParentDevice();
   $("backupPill").hidden = true;   // (v155: 💾 Backup is only in the home list → Settings, one place)
