@@ -1613,13 +1613,19 @@ function pathHtml(wdays, who, subj) {
   const sm = document.getElementById("scr-mine"); if (sm) sm.classList.toggle("gd-open", !!glOpen);   // (a day is open: its own buddy, not the week's)
   if (glOpen) return glDayPage(glOpen, who, subj);
   const itemsOf = d => d.items.filter(it => it.people.includes(who)).sort((a, b) => a.start - b.start);
-  const rows = wdays.map((d, i) => {
+  // ✈️ (Broo2a, 9 Dec) the days of an all-day trip after its first day are left out of the path (it jumps to the next day),
+  //   unless something else is on that day too
+  let shown = 0;
+  const rows = wdays.map((d, i0) => {
+    const contOnly = itemsOf(d).length && itemsOf(d).every(it => { const r = multiDayRun(it.actId, d.date); return r && r.first < d.date; });
+    if (contOnly && d.date !== today) return "";
+    const i = shown++;
     const list = itemsOf(d), seen = new Set(), uniq = list.filter(it => !seen.has(it.name) && seen.add(it.name)), wd = weekdayOf(d.date);
     const card = `<button class="gp-card" data-glopen="${d.date}" style="--t:${GL_TINTS[wd]}"><b class="gp-dn">${SHORT[wd]}</b>${uniq.length
       ? uniq.slice(0, 3).map(it => { const run = multiDayRun(it.actId, d.date);
           // (✈️ an all-day event over several days: its card on the first day of this week only, then a thin "continues" line)
-          if (run && run.first < d.date && i > 0) return `<span class="gp-cont">↳ ${safe(it.name)} continues</span>`;
-          return `<span class="gp-act${run ? " gp-multi" : ""}">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${run ? run.text : clockSpan(it.start, it.end)}</small></span>`; }).join("")
+          if (run && run.first < d.date) return `<span class="gp-cont">↳ ${safe(it.name)} continues</span>`;
+          return `<span class="gp-act${run ? " gp-multi" : ""}">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${run ? `${run.text.split(" · ")[0]}<br>${run.n} days, all day` : clockSpan(it.start, it.end)}</small></span>`; }).join("")
         + (uniq.length > 3 ? `<small class="gp-more">+${uniq.length - 3} more</small>` : "")
       : `<span class="gp-free">Free day!</span>`}</button>`;
     const isT = d.date === today, pic = isT ? charPic(u, "point") : "";   // (👉 v241 Broo2a: the kid's character points at today)
