@@ -1082,7 +1082,8 @@ function codeCheckData(kid, f) {
   if (!rows.length) return null;
   const since = addDaysYmd(todayYmd(), -14);
   const list = rows.map(t => { const hit = officialHit(s, m, t), fixed = codeFixOf(s, t.title) != null;
-    return { t, hit, extra: !hit && (fixed || (!t.code && t.sure === "clear")), check: !hit && !fixed && !(t.sure === "clear" && !t.code) || (!fixed && (String(t.added || "") >= since || String(t.auto || "") >= since)) }; });
+    // 🧭 v289 (Broo2a): sure matches stay quiet (only in "Show all"); not-sure ones and the ones not in the list show here
+    return { t, hit, extra: !hit && (fixed || (!t.code && t.sure === "clear")), check: !hit && !fixed && !(t.sure === "clear" && !t.code) || (!!hit && !fixed && t.sure === "probable" && String(t.auto || t.added || "") >= since) }; });
   const check = [...list.filter(x => x.check && !x.hit && !x.extra), ...list.filter(x => x.check && (x.hit || x.extra))];
   return { s, m, list, check };
 }
@@ -1104,15 +1105,21 @@ function codeCheckHtml(kid, f) {
   const how = t => t.auto && t.code && codeFixOf(s, t.title) == null ? " " : "";   // (matched by itself: Undo shows; how it matched is not said)
   const guesses = t => { const g = (t.sug || []).map(c => m.list.find(o => o.code === c)).filter(Boolean);
     return g.length ? `<div class="mf9-sug"><small>Best guesses, tap to confirm:</small>${g.map((o, i) => `<button class="mf9-g ${i ? "" : "top"}" data-ccsug="${safe(t.id)}|${safe(o.code)}">${safe(o.title)}</button>`).join("")}</div>` : ""; };
+  // 🧭 v289 not sure → matched anyway (never blocks), but a visible yellow hint: "We matched this to <unit> › <topic>. Wrong? Tap Change."
+  const unsure = (t, hit) => hit && t.code && t.sure === "probable" && codeFixOf(s, t.title) == null;
+  const unitOf = hit => { const o = m.list.find(x => x.code === hit.code) || hit; return o.unit || ""; };
   const row = ({ t, hit, extra }) => hit || extra
-    ? `<div class="mf9-item"><b>${safe(t.title)}</b>${from(t)}<span class="mf9-eq ${hit ? "" : "x"}">${hit ? `= ${safe(hit.title)} ✓` : "Extra, not counted"}</span>${how(t)}
+    ? unsure(t, hit)   // 🧭 v290 (Broo2a): not sure = the title + a small "!"; a tap opens a bubble with the match, Change and Undo
+      ? `<div class="mf9-item mf9-unsure"><div class="mf9-trow"><b>${safe(t.title)}</b><details class="mf9-q"><summary aria-label="Not sure: see the match">!</summary>
+          <div class="mf9-bub"><p>Matched to <b>${safe(unitOf(hit))}</b> › ${safe(hit.title)}</p><div class="mf9-pills">${sel(t, "Change", "small")}${pill("data-ccundo", t.id, "↩ Undo")}</div></div></details></div>${from(t)}</div>`
+      : `<div class="mf9-item"><b>${safe(t.title)}</b>${from(t)}<span class="mf9-eq ${hit ? "" : "x"}">${hit ? `= ${safe(hit.title)} ✓` : "Extra, not counted"}</span>${how(t)}
         <div class="mf9-pills">${how(t) ? pill("data-ccundo", t.id, "↩ Undo") : ""}${sel(t, "Change", "small")}${hit && !how(t) ? pill("data-ccextra", t.id, "Keep as extra") : ""}${pill("data-ccdel", t.id, "Delete")}</div></div>`
     : `<div class="mf9-item"><b>${safe(t.title)}</b>${from(t)}<small class="mf9-nf">Not in the official list</small>
         ${guesses(t)}${sel(t, (t.sug || []).length ? "Something else" : "Match it", "big")}
         <div class="mf9-pills">${pill("data-ccextra", t.id, "Keep as extra")}${pill("data-ccdel", t.id, "Delete")}${sibPills(t)}</div></div>`;
   const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check, u = userById(kid), face = charPic(u, "happy");
   return `<div class="cc9 mf9"><div class="mf9-head">${face ? `<span class="mf9-face"><img src="${face}" alt=""></span>` : `<span class="mf9-face mf9-emo">${safe(u.emoji)}</span>`}
-      <span><h3>Matched for you</h3><p>${check.length ? "One tap fixes a match, and the same words match by themselves next time." : `All ${list.length} school topics are matched. 👍`}</p></span></div>
+      <span><h3>Matched for you</h3><p>${check.length ? "Everything is matched by itself. A ! means not sure: tap it to see the match." : `All ${list.length} school topics are matched. 👍`}</p></span></div>
     <div class="mf9-count"><span class="cc9-n">${check.length}</span></div>${matchOldHtml(kid, f)}
     ${shown.map(row).join("")}${rest.length ? `<button class="cc9-more" data-ccall>${ccAll ? "Show less" : `Show all ${list.length} school topics`}</button>` : ""}</div>`;
 }
@@ -1152,34 +1159,79 @@ const KW_STOP = new Set(["understand", "understanding", "know", "knowing", "lear
   "or", "to", "in", "on", "for", "with", "by", "from", "into", "about", "using", "use", "how", "what", "why", "when", "is", "are", "be", "it", "its",
   "their", "do", "now", "starter", "plenary", "recap", "review", "revision", "revise", "practice", "practise", "lesson", "part", "week", "unit",
   "day", "task", "activity", "worksheet", "homework", "quiz", "test", "check", "new", "more", "some", "all", "different", "including", "e", "g", "eg", "etc"]);
-// "Ratio › Simplify ratios (Do Now)" → ["simpl", "ratio"]: the part after the last › or >, no brackets, key words only
-const KW_ROOTS = [[/^(pound|pence|penny|dirham|fil|coin|note|money|cost|price|change)$/, "money"], [/^(share|sharing|shared)$/, "divid"],
-  [/^(clock|oclock)$/, "time"], [/^(partition|partitioning|decompose|split)$/, "split"]];
-const kwRoot = w => { const r = KW_ROOTS.find(([re]) => re.test(w)); return r ? r[1] : curRoot(w); };
+// 🧭 v288 (Broo2a): match by MEANING: the heading words count too ("Ratio ›"), the unit names count, words that mean the
+// same thing become one word (unitary method = proportion = ratio), and NEVER match by itself when the main subject word
+// (the heading, or a subject word like "ratio" / "fractions") isn't in that official topic, its text or its unit.
+const KW_PHRASES = [[/unitary method|direct proportion|inverse proportion|best buy/g, " ratio "], [/times[- ]?tables?/g, " timestable multiply "],
+  [/place[- ]value/g, " placevalue "], [/term[- ]to[- ]term|nth term/g, " sequence "], [/long division|short division|bus stop/g, " divide "],
+  [/column addition/g, " add "], [/column subtraction/g, " subtract "], [/number line/g, " numberline "], [/states of matter/g, " matter "],
+  [/food chains?|food webs?/g, " foodchain "], [/pie charts?|bar charts?|bar graphs?|line graphs?|tally charts?|pictograms?|frequency tables?/g, " data "],
+  [/do now|starter|plenary|\bwilf\b|\bwagoll\b|\blo\b/g, " "]];
+const KW_GROUPS = [[/^(ratio|ratios|proportion|proportional|proportionality|unitary|rate|rates|scale|scaling)$/, "ratio"],
+  [/^(percent|percentage|percentages|%)$/, "percent"], [/^(fraction|fractions|fractional|numerator|denominator)$/, "fract"],
+  [/^(decimal|decimals|tenths|hundredths|thousandths)$/, "decim"],
+  [/^(equation|equations|expression|expressions|formula|formulae|formulas|algebra|algebraic|variable|variables|unknown|unknowns)$/, "algebr"],
+  [/^(angle|angles|degree|degrees|protractor)$/, "angle"], [/^(statistic|statistics|data|survey|graph|graphs|chart|charts|average|averages|mean|median|mode)$/, "data"],
+  [/^(probability|chance|likely|likelihood|outcome|outcomes)$/, "prob"], [/^(pound|pence|penny|dirham|dirhams|fils|coin|coins|money|cost|price|change)$/, "money"],
+  [/^(clock|clocks|oclock|time|times?table)$/, "time"], [/^(partition|partitioning|decompose|split)$/, "split"],
+  [/^(share|sharing|shared|group|grouping)$/, "divid"], [/^(length|lengths|measure|measuring|measurement|measurements|metre|metres|centimetre|centimetres|millimetre|kilometre|km|cm|mm)$/, "measur"],
+  [/^(mass|weight|weigh|gram|grams|kilogram|kilograms|kg)$/, "mass"], [/^(capacity|volume|litre|litres|millilitre|millilitres|ml)$/, "capac"],
+  [/^(force|forces|friction|gravity|push|pull|magnet|magnets|magnetic|magnetism)$/, "force"], [/^(electricity|electric|electrical|circuit|circuits|current|voltage|battery|bulb)$/, "electr"],
+  [/^(cell|cells|cellular|organelle|organelles|nucleus)$/, "cell"], [/^(digestion|digestive|nutrient|nutrients|nutrition|diet|diets|food|vitamin|vitamins|protein|carbohydrate|carbohydrates)$/, "nutri"],
+  [/^(photosynthesis|plant|plants|leaf|leaves|flower|flowers|root|roots)$/, "plant"], [/^(solid|solids|liquid|liquids|gas|gases|matter|particle|particles)$/, "matter"],
+  [/^(energy|energies)$/, "energy"], [/^(sound|sounds|vibration|vibrations|pitch|volume?)$/, "sound"], [/^(light|shadow|shadows|reflection|refraction)$/, "light"]];
+const KW_SUBJECT = new Set(KW_GROUPS.map(g => g[1]).filter(r => !["split", "divid", "time"].includes(r)));   // (the "main subject words")
+const kwRoot = w => { const r = KW_GROUPS.find(([re]) => re.test(w)); return r ? r[1] : curRoot(w); };
+// A text's key words: the meaning phrases first, no brackets, no filler words, same-meaning words made one
+function kwBag(text) {
+  let t = " " + lowerT(text).replace(/\([^)]*\)|\[[^\]]*\]/g, " ") + " ";
+  KW_PHRASES.forEach(([re, to]) => { t = t.replace(re, to); });
+  return [...new Set(topicWords(t).filter(w => !KW_STOP.has(w)).map(kwRoot).filter(w => w.length > 1).map(w => /^\d+$/.test(w) || KW_GROUPS.some(g => g[1] === w) ? w : curStem(w)))];
+}
+// A school title → { tail: the topic's own words, head: the heading words ("Ratio ›") }
 function kwWords(t, head) {
-  const parts = String(t || "").split(/›|>|»|:/).filter(x => x.trim()), tail = (head ? parts.slice(0, -1).join(" ") : parts.pop()) || "";
-  const clean = tail.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\b(do now|starter|plenary|lo|wilf|wagoll)\b/gi, " ");
-  return [...new Set(topicWords(clean).filter(w => !KW_STOP.has(w)).map(kwRoot).filter(w => w.length > 1).map(w => /^\d+$/.test(w) ? w : curStem(w)))];
+  const parts = String(t || "").split(/›|>|»|:/).filter(x => x.trim()), tail = parts.length ? parts[parts.length - 1] : "";
+  return kwBag(head ? parts.slice(0, -1).join(" ") : tail);
 }
-// The official topics a school topic fits best: [{ t, sc }] best first (sc 0 … 1 = every key word found)
+const kwRowBags = new WeakMap();
+const kwRowOf = t => { if (!kwRowBags.has(t)) kwRowBags.set(t, { S: new Set(kwBag(t.title)), U: new Set(kwBag(t.unit || "")), F: new Set(kwBag(t.full || "")) }); return kwRowBags.get(t); };
+// Does the official topic t agree on the MAIN subject word? (the heading's words, else the subject words of the title)
+function kwAgree(title, t) {
+  const H = kwWords(title, true), main = H.length ? H : kwWords(title).filter(w => KW_SUBJECT.has(w));
+  if (!main.length) return true;
+  const { S, U, F } = kwRowOf(t);
+  return main.some(w => S.has(w) || U.has(w) || F.has(w));
+}
+// The official topics a school topic fits best: [{ t, sc, agree }] best first (sc 0 … 1)
 function kwRank(title, list) {
-  const A = kwWords(title), H = kwWords(title, true);   // (H = the school's prefix "Addition ›": only breaks a tie between guesses)
-  if (!A.length) return [];
-  return (list || []).map(t => { const S = new Set(kwWords(t.title)), F = new Set(kwWords(t.full || ""));
-    const got = A.reduce((n, w) => n + (S.has(w) ? 1 : F.has(w) ? 0.7 : 0), 0), back = S.size ? A.filter(w => S.has(w)).length / S.size : 0;
-    const tie = H.some(w => S.has(w) || F.has(w) || kwWords(t.unit || "").includes(w)) ? 0.05 : 0;
-    return { t, sc: Math.min(1, got / A.length * 0.85 + back * 0.15), tie }; }).filter(x => x.sc >= 0.3).sort((x, y) => (y.sc + y.tie) - (x.sc + x.tie));
+  const A = kwWords(title), H = kwWords(title, true).filter(w => !A.includes(w));
+  if (!A.length && !H.length) return [];
+  const val = (w, b) => b.S.has(w) ? 1 : b.U.has(w) ? 0.8 : b.F.has(w) ? 0.7 : 0;
+  return (list || []).map(t => { const b = kwRowOf(t);
+    const got = A.reduce((n, w) => n + val(w, b), 0) + 0.6 * H.reduce((n, w) => n + val(w, b), 0), of = A.length + 0.6 * H.length;
+    const back = b.S.size ? A.filter(w => b.S.has(w)).length / b.S.size : 0;
+    return { t, sc: Math.min(1, got / of * 0.85 + back * 0.15), agree: kwAgree(title, t) }; })
+    .filter(x => x.sc >= 0.25).sort((x, y) => (y.sc + (y.agree ? 0.1 : 0)) - (x.sc + (x.agree ? 0.1 : 0)));
 }
-const KW_STRONG = 0.75, KW_GAP = 0.2;
-const needsKw = (s, t) => t.src !== "ws" && !t.other && !t.code && t.sure === undefined && codeFixOf(s, t.title) == null;
-// The key words on ONE topic t (saved data) of map m: strong → matched by itself; else its best guesses (after the AI's own guess)
+const KW_STRONG = 0.7, KW_GAP = 0.15;
+// (not matched yet and not looked at yet: no code, no parent's pick, not "other"; whatever an older version said about it)
+const needsKw = (s, t) => t.src !== "ws" && !t.other && !t.code && !t.mby && codeFixOf(s, t.title) == null;
+// The key words on ONE topic t (saved data) of map m: strong + same main word → matched by itself; else its best guesses (after the AI's own guess)
+// 🧭 v289 (Broo2a: "no parent taps, the unit matters more than the exact topic"): UNIT FIRST. The best unit = the one whose
+// topics fit best (same main word only); then the closest topic inside it. Strong + clear → "clear" (quiet, Undo);
+// otherwise still matched, but "probable" (a visible "Wrong? Tap Change" hint). Nothing of the same main word fits → not in the list.
+const KW_MIN = 0.3;
 function kwOne(t, m) {
-  const r = kwRank(t.title, m.list), top = r[0], next = r[1];
-  if (!t.mby && top && top.sc >= KW_STRONG && (!next || top.sc - next.sc >= KW_GAP)) { t.code = top.t.code; t.sure = "clear"; t.mby = "kw"; t.auto = todayYmd(); delete t.sug; return; }
-  if (top && top.sc >= KW_STRONG && (!next || top.sc - next.sc >= KW_GAP) && t.mby === "ai" && !(t.sug || []).length) { t.code = top.t.code; t.sure = "clear"; t.auto = todayYmd(); return; }
-  t.sure = "none"; if (!t.mby) t.mby = "kw";
-  const sug = [...new Set([...(t.sug || []), ...r.slice(0, 3).map(x => x.t.code)])].slice(0, 3);
-  if (sug.length) t.sug = sug; else delete t.sug;
+  const r = kwRank(t.title, m.list).filter(x => x.agree && x.sc >= KW_MIN);
+  if (!r.length) { t.sure = "none"; if (!t.mby) t.mby = "kw"; delete t.sug; return; }
+  const unitSc = new Map();
+  r.forEach(x => { const u = x.t.unit || "", v = unitSc.get(u) || []; v.push(x.sc); unitSc.set(u, v); });
+  const usc = v => Math.max(...v) + 0.05 * Math.min(v.length - 1, 3);   // (its best topic, a little more when several fit)
+  const unit = [...unitSc.entries()].sort((a, b) => usc(b[1]) - usc(a[1]))[0][0];
+  const inUnit = r.filter(x => (x.t.unit || "") === unit), top = inUnit[0], next = r.find(x => x !== top);
+  const strong = top.sc >= KW_STRONG && (!next || top.sc - next.sc >= KW_GAP || (next.t.unit || "") === unit && top.sc - next.sc >= KW_GAP / 2);
+  const ai = (t.sug || []).map(c => m.list.find(o => o.code === c)).find(o => o && (o.unit || "") === unit);   // (the AI's own guess in that unit wins)
+  t.code = (ai || top.t).code; t.sure = strong && !ai ? "clear" : "probable"; t.auto = todayYmd(); if (!t.mby) t.mby = "kw"; delete t.sug;
 }
 // Key words on every topic of one kid that nothing solved yet (no AI, or the AI didn't answer): true = something changed
 function kwMatchKid(kid) {
@@ -1193,7 +1245,7 @@ function kwMatchKid(kid) {
 // 🧭 v284 (Broo2a: "first the AI, then key words"). From render, a parent's device, in the background:
 // 1. the AI (with the server's saved answers first) on the topics not matched yet, one subject at a time, once each;
 // 2. key words on whatever the AI couldn't solve, or on everything when the AI isn't on / didn't answer.
-let kwTimer = 0;
+let kwTimer = 0, matchErr = "";   // (matchErr = why the AI didn't answer last time, shown in Matched for you)
 const matchTried = new Set();   // ("kid|topic id" sent to the AI this session: a failed call doesn't repeat on every render)
 const aiAskable = (s, sid) => topicsOf(s, sid).filter(t => t.src !== "ws" && !t.other && !t.code && codeFixOf(s, t.title) == null && t.mby !== "ai" && t.mby !== "table");
 function autoMatchSoon() {
@@ -1209,7 +1261,8 @@ function autoMatchSoon() {
         if (!ids.length) continue;
         ids.forEach(id => matchTried.add(kid + "|" + id));
         matchBusy = kid + "|" + sid;
-        try { await matchTopics(kid, sid, ids); } finally { matchBusy = ""; }
+        try { matchErr = await matchTopics(kid, sid, ids); } finally { matchBusy = ""; }
+        render();
         return autoMatchSoon();   // (the next subject)
       }
     }
@@ -1241,12 +1294,28 @@ async function matchTopics(kid, sid, ids) {
     if (!t || !x || lowerT(x.title) !== lowerT(t.title) || t.code) return;
     const code = x.code && m.list.some(o => o.code === x.code) ? x.code : "", conf = Math.max(0, Math.min(1, Number(x.confidence) || 0));
     t.mby = x.from === "table" ? "table" : "ai"; t.conf = Math.round(conf * 100) / 100; t.sure = "none";
-    if (code && (x.from === "table" || conf >= MATCH_MIN)) { t.code = code; t.sure = "clear"; t.auto = todayYmd(); delete t.sug; }
+    const row2 = code && m.list.find(o => o.code === code);
+    if (code && (x.from === "table" || (conf >= MATCH_MIN && kwAgree(t.title, row2)))) { t.code = code; t.sure = "clear"; t.auto = todayYmd(); delete t.sug; }
+    else if (code && conf >= 0.4 && kwAgree(t.title, row2)) { t.code = code; t.sure = "probable"; t.auto = todayYmd(); delete t.sug; }   // (v289: matched, with the "Wrong?" hint)
     else { if (code) t.sug = [code, ...(t.sug || []).filter(c => c !== code)].slice(0, 3); kwOne(t, m); } });   // (then the key words)
   writeData(); render();
   return "";
 }
-const matchOldHtml = (kid, f) => matchBusy === kid + "|" + f.id ? `<p class="mf9-busy">🤖 Matching new topics…</p>` : "";
+// 🔄 v288 "Match again" (parents): every topic of this subject that a parent didn't pick goes through the AI + key words again
+const matchOldHtml = (kid, f) => isParentDevice() ? `${matchBusy === kid + "|" + f.id ? `<p class="mf9-busy">🤖 Matching topics…</p>`
+  : `<button class="mf9-again" data-matchagain="${safe(f.id)}">🔄 Match again</button>`}` : "";
+function matchAgain(kid, sid) {
+  const s = schoolFor(kid);
+  if (!isParentDevice() || matchBusy) return;
+  topicsOf(s, sid).forEach(row => { const t = s.curr[row.id];
+    if (!t || t.src === "ws" || codeFixOf(s, t.title) != null || (t.code && !t.auto && t.mby === "you")) return;
+    if (t.code && !t.auto && t.sure === "clear" && t.mby !== "kw" && t.mby !== "ai" && t.mby !== "table") return;   // (the upload's own clear match stays)
+    delete t.code; delete t.sure; delete t.mby; delete t.sug; delete t.auto; delete t.conf;
+    matchTried.delete(kid + "|" + row.id); });
+  matchErr = "";
+  writeData(); render();
+  toast("🔄 Matching again…", 2500);
+}
 // Undo an automatic match (key words or saved answer): back to "not in the list", its match becomes the first best guess
 function kwUndo(id) {
   const s = schoolFor(schoolKid), t = s.curr[id];
@@ -1401,6 +1470,7 @@ document.addEventListener("click", e => {
   if ("ccall" in ds) { ccAll = !ccAll; return render(); }
   if (ds.ccextra) return codeFixSave(ds.ccextra, "");
   if (ds.ccundo) return kwUndo(ds.ccundo);   // 🧭 v284
+  if (ds.matchagain) return matchAgain(schoolKid, ds.matchagain);   // 🔄 v288
   if (ds.ccsug) { const [id, code] = ds.ccsug.split("|"); return codeFixSave(id, code); }
   if (ds.ccsib) { const [id, sib] = ds.ccsib.split("|"); return moveTopicToSib(id, sib); }
   if (ds.ccdel) return deleteTopics([ds.ccdel]);
