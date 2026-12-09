@@ -6619,3 +6619,15 @@ i.fh9-free { background: #a9dc8c; } i.fh9-plan { background: #5e9de0; } i.fh9-no
 /* 🧒 v289: the kid bar on every kid page (not only Home): room for it at the bottom */
 body:has(#kidBarAll .kid-bar) .screen:not([hidden]) { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
+/* 🔄 v290 Match again */
+.mf9-again { display: block; margin: 4px 0 6px auto; padding: 8px 16px; border: 0; border-radius: 999px; background: #fff; color: #2f7a3d; font: 800 14px Nunito, sans-serif; box-shadow: 0 2px 0 #cfe2c8, inset 0 0 0 1.5px #a9d39f; cursor: pointer; }
+/* 🧭 v290 not-sure match: small "!" next to the title, tap = bubble with the match + Change / Undo */
+.mf9-trow { display: flex; align-items: flex-start; gap: 8px; }
+.mf9-trow > b { flex: 1; }
+.mf9-q { position: relative; flex: none; }
+.mf9-q > summary { list-style: none; cursor: pointer; width: 26px; height: 26px; border-radius: 50%; background: #f5c84c; color: #5a3d00; font-weight: 900; display: grid; place-items: center; font-size: .95rem; box-shadow: 0 2px 0 #d9a92a; }
+.mf9-q > summary::-webkit-details-marker { display: none; }
+.mf9-q[open] > summary { background: #ffe08a; }
+.mf9-bub { position: absolute; right: 0; top: 34px; z-index: 5; width: min(280px, 78vw); background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(80,50,20,.22); border: 1px solid #f1e3c8; }
+.mf9-bub p { margin: 0 0 8px; font-size: .9rem; line-height: 1.35; color: #4a3320; }
+.mf9-bub .mf9-pills { margin: 0; }
