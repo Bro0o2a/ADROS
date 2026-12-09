@@ -84,6 +84,19 @@ function clayAct(name, type) {
   const hit = CLAY_ACT.find(([re]) => re.test(name || "")) || (type === "study" ? CLAY_ACT[1] : type === "sport" ? CLAY_ACT[2] : type === "free" || type === "family" ? CLAY_ACT[5] : null);
   return hit ? `<span class="kh6-ic sq-${hit[2]}">${ico3d("c-" + hit[1], "kh6-i3")}</span>` : `<span class="kh6-ic">${actIcon3d(name, type, "kh6-i3")}</span>`;
 }
+// 🧒 v289 (Broo2a): the kid's bottom bar, on Home AND every other kid page (the page you're on is lit)
+function kidBarHtml() {
+  const bar = [["data-go=\"points\"", "🏆", "Points", screen === "points"], ["data-kidpanel=\"habits\"", "⭐", "Habits", screen === "home" && kidPanel === "habits"],
+               ...(feat("diary") ? [["data-go=\"diary\"", "📔", "My day", screen === "diary"]] : []),
+               ...(feat("meeting") ? [[`data-extra="meeting"`, "🏡", "Community", screen === "extra" && extraPage === "meeting"]] : []),
+               ["data-profile", "👤", "Me", screen === "me"], ["data-homemore", "☰", "More", screen === "home" && homeMore]];
+  return `<nav class="kid-bar" aria-label="More">${bar.map(([attr, e, label, on]) => `<button ${attr} class="${on ? "on" : ""}"><span class="e">${KID_BAR_CLAY[label] ? ico3d(KID_BAR_CLAY[label], "kb-clay") : e}</span><small>${label}</small></button>`).join("")}</nav>`;
+}
+function drawKidBarAll() {
+  const el = $("kidBarAll"); if (!el) return;
+  const show = exists(me) && !isParentId(me) && !["home", "start", "setup"].includes(screen);
+  el.innerHTML = show ? kidBarHtml() : "";
+}
 const KID_BAR_CLAY = { Points: "c-trophy", Habits: "c-heart", "My day": "c-book", Community: "c-gift", Me: "c-starbox", More: "c-plus" };   // 🧸 v239 clay icons in the kid's menu
 function drawKidHome(u) {
   const p = lifetimePoints(u.id), L = levelOf(p), pct = levelPct(p), from = data.points.week, to = weekEnd();
@@ -121,9 +134,9 @@ function drawKidHome(u) {
       ${stand ? `<img class="kh6-pic" src="${stand}" alt="">` : `<button class="kh6-pic k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji)}<small>Choose your character</small></button>`}
       <div class="kh6-mid">
         <h1 class="kh6-hi">Hi <em>${safe(u.name)}!</em></h1><p class="kh6-sub">${safe(head)}</p>
-        <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${pts} this week</button>${
+        <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${plWord(pts, "star")} this week</button>${
           feat("buddy") && hasSpark(u.id) ? `<button class="kh6-chip spark" data-buhist="${safe(u.id)}" aria-label="Spark level ${L}, ${pct}% to level ${L + 1}">✨ Lv ${L} · ${pct}%</button>` : ""}</div></div></div>
-    <div class="kh6-two">${scored ? `<button class="kh6-stat sc" data-sdpop="${safe(u.id)}"><small>My score</small><b>${sc.overall}</b><i><em style="width:${Math.min(100, Math.round(sc.overall / (sc.max || 100) * 100))}%"></em></i></button>` : ""}
+    <div class="kh6-two">${scored ? `<button class="kh6-stat sc" data-sdpop="${safe(u.id)}"><small>🎯 My score</small><b>${sc.overall}<span class="kh6-of"> / ${sc.max || 100}</span></b><i><em style="width:${Math.min(100, Math.round(sc.overall / (sc.max || 100) * 100))}%"></em></i></button>` : ""}
       <button class="kh6-stat td" data-kidcal><small>Today</small><b>${doneToday}<span> of ${today.length}</span></b><i><em style="width:${today.length ? Math.round(doneToday / today.length * 100) : 0}%"></em></i></button></div>
     ${comingCardHtml(comingUp(u.id), false)}
     ${today.length || bedM != null ? `<div class="kh6-card"><div class="kh6-h"><b>My day</b><small>${today.length} ${today.length === 1 ? "thing" : "things"}</small></div>${today.slice(0, 8).map(row6).join("")}${today.length > 8 ? `<button class="pl-more" data-kidcal>See all ${today.length}</button>` : ""}
@@ -137,11 +150,9 @@ function drawKidHome(u) {
     ${familySaysHtml(u.id)}
     ${wishCardHtml(u)}`;
   $("homeMenu").hidden = true;
-  const bar = [["data-go=\"points\"", "🏆", "Points"], ["data-kidpanel=\"habits\"", "⭐", "Habits"], ...(feat("diary") ? [["data-go=\"diary\"", "📔", "My day"]] : []),
-               ...(feat("meeting") ? [[`data-extra="meeting"`, "🏡", "Community"]] : []), ["data-profile", "👤", "Me"], ["data-homemore", "☰", "More"]];
   $("homeHabits").innerHTML = (u.buddy || !feat("buddy") ? "" : buddyCardHtml(me))
     + `${free.count ? `<div class="card kid-week" style="--c:${colorsOf(u).color}">${free.count ? `<p class="kid-free">${freeLine(free)}</p>` : ""}</div>` : ""}
-    <nav class="kid-bar" aria-label="More">${bar.map(([attr, e, label]) => `<button ${attr} class="${(attr.includes("habits") && kidPanel === "habits") || (attr === "data-homemore" && homeMore) ? "on" : ""}"><span class="e">${KID_BAR_CLAY[label] ? ico3d(KID_BAR_CLAY[label], "kb-clay") : e}</span><small>${label}</small></button>`).join("")}</nav>
+    ${kidBarHtml()}
     ${kidPanel === "habits" ? habitsCardHtml(me) + (feat("chores") ? choresTodayHtml(me) : "") || `<div class="card"><p class="sc-empty">No habits today.</p></div>` : ""}
     ${homeMore ? `<div class="menu kid-more">${moreTilesHtml()}</div>` : ""}`;
   $("homeCal").innerHTML = "";
@@ -149,9 +160,10 @@ function drawKidHome(u) {
   maybeShowTour();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("#scr-home [data-kidpanel], #scr-home [data-kidcal]");
+  const b = e.target.closest && e.target.closest("#scr-home [data-kidpanel], #scr-home [data-kidcal], #kidBarAll [data-kidpanel]");
   if (!b) return;
   if ("kidcal" in b.dataset) { go("mine"); calWho = me; return render(); }   // 📅 my own calendar, today
+  if (screen !== "home") { kidPanel = b.dataset.kidpanel; homeMore = false; return go("home"); }   // (🧒 v289 the bar on another page: Home, habits open)
   kidPanel = kidPanel === b.dataset.kidpanel ? null : b.dataset.kidpanel;
   homeMore = false;
   render();
@@ -337,7 +349,7 @@ function kidRowHtml(k) {
     <span class="kr5-pic">${pic ? `<img src="${pic}" alt="">` : `<span class="kr5-face">${faceHtml(k)}</span>`}</span>
     <span class="kr5-mid"><span class="kr5-name"><b>${safe(k.name)}</b><span class="kr5-emo">${safe(k.emoji || "")}</span>${stars().includes(k.id) ? `<span class="kr5-star">🌟 Star</span>` : ""}</span>
       <span class="kr5-bar"><i style="width:${pct}%"></i></span>
-      <span class="kr5-info">${dots}<span class="kr5-wk">★ +${pts} this week</span></span>
+      <span class="kr5-info">${dots}<span class="kr5-wk">⭐ +${plWord(pts, "star")} this week</span></span>
       <span class="kr5-foot">${streak ? `<span class="kr5-chip">🔥 ${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}${L ? `<span class="kr5-chip kr5-spark">✨ Lv ${L}</span>` : ""}<small>${safe(line)}</small></span></span>
     <span class="kr5-sc"><small>Score</small><b>${sc.overall}</b></span></button>
     <div class="kr5-acts"><button class="kr5-act" data-viewcal="${safe(k.id)}">${ico3d("c-calendar")}<b>Calendar</b></button>
@@ -670,7 +682,7 @@ function kidSectionHtml(k, sec) {
         <p class="hint">The star is chosen ${safe(starAnnounceText())}: the best score wins.</p>
         ${stars().includes(k.id) ? `<p>${want && want.text ? `🎁 Gift: <b>${safe(want.text)}</b>${want.ok ? " ✅" : ""}` : "🎁 No gift picked yet."}</p>` : ""}
         <div class="btnrow"><button class="pill" data-go="points">🏆 Points and leaderboard</button></div></div>`,
-    score: () => `<div class="card"><h2>🏆 Score this week</h2>${scoreBlockHtml(sc)}${sc.free && sc.free.count ? `<p class="kid-free">${freeLine(sc.free)}</p>` : ""}</div>${dayGraphHtml(k, c.color)}`,
+    score: () => `<div class="card"><h2>🎯 Score this week</h2>${scoreBlockHtml(sc)}${sc.free && sc.free.count ? `<p class="kid-free">${freeLine(sc.free)}</p>` : ""}</div>${dayGraphHtml(k, c.color)}`,
     // (🎨 v281 Broo2a's design, pictures 12 + 10: white pills for the 3 numbers, the table in a white box with coloured pills; Topics per subject in colour cards)
     study: () => `<div class="card rp-card st9"><h2>Study per subject</h2><div class="st9-pills"><span><span aria-hidden="true">📚</span> Sessions: ${sc.sp ? sc.sp.study + "%" : "–"}</span><span><span aria-hidden="true">✅</span> Worksheet marks: ${sc.wsCount ? sc.marks + "%" : "–"}</span><span><span aria-hidden="true">🎒</span> School marks: ${typedMarksText(x.typed)}</span></div>${
         sc.free.count ? `<p class="st9-free">(${sc.free.count} ${sc.free.count === 1 ? "worksheet" : "worksheets"}, ${sc.free.points} points)</p>` : ""}${studyTableHtml(k.id, null)}</div>

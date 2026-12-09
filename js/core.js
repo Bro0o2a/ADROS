@@ -1615,9 +1615,12 @@ let data = load();
 // ---------- Small helpers ----------
 // "16:30" -> 990 (minutes since midnight). Working in minutes makes the math easy.
 function toMin(t) { const [h, m] = t.split(":").map(Number); return h * 60 + m; }
+// 🌙 v289 (Broo2a): a fixed activity's end in minutes. An end time earlier than its start = the NEXT day
+// ("22:00"–"00:30" → 1350, so 10 PM – 12:30 AM). The day is never longer than 12 hours that way (the form checks it).
+function endMin(start, end) { const s = toMin(start), e = toMin(end); return e <= s ? e + 1440 : e; }
 // 990 -> "4:30pm"
 function showTime(min) {
-  let h = Math.floor(min / 60), m = min % 60;
+  let h = Math.floor(min / 60) % 24, m = min % 60;
   const ampm = h >= 12 ? "pm" : "am";
   h = h % 12 || 12;
   return h + (m ? ":" + String(m).padStart(2, "0") : "") + ampm;
@@ -1632,7 +1635,7 @@ function whenText(iso) {
 }
 // 990 → "4:30" (or "4:30 pm" when ampm is true) — for the colorful week
 function clock(min, ampm) {
-  const h = Math.floor(min / 60), m = min % 60;
+  const h = Math.floor(min / 60) % 24, m = min % 60;
   return (h % 12 || 12) + ":" + String(m).padStart(2, "0") + (ampm ? (h >= 12 ? " pm" : " am") : "");
 }
 // ⏰ v261 (Broo2a): from–to on the cards, with AM/PM so it never reads backwards ("10:25 - 10:00" was 10:25 AM to 10:00 PM)
@@ -1640,7 +1643,8 @@ function clock(min, ampm) {
 function clockSpan(s, e) {
   const half = m => (Math.floor(m / 60) % 24) >= 12 ? "PM" : "AM";
   const t = m => (Math.floor(m / 60) % 12 || 12) + ":" + String(m % 60).padStart(2, "0");
-  return half(s) === half(e) ? `${t(s)} – ${t(e)} ${half(e)}` : `${t(s)} ${half(s)} – ${t(e)} ${half(e)}`;
+  const next = e >= 1440 ? " (next day)" : "";   // 🌙 v289: 10 PM – 12:30 AM (next day)
+  return (half(s) === half(e) && !next ? `${t(s)} – ${t(e)} ${half(e)}` : `${t(s)} ${half(s)} – ${t(e)} ${half(e)}`) + next;
 }
 // A flexible activity's "Only between" time in minutes: [960, 1200], or null (= any free time)
 function onlyWindow(act) { return act.between ? [toMin(act.between.from), toMin(act.between.to)] : null; }

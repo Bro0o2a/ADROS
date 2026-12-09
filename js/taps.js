@@ -65,7 +65,8 @@ document.addEventListener("click", e => {
   // 🎁 A parent's weekly prize
   if ("pzgive" in ds) return givePrize();
   // 🏠 Today: ☰ More, 👋 the tour, 📅 the family calendar; ☰ More pages (🗣️ 📱 📗 🧹)
-  if ("homemore" in ds) { homeMore = !homeMore; homeAddPlan = false; return render(); }
+  if ("homemore" in ds) { if (screen !== "home") { homeMore = true; homeAddPlan = false; return go("home"); }   // (🧒 v289 the kid bar on another page)
+    homeMore = !homeMore; homeAddPlan = false; return render(); }
   if ("tour" in ds) { homeMore = false; render(); return showTour(); }
   // ⭐ ✏️ Kids' habits (parents): Settings → the kids' habits card
   if ("kidhabits" in ds) { go("settings"); return requestAnimationFrame(() => $("kidHabitsCard").scrollIntoView({ behavior: "smooth", block: "start" })); }
