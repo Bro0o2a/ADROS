@@ -162,6 +162,7 @@ function render() {
   drawNews();
   maybeAskMood();     // 📔 v180: the kids' evening mood + wish reminder
   maybeAskPrayer();   // 🕌 the first time after this update: "Show prayer times on your calendar?"
+  ["fxDays", "flDays", "rtDays"].forEach(id => orderDayBoxes($(id)));   // 📅 v291 day boxes start on the family's week start day
   drawKidBarAll();   // 🧒 v289 the kid bar on every kid page
   puffTitles();   // 🫧 v159: every page title = the puffy "Daily Planner" banner
   // 🎨 v233: a kid sees their OWN colour on the main buttons and bars (parents: the app's coral)

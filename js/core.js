@@ -1695,6 +1695,15 @@ function calWeekDates(shift = 0) {
 function calDates() { const t = todayYmd(); return Array.from({ length: CAL_LEN }, (_, i) => addDaysYmd(t, i - CAL_BACK)); }
 function aheadDates() { const t = todayYmd(); return Array.from({ length: PLAN_AHEAD + 1 }, (_, i) => addDaysYmd(t, i)); }
 function recentDates() { const t = todayYmd(); return Array.from({ length: 7 }, (_, i) => addDaysYmd(t, i - 6)); }
+// 📅 v291 (Broo2a): the 7 weekdays (0 = Monday) in the family's week order, starting on the Calendar setup start day (e.g. Sat … Fri)
+function weekOrder() { const f = calWeekStartOf(); return [0, 1, 2, 3, 4, 5, 6].map(k => (f + k) % 7); }
+// 📅 v291: put a row of day boxes (inputs whose value is the weekday) in the week order, keeping what's ticked
+function orderDayBoxes(box) {
+  if (!box) return;
+  const pos = Object.fromEntries(weekOrder().map((d, k) => [d, k]));
+  [...box.children].sort((a, b) => { const v = x => { const i = x.querySelector("input"); return i ? pos[Number(i.value)] : 9; }; return v(a) - v(b); })
+    .forEach(el => box.appendChild(el));
+}
 function weekDates(week = data.points.week) { return Array.from({ length: 7 }, (_, i) => addDaysYmd(week, i)); }
 // "Thursday" · "Thursday, Oct 23"
 function dayName(s) { return DAYS[weekdayOf(s)]; }
