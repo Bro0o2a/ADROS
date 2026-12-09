@@ -172,7 +172,7 @@ document.addEventListener("click", e => {
   if (ds.kday) { if (Number(ds.kday) < 0) return toast("📅 That day isn't in the plan yet.", 2500); viewDay = Number(ds.kday); wholeWeek = false; return render(); }
   // 📅 v203: in the Week view ‹ › go to the week before / after (as far as the plan reaches)
   if ("kprev" in ds && wholeWeek && screen === "mine") { weekShift = Math.max(-2, weekShift - 1); return render(); }
-  if ("knext" in ds && wholeWeek && screen === "mine") { weekShift = Math.min(1, weekShift + 1); return render(); }
+  if ("knext" in ds && wholeWeek && screen === "mine") { weekShift = Math.min(4, weekShift + 1); return render(); }   // (📅 Broo2a 8 Dec: up to 4 weeks ahead)
   if ("kprev" in ds) { viewDay = Math.max(0, viewDay - 1); wholeWeek = false; return render(); }
   if ("knext" in ds) { viewDay = Math.min(CAL_LEN - 1, viewDay + 1); wholeWeek = false; return render(); }
   if (ds.kmode) { wholeWeek = ds.kmode === "week"; weekShift = 0; return render(); }
