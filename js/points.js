@@ -528,7 +528,7 @@ function ticksTally(id) {
     day.items.forEach(it => {
       if (!it.users.includes(id)) return;
       const a = acts.find(x => x.id === baseActId(it.actId));
-      if (!a || !isScoredType(actTypeOf(a))) return;
+      if (!isScoredAct(a)) return;   // (🎯 not All day / one-time appointments)
       const ok = isDone(day.date, it.actId, id);
       if ((day.date === today || isRestDay(day.date)) && !ok) return;   // (🏖️ v231 a weekend day: only a tick counts, a miss doesn't)
       allPlanned++; if (ok) allDone++;

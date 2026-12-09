@@ -1259,6 +1259,9 @@ const ACT_TYPES = [["study", "📚", "Study"], ["schoolapp", "💻", "School app
 let customActTypes = [];
 const allActTypes = () => [...ACT_TYPES, ...customActTypes.map(t => [t.key, t.emoji, t.name])];
 const isScoredType = k => ["study", "schoolapp", "activity", "sport", "habit"].includes(k) || customActTypes.some(t => t.key === k && t.scored);
+// 🎯 (Broo2a, 8 Dec) an event that counts in the score: a scored type, and NOT ✈️ All day (travel) or a one-time 📌 appointment
+//   (a fixed, non-study event only on picked dates: doctor, party …). Every-week activities and all study still count.
+const isScoredAct = a => !!a && isScoredType(actTypeOf(a)) && !a.allDay && !(a.start && actTypeOf(a) !== "study" && Array.isArray(a.dates) && a.dates.length > 0);
 const ACT_TYPE_KEYS = ACT_TYPES.map(t => t[0]);
 // 📅 v267 (Broo2a): is this activity on that date? One made without "Repeat every week" has its dates; others: every week.
 function actOnDate(a, ymd) { return !a || !Array.isArray(a.dates) || !a.dates.length || a.dates.includes(ymd); }

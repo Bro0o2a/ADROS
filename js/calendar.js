@@ -130,7 +130,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("odModa
 // (Activities deleted since the plan was made are left out. No plan, or a date it doesn't have: no items, but the routines.)
 function planDay(ds) {
   const wd = weekdayOf(ds), saved = hasPlan() && data.plan.dates[ds];
-  const items = (saved ? saved.items : []).map(it => {
+  // 📅 (Broo2a, 8 Dec) a week ahead past the plan (Week view ›, up to 4 weeks): only the 📌 fixed events, look-only;
+  //   ✨ study and "ADROS picks the time" events are planned later (Saturday / ✨ Plan the study week)
+  const ahead = !saved && hasPlan() && ds > (data.plan.upTo || todayYmd()) ? data.fixed.filter(f => (f.days || []).includes(wd) && actOnDate(f, ds)
+      && !fixedOnOf(ds, f.id) && !(defaultActType(f) === "school" && schoolOffDay(ds)))
+    .map(f => { const [ws, we] = dayWindow(wd); return { actId: f.id, fixed: true, ahead: true, start: f.allDay ? ws : toMin(f.start), end: f.allDay ? we : toMin(f.end) }; }) : [];
+  const items = (saved ? saved.items : ahead).map(it => {
     const act = (it.fixed ? data.fixed : data.flexible).find(a => a.id === baseActId(it.actId));
     // (🗂️ a deleted activity kept as history on a day that's gone: drawn from what it remembers, look-only)
     const g = !act && it.gone, users = g ? g.users.filter(exists) : [];
@@ -289,6 +294,21 @@ function dotsHtml(ids) {
 // Draws the days as colorful cards. days = planDay()s (📅 the calendar's 12 dates: 5 back, today, 6 ahead).
 // opts.only = show only this person's blocks; opts.fade = fade blocks that aren't this person's;
 // opts.readOnly = just for looking (no "done" checkboxes). Past days are always look-only (their ticks show, nothing moves).
+// ✈️ (Broo2a, 9 Dec) an ALL DAY event over several days in a row (a trip, an exam week): ONE card for the days, not day by day.
+// → null, or { first, last, n, k (this date's place, 1 = first day), text: "Thu 24 – Sat 26 · 3 days" }
+function multiDayRun(actId, ds) {
+  const a = data.fixed.find(f => f.id === baseActId(actId));
+  if (!a || !a.allDay) return null;
+  const on = d => (a.days || []).includes(weekdayOf(d)) && actOnDate(a, d);
+  if (!on(ds)) return null;
+  let first = ds, last = ds;
+  for (let i = 0; i < 60 && on(addDaysYmd(first, -1)); i++) first = addDaysYmd(first, -1);
+  for (let i = 0; i < 60 && on(addDaysYmd(last, 1)); i++) last = addDaysYmd(last, 1);
+  if (first === last) return null;
+  const n = Math.round((fromYmd(last) - fromYmd(first)) / 864e5) + 1, k = Math.round((fromYmd(ds) - fromYmd(first)) / 864e5) + 1;
+  const sd = d => `${SHORT[weekdayOf(d)]} ${fromYmd(d).getDate()}`;
+  return { first, last, n, k, text: `${sd(first)} – ${sd(last)} · ${n} days` };
+}
 function weekHtml(days, opts) {
   const today = todayYmd(), dates = days.map(x => x.date);
   blocks = [];
@@ -421,7 +441,7 @@ function weekHtml(days, opts) {
                  style="--soft:${info.soft};--ink:${info.ink};--line-c:${info.line}">
         ${mark}${pin}<span class="k-checks">${checks}${done ? `<span class="k-donetag">Done!</span>` : ""}</span>
         <span class="who">${sameBtn}${actIcon3d(b.name, b.type)}<span class="t-full">${b.fixed || b.users.length > 1 ? nm : info.titleHtml}</span><span class="t-short">${shortHtml}</span></span>
-        <span class="k-sub">${b.second ? `<span class="k-2nd" title="The 2nd session today">2nd</span> ` : ""}<span class="when">${clockSpan(b.start, b.end)}</span>${info.dots ? " " + dotsHtml(info.dots) : ""}${whatHtml
+        <span class="k-sub">${b.second ? `<span class="k-2nd" title="The 2nd session today">2nd</span> ` : ""}<span class="when">${(() => { const run = b.acts && b.acts[0] && multiDayRun(b.acts[0].actId, ds); return run ? (run.k > 1 ? `Day ${run.k} of ${run.n} · ${run.text.split(" · ")[0]}` : `All day · ${run.text}`) : clockSpan(b.start, b.end); })()}</span>${info.dots ? " " + dotsHtml(info.dots) : ""}${whatHtml
           ? ` <span class="what">${whatHtml}</span>` : ""}</span>${sessHtml ? `<span class="k-sessrow">${sessHtml}</span>` : ""}${praysIn(b).map(p => prayLineHtml(p, true)).join("")}</div>` });
     });
     // 🕗 Only that day's time (Day starts at … Day ends at): anything wholly before or after it isn't drawn
@@ -1534,7 +1554,9 @@ function drawMine() {
   //   (the days row stays on top; Everyone and ✏️ Edit calendar keep the hour grid)
   const bigDay = !wk && !editing && !!who && exists(who) && !!wdays[viewDay];
   const sm = document.getElementById("scr-mine"); if (sm && !glance) sm.classList.toggle("gd-open", bigDay);
-  try { $("mineWeek").innerHTML = editBarHtml() + (editing ? "" : freeNowHtml(who)) + (glance ? glanceHtml(wdays, who, subj)
+  const aheadNote = wk && hasPlan() && wdays.some(d => d.date > (data.plan.upTo || todayYmd()))
+    ? `<div class="cal-ahead">📅 Only fixed events show this far ahead. Study is planned that week.</div>` : "";
+  try { $("mineWeek").innerHTML = editBarHtml() + aheadNote + (editing || aheadNote ? "" : freeNowHtml(who)) + (glance ? glanceHtml(wdays, who, subj)
       : bigDay ? (() => { const page = glDayPage(wdays[viewDay].date, who, subj, true); return navHtml(wdays.map(d => d.date)) + page; })()
       : weekHtml(wdays, { only: who, readOnly: editing, drag: editing, subj })); }
   finally { viewDay = keepDay; navSubj = ""; wholeWeek = wk; }
@@ -1591,10 +1613,19 @@ function pathHtml(wdays, who, subj) {
   const sm = document.getElementById("scr-mine"); if (sm) sm.classList.toggle("gd-open", !!glOpen);   // (a day is open: its own buddy, not the week's)
   if (glOpen) return glDayPage(glOpen, who, subj);
   const itemsOf = d => d.items.filter(it => it.people.includes(who)).sort((a, b) => a.start - b.start);
-  const rows = wdays.map((d, i) => {
+  // ✈️ (Broo2a, 9 Dec) the days of an all-day trip after its first day are left out of the path (it jumps to the next day),
+  //   unless something else is on that day too
+  let shown = 0;
+  const rows = wdays.map((d, i0) => {
+    const contOnly = itemsOf(d).length && itemsOf(d).every(it => { const r = multiDayRun(it.actId, d.date); return r && r.first < d.date; });
+    if (contOnly && d.date !== today) return "";
+    const i = shown++;
     const list = itemsOf(d), seen = new Set(), uniq = list.filter(it => !seen.has(it.name) && seen.add(it.name)), wd = weekdayOf(d.date);
     const card = `<button class="gp-card" data-glopen="${d.date}" style="--t:${GL_TINTS[wd]}"><b class="gp-dn">${SHORT[wd]}</b>${uniq.length
-      ? uniq.slice(0, 3).map(it => `<span class="gp-act">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${clockSpan(it.start, it.end)}</small></span>`).join("")
+      ? uniq.slice(0, 3).map(it => { const run = multiDayRun(it.actId, d.date);
+          // (✈️ an all-day event over several days: its card on the first day of this week only, then a thin "continues" line)
+          if (run && run.first < d.date) return `<span class="gp-cont">↳ ${safe(it.name)} continues</span>`;
+          return `<span class="gp-act${run ? " gp-multi" : ""}">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${run ? `${run.text.split(" · ")[0]}<br>${run.n} days, all day` : clockSpan(it.start, it.end)}</small></span>`; }).join("")
         + (uniq.length > 3 ? `<small class="gp-more">+${uniq.length - 3} more</small>` : "")
       : `<span class="gp-free">Free day!</span>`}</button>`;
     const isT = d.date === today, pic = isT ? charPic(u, "point") : "";   // (👉 v241 Broo2a: the kid's character points at today)
@@ -1652,7 +1683,7 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
   const nextD = addDaysYmd(ds, 1), nl = sumOf(nextD);
   let freeD = null; for (let k = 2; k <= 7 && !freeD; k++) { const c = addDaysYmd(ds, k); if (hasPlan() && data.plan.dates[c] && !sumOf(c).length) freeD = c; }
   const nextRow = (d, l, title) => `<button class="gd-next" data-glopen="${d}">${l.length ? actIcon3d(l[0].name, l[0].type, "gd-nic") : `<span class="gd-nic gd-clock">🕒</span>`}
-      <span><b>${safe(title)}, ${DAYS[weekdayOf(d)]} ${fromYmd(d).getDate()}</b><small>${l.length ? safe(l.slice(0, 2).map(it => `${it.name} · ${clock(it.start)}`).join(" · ")) + (l.length > 2 ? ` +${l.length - 2}` : "") : "Free day · plan something fun?"}</small></span><span class="kc-go">›</span></button>`;
+      <span><b>${safe(title)}, ${DAYS[weekdayOf(d)]} ${fromYmd(d).getDate()}</b><small>${l.length ? safe(l.slice(0, 2).map(it => `${it.name} · ${multiDayRun(it.actId, d) ? "all day" : clock(it.start)}`).join(" · ")) + (l.length > 2 ? ` +${l.length - 2}` : "") : "Free day · plan something fun?"}</small></span><span class="kc-go">›</span></button>`;
   const next = `<h2 class="gd-nexth">Coming next</h2>${nextRow(nextD, nl, nextD === addDaysYmd(today, 1) ? "Tomorrow" : "Next")}${freeD ? nextRow(freeD, [], "Free day") : ""}`;
   const out = `<div class="gd-top"><button class="pill small" data-glopen="">‹ My week</button>
       <button class="pill small k-planbtn" data-dayplan="${ds}" aria-label="Day plan">📋 Plan</button></div>
