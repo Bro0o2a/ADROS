@@ -84,6 +84,19 @@ function clayAct(name, type) {
   const hit = CLAY_ACT.find(([re]) => re.test(name || "")) || (type === "study" ? CLAY_ACT[1] : type === "sport" ? CLAY_ACT[2] : type === "free" || type === "family" ? CLAY_ACT[5] : null);
   return hit ? `<span class="kh6-ic sq-${hit[2]}">${ico3d("c-" + hit[1], "kh6-i3")}</span>` : `<span class="kh6-ic">${actIcon3d(name, type, "kh6-i3")}</span>`;
 }
+// 🧒 v289 (Broo2a): the kid's bottom bar, on Home AND every other kid page (the page you're on is lit)
+function kidBarHtml() {
+  const bar = [["data-go=\"points\"", "🏆", "Points", screen === "points"], ["data-kidpanel=\"habits\"", "⭐", "Habits", screen === "home" && kidPanel === "habits"],
+               ...(feat("diary") ? [["data-go=\"diary\"", "📔", "My day", screen === "diary"]] : []),
+               ...(feat("meeting") ? [[`data-extra="meeting"`, "🏡", "Community", screen === "extra" && extraPage === "meeting"]] : []),
+               ["data-profile", "👤", "Me", screen === "me"], ["data-homemore", "☰", "More", screen === "home" && homeMore]];
+  return `<nav class="kid-bar" aria-label="More">${bar.map(([attr, e, label, on]) => `<button ${attr} class="${on ? "on" : ""}"><span class="e">${KID_BAR_CLAY[label] ? ico3d(KID_BAR_CLAY[label], "kb-clay") : e}</span><small>${label}</small></button>`).join("")}</nav>`;
+}
+function drawKidBarAll() {
+  const el = $("kidBarAll"); if (!el) return;
+  const show = exists(me) && !isParentId(me) && !["home", "start", "setup"].includes(screen);
+  el.innerHTML = show ? kidBarHtml() : "";
+}
 const KID_BAR_CLAY = { Points: "c-trophy", Habits: "c-heart", "My day": "c-book", Community: "c-gift", Me: "c-starbox", More: "c-plus" };   // 🧸 v239 clay icons in the kid's menu
 function drawKidHome(u) {
   const p = lifetimePoints(u.id), L = levelOf(p), pct = levelPct(p), from = data.points.week, to = weekEnd();
@@ -137,11 +150,9 @@ function drawKidHome(u) {
     ${familySaysHtml(u.id)}
     ${wishCardHtml(u)}`;
   $("homeMenu").hidden = true;
-  const bar = [["data-go=\"points\"", "🏆", "Points"], ["data-kidpanel=\"habits\"", "⭐", "Habits"], ...(feat("diary") ? [["data-go=\"diary\"", "📔", "My day"]] : []),
-               ...(feat("meeting") ? [[`data-extra="meeting"`, "🏡", "Community"]] : []), ["data-profile", "👤", "Me"], ["data-homemore", "☰", "More"]];
   $("homeHabits").innerHTML = (u.buddy || !feat("buddy") ? "" : buddyCardHtml(me))
     + `${free.count ? `<div class="card kid-week" style="--c:${colorsOf(u).color}">${free.count ? `<p class="kid-free">${freeLine(free)}</p>` : ""}</div>` : ""}
-    <nav class="kid-bar" aria-label="More">${bar.map(([attr, e, label]) => `<button ${attr} class="${(attr.includes("habits") && kidPanel === "habits") || (attr === "data-homemore" && homeMore) ? "on" : ""}"><span class="e">${KID_BAR_CLAY[label] ? ico3d(KID_BAR_CLAY[label], "kb-clay") : e}</span><small>${label}</small></button>`).join("")}</nav>
+    ${kidBarHtml()}
     ${kidPanel === "habits" ? habitsCardHtml(me) + (feat("chores") ? choresTodayHtml(me) : "") || `<div class="card"><p class="sc-empty">No habits today.</p></div>` : ""}
     ${homeMore ? `<div class="menu kid-more">${moreTilesHtml()}</div>` : ""}`;
   $("homeCal").innerHTML = "";
@@ -149,9 +160,10 @@ function drawKidHome(u) {
   maybeShowTour();
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("#scr-home [data-kidpanel], #scr-home [data-kidcal]");
+  const b = e.target.closest && e.target.closest("#scr-home [data-kidpanel], #scr-home [data-kidcal], #kidBarAll [data-kidpanel]");
   if (!b) return;
   if ("kidcal" in b.dataset) { go("mine"); calWho = me; return render(); }   // 📅 my own calendar, today
+  if (screen !== "home") { kidPanel = b.dataset.kidpanel; homeMore = false; return go("home"); }   // (🧒 v289 the bar on another page: Home, habits open)
   kidPanel = kidPanel === b.dataset.kidpanel ? null : b.dataset.kidpanel;
   homeMore = false;
   render();

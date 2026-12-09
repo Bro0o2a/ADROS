@@ -10,6 +10,7 @@ const canEdit = act => isParentId(me) || (act.users.length === 1 && act.users[0]
 
 // fromHistory = true when we got here with the phone's/browser's Back button
 let setSec = null;   // ⚙️ v268 which Settings part is open (calendar · family · account; null = all of them)
+const MODALS_KEEP = ["leaveModal", "syncModal", "whoParentModal", "privacyModal", "signOutModal", "delAcctModal", "aiOkModal"];
 function go(name, fromHistory) {
   if (name !== "settings") setSec = null;
   // 🧒 A kid's device is always that kid: no "Who are you?", no Settings (see KID DEVICE)
@@ -39,6 +40,9 @@ function go(name, fromHistory) {
   else if (name === "mine") calWho = null;
   if ((name === "home" || name === "mine") && screen !== name) habitDay = weekIndex();     // habits: start on today
   if (name !== screen) { editMode = false; editUndo = []; }   // leaving the page ends "Edit calendar"
+  // 🧹 v289 (Broo2a): an old pop-up left open must never sit on the next page and eat its taps: changing page closes it
+  // (except the ones that must be answered: save your changes, which data, which parent, privacy)
+  if (name !== screen) document.querySelectorAll(".k-modal:not([hidden])").forEach(m => { if (!MODALS_KEEP.includes(m.id)) m.hidden = true; });
   screen = name;
   trackScreen(name);   // 📊 screen_view (the page's fixed name only)
   if (name === "mine" || name === "start") hideSaved();   // already there (or nobody's using the app)
@@ -158,6 +162,7 @@ function render() {
   drawNews();
   maybeAskMood();     // 📔 v180: the kids' evening mood + wish reminder
   maybeAskPrayer();   // 🕌 the first time after this update: "Show prayer times on your calendar?"
+  drawKidBarAll();   // 🧒 v289 the kid bar on every kid page
   puffTitles();   // 🫧 v159: every page title = the puffy "Daily Planner" banner
   // 🎨 v233: a kid sees their OWN colour on the main buttons and bars (parents: the app's coral)
   document.documentElement.style.setProperty("--kc", exists(me) && !isParentId(me) ? colorsOf(userById(me)).color : "");
