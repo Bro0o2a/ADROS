@@ -91,7 +91,7 @@ function kidBarHtml() {
   const bar = [["data-go=\"points\"", "🏆", "Points", screen === "points"], ["data-kidpanel=\"habits\"", "⭐", "Habits", screen === "home" && kidPanel === "habits"],
                ...(feat("diary") ? [["data-go=\"diary\"", "📔", "My day", screen === "diary"]] : []),
                ...(feat("meeting") ? [[`data-extra="meeting"`, "🏡", "Community", screen === "extra" && extraPage === "meeting"]] : []),
-               ["data-profile", "👤", "Me", screen === "me"]];   // (v301 Broo2a: no ☰ More for kids: My profile, Family profiles, My school, tour and privacy are on the Me page and in its Settings)
+               ["data-profile", "👤", "Me", screen === "me"], ["data-homemore", "☰", "More", screen === "home" && homeMore]];
   return `<nav class="kid-bar" aria-label="More">${bar.map(([attr, e, label, on]) => `<button ${attr} class="${on ? "on" : ""}"><span class="e">${KID_BAR_CLAY[label] ? ico3d(KID_BAR_CLAY[label], "kb-clay") : e}</span><small>${label}</small></button>`).join("")}</nav>`;
 }
 function drawKidBarAll() {
