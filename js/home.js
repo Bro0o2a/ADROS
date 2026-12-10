@@ -136,8 +136,11 @@ function drawKidHome(u) {
       ${stand ? `<img class="kh6-pic" src="${stand}" alt="">` : `<button class="kh6-pic k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji)}<small>Choose your character</small></button>`}
       <div class="kh6-mid">
         <h1 class="kh6-hi">Hi <em>${safe(u.name)}!</em></h1><p class="kh6-sub">${safe(head)}</p>
-        <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${plWord(pts, "star")} this week</button>${
-          feat("buddy") && hasSpark(u.id) ? `<button class="kh6-chip spark" data-buhist="${safe(u.id)}" aria-label="Spark level ${L}, ${pct}% to level ${L + 1}">✨ Lv ${L} · ${pct}%</button>` : ""}</div></div></div>
+        <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${plWord(pts, "star")} this week</button></div>
+        ${feat("buddy") && hasSpark(u.id) ? `<button class="kh6-spark" data-buhist="${safe(u.id)}" aria-label="My Spark ${safe(sparkName(u, true))}, level ${L}, ${pct}% to level ${L + 1}">
+          <span class="kh6-sp-face" aria-hidden="true">${buddyFace(u.id, L)}</span>
+          <span class="kh6-sp-mid"><small>MY SPARK</small><span class="kh6-sp-row"><b>${safe(sparkName(u, true))}</b><em>Lv ${L} · ${pct}% to Lv ${L + 1}</em></span>
+            <i><u style="width:${Math.max(4, pct)}%"></u></i><span class="kh6-sp-left">${plWord(Math.max(0, levelStart(L + 1) - p), "point")} to the next level <span aria-hidden="true">›</span></span></span></button>` : ""}</div></div>
     <div class="kh6-two">${scored ? `<button class="kh6-stat sc" data-sdpop="${safe(u.id)}"><small>🎯 My score</small><b>${sc.overall}<span class="kh6-of"> / ${sc.max || 100}</span></b><i><em style="width:${Math.min(100, Math.round(sc.overall / (sc.max || 100) * 100))}%"></em></i></button>` : ""}
       <button class="kh6-stat td" data-kidcal><small>Today</small><b>${doneToday}<span> of ${today.length}</span></b><small class="kh6-unit">${today.length === 1 ? "activity" : "activities"}</small><i><em style="width:${today.length ? Math.round(doneToday / today.length * 100) : 0}%"></em></i></button></div>
     ${comingCardHtml(comingUp(u.id), false)}

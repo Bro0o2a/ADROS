@@ -6805,3 +6805,14 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 /* 📝 v301 (Broo2a): the worksheet notes on top of the page, above the worksheet */
 .ws-notestop { display: grid; gap: 10px; margin: 14px auto; }
 .ws-notestop .wr9-note { margin: 0 !important; }
+/* ✨ v301 (Broo2a's picture 10 Dec): "MY SPARK" card in the kid's home hero (was a small ✨ Lv chip) */
+.kh6-spark { display: flex !important; align-items: center; gap: 14px; width: 100%; margin-top: 14px; padding: 14px 16px !important; min-height: 0 !important; border: 0 !important; border-radius: 22px !important;
+  background: #fff8ee !important; box-shadow: 0 5px 0 rgba(160, 110, 80, .18), 0 8px 16px rgba(120, 80, 50, .08) !important; text-align: left; color: #3b2a1e !important; cursor: pointer; }
+.kh6-sp-face { width: 64px; height: 64px; flex: none; border-radius: 18px; background: #f6ead6; display: grid; place-items: center; font-size: 34px; }
+.kh6-sp-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.kh6-sp-mid > small { font: 800 11px Nunito, sans-serif; letter-spacing: .06em; color: #7a6656; }
+.kh6-sp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.kh6-sp-row b { font: 600 24px/1.1 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kh6-sp-row em { font: 700 12px Nunito, sans-serif; font-style: normal; color: #5b4a8a; background: #ece4fb; border-radius: 99px; padding: 4px 10px; white-space: nowrap; }
+.kh6-sp-mid > i { display: block; height: 8px; border-radius: 99px; background: #efe3d2; overflow: hidden; margin-top: 4px; } .kh6-sp-mid > i u { display: block; height: 100%; border-radius: 99px; background: #e08a4a; }
+.kh6-sp-left { display: flex; justify-content: space-between; font: 600 13.5px Nunito, sans-serif; color: #5c4a3c; margin-top: 4px; } .kh6-sp-left span { font-size: 20px; line-height: .8; }
