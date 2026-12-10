@@ -613,9 +613,10 @@ const habitPic = (h, cls = "") => habitClay(h) ? ico3d(habitClay(h), "hb-pic " +
 const clayOrEmoji = e => CLAY_EMOJI[e] ? `<img class="rb-clay" src="icons/3d/${CLAY_EMOJI[e]}.png" alt="">` : e;
 function tidyBars() {
   document.querySelectorAll(".screen .bar").forEach(bar => {
-    bar.classList.add("bar3");
-    // 🎒 v256 (Broo2a): School is a plain round button like Calendar/News; it is the big yellow pill ONLY on the School page
-    if (!bar.closest("#scr-school")) bar.querySelectorAll("button.sch-btn").forEach(b => b.classList.replace("sch-btn", "sch-plain"));
+    bar.classList.add("bar3", "bar-v2");
+    // 🎯 v298 (Broo2a): EVERY top button looks and works the same (round picture, name under it), all in the middle;
+    // the button of the page you are on is lit up (rb-on). (Was: Home + School big pills, the rest round.)
+    bar.querySelectorAll("button.sch-btn").forEach(b => b.classList.replace("sch-btn", "sch-plain"));
     bar.querySelectorAll("button.sch-btn:not(.rb-clayed)").forEach(b => { b.classList.add("rb-clayed"); b.innerHTML = b.innerHTML.replace("🎒", clayOrEmoji("🎒")); });
     bar.querySelectorAll("button.pill").forEach(b => {
       if (b.classList.contains("rb-done") || b.hasAttribute("data-navback") || b.classList.contains("sch-btn")) return;
@@ -629,6 +630,8 @@ function tidyBars() {
       keep.forEach(k => b.appendChild(k));
       if (!b.getAttribute("aria-label")) b.setAttribute("aria-label", m[2]);
     });
+    const scr = (bar.closest(".screen") || {}).id || "", on = scr === "scr-school" ? "[data-schoolnav]" : `[data-go="${scr.replace("scr-", "")}"]`;
+    bar.querySelectorAll("button.pill:not([data-navback])").forEach(b => { const here = b.matches(on); b.classList.toggle("rb-on", here); if (here) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   });
 }
 // 👋 v241 (Broo2a): an empty card ("No worksheets yet", "Nothing today" …) gets my character waving, instead of plain words

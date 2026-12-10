@@ -6710,3 +6710,33 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .ms-col .ms-hab:nth-child(6n+3) { background: #fff9d6; } .ms-col .ms-hab:nth-child(6n+4) { background: #e8f6e4; }
 .ms-col .ms-hab:nth-child(6n+5) { background: #e4f1fc; } .ms-col .ms-hab:nth-child(6n) { background: #f0eafc; }
 .ms-col .ms-hab .ms-tick:not(.on) { background: #fff; }
+/* 🎯 v298 (Broo2a): the top bar — every button the same (round picture + name under it), all in the MIDDLE,
+   the page you are on lit up (yellow circle + orange name), every button presses the same way */
+:is(#scr-z, .screen) .bar.bar3.bar-v2 { justify-content: center !important; gap: 10px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill { margin: 0 !important; order: 5 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { order: 0 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-go="home"] { order: 1 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .cal-btn { order: 2 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-schoolnav] { order: 3 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .bell-btn { order: 8 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-signout] { order: 9 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { position: relative; display: grid !important; place-items: center; width: 48px !important; height: 48px !important;
+  min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: none !important; box-shadow: none !important;
+  font-size: 0 !important; flex: none !important; transition: transform .12s, background .15s; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not(:has(.rb-ic.clay)) { background: #f6eee3 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic { font-size: 22px !important; line-height: 1; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic.clay .rb-clay { width: 42px !important; height: 42px !important; margin: 0 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { position: absolute !important; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font: 800 11px/1 Nunito, sans-serif !important; color: #6b5a4a !important; padding: 2px 6px; border-radius: 999px; background: none; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on:not([data-navback]):not([hidden]) { background: #ffe7a6 !important; box-shadow: 0 0 0 3px #ffd36b, 0 3px 0 3px #f0b545 !important; cursor: default; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-l { background: #f2a93b; color: #fff !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not(.rb-on):hover { background: #fbf3e6 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:active { transform: scale(.9); }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .bell-num { position: absolute; top: -4px; right: -4px; font-size: 11px !important; }
+#scr-home.kid-home.kid-home .bar.bar3.bar-v2 .pill.cal-btn.cal-btn { display: none !important; }
+@media (max-width: 420px) {
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 { gap: 5px !important; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { width: 44px !important; height: 44px !important; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic.clay .rb-clay { width: 38px !important; height: 38px !important; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { font-size: 10.5px !important; padding: 2px 4px; }
+}
