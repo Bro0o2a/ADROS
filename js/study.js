@@ -2971,7 +2971,7 @@ function wsSameAsKey(w, wq, said) {
     const m = matchCols(wq, isArabicWs(w)), key = m ? m.key : wsPairs(wq.answer), got = wsPairs(said), ks = Object.keys(key);
     return ks.length > 0 && ks.length === Object.keys(got).length && ks.every(k => got[k] === key[k]);
   }
-  if (isOrderQ(wq)) { const k = orderKey(wq); return !!k && wsLetters(said) === k.join(""); }
+  if (isOrderQ(wq)) { const k = orderKey(wq); return !!k && (wsLetters(said) === k.join("") || wsOrderSeq(said, k.length).join("") === k.join("")); }
   if (isChoiceQ(wq)) { const i = optFind(wq.options, wq.answer);
     if (i < 0) return wsSameText(said, wq.answer);   // (the key isn't one of the choices: the same text is right)
     // (v185: 1. the same words as a choice decide · 2. else the letter the kid wrote, also said in a longer way: "A (30 cm)", "A ✓",
@@ -3063,6 +3063,9 @@ function wsSureRight(w, c) {
 // The kid's answer as the letters in order: "A-2, B-1, C-4, D-3" (numbers in boxes) · "1st C, 2nd A …" / "C, A, B, D" (old style)
 function wsOrderSeq(said, n) {
   const t = String(said || ""), L = OPT_LETTERS.slice(0, n).split("");
+  // (v297 Broo2a: the kids often write LETTERS in the boxes: "A-C, B-A, C-D, D-B" = box A holds C = C is 1st → C, A, D, B)
+  const lb = {}; t.replace(/(?<!\p{L})([A-Ja-j])\s*[-–:=→)]\s*([A-Ja-j])(?!\p{L})/gu, (m, a, b) => { lb[a.toUpperCase()] = b.toUpperCase(); });
+  if (L.every(l => lb[l])) return L.map(l => lb[l]);
   if (!/\d\s*(?:st|nd|rd|th)\b/i.test(t)) {
     const pos = {}; t.replace(/(?<!\p{L})([A-Ja-j])\s*[-–:=→)]?\s*(\d{1,2})(?!\d)/gu, (m, l, d) => { pos[l.toUpperCase()] = Number(d); });
     if (L.every(l => pos[l] >= 1 && pos[l] <= n)) { const seq = []; L.forEach(l => { seq[pos[l] - 1] = seq[pos[l] - 1] ? "?" : l; }); return seq.map(x => x || "?"); }
