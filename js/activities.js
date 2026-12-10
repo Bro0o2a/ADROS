@@ -304,7 +304,19 @@ function qaFill() {
   else { $("flDur").value = qa.dur; $("flTimes").value = wz ? Math.min(7, Math.max(1, qa.repeat ? qa.days.length : qa.dates.length)) : qa.times; flDaysSet(qa.days); }
   return name;
 }
-function qaSave(win) {
+// 🌙 v295 (Broo2a bugs 52 + 58): a soft reminder (never a block) when something starts before the day starts,
+// or (bedToo) ends after a kid's bedtime. days = weekdays (0 = Monday). → the sentence, or "" when all is fine.
+function timeWarnText(name, start, end, days, who, bedToo) {
+  const early = days.map(d => dayWindow(d)[0]).find(ws => start < ws);
+  if (early != null) return `“${name}” starts before the day starts (${clock(early, true)}).`;
+  if (!bedToo) return "";
+  for (const id of who.filter(x => exists(x) && !isParentId(x))) for (const d of days) {
+    const bed = bedUsual(id, d);
+    if (bed != null && end > bed) return `“${name}” ends after ${userById(id).name}'s bedtime (${clock(bed, true)}).`;
+  }
+  return "";
+}
+function qaSave(win, sure) {
   qaRead();
   const p = qa.mode;
   if (!qa.kind) { qa.err = "Pick the event type: Study or Activity."; return drawQuick(); }
@@ -312,6 +324,11 @@ function qaSave(win) {
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
   if (!(qa.repeat ? qa.days : qa.dates).length) { qa.err = "Pick at least one day."; return drawQuick(); }
   if (qa.kind === "study" && qa.how === "assisted" && !qa.helper && data.users.some(u => isParentId(u.id) && !qa.who.includes(u.id))) { qa.err = "🤝 With assistance: tap who helps."; return drawQuick(); }
+  if (!sure && p === "fx" && !qa.allDay && qa.from && qa.to && isParentId(me)) {   // (🌙 v295: before the day / after bedtime → ask)
+    const days = qa.repeat ? qa.days : [...new Set(qa.dates.map(weekdayOf))];
+    const warn = timeWarnText(qaFill() || "This event", toMin(qa.from), endMin(qa.from, qa.to), days, qa.who, true);
+    if (warn) return qePop("🌙 Just checking", `${safe(warn)} Save anyway?`, [["💾 Save anyway", () => qaSave(win, true), "primary"], ["⏰ Change time", null]]);
+  }
   if (win) fxWinPending = true;
   $(p + "Err").textContent = "";
   const qaWeek0 = !qa.repeat || (qa.allDay && p === "fx") ? { ...(qa.repeat ? {} : { dates: [...qa.dates].sort() }), ...(qa.allDay && p === "fx" ? { allDay: true } : {}) } : null; qaWeek = qaWeek0;
@@ -755,7 +772,7 @@ function closeRoutineForm() {
 }
 $("rtCancel").onclick = closeRoutineForm;
 
-$("rtAdd").onclick = () => {
+$("rtAdd").onclick = e => {
   if (!isParentId(me)) return;
   const custom = !rtPreset;
   const name = custom ? $("rtName").value.trim().slice(0, 30) : rtPreset.name;
@@ -770,6 +787,11 @@ $("rtAdd").onclick = () => {
   if (toMin(start) + duration > 24 * 60) return $("rtErr").textContent = "It must end before midnight.";
   if (!days.length) return $("rtErr").textContent = "Pick at least one day.";
   if (!users.length) return $("rtErr").textContent = "Tick “Who?” — at least one person.";
+  if (!(e && e.sure)) {   // (🌙 v295 Broo2a bug 52: before the day starts → a reminder, not a block)
+    const warn = timeWarnText(name, toMin(start), toMin(start) + duration, days, users, false);
+    if (warn) return qePop("🌙 Just checking", `${safe(warn)} It won't show on the calendar before then. Save anyway?`,
+      [["💾 Save anyway", () => $("rtAdd").onclick({ sure: true }), "primary"], ["⏰ Change time", null]]);
+  }
   const old = editingRoutine ? data.routines.find(r => r.id === editingRoutine) : null;
   if (old) Object.assign(old, { name, emoji, duration, start, days, users });
   else data.routines.push({ id: newId(), name, emoji, duration, start, days, users, custom });
