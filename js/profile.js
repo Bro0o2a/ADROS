@@ -1092,7 +1092,7 @@ function drawPoints() {
           <span class="pt9-ring" style="--p:${sc.max ? Math.round(pct / sc.max * 100) : 0}" aria-hidden="true"></span></div>
         ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "want" ? wantFormHtml(u.id) : ""}
       </div>
-      <div class="pt9-boxes">${part("study", "c-book", "Study", "#f2a93b")}${part("extra", "c-plus", "Worksheets", "#8fbf6a")}${part("ticks", "c-check", "Ticks", "#7fa7d8")}</div>
+      <div class="pt9-boxes">${part("study", "c-book", "Study", "#f2a93b")}${part("extra", "c-plus", "Worksheets", "#8fbf6a")}${part("ticks", "c-check", "Events", "#7fa7d8")}</div>
       <button class="pt9-more-btn" data-ptmore="${safe(u.id)}" aria-expanded="${more}">${more ? "⌃ Show less" : "⌄ Show more"}</button>
       ${more ? `<div class="pt9-more">${subBarsHtml(sc)}
         <button class="pill small sd-open" data-sdopen="${safe(u.id)}">📈 ${sdOpen === u.id ? "Hide the day graph" : "Score through the day"}</button>
