@@ -6817,3 +6817,9 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .kh6-sp-mid > i { display: block; height: 8px; border-radius: 99px; background: #efe3d2; overflow: hidden; margin-top: 4px; } .kh6-sp-mid > i u { display: block; height: 100%; border-radius: 99px; background: #e08a4a; }
 .kh6-sp-left { display: flex; justify-content: space-between; font: 600 13.5px Nunito, sans-serif; color: #5c4a3c; margin-top: 4px; } .kh6-sp-left span { font-size: 20px; line-height: .8; }
 .kh6-tiles.kh6-two-tiles { grid-template-columns: repeat(2, 1fr); }   /* (v301: My Stars tile removed) */
+.me-person .me-fam { display: block; font: 700 11.5px Nunito, sans-serif; font-style: normal; color: #b1455c; margin-top: 2px; }   /* (v301: "Your mother" / "Your father") */
+/* (v301: the kid bar with 7-8 buttons — My family, My school, Account — still fits a 360 phone: names may take 2 short lines) */
+.kid-bar:has(button:nth-child(7)) { gap: 0 !important; padding: 6px 4px !important; }
+.kid-bar:has(button:nth-child(7)) button { flex: 1 1 0 !important; padding: 4px 0 !important; }
+.kid-bar:has(button:nth-child(7)) small { white-space: normal !important; text-align: center; font-size: 9.5px !important; line-height: 1.05 !important; letter-spacing: -.1px; }
+.kid-bar:has(button:nth-child(7)) .kb-clay { width: 28px !important; height: 28px !important; }

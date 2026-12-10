@@ -91,7 +91,8 @@ function kidBarHtml() {
   const bar = [["data-go=\"points\"", "🏆", "Points", screen === "points"], ["data-kidpanel=\"habits\"", "⭐", "Habits", screen === "home" && kidPanel === "habits"],
                ...(feat("diary") ? [["data-go=\"diary\"", "📔", "My day", screen === "diary"]] : []),
                ...(feat("meeting") ? [[`data-extra="meeting"`, "🏡", "Community", screen === "extra" && extraPage === "meeting"]] : []),
-               ["data-profile", "👤", "Me", screen === "me"], ["data-homemore", "☰", "More", screen === "home" && homeMore]];
+               ["data-profile", "👤", "Me", screen === "me" && meWho === me], ["data-myfamily", "👨‍👩‍👧", "My family", screen === "me" && meWho !== me],
+               ["data-schoolset", "🏫", "My school", false], ["data-homemore", "🔐", "Account", screen === "home" && homeMore]];   // (v301 Broo2a: 🏫 My school · 🔐 Account = Privacy + the tour)   // (v301 Broo2a: ☰ More → 👨‍👩‍👧 My family = the family profiles)
   return `<nav class="kid-bar" aria-label="More">${bar.map(([attr, e, label, on]) => `<button ${attr} class="${on ? "on" : ""}"><span class="e">${KID_BAR_CLAY[label] ? ico3d(KID_BAR_CLAY[label], "kb-clay") : e}</span><small>${label}</small></button>`).join("")}</nav>`;
 }
 function drawKidBarAll() {
@@ -99,7 +100,7 @@ function drawKidBarAll() {
   const show = exists(me) && !isParentId(me) && !["home", "start", "setup"].includes(screen);
   el.innerHTML = show ? kidBarHtml() : "";
 }
-const KID_BAR_CLAY = { Points: "c-trophy", Habits: "c-heart", "My day": "c-book", Community: "c-gift", Me: "c-starbox", More: "c-plus" };   // 🧸 v239 clay icons in the kid's menu
+const KID_BAR_CLAY = { Points: "c-trophy", Habits: "c-heart", "My day": "c-book", Community: "c-gift", Me: "c-starbox", More: "c-plus", "My family": "h-hug", "My school": "c-school", Account: "c-shield" };   // 🧸 v239 clay icons in the kid's menu
 function drawKidHome(u) {
   const p = lifetimePoints(u.id), L = levelOf(p), pct = levelPct(p), from = data.points.week, to = weekEnd();
   const today = todayItems(u.id), doneToday = today.filter(x => isDone(todayYmd(), x.id, u.id)).length;
@@ -808,6 +809,7 @@ document.addEventListener("click", e => {
 // ☰ More: simple, the same for everyone: 👤 My profile (big: each person's ⚙️ settings, and a parent's 👨‍👩‍👧 Family settings,
 // 🚪 Sign out at its bottom) · 🔒 Your privacy · 👋 Show the tour. (✏️ Add activities and 🖨️ Print are on 📅 Calendar.)
 function moreTilesHtml() {
+  if (!isParentId(me)) return [PRIVACY_TILE, TOUR_TILE].map(tileHtml).join("");   // (🔐 v301 Broo2a: a kid's Account = Privacy + the tour; profiles + school have their own buttons)
   return [{ ...PROFILE_TILE, cls: "primary more-profile", sub: hasSpark(me) ? "My settings, my Spark, my school" : "My settings, my picture" },
     { profile: true, emoji: "👥", label: "Family profiles", sub: "Everyone's picture, birthday and Spark" },
     ...(isParentId(me) ? [] : [{ attr: "data-schoolset", emoji: "🏫", label: "My school", sub: "School, year, worksheets a day" }]), PRIVACY_TILE, TOUR_TILE].map(tileHtml).join("");

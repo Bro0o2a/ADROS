@@ -5,6 +5,15 @@
 //   u.birthday, u.loves.)
 // =====================================================================
 let meWho = null, meEdit = false;
+// 👨‍👩‍👧 v301 (Broo2a): on a kid's phone, under Mum's name "Your mother", under Dad's "Your father" (from the picked mum / dad character,
+// else the name, e.g. "Mum", "Mama", "Dad", "Baba"; a parent we can't tell: "Your parent")
+function parentKind(u) {
+  const a = String(u.avatar || ""), n = String(u.name || "").toLowerCase();
+  if (/^mum/.test(a) || /\b(mum|mom|mommy|mummy|mama|mother|umm|ummi)\b/.test(n)) return "mother";
+  if (/^dad/.test(a) || /\b(dad|daddy|papa|baba|father|abu|abi)\b/.test(n)) return "father";
+  return "parent";
+}
+const famWordHtml = x => isParentId(x.id) && !isParentId(me) && x.id !== me ? `<em class="me-fam">Your ${parentKind(x)}</em>` : "";
 function openProfile(id) {
   id = id || me;
   if (!exists(id)) return;
@@ -56,7 +65,7 @@ function drawMe() {
   // 👥 v213 (Broo2a) FAMILY PROFILES: a card per person on top (picture, name, age, Spark level), for everyone
   const chips = `<div class="me-people" role="list">${familyOrder(data.users).map(x => { const xc = colorsOf(x), xb = birthdayInfo(x.birthday), xL = hasSpark(x.id) ? levelOf(lifetimePoints(x.id)) : null;
     return `<button class="me-person ${x.id === u.id ? "on" : ""}" role="listitem" data-mewho="${safe(x.id)}" aria-pressed="${x.id === u.id}" style="--soft:${xc.soft};--ink:${xc.ink}">
-      <span class="me-pface">${faceHtml(x)}</span><b>${x.id === me ? "Me" : safe(x.name)}</b><small>${[xb && xb.age != null ? `${xb.age} yrs` : "", xL ? `Lv ${xL}` : ""].filter(Boolean).join(" · ") || (isParentId(x.id) ? "Parent" : "")}</small></button>`; }).join("")}</div>`;
+      <span class="me-pface">${faceHtml(x)}</span><b>${x.id === me ? "Me" : safe(x.name)}</b><small>${[xb && xb.age != null ? `${xb.age} yrs` : "", xL ? `Lv ${xL}` : ""].filter(Boolean).join(" · ") || (isParentId(x.id) && !famWordHtml(x) ? "Parent" : "")}</small>${famWordHtml(x)}</button>`; }).join("")}</div>`;
   // 👤 Who this device is signed in as (a parent on the family's main login can say "Not you?": the picker again; kids never)
   const notYou = !isKidDevice() && isParentId(me) && isMainLogin(cloudMeta().member) && parentsList().length > 1;
   const signedIn = exists(me) ? `<p class="me-signed">Signed in as: <b>${whoHtml(me)}</b>${notYou ? `<button class="linkbtn" data-menotyou>Not you?</button>` : ""}</p>` : "";
@@ -77,7 +86,7 @@ function drawMe() {
     ${!loves.length ? `<p class="mp9-sub">${canEdit ? "Tap what fits, or add your own." : "Nothing yet."}</p>` : ""}
     <div class="mp9-chips">${loves.map((t, i) => mpChip(t, i)).join("")}${ideas.map(([t, i]) => `<button class="mp9-chip mp9-idea mp9-t${i}" data-melove="${safe(t)}">+ ${safe(t)}</button>`).join("")}</div></div>`;
   $("meBody").innerHTML = `${signedIn}${chips}
-    <div class="mp9-head">${mpPic("star")}<div class="mp9-ht"><h1>${mine ? "Me" : safe(u.name)}</h1><small>${mine ? "Your profile" : `${safe(u.name)}'s profile`}</small></div></div>
+    <div class="mp9-head">${mpPic("star")}<div class="mp9-ht"><h1>${mine ? "Me" : safe(u.name)}</h1><small>${mine ? "Your profile" : famWordHtml(u) ? `Your ${parentKind(u)}` : `${safe(u.name)}'s profile`}</small></div></div>
     <div class="card me3 mp9-card mp9-top" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
       <div class="mp9-big">${charPic(u, "happy") ? `<img src="${charPic(u, "happy")}" alt="">` : `<span>${faceHtml(u)}</span>`}</div>
       <div class="mp9-name"><h2>${safe(u.name)}</h2>${stars().includes(u.id) ? `<span class="me3-star">STAR</span>` : ""}</div>
