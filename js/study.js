@@ -3085,6 +3085,26 @@ function wsOrderMarks(w, c) {
   });
   return c;
 }
+// 📦 v297 (Broo2a: Mody wrote all 4 word-box answers like the key and got 2/4): a FILL-IN with parts a) b) c) … is marked
+// part by part by the APP: each part the same as the key's part earns its share. Only ever ADDS marks to the AI's, like put in order.
+function wsBoxParts(t) {
+  const out = {};
+  String(t || "").replace(/(?:^|[\s;,])([a-h])\)\s*([\s\S]*?)(?=[\s;,]+[a-h]\)|$)/g, (m, l, v) => { out[l] = v.trim(); return m; });
+  return out;
+}
+function wsBoxMarks(w, c) {
+  c.questions.forEach(q => {
+    const wq = w.questions.find(x => x.number === q.number);
+    if (!wq || wq.kind !== "fill_blank" || q.correct || q.fixed) return;
+    const key = wsBoxParts(wq.answer), got = wsBoxParts(q.your_answer), ls = Object.keys(key);
+    if (ls.length < 2) return;
+    const same = (a, k) => !!a && [k, k.replace(/\s*\([^)]*\)\s*$/, "")].some(x => wsSameText(a, x) || wsSameWithUnit(a, x));
+    const right = ls.filter(l => same(got[l], key[l])).length, pts = Math.round(wq.points * right / ls.length * 2) / 2;
+    if (right === ls.length) Object.assign(q, { correct: true, points: wq.points, note: "Right ✓" });
+    else if (pts > (q.points || 0)) Object.assign(q, { points: pts, note: `${right} of ${ls.length} parts right. ${q.note || ""}`.trim() });
+  });
+  return c;
+}
 // 🔢 v191 the check's total is ALWAYS the worksheet's own total (the "Total: __ / N" on the paper), and the score is the sum of
 // the questions' points, each between 0 and that question's marks (a right one = full marks). Before, the AI's own sums could differ.
 function wsSameTotal(w, c) {
@@ -3139,7 +3159,7 @@ async function checkWorksheetNow(wsId) {
                                        ...(q.picture ? { picture: q.picture.alt || q.picture.title || q.picture.type } : {}) })), files }, "check|" + wsId);
   if (!r) { schoolFresh = true; return render(); }   // (⚠️ the reason shows under the button)
   const c = cleanCheck({ ...r, at: todayYmd() }, wsTotal(w));
-  if (c) { wsSureRight(w, c); wsOrderMarks(w, c); wsSameTotal(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
+  if (c) { wsSureRight(w, c); wsOrderMarks(w, c); wsBoxMarks(w, c); wsSameTotal(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
   if (!c) { aiFail = { key: "check|" + wsId, text: "🤖 The check came back empty. Please try again.", at: Date.now() }; schoolFresh = true; render(); return toast("🤖 The check came back empty. Please try again.", 4000); }
   c.aiScore = c.score;
   const now = aiDocs.worksheets[wsId] || w;
