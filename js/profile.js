@@ -943,6 +943,7 @@ function leaderTap(ds) {
     return;
   }
   if (ds.wantok && parent) { const w = data.points.want[wkey(ds.wantok)]; if (w) { data.points.want[wkey(ds.wantok)] = { ...w, ok: true }; ptEdit = null; keepNow(); toast("✅ Approved"); } return; }
+  if (ds.ptmore) { if (ptMore.has(ds.ptmore)) ptMore.delete(ds.ptmore); else ptMore.add(ds.ptmore); return render(); }   // (🎨 v301 Show more / less)
   if (ds.ptnote && parent) { ptEdit = { id: ds.ptnote, kind: "note" }; return render(); }
   if (ds.notesave && parent) {
     const id = ds.notesave, text = $("noteText").value.trim().slice(0, 80);
@@ -952,7 +953,7 @@ function leaderTap(ds) {
     if (text) { addNews([newsItem("school", `💬 a note for ${userById(id).name}: ${text}`, "💬 a note", me)]); toast("💌 Sent!"); }
   }
 }
-const LEADER_KEYS = ["ptcancel", "want", "wantlock", "wantsave", "wantpick", "wantok", "ptnote", "notesave", "halledit", "hallsave", "hallcancel"];
+const LEADER_KEYS = ["ptmore", "ptcancel", "want", "wantlock", "wantsave", "wantpick", "wantok", "ptnote", "notesave", "halledit", "hallsave", "hallcancel"];
 
 // =====================================================================
 //  🏆 HALL OF STARS (everyone sees it, under the leaderboard): the ⭐ of every week since 1 October 2026, newest first
@@ -1055,6 +1056,7 @@ function hallTap(ds) {
 }
 
 // ---------- Points screen ----------
+const ptMore = new Set();   // (🎨 v301: kids whose "Show more" is open)
 function drawPoints() {
   // 🎨 v233 (Broo2a's picture): a kid sees "My Stars" first (today's ⭐, beat yourself, today's habits, the Shining Star), the leaderboard below
   const mine = !isParentDevice() && !isParentId(me) && exists(me);
@@ -1075,24 +1077,33 @@ function drawPoints() {
   $("ptsList").innerHTML = sorted.map((u, rank) => {   // (a tie: whoever reached it first is higher)
     const c = colorsOf(u), max = plannedCount(u.id) * POINTS_EACH, pct = fair[u.id];
     const kinds = pointKinds(u.id, from, to, acts[u.id]);
-    return `<div class="pt-row${star.includes(u.id) ? " is-star" : ""}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">
-      <div class="pt-rank">${fair[u.id] > 0 && rank < 3 ? `${medals[rank]}<small>${ordinal(rank + 1)}</small>` : `<small>${ordinal(rank + 1)}</small>`}</div>
-      <div class="face">${ptFeelPic(u, pct, fi[u.id].max, star.includes(u.id))}${starBadge(u.id)}</div>
-      <div>
-        <div class="pt-top"><span class="pt-name"><span class="pt-nameline">${buddyMiniHtml(u.id)}<span>${safe(u.name)}</span></span>${star.includes(u.id) ? `<span class="star-label">Shining Star of the Week!</span>` : ""}</span>
-          ${wantChipHtml(u.id, star.includes(u.id))}<span class="pt-num pt-fair" aria-label="Score ${pct} of ${fi[u.id].max}"><small>⭐ Score</small> ${pct}<small> / ${fi[u.id].max}</small></span></div>
+    // 🎨 v301 (Broo2a's picture 10 Dec): a clean card — face + name + Spark, big score + ring, 3 small boxes (Study · Worksheets · Ticks),
+    // the details behind a green "Show more", then "Write a note" and "What held them back" as white buttons
+    const sc = fi[u.id], isStar = star.includes(u.id), L = hasSpark(u.id) ? levelOf(lifetimePoints(u.id)) : 0;
+    const part = (k, ic, label, col) => { const on = sc.has && sc.has[k], v = on ? Math.min(100, k === "extra" ? sc.extraPct || 0 : sc[k] || 0) : 0;
+      return `<div class="pt9-box"><span class="pt9-bic">${ico3d(ic, "pt9-bimg")}</span><small>${label}</small><b>${on ? v + "%" : "–"}</b><span class="pt9-bbar"><i style="width:${v}%;background:${col}"></i></span></div>`; };
+    const more = ptMore.has(u.id);
+    return `<div class="pt-row pt9${isStar ? " is-star" : ""}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">
+      <div class="pt9-card">
+        <span class="pt9-rank">${pct > 0 && rank < 3 ? medals[rank] + " " : ""}${ordinal(rank + 1)}</span>
+        <div class="pt9-who"><div class="pt9-face">${ptFeelPic(u, pct, sc.max, isStar)}${starBadge(u.id)}</div>
+          <div class="pt9-nm"><b>${safe(u.name)}</b>${L ? `<button class="pt9-spark" data-buhist="${safe(u.id)}">🚀 Spark Lv ${L}</button>` : ""}${isStar ? `<span class="star-label">Shining Star of the Week!</span>` : ""}</div></div>
+        <div class="pt9-score"><div><small>⭐ Score</small><p aria-label="Score ${pct} of ${sc.max}"><b>${pct}</b> / ${sc.max}</p>${wantChipHtml(u.id, isStar)}</div>
+          <span class="pt9-ring" style="--p:${sc.max ? Math.round(pct / sc.max * 100) : 0}" aria-hidden="true"></span></div>
         ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "want" ? wantFormHtml(u.id) : ""}
-        <div class="pt-bar${star.includes(u.id) ? " shine" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i>
-          ${star.includes(u.id) && pct ? `<span class="pt-spark" style="left:max(2px, calc(${pct}% - 20px))" aria-hidden="true">✨</span>` : ""}</div>
-        ${subBarsHtml(fi[u.id])}
+      </div>
+      <div class="pt9-boxes">${part("study", "c-book", "Study", "#f2a93b")}${part("extra", "c-plus", "Worksheets", "#8fbf6a")}${part("ticks", "c-check", "Ticks", "#7fa7d8")}</div>
+      <button class="pt9-more-btn" data-ptmore="${safe(u.id)}" aria-expanded="${more}">${more ? "⌃ Show less" : "⌄ Show more"}</button>
+      ${more ? `<div class="pt9-more">${subBarsHtml(sc)}
         <button class="pill small sd-open" data-sdopen="${safe(u.id)}">📈 ${sdOpen === u.id ? "Hide the day graph" : "Score through the day"}</button>
         <div class="pt-kinds">${kindsText(kinds)} <small>· ${plWord(totals[u.id], "point")}</small></div>
         <div class="pt-sub">${max ? `${acts[u.id] / POINTS_EACH} of ${max / POINTS_EACH} activities done` : "No planned activities yet"}</div>
-        ${noteHtml(u.id, rank, fi, sorted)}
-        ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "note" ? ptNoteFormHtml(u.id) : ""}
-        ${star.includes(u.id) ? "" : heldBackHtml(u.id, fi, sorted)}
-        ${buHist === u.id ? levelHistoryHtml(u.id) : ""}
-      </div></div>${sdOpen === u.id ? `<div class="pt-graph">${dayGraphHtml(u, c.color)}</div>` : ""}`;
+        ${noteHtml(u.id, rank, fi, sorted)}</div>` : ""}
+      ${isParentDevice() && u.id !== me ? `<button class="pt9-wbtn" data-ptnote="${safe(u.id)}">✏️ ${weekItem("notes", u.id) ? "Change the note" : "Write a note"}</button>` : ""}
+      ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "note" ? ptNoteFormHtml(u.id) : ""}
+      ${isStar ? "" : heldBackHtml(u.id, fi, sorted)}
+      ${buHist === u.id ? levelHistoryHtml(u.id) : ""}
+      </div>${sdOpen === u.id ? `<div class="pt-graph">${dayGraphHtml(u, c.color)}</div>` : ""}`;
   }).join("") + funLineHtml(fair);
   $("ptsHall").innerHTML = hallHtml();   // 🏆 every week's ⭐
   $("ptsRiddles").innerHTML = isParentDevice() ? "" : riddleBoardHtml();   // 🧩 the family riddle board (kids only)
