@@ -3109,10 +3109,18 @@ function wsBoxParts(t) {
 function wsBoxMarks(w, c) {
   c.questions.forEach(q => {
     const wq = w.questions.find(x => x.number === q.number);
-    if (!wq || wq.kind !== "fill_blank" || q.correct || q.fixed) return;
+    if (!wq || !["fill_blank", "short_answer"].includes(wq.kind) || q.correct || q.fixed) return;
     const key = wsBoxParts(wq.answer), got = wsBoxParts(q.your_answer), ls = Object.keys(key);
     if (ls.length < 2) return;
-    const same = (a, k) => !!a && [k, k.replace(/\s*\([^)]*\)\s*$/, "")].some(x => wsSameText(a, x) || wsSameWithUnit(a, x));
+    // (✂️ v298 Broo2a point 5: also questions with parts a) b) …: "a) He fills 7 cards. b) …" · a part = its key, or its one number,
+    //  or an "(or …)" / "(accept: …)" answer in brackets)
+    const nums = x => String(x || "").match(/-?\d+(?:[.,]\d+)?(?:\/\d+)?/g) || [];
+    const same = (a, k) => {
+      if (!a) return false;
+      const alts = [k, k.replace(/\s*\([^)]*\)\s*$/, ""), ...[...k.matchAll(/\((?:or|accept:?)\s*([^)]*)\)/gi)].flatMap(m => m[1].split(/\s+\/\s+|,?\s+or\s+/))];
+      return alts.some(x => x.trim() && (wsSameText(a, x) || wsSameWithUnit(a, x) || wsSameAsKey(w, { kind: "short_answer", options: [], answer: x }, a)))
+        || (wq.kind === "short_answer" && nums(k).length === 1 && nums(a).length === 1 && nums(a)[0] === nums(k)[0]);
+    };
     const right = ls.filter(l => same(got[l], key[l])).length, pts = Math.round(wq.points * right / ls.length * 2) / 2;
     if (right === ls.length) Object.assign(q, { correct: true, points: wq.points, note: "Right ✓" });
     else if (pts > (q.points || 0)) Object.assign(q, { points: pts, note: `${right} of ${ls.length} parts right. ${q.note || ""}`.trim() });
