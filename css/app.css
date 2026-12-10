@@ -6710,33 +6710,34 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .ms-col .ms-hab:nth-child(6n+3) { background: #fff9d6; } .ms-col .ms-hab:nth-child(6n+4) { background: #e8f6e4; }
 .ms-col .ms-hab:nth-child(6n+5) { background: #e4f1fc; } .ms-col .ms-hab:nth-child(6n) { background: #f0eafc; }
 .ms-col .ms-hab .ms-tick:not(.on) { background: #fff; }
-/* 🎯 v298 (Broo2a): the top bar — every button the same (round picture + name under it), all in the MIDDLE,
-   the page you are on lit up (yellow circle + orange name), every button presses the same way */
-:is(#scr-z, .screen) .bar.bar3.bar-v2 { justify-content: center !important; gap: 10px !important; }
+/* 🎯 v298 (Broo2a's picture 10 Dec): the top bar — every button the same: a SMALL picture with its name under it, all in the MIDDLE;
+   only the page you are on (and the one you press) GROWS big, its name in a soft peach pill */
+:is(#scr-z, .screen) .bar.bar3.bar-v2 { justify-content: center !important; align-items: flex-end !important; gap: 4px !important; padding: 8px 10px 10px !important; }
 :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill { margin: 0 !important; order: 5 !important; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { order: 0 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { order: 0 !important; align-self: center; margin-right: 6px !important; }
 :is(#scr-z, .screen) .bar.bar3.bar-v2 [data-go="home"] { order: 1 !important; }
 :is(#scr-z, .screen) .bar.bar3.bar-v2 .cal-btn { order: 2 !important; }
 :is(#scr-z, .screen) .bar.bar3.bar-v2 [data-schoolnav] { order: 3 !important; }
 :is(#scr-z, .screen) .bar.bar3.bar-v2 .bell-btn { order: 8 !important; }
 :is(#scr-z, .screen) .bar.bar3.bar-v2 [data-signout] { order: 9 !important; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { position: relative; display: grid !important; place-items: center; width: 48px !important; height: 48px !important;
-  min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: none !important; box-shadow: none !important;
-  font-size: 0 !important; flex: none !important; transition: transform .12s, background .15s; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not(:has(.rb-ic.clay)) { background: #f6eee3 !important; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic { font-size: 22px !important; line-height: 1; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic.clay .rb-clay { width: 42px !important; height: 42px !important; margin: 0 !important; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { position: absolute !important; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap;
-  font: 800 11px/1 Nunito, sans-serif !important; color: #6b5a4a !important; padding: 2px 6px; border-radius: 999px; background: none; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on:not([data-navback]):not([hidden]) { background: #ffe7a6 !important; box-shadow: 0 0 0 3px #ffd36b, 0 3px 0 3px #f0b545 !important; cursor: default; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-l { background: #f2a93b; color: #fff !important; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not(.rb-on):hover { background: #fbf3e6 !important; }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:active { transform: scale(.9); }
-:is(#scr-z, .screen) .bar.bar3.bar-v2 .bell-num { position: absolute; top: -4px; right: -4px; font-size: 11px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { position: relative; display: flex !important; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
+  width: auto !important; min-width: 46px !important; height: auto !important; min-height: 0 !important; padding: 2px 2px 0 !important; border: 0 !important; border-radius: 12px !important;
+  background: none !important; box-shadow: none !important; font-size: 0 !important; flex: none !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic { display: grid; place-items: end center; height: 30px; font-size: 22px !important; line-height: 1; transition: transform .15s; transform-origin: 50% 100%; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic.clay .rb-clay { width: 30px !important; height: 30px !important; margin: 0 !important; transition: width .15s, height .15s; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { position: static !important; transform: none !important; white-space: nowrap; font: 800 11px/1 Nunito, sans-serif !important; color: #5c422b !important; padding: 3px 6px; border-radius: 7px; background: none; }
+/* the page you are on: big picture + peach name */
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-ic { height: 52px; font-size: 40px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-ic.clay .rb-clay { width: 52px !important; height: 52px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-l { background: #fddcb0; }
+/* pressing any button: it grows the same way */
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not(.rb-on):active .rb-ic { transform: scale(1.6); }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not(.rb-on):active .rb-l { background: #fddcb0; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .bell-num { position: absolute; top: -4px; right: 0; font-size: 11px !important; }
 #scr-home.kid-home.kid-home .bar.bar3.bar-v2 .pill.cal-btn.cal-btn { display: none !important; }
 @media (max-width: 420px) {
-  :is(#scr-z, .screen) .bar.bar3.bar-v2 { gap: 5px !important; }
-  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { width: 44px !important; height: 44px !important; }
-  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic.clay .rb-clay { width: 38px !important; height: 38px !important; }
-  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { font-size: 10.5px !important; padding: 2px 4px; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 { gap: 0 !important; padding: 8px 6px 10px !important; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { min-width: 42px !important; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { font-size: 10px !important; padding: 3px 4px; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { margin-right: 2px !important; }
 }
