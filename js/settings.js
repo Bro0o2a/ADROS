@@ -12,6 +12,10 @@ function drawSettings() {
   $("starClock").value = starTime().time;
   $("extraLimit").value = String(data.extraLimit || 3);
   $("moodRemind").value = data.moodRemind === undefined ? "18:00" : data.moodRemind;
+  // ⚙️ v295 (Broo2a bug 51): a feature that's off hides its settings (📔 My day → mood reminder · 🎒 School coach → extra + preview worksheets)
+  $("moodRemind").closest(".ss9-box").hidden = !feat("diary");
+  $("extraLimit").closest(".ss9-box").hidden = !feat("coach");
+  $("previewDay").closest(".ss9-box").hidden = !feat("coach") || !feat("newsletter");
   const pa = previewAtOf();
   $("previewDay").innerHTML = weekOrder().map(i => [DAYS[i], i]).map(([d, i]) => `<option value="${i}" ${pa && i === pa.day ? "selected" : ""}>${d}</option>`).join("") + `<option value="" ${pa ? "" : "selected"}>Off</option>`;
   $("previewClock").value = pa ? pa.time : "09:00";
@@ -49,15 +53,15 @@ const SET_GROUPS = [
   ["School", [["@school", "school", "#e1ecfa", "School settings", "School, year, subjects, worksheets"],
     ["@schcal", "c-calendar", "#e1ecfa", "School calendar", () => schoolCalLine()]]],
   ["Calendar", [["bed-set", "k-calendar", "#fbf0d4", "Week settings", "Week, weekend, rest days, bedtimes, school hours"],   // (📌 v295 Broo2a bug 26: one line that never changes)
-    ["dayHours", "svg:sun", "#fdeacc", "My day", "When each day starts and ends"],
+    ["dayHours", "svg:sun", "#fdeacc", "Day start and end", "When each day starts and ends"],   // (v295 Broo2a bug 51: not "My day", that's 📔 the mood page)
     ["rtSetCard", "c-clock", "#e1ecfa", "Routines", "Meals, shower, bedtime routine"],
     ["maxTogether", "svg:list", "#e1ecfa", "Planning", "How many things at once"],
     ["prMine", "svg:moon", "#e3e0f7", "Prayer times", () => feat("prayer") ? "City and times" : "Off for the family (Features)"]]],
   ["Events", [["@events", "c-day", "#dff0d6", "Your events", "Add, change or delete: times, days, who"]]],
   ["Family", [["@family", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} · add a kid, sign-in codes, edit, remove`; }],
-    ["@profiles", "c-heart", "#fde3ea", "Family profiles", "Each one's info, Spark, wishes, week"],
+    ["@profiles", "c-heart", "#fde3ea", "Family profiles", () => `Each one's info${feat("buddy") ? ", Spark" : ""}${feat("wishes") ? ", wishes" : ""}, week`],
     ["kidHabitsCard", "svg:check", "#dff0d6", "Kids' habits", "The daily ticks for each kid"],
-    ["starCard", "svg:star", "#fbf0d4", "Shining Star and extras", "Day, time, extra worksheets, reminders"],
+    ["starCard", "svg:star", "#fbf0d4", "Shining Star and extras", () => ["Day, time", feat("coach") && "extra worksheets", feat("diary") && "reminders"].filter(Boolean).join(", ")],
     ["@community", "c-news", "#fdeacc", "Our Community", "Family notes and requests"],
     ["@myday", "c-day", "#fdeacc", "My day", "How do you feel today?"]]],
   ["Account", [["@plan", "c-gift", "#efe6fb", "Subscription", "Free while ADROS is new"],

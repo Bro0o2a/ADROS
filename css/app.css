@@ -6684,3 +6684,4 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .su-ic { width: 26px; height: 26px; vertical-align: middle; object-fit: contain; }
 /* 🧒 v295 (Broo2a bug 53): characters in the Print pop-up */
 #printWho .face img.pr-char { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; display: block; }
+.ss9-box[hidden] { display: none !important; }   /* (v295: a switched-off feature hides its setting) */

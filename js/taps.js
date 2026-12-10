@@ -139,7 +139,9 @@ document.addEventListener("click", e => {
   if ("movecancel" in ds) return closeMoveBox();
   // Save bar and the "Save your changes?" box
   if ("savechanges" in ds) return saveChanges();
-  if ("cancelchanges" in ds) return hasDraft() ? leaveDraft(() => {}) : undefined;   // (v257: ask first: 💾 Save / Don't save / Stay)
+  // ↩ v295 (Broo2a bug 54): "Cancel changes" asks only "Throw away your changes?" (it asked "Save your changes?")
+  if ("cancelchanges" in ds) return hasDraft() ? qePop("↩ Throw away your changes?", "What you changed on this page is not saved.",
+    [["🗑️ Throw away", () => { cancelChanges(true); toast("↩ Changes thrown away."); }, "danger-fill"], ["Keep editing", null]]) : undefined;
   if (ds.leave) return answerLeave(ds.leave);
   // Leaving the page: ask first if there are unsaved changes
   if ("viewall" in ds) return openViewAll();
