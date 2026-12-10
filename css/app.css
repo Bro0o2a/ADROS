@@ -6802,3 +6802,6 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .pt-row.pt9 { align-items: stretch !important; grid-template-columns: none !important; }
 .pt-row.pt9 > *, .pt-row.pt9 .pt-held > summary { width: auto !important; max-width: none !important; align-self: stretch !important; margin-left: 0 !important; margin-right: 0 !important; }
 .pt-row.pt9 .pt-held ul { margin: 0; padding-left: 20px; }
+/* 📝 v301 (Broo2a): the worksheet notes on top of the page, above the worksheet */
+.ws-notestop { display: grid; gap: 10px; margin: 0 auto 14px; }
+.ws-notestop .wr9-note { margin: 0 !important; }

@@ -2594,10 +2594,10 @@ function wsViewNode(w, id, s, isDad) {
     wsLevelNode(w),
     wsSheetNode(w, show)];
   return parentFirst
-    ? h("div", null, h("div", { class: "ws-asktop" }, wsAskedNode(w, w.check)),
+    ? h("div", null, wsNotesTopNode(w), h("div", { class: "ws-asktop" }, wsAskedNode(w, w.check)),
         w.check.questions.length ? h("div", { class: "ws-misttop" }, mistakesNode(w, w.check)) : null,
         checkCard, h("div", { class: "ws-papertop" }, paper), sessionBarNode(w, id), aiLinksNode(w))
-    : h("div", null, paper, checkCard, sessionBarNode(w, id), aiLinksNode(w));
+    : h("div", null, done ? wsNotesTopNode(w) : null, paper, checkCard, sessionBarNode(w, id), aiLinksNode(w));
 }
 // 📚 A study session's worksheet while the session lasts: 🙋 I'm done, then ➕ More questions (the minutes left, nothing repeated)
 function sessionBarNode(w, id) {
@@ -2727,6 +2727,17 @@ function wsAskedNode(w, c) {
 }
 // 🎨 v281 a note card: colour, a picture on the left, the text
 const wr9Note = (tone, ic, text) => h("div", { class: "ai-note wr9-note wr9-" + tone }, h("span", { class: "wr9-ic", "aria-hidden": "true" }, ic), h("p", null, text));
+// 📝 v301 (Broo2a): after checking, the notes come FIRST on the page, above the worksheet (each note its own colour card)
+function wsNotesTopNode(w) {
+  const c = w.check;
+  if (!c) return null;
+  const notes = [c.overall_note ? wr9Note("blue", "🎉", c.overall_note) : null,
+    c.dadNote ? h("p", { class: "ai-note dad" }, `${userById(DAD).emoji} ${dadName()}: ${c.dadNote}`) : null,
+    c.strong_points && c.strong_points.length ? wr9Note("green", "⭐", "Strong: " + c.strong_points.join(" · ")) : null,
+    c.weak_points && c.weak_points.length ? wr9Note("pink", "💪", "Practise: " + c.weak_points.join(" · ")) : null,
+    coachTipOf(w) ? wr9Note("yellow", "🎯", "Coach tip: " + coachTipOf(w)) : null].filter(Boolean);
+  return notes.length ? h("div", { class: "ws-notestop ai-narrow" }, notes) : null;
+}
 // The score big, the notes, then the mistakes one by one (parents: "See all answers" for ✓ / ✗ on every question)
 function resultNode(w) {
   const c = w.check, most = Object.fromEntries(w.questions.map(q => [q.number, q.points])), pct = Math.round(c.score / c.max_score * 100), parent = isParentDevice();
@@ -2735,12 +2746,8 @@ function resultNode(w) {
   return h("div", { class: "ws-res3" },
     wsResTopNode(w, c, pct),
     // (🎨 v281 Broo2a's design: each note its own colour card with a picture on the left)
-    c.overall_note ? wr9Note("blue", "🎉", c.overall_note) : null,
+    // (🎨 v301 Broo2a: the notes — Well done / Strong / Practise / Coach tip — moved to the TOP of the page, above the worksheet: wsNotesTopNode)
     levelUpNode(w, pct),
-    c.dadNote ? h("p", { class: "ai-note dad" }, `${userById(DAD).emoji} ${dadName()}: ${c.dadNote}`) : null,
-    c.strong_points && c.strong_points.length ? wr9Note("green", "⭐", "Strong: " + c.strong_points.join(" · ")) : null,
-    c.weak_points && c.weak_points.length ? wr9Note("pink", "💪", "Practise: " + c.weak_points.join(" · ")) : null,
-    coachTipOf(w) ? wr9Note("yellow", "🎯", "Coach tip: " + coachTipOf(w)) : null,
     spellingNode(c),
     // (v274 Broo2a: no ✓ / ✕ question list for parents: "See all answers" has every question with its buttons;
     //  a parent's mistakes are at the top of the page)
