@@ -351,6 +351,9 @@ const PALETTE = {
   red:    { color: "#e9776a", soft: "#f9d3cc", ink: "#8b3027" },
   yellow: { color: "#f5bd55", soft: "#fde0b7", ink: "#7a5410" }
 };
+// 🎨 v295 (Broo2a bug 11): the names people see (the keys stay, so nobody's colour changes: "pink" is coral)
+const COLOUR_NAMES = { blue: "Soft blue", green: "Sage", pink: "Coral", orange: "Peach", teal: "Teal", purple: "Lavender", red: "Red", yellow: "Butter" };
+const colourName = key => COLOUR_NAMES[key] || key;
 // The grey for fixed and shared activities
 const GREY = { color: "#a9aebb", soft: "#f2f3f6", ink: "#4b5263" };
 // Routines: the quick-add buttons (emoji, name, minutes, and the time the form starts with)

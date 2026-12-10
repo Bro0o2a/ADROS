@@ -1881,7 +1881,7 @@ function paperPage(id) {
 function everyonePage() {
   return `<section class="p-page" style="--soft:#ede9fe;--ink:#4c1d95">
     <div><div class="p-title">👨‍👩‍👧‍👦 Everyone's Week ⭐ ${weekRange()}</div>
-      <div class="p-sub">The whole family's plan. Each color is one person.</div></div>
+      <div class="p-sub">The whole family's plan. Each colour is one person.</div></div>
     ${paperTable("all")}
     <div class="p-foot"><div class="p-legend">${data.users.map(u => `<span style="--c:${colorsOf(u).color}"><i></i>${safe(u.emoji)} ${safe(u.name)}</span>`).join("")}</div>
       <div class="p-sign">Parent signature:<span class="line"></span></div></div></section>`;

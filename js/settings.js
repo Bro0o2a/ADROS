@@ -54,7 +54,7 @@ const SET_GROUPS = [
     ["maxTogether", "svg:list", "#e1ecfa", "Planning", "How many things at once"],
     ["prMine", "svg:moon", "#e3e0f7", "Prayer times", "City and times"]]],
   ["Events", [["@events", "c-day", "#dff0d6", "Your events", "Add, change or delete: times, days, who"]]],
-  ["Family", [["userList", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} · names, sign-in codes, characters`; }],
+  ["Family", [["@family", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} · add a kid, sign-in codes, edit, remove`; }],
     ["@profiles", "c-heart", "#fde3ea", "Family profiles", "Each one's info, Spark, wishes, week"],
     ["kidHabitsCard", "svg:check", "#dff0d6", "Kids' habits", "The daily ticks for each kid"],
     ["starCard", "svg:star", "#fbf0d4", "Shining Star and extras", "Day, time, extra worksheets, reminders"],
@@ -71,7 +71,7 @@ const SET_GROUPS = [
     ["@tour", "svg:help", "#dff0d6", "How the app works", "Show the tour again"],
     ["@privacy", "svg:lock", "#e1ecfa", "Privacy", "Your data stays in the family"]]]];
 // The link rows: [what the button does, parents only?, shown?]
-const SET_LINKS = { "@school": ['data-schoolset=""', true], "@schcal": ["data-schcal", true], "@events": ['data-go="add"', true],
+const SET_LINKS = { "@family": ['data-go="family"', true], "@school": ['data-schoolset=""', true], "@schcal": ["data-schcal", true], "@events": ['data-go="add"', true],
   "@profiles": ["data-profile", false], "@community": ['data-extra="meeting"', false, () => feat("meeting")], "@myday": ['data-dyopen=""', false, () => feat("diary")],
   "@plan": ['data-soon="Subscriptions"', true], "@lang": ['data-soon="More languages"', false],
   "@news": ["data-bell", false], "@help": ["data-askus", false], "@tour": ["data-tour", false], "@privacy": ["data-privacy", false] };
@@ -524,7 +524,7 @@ $("moodAskLater").addEventListener("click", () => { $("moodAsk").hidden = true; 
 let editingUser = null; // which person is being edited (null = adding a new one)
 $("uEmojiPick").innerHTML = EMOJIS.map(e => `<button type="button" data-emoji="${e}" aria-label="Use ${e}">${e}</button>`).join("");
 $("uColors").innerHTML = Object.entries(PALETTE).map(([key, c]) =>
-  `<label title="${key}"><input type="radio" name="uColor" value="${key}"><span style="background:${c.color}"></span></label>`).join("");
+  `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="uColor" value="${key}"><span style="background:${c.color}"></span></label>`).join("");
 function pickedColor() { const c = $("uColors").querySelector("input:checked"); return c ? c.value : null; }
 function setColor(key) { $("uColors").querySelectorAll("input").forEach(c => c.checked = c.value === key); }
 // A color nobody has yet (or purple)
@@ -661,13 +661,13 @@ $("uAdd").onclick = () => {
   changed();
   draftToast(old ? "✓ Changed" : `✓ ${name} added`);
 };
-function removeUser(id) {
+function removeUser(id, sure) {
   const u = data.users.find(x => x.id === id);
   if (!u || id === DAD || !isParentId(me)) return;
   const acts = allActs().filter(a => a.users.includes(id));
   const alone = acts.filter(a => a.users.length === 1).length;
   const msg = `Remove ${u.name}?` + (alone ? `\n\n${alone} ${alone === 1 ? "activity that was only theirs goes" : "activities that were only theirs go"} to ${dadName()}.` : "");
-  if (!confirm(msg)) return;
+  if (!sure && !confirm(msg)) return;
   // Shared activities just lose this person. Activities that were only theirs go to Dad, so nothing is lost.
   acts.forEach(a => {
     a.users = a.users.filter(x => x !== id);
@@ -723,7 +723,7 @@ function famPeopleHtml(kids, form) {
         ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`;
   const rows = all.map(x => { const kid = !isParentId(x.id), open = kid && (famOpen === x.id || famEdit === x.id);
     return `<div class="fam3-item${open ? " open" : ""}"><button class="fam3-row" ${kid ? `data-famopen="${safe(x.id)}" aria-expanded="${open}"` : "disabled"}>
-      <span class="fam3-pic" style="--soft:${colorsOf(x).soft}">${pic(x)}</span><span class="fam3-t"><b>${safe(x.name)}</b><small>${safe(subOf(x))}</small></span>
+      <span class="fam3-pic" style="--soft:${colorsOf(x).soft}">${pic(x)}</span><span class="fam3-t"><b>${safe(x.name)}</b><small>${safe(subOf(x))}</small>${kid && x.code ? `<small class="fam3-code">🔑 ${safe(x.code)}</small>` : ""}</span>
       <span class="fam3-tag ${kid ? "kid" : "par"}">${kid ? "Kid" : "Parent"}</span></button>${open ? kidMore(x) : ""}</div>`; }).join("");
   const n = all.length, say = `${NUM_WORDS[n] || n} of us! Kids join with their own code and pick a buddy.`;
   const addBox = famAdd || famEdit === "new" || famParentCode ? `<div class="card bd-card fam3-add">
@@ -736,14 +736,16 @@ function famPeopleHtml(kids, form) {
     <div class="fam3-list">${rows}</div>
     ${addBox || `<button class="fam3-addbtn" data-famaddopen>＋ Add a family member</button>`}`;
 }
+// 🐼 v295 (Broo2a bug 10): an emoji nobody in the family has yet (the new kid's box starts with it, so what you see is saved; not the parents' 🦸‍♂️ 👩)
+function freeEmoji() { return EMOJIS.slice(2).find(e => !data.users.some(u => u.emoji === e)) || "🐼"; }
 function familyFormHtml(u) {
   const color = u.color || freeColor();
   return `<div class="sc-form fam-form">
-    <div class="row"><div style="flex:0 0 84px"><label class="small" for="famEmoji">Emoji</label><input type="text" id="famEmoji" maxlength="8" value="${safe(u.emoji || "")}" placeholder="🐼"></div>
+    <div class="row"><div style="flex:0 0 84px"><label class="small" for="famEmoji">Emoji</label><input type="text" id="famEmoji" maxlength="8" value="${safe(u.emoji || freeEmoji())}" placeholder="🐼"></div>
       <div><label class="small" for="famName">Name</label><input type="text" id="famName" maxlength="30" value="${safe(u.name || "")}" placeholder="Name"></div></div>
     <div class="emoji-pick">${EMOJIS.map(e => `<button type="button" data-famemoji="${e}" aria-label="Use ${e}">${e}</button>`).join("")}</div>
     <label class="small">Colour</label>
-    <div class="swatches">${Object.entries(PALETTE).map(([key, c]) => `<label title="${key}"><input type="radio" name="famColor" value="${key}" ${color === key ? "checked" : ""}>
+    <div class="swatches">${Object.entries(PALETTE).map(([key, c]) => `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="famColor" value="${key}" ${color === key ? "checked" : ""}>
       <span style="background:${c.color}"></span></label>`).join("")}</div>
     ${u.id ? `<p class="hint">🏫 School, 📚 curriculum and 🎓 year: in ${safe(u.name)}'s 👤 profile (☰ More → 👤 My profile → ${safe(u.name)}).</p>`
       : schoolFieldsHtml("fam", u)}
@@ -752,7 +754,7 @@ function familyFormHtml(u) {
 }
 async function saveFamilyKid() {
   if (!isParentId(me)) return;
-  const name = $("famName").value.trim().slice(0, 30), emoji = $("famEmoji").value.trim().slice(0, 8) || "🙂";
+  const name = $("famName").value.trim().slice(0, 30), emoji = $("famEmoji").value.trim().slice(0, 8) || freeEmoji();
   const color = (document.querySelector('input[name="famColor"]:checked') || {}).value || freeColor();
   if (!name) return $("famErr").textContent = "Please type a name.";
   if (data.users.some(u => u.id !== famEdit && u.name.toLowerCase() === name.toLowerCase())) return $("famErr").textContent = "Someone already has that name.";
@@ -826,9 +828,17 @@ async function signOutKidPhones(kidId) {
   }
 }
 // 🗑️ Remove a kid: like removing a person in Settings, kept right away, and their code stops working
-function removeFamilyKid(id) {
+// 🗑️ v295 (Broo2a bug 17): a clear red warning first (it was a plain browser box)
+function removeFamilyKid(id, sure) {
   const u = data.users.find(x => x.id === id), code = u && u.code;
-  if (!removeUser(id)) return;
+  if (!u) return;
+  if (!sure) {
+    const alone = allActs().filter(a => a.users.length === 1 && a.users[0] === id).length;
+    return qePop(`🗑️ Remove ${safe(u.name)}?`, `${safe(u.name)}'s stars, ticks, habits, worksheets and school work are deleted, and the sign-in code stops working. <b>This can't be undone.</b>`
+      + (alone ? ` ${alone} ${alone === 1 ? "event that was only theirs goes" : "events that were only theirs go"} to ${safe(dadName())}.` : ""),
+      [[`🗑️ Remove ${safe(u.name)}`, () => removeFamilyKid(id, true), "danger-fill"], ["Cancel", null]]);
+  }
+  if (!removeUser(id, true)) return;
   if (code && cloud.user) cloud.fb.deleteDoc(cloud.fb.doc(cloud.db, "codes", code)).catch(() => {});
   if (famEdit === id) famEdit = null;
   keepNow();
@@ -843,7 +853,12 @@ $("scr-family").addEventListener("click", e => {
   if ("famaddopen" in ds) { famAdd = true; return render(); }
   if ("famsave" in ds) return saveFamilyKid();
   if (ds.famemoji) { $("famEmoji").value = ds.famemoji; return; }
-  if (ds.famcode) return makeCode(ds.famcode);
+  if (ds.famcode) {   // 🔁 v295 (Broo2a bug 16): a new code for a kid who has one: ask first (the old one stops working)
+    const k = ds.famcode !== "parent" && userById(ds.famcode);
+    if (!k || !k.code) return makeCode(ds.famcode);
+    return qePop(`🔁 Make a new code for ${safe(k.name)}?`, `The old code <b>${safe(k.code)}</b> stops working for new phones. Phones already signed in stay signed in.`,
+      [["🔁 Make a new code", () => makeCode(k.id), "primary"], ["Cancel", null]]);
+  }
   if (ds.famcopy) return shareCode(ds.famcopy, "copy");
   if ("famidcopy" in ds) return copyText(cloud.familyId || "").then(ok => toast(ok ? "📋 Family ID copied" : "Couldn't copy. Please write it down.", 2400));
   if (ds.famshare) return shareCode(ds.famshare, "share");

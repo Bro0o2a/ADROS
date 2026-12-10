@@ -719,8 +719,8 @@ function subjectFormHtml(x) {
     ${sugg.length ? `<div class="ph-chips sc-sugg">${sugg.map(([e, n]) => `<button type="button" class="ph-chip" data-scsugg="${safe(e)}|${safe(n)}"><span class="e">${e}</span><span>${safe(n)}</span></button>`).join("")}</div>` : ""}
     <div class="row"><div style="flex:0 0 84px"><label class="small" for="scsEmoji">Emoji</label><input type="text" id="scsEmoji" maxlength="8" value="${safe(x.emoji || "")}" placeholder="📘"></div>
       <div><label class="small" for="scsName">Subject</label><input type="text" id="scsName" maxlength="30" value="${safe(x.name || "")}" placeholder="History"></div></div>
-    <label class="small">Color</label>
-    <div class="swatches">${Object.entries(PALETTE).map(([key, c]) => `<label title="${key}"><input type="radio" name="scsColor" value="${key}" ${(x.color || "blue") === key ? "checked" : ""}>
+    <label class="small">Colour</label>
+    <div class="swatches">${Object.entries(PALETTE).map(([key, c]) => `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="scsColor" value="${key}" ${(x.color || "blue") === key ? "checked" : ""}>
       <span style="background:${c.color}"></span></label>`).join("")}</div>
     ${subjectLevelPickHtml(x.id ? s.profile.subjects[x.id] || {} : {}, !x.id)}
     ${scButtons("subject", !!schoolEditId)}</div>`;

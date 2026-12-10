@@ -125,7 +125,7 @@ function drawMeSettings(u) {
           <input type="file" id="mePhotoFile" accept="image/*" hidden>` : ""}
         <label class="mp9-l">${my} emoji ${faceAvatar(u) ? `<small>(shown when no character is picked)</small>` : ""}</label>
         <div class="emoji-pick me-emojis">${[...new Set([u.emoji, ...EMOJIS])].map(e => `<button type="button" class="${e === u.emoji ? "on" : ""}" data-meemoji="${e}" aria-label="Use ${e}">${e}</button>`).join("")}</div>
-        <label class="mp9-l">${my} colour</label><div class="swatches me-colors">${Object.entries(PALETTE).map(([key, x]) => `<label title="${key}"><input type="radio" name="meColor" value="${key}" ${u.color === key ? "checked" : ""}><span style="background:${x.color}"></span></label>`).join("")}</div>
+        <label class="mp9-l">${my} colour</label><div class="swatches me-colors">${Object.entries(PALETTE).map(([key, x]) => `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="meColor" value="${key}" ${u.color === key ? "checked" : ""}><span style="background:${x.color}"></span></label>`).join("")}</div>
       </div>${btns}`;
   } else if (page === "birthday") {
     html = `${head("balloons", "Birthday", "So we can count down to it")}${bub(mine ? "When is your birthday?" : `When is ${safe(u.name)}'s birthday?`)}

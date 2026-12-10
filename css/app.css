@@ -6657,3 +6657,5 @@ body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-
 /* 📆 v295 (Broo2a bug 6): Day view shows 7 days in the strip: a little smaller so "Wed" fits on a 360px phone */
 .k-days .k-dbtn { font-size: 13px !important; }
 .k-days .k-dbtn small { font-size: 15px !important; }
+/* 🔑 v295 (Broo2a bug 15): a kid's sign-in code always shows on their row in 👨‍👩‍👧 Family */
+.fam3-t .fam3-code { display: block; font-weight: 800; letter-spacing: .08em; color: #8a4a1c; }

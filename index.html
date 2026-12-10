@@ -368,10 +368,10 @@
       </div>
     </div>
     <div>
-      <!-- People -->
-      <div class="card">
+      <!-- People (👨‍👩‍👧 v295 Broo2a bug 18: hidden; Settings → Family members opens the one 👨‍👩‍👧 Family page) -->
+      <div class="card" hidden>
         <h2>👨‍👩‍👧‍👦 People</h2>
-        <p class="hint fm9-hint">Each person has a name, an emoji and a color. To add a kid or a parent: <button class="linkbtn" data-go="family">👨‍👩‍👧 Family</button></p>
+        <p class="hint fm9-hint">Each person has a name, an emoji and a colour. To add a kid or a parent: <button class="linkbtn" data-go="family">👨‍👩‍👧 Family</button></p>
         <ul class="list" id="userList" style="margin-bottom:16px"></ul>
         <!-- (only for ✏️ Edit: new people are added in 👨‍👩‍👧 Family) -->
         <div id="uForm" hidden>
@@ -380,7 +380,7 @@
           <div><label class="small">Name</label><input type="text" id="uName" placeholder="Name"></div>
         </div>
         <div class="emoji-pick" id="uEmojiPick"></div>
-        <label class="small">Color</label>
+        <label class="small">Colour</label>
         <div class="swatches" id="uColors"></div>
         <div class="btnrow">
           <button class="primary" id="uAdd">Save changes</button>
