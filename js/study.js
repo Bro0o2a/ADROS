@@ -2976,6 +2976,8 @@ function wsSameAsKey(w, wq, said) {
     if (i < 0) return wsSameText(said, wq.answer);   // (the key isn't one of the choices: the same text is right)
     // (v185: 1. the same words as a choice decide · 2. else the letter the kid wrote, also said in a longer way: "A (30 cm)", "A ✓",
     //  "(A)", "Q3 A", "أ" · 3. else the old near match. E.g. "A cat" with the choices "A dog" / "A cat" is the words "A cat", not the letter A)
+    const ex = wq.options.findIndex(o => String(o).trim() === String(said).trim());   // (v298: the exact words of a choice decide first)
+    if (ex >= 0) return ex === i;
     const byText = wsTextIdx(wq.options, said);
     if (byText >= 0) return byText === i;
     const L = wsKidLetter(wq.options, said);
@@ -3050,6 +3052,18 @@ function wsSureRight(w, c) {
     if (own && wq && wq.kind === "matching") { const key = matchCols(wq, isArabicWs(w)), mix = { ...(key ? key.key : wsPairs(wq.answer)), ...wsPairs(own) };
       own = Object.keys(mix).sort((a, b) => a - b).map(n => `${n}-${mix[n]}`).join(", "); }
     const byKey = wsSameAsKey(w, wq, q.your_answer), byOwn = !byKey && wq && (wq.kind === "matching" || isOrderQ(wq) || isChoiceQ(wq)) && wsOwnSame(w, wq, own, q.your_answer);
+    // ❌ v298 (Broo2a: Bana wrote A, the right answer was D, she got the marks): a choice question the AI called right, but the
+    // kid's letter is clearly ANOTHER choice than the key (and than the checker's own answer, if it gave one) → wrong, 0 marks
+    if (q.correct && !q.fixed && wq && isChoiceQ(wq) && !byKey && !byOwn) {
+      const said = String(q.your_answer || "").trim(), ex = wq.options.findIndex(o => String(o).trim() === said);   // (the exact words of a choice first: capitals matter)
+      const ki = optFind(wq.options, wq.answer), t = ex >= 0 ? ex : wsTextIdx(wq.options, said), L = t >= 0 ? OPT_LETTERS[t] : wsKidLetter(wq.options, said);
+      const li = L ? OPT_LETTERS.indexOf(L) : -1;
+      if (ki >= 0 && li >= 0 && li < wq.options.length && li !== ki) {
+        score = Math.max(0, score - (q.points || 0));
+        Object.assign(q, { correct: false, points: 0, note: `You wrote ${L}. The right answer is ${OPT_LETTERS[ki]}: ${wq.options[ki]}${/[.!?]$/.test(String(wq.options[ki]).trim()) ? "" : "."}` });
+      }
+      return;
+    }
     if (q.correct || !(byKey || byOwn)) return;
     const full = wq.points || 0;
     score = Math.min(c.max_score, score + Math.max(0, full - (q.points || 0)));
