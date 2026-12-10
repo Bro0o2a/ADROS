@@ -6668,3 +6668,15 @@ body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-
 .screen:has(.savebar.dirty) { padding-bottom: 140px; }
 html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .set3-grp .set3.open:last-child { margin-bottom: 24px; }
+/* 🔢 v295 (Broo2a bug 37): kid Home "Today 0 of 1 activities" (habits are not in this number) */
+.kh6-stat small.kh6-unit { text-transform: none; letter-spacing: 0; font-size: 14px; margin-top: -2px; }
+/* 🧒 v295 (Broo2a bug 31): only the picked character has a ring (no ring from a phone's stuck tap / focus) */
+.me3-pick .av-opt:not(.on), .me3-pick .av-opt:not(.on):hover, .me3-pick .av-opt:not(.on):focus { border-color: transparent; outline: none; }
+.me3-pick .av-opt:not(.on):focus-visible { outline: 3px solid #e98a80; outline-offset: 2px; }
+/* ⬅️ v295 (Broo2a bug 32): one Back only: a page with its own Back (My settings pages: Birthday, Name …, School settings parts, kids' work) hides the top pill */
+.screen:has(.mp9-back) > button.bk9, .screen:has(.ss8-back) > button.bk9, .screen:has([data-kwback]) > button.bk9 { display: none; }
+/* 💌 v295 (Broo2a bug 36): wish boxes look like boxes to write in, and Send always looks ready */
+.wi-card input { background: #fff !important; border: 2px solid #f1c9d8 !important; border-radius: 14px; box-shadow: none; }
+.wi-card input:focus { border-color: var(--c, #e98a80) !important; outline: none; }
+.wi-card [data-wishsave] { background: #16a34a !important; border-color: #16a34a !important; color: #fff !important; opacity: 1 !important; }
+.wi-card input { min-height: 46px; padding: 10px 14px; font-size: 16px; box-sizing: border-box; }

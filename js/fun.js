@@ -484,14 +484,20 @@ function keepDiaryDraft() {
 const dropDiaryDraft = () => { try { localStorage.removeItem(DY_DRAFT_KEY); } catch (e) {} };
 document.addEventListener("input", e => { if (e.target && e.target.closest && e.target.closest(".dy-form")) keepDiaryDraft(); });
 document.addEventListener("change", e => { if (e.target && e.target.id === "dyPrivate") keepDiaryDraft(); });
+// 💬 my face says a line (🎨 v285 Broo2a's theme) · v295 (Broo2a bug 30): no face yet → ask · a face tapped → thank you ·
+// saved → see you tomorrow; no character = the mood picked (not the emoji). Redrawn when a face is tapped (taps.js).
+function diarySayHtml(e, mood) {
+  const u = userById(me), pic = charPic(u, mood ? "proud" : "wave") || charPic(u, "happy");
+  const saved = e && e.mood && (!diaryMood || diaryMood === e.mood), face = pic ? `<img src="${pic}" alt="">` : mood ? moodClay(mood) || moodFace(mood) : safe(u.emoji);
+  return `<p class="dy9-say"><span class="cy9-face">${face}</span><span>${saved ? "Saved! See you tomorrow." : mood ? "Thank you for telling me!" : "How do you feel? Tap a face."}</span></p>`;
+}
 function diaryFormHtml(e) {
   const mood = diaryMood || (e && e.mood), parent = isParentId(me), dr = diaryDraft();
   const val = k => dr && dr.lines[k] != null ? dr.lines[k] : (e && e[k]) || "", priv = dr && dr.private != null ? dr.private : !!(e && e.private);
   return `<div class="card sc-form dy-form"><h2>How do you feel today?</h2>
     <div class="dy-moods" role="radiogroup" aria-label="My mood">${MOODS.map(([k, face, word]) => `<button class="dy-mood dy9-${k} ${mood === k ? "on" : ""}" data-dymood="${k}"
       role="radio" aria-checked="${mood === k}"><span class="e">${moodClay(k) || face}</span><small>${word}</small></button>`).join("")}</div>
-    ${(() => { const u = userById(me), pic = charPic(u, mood ? "proud" : "wave") || charPic(u, "happy");   // (🎨 v285 Broo2a's theme: my face says a line)
-      return `<p class="dy9-say"><span class="cy9-face">${pic ? `<img src="${pic}" alt="">` : safe(u.emoji)}</span><span>${e ? "Great job logging your days!" : mood ? "Thank you for telling me!" : "Tap a face to tell me!"}</span></p>`; })()}
+    ${diarySayHtml(e, mood)}
     </div><div class="card sc-form dy-form dy9-notes">
     <p class="hint dy9-tip">All optional, one line each. 🎤 Tip: tap the mic on your keyboard to talk instead of typing.</p>
     ${DIARY_LINES.map(([k, emoji, label]) => `<label class="small" for="dy-${k}">${emoji} ${label}</label>
@@ -588,7 +594,9 @@ function saveWish(button) {
   const r = button.getBoundingClientRect();
   celebrate(r.left + r.width / 2, r.top + r.height / 2, colorsOf(userById(me)).color, false);
   toast(old ? "💌 Changed!" : `💌 Sent! +${WISH_POINTS} ⭐`, 2400);
-  render();
+  const y = scrollY; render();
+  // (📌 v295 Broo2a bug 36: the page stays where it was: the sent card is shorter, so keep it in view instead of jumping)
+  requestAnimationFrame(() => { scrollTo(0, y); const c = document.querySelector("#scr-home .wi-card"); if (c) c.scrollIntoView({ block: "nearest" }); });
 }
 // 👨‍👩‍👧 "💌 Kids' wishes" on a parent's home: the last 4 weeks, newest first
 // (only = one kid's: 👧 the Kid page)

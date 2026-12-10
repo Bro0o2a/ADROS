@@ -44,7 +44,9 @@ function drawBuddies() {
   const subj = screen === "school" && typeof schoolView !== "undefined" && schoolView === "subject" ? plainWords((h && h.dataset.puffed) || "") : "";
   const gapV = screen === "school" && typeof schoolView !== "undefined" && schoolView === "gaps";   // (🧭 v239: that page has its own thinking character)
   const ownHi = screen === "school" && typeof schoolView !== "undefined" && (schoolView === "home" || schoolView === "subject");   // (🎨 v270: they have their own hello / "Solve these first")
-  const line = gapV || ownHi ? null : subj ? ["think", `Let's practise ${subj}, {n}!`, "A little every day makes it easy"] : BUDDY_LINES[screen], pic = line && charPic(u, line[0]);
+  // ✏️ v295 (Broo2a bug 35): the worksheet maker says its subject (it said "Pick a subject" with the subject already picked)
+  const mkSubj = screen === "school" && typeof schoolView !== "undefined" && schoolView === "make" && typeof mk !== "undefined" && mk && mk.subject;
+  const line = gapV || ownHi ? null : mkSubj ? ["think", `Let's make a ${mkSubj} worksheet, {n}!`, "Pick one or more topics"] : subj ? ["think", `Let's practise ${subj}, {n}!`, "A little every day makes it easy"] : BUDDY_LINES[screen], pic = line && charPic(u, line[0]);
   if (h && pic && screen !== "home") h.insertAdjacentHTML("afterend", `<div class="buddy-row"><img src="${pic}" alt=""><div class="buddy-bub"><b>${safe(line[1].replace("{n}", u.name))}</b>${line[2] ? `<small>${safe(line[2].replace("{n}", u.name))}</small>` : ""}</div></div>`);
   const oldS = scr.querySelector(":scope > .buddy-strip"); if (oldS) oldS.remove();
   const words = STRIP_WORDS[screen], kids = (screen === "home" ? [u, ...otherKids(id)] : [u]).filter(k => charPic(k));   // (only my character, except on home)
@@ -137,7 +139,7 @@ function drawKidHome(u) {
         <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${plWord(pts, "star")} this week</button>${
           feat("buddy") && hasSpark(u.id) ? `<button class="kh6-chip spark" data-buhist="${safe(u.id)}" aria-label="Spark level ${L}, ${pct}% to level ${L + 1}">✨ Lv ${L} · ${pct}%</button>` : ""}</div></div></div>
     <div class="kh6-two">${scored ? `<button class="kh6-stat sc" data-sdpop="${safe(u.id)}"><small>🎯 My score</small><b>${sc.overall}<span class="kh6-of"> / ${sc.max || 100}</span></b><i><em style="width:${Math.min(100, Math.round(sc.overall / (sc.max || 100) * 100))}%"></em></i></button>` : ""}
-      <button class="kh6-stat td" data-kidcal><small>Today</small><b>${doneToday}<span> of ${today.length}</span></b><i><em style="width:${today.length ? Math.round(doneToday / today.length * 100) : 0}%"></em></i></button></div>
+      <button class="kh6-stat td" data-kidcal><small>Today</small><b>${doneToday}<span> of ${today.length}</span></b><small class="kh6-unit">${today.length === 1 ? "activity" : "activities"}</small><i><em style="width:${today.length ? Math.round(doneToday / today.length * 100) : 0}%"></em></i></button></div>
     ${comingCardHtml(comingUp(u.id), false)}
     ${today.length || bedM != null ? `<div class="kh6-card"><div class="kh6-h"><b>My day</b><small>${today.length} ${today.length === 1 ? "thing" : "things"}</small></div>${today.slice(0, 8).map(row6).join("")}${today.length > 8 ? `<button class="pl-more" data-kidcal>See all ${today.length}</button>` : ""}
       ${bedM != null ? `<div class="kh6-bed"><span class="kh6-ic sq-l">${ico3d("c-clock", "kh6-i3")}</span><b>Bedtime</b><span>${clock(bedM, true)}</span></div>` : ""}</div>` : `<div class="kh6-card"><p class="kh6-sub">${safe(sub)}</p></div>`}
@@ -153,6 +155,7 @@ function drawKidHome(u) {
   $("homeHabits").innerHTML = (u.buddy || !feat("buddy") ? "" : buddyCardHtml(me))
     + `${free.count ? `<div class="card kid-week" style="--c:${colorsOf(u).color}">${free.count ? `<p class="kid-free">${freeLine(free)}</p>` : ""}</div>` : ""}
     ${kidBarHtml()}
+    ${kidPanel === "habits" ? `<div class="btnrow kh-home"><button class="pill" data-kidhome>🏠 Home</button></div>` : ""}
     ${kidPanel === "habits" ? habitsCardHtml(me) + (feat("chores") ? choresTodayHtml(me) : "") || `<div class="card"><p class="sc-empty">No habits today.</p></div>` : ""}
     ${homeMore ? `<div class="menu kid-more">${moreTilesHtml()}</div>` : ""}`;
   $("homeCal").innerHTML = "";
@@ -163,10 +166,12 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#scr-home [data-kidpanel], #scr-home [data-kidcal], #kidBarAll [data-kidpanel]");
   if (!b || e.target.closest("[data-check]")) return;   // (✅ v295 Broo2a bug 9/57: the tick box ticks, see taps.js; the rest of the row opens the calendar)
   if ("kidcal" in b.dataset) { go("mine"); calWho = me; return render(); }   // 📅 my own calendar, today
-  if (screen !== "home") { kidPanel = b.dataset.kidpanel; homeMore = false; return go("home"); }   // (🧒 v289 the bar on another page: Home, habits open)
+  const toHabits = () => { if (kidPanel === "habits") requestAnimationFrame(() => { const h = document.querySelector(".kh-home"); if (h) h.scrollIntoView({ block: "start", behavior: "smooth" }); }); };   // (🏠 v295: straight to the habits)
+  if (screen !== "home") { kidPanel = b.dataset.kidpanel; homeMore = false; go("home"); return toHabits(); }   // (🧒 v289 the bar on another page: Home, habits open)
   kidPanel = kidPanel === b.dataset.kidpanel ? null : b.dataset.kidpanel;
   homeMore = false;
   render();
+  toHabits();
 });
 // ☰ More: everything that isn't on the Today screen
 // (☰ More is only 👤 My profile · 🔒 Your privacy · 👋 Show the tour; a parent's other pages are in their Family tiles and 👨‍👩‍👧 Family settings)
@@ -864,7 +869,7 @@ function communityHtml() {
   const posts = cmPosts(), d = cmDraft, parent = isParentDevice();
   // (🎨 v285 Broo2a's theme: a hello card, a big peach Write, the post count, white post cards with a tag, a parents-only "Clear the community")
   const pic = u => u && charPic(u, "happy") ? `<img class="cy9-pic" src="${charPic(u, "happy")}" alt="">` : u ? faceHtml(u) : "🙂", meU = exists(me) ? userById(me) : null;
-  const write = !d ? `<div class="cy9-hi"><span class="cy9-face">${pic(meU)}</span><b>Have fun together!</b></div><div class="btnrow"><button class="primary cy9-write" data-cmwrite>+ Write</button></div>${posts.length ? `<p class="cy9-count">${posts.length} ${posts.length === 1 ? "post" : "posts"}</p>` : ""}`
+  const write = !d ? `<div class="cy9-hi"><span class="cy9-face">${pic(meU)}</span><b>Share something with the family!</b></div><div class="btnrow"><button class="primary cy9-write" data-cmwrite>+ Write</button></div>${posts.length ? `<p class="cy9-count">${posts.length} ${posts.length === 1 ? "post" : "posts"}</p>` : ""}`
     : !d.type ? `<div class="card sc-form cm-form"><h2>➕ What do you want to write?</h2><div class="cm-types">${cmTypesFor(me).map(t => { const [e, label, sub] = CM_TYPES[t];
         return `<button class="cm-type" data-cmtype="${t}"><span class="e">${e}</span><b>${label}</b><small>${sub}</small></button>`; }).join("")}</div>
         <div class="btnrow"><button data-cmcancel>Cancel</button></div></div>`
@@ -1194,4 +1199,9 @@ document.addEventListener("change", e => {
   data.features[k] = e.target.checked;
   keepNow();
   toast(`${e.target.checked ? "✓ On" : "Off"}: ${(FEATURES.find(f => f[0] === k) || [])[2]}`, 1800);
+});
+// 🏠 v295 (Broo2a bug 33): the kid's ⭐ Habits (opened from the bar) has a way back: 🏠 Home closes it and goes to the top
+document.addEventListener("click", e => {
+  if (!e.target.closest || !e.target.closest("[data-kidhome]")) return;
+  kidPanel = null; homeMore = false; render(); scrollTo({ top: 0, behavior: "smooth" });
 });

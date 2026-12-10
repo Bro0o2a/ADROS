@@ -403,7 +403,7 @@ function liteHabitsFor(kidId) {
   if (!data.habitsLite || !kidId || isParentId(kidId)) return;
   data.habits.forEach(h => { if (!LITE_HABITS.includes(h.id) && !h.off.includes(kidId)) h.off.push(kidId); });
 }
-const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
+const NEW_KID_HABITS = [["h-listen", "👂", "I listened to my parents"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
 // A new family: all on except 🧹 Home duties and 🕌 Prayer times (v265 Broo2a: a parent picks it in ✨ Make the app yours).
 const FEATURES = [["coach", "🎒", "School coach"], ["newsletter", "📰", "Newsletter"], ["riddles", "🧩", "Riddles"], ["diary", "📔", "My day"],
@@ -831,7 +831,7 @@ function cleanData(d) {
     .filter(h => h && typeof h.id === "string" && h.id && !h.id.includes("|") && !REMOVED_HABITS.includes(h.id)
                  && typeof h.name === "string" && h.name.trim())
     // v257: the old starter name "Hug Mom and Dad" → "Mum" like the rest of the app (a name a parent typed stays)
-    .map(h => ({ id: h.id, name: h.name.trim() === "Hug Mom and Dad" ? "Hug Mum and Dad" : h.name.trim().slice(0, 40),
+    .map(h => ({ id: h.id, name: h.name.trim() === "Hug Mom and Dad" ? "Hug Mum and Dad" : h.name.trim() === "I listened to Mum and Dad" ? "I listened to my parents" : h.name.trim().slice(0, 40),   // (👂 v295 Broo2a bug 40)
                  emoji: typeof h.emoji === "string" && h.emoji.trim() ? h.emoji.trim().slice(0, 8) : "⭐",
                  kind: h.kind === "prayers" || h.kind === "water" ? h.kind : "single",
                  off: Array.isArray(h.off) ? [...new Set(h.off.map(String))].filter(id => userIds.includes(id)) : [],
