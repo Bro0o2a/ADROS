@@ -6689,6 +6689,140 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 /* 🧒 v295 (Broo2a bug 53): characters in the Print pop-up */
 #printWho .face img.pr-char { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; display: block; }
 .ss9-box[hidden] { display: none !important; }   /* (v295: a switched-off feature hides its setting) */
-/* 🧾 v300 mistake card: key ideas and the why, one short line each */
+/* 🎨 v298 (Broo2a): kid's My Stars page as colourful as the parent's Points cards (the kid's own colour + a pastel per day) */
+.ms-col .ms-buddy { background: var(--soft) !important; }
+.ms-col .ms-buddy b { color: var(--ink) !important; }
+.ms-col .ms-today { background: var(--soft); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 35%, transparent); }
+.ms-col .ms-today h3, .ms-col .ms-today p { color: var(--ink); }
+.ms-col .ms-ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #fff 0); }
+.ms-col .ms-week { background: linear-gradient(180deg, #fff7e8, #fdeff6); }
+.ms-col .ms-wh span { background: var(--soft); color: var(--ink); }
+.ms-col .ms-bar:nth-child(1) i { background: #ffc9c2; } .ms-col .ms-bar:nth-child(2) i { background: #ffd9a8; }
+.ms-col .ms-bar:nth-child(3) i { background: #fff0a6; } .ms-col .ms-bar:nth-child(4) i { background: #c9efc4; }
+.ms-col .ms-bar:nth-child(5) i { background: #bfe3fb; } .ms-col .ms-bar:nth-child(6) i { background: #d9ccfa; }
+.ms-col .ms-bar:nth-child(7) i { background: #fbcbe6; }
+.ms-col .ms-bar i { box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+.ms-col .ms-bar.now i { background: linear-gradient(180deg, #ffd66b, #f2a93b) !important; box-shadow: 0 3px 0 #d98a1e; }
+.ms-col .ms-score { background: #e3f6df; box-shadow: 0 4px 0 #b9e0b1; }
+.ms-col .ms-score span { color: #2f5a2a; } .ms-col .ms-score small { color: #557a4f; }
+.ms-col .ms-shine { background: linear-gradient(135deg, #fff1b8, #ffd8a8); box-shadow: 0 4px 0 #f0c070; }
+.ms-col .ms-hab:nth-child(6n+1) { background: #ffe9e4; } .ms-col .ms-hab:nth-child(6n+2) { background: #fff1d9; }
+.ms-col .ms-hab:nth-child(6n+3) { background: #fff9d6; } .ms-col .ms-hab:nth-child(6n+4) { background: #e8f6e4; }
+.ms-col .ms-hab:nth-child(6n+5) { background: #e4f1fc; } .ms-col .ms-hab:nth-child(6n) { background: #f0eafc; }
+.ms-col .ms-hab .ms-tick:not(.on) { background: #fff; }
+/* 🎯 v298 (Broo2a's picture 10 Dec): the top bar — every button the same: a SMALL picture with its name under it, all in the MIDDLE;
+   only the page you are on (and the one you press) GROWS big, its name in a soft peach pill */
+:is(#scr-z, .screen) .bar.bar3.bar-v2 { justify-content: center !important; align-items: flex-end !important; gap: 4px !important; padding: 8px 10px 10px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill { margin: 0 !important; order: 5 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { order: 0 !important; align-self: center; margin-right: 6px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-go="home"] { order: 1 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .cal-btn { order: 2 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-schoolnav] { order: 3 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .bell-btn { order: 8 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 [data-signout] { order: 9 !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { position: relative; display: flex !important; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
+  width: auto !important; min-width: 46px !important; height: auto !important; min-height: 0 !important; padding: 2px 2px 0 !important; border: 0 !important; border-radius: 12px !important;
+  background: none !important; box-shadow: none !important; font-size: 0 !important; flex: none !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic { display: grid; place-items: end center; height: 30px; font-size: 22px !important; line-height: 1; transition: transform .15s; transform-origin: 50% 100%; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-ic.clay .rb-clay { width: 30px !important; height: 30px !important; margin: 0 !important; transition: width .15s, height .15s; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { position: static !important; transform: none !important; white-space: nowrap; font: 800 11px/1 Nunito, sans-serif !important; color: #5c422b !important; padding: 3px 6px; border-radius: 7px; background: none; }
+/* the page you are on: big picture + peach name */
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-ic { height: 52px; font-size: 40px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-ic.clay .rb-clay { width: 52px !important; height: 52px !important; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill.rb-on .rb-l { background: #fddcb0; }
+/* pressing any button: it grows the same way */
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not(.rb-on):active .rb-ic { transform: scale(1.6); }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not(.rb-on):active .rb-l { background: #fddcb0; }
+:is(#scr-z, .screen) .bar.bar3.bar-v2 .bell-num { position: absolute; top: -4px; right: 0; font-size: 11px !important; }
+#scr-home.kid-home.kid-home .bar.bar3.bar-v2 .pill.cal-btn.cal-btn { display: none !important; }
+@media (max-width: 420px) {
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 { gap: 0 !important; padding: 8px 6px 10px !important; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill:not([data-navback]):not([hidden]) { min-width: 42px !important; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { font-size: 10px !important; padding: 3px 4px; }
+  :is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { margin-right: 2px !important; }
+}
+/* 🎨 v301 (Broo2a's picture 10 Dec): subject "Official curriculum vs school" page */
+.cv9 { display: grid; gap: 14px; }
+.cv9-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 0; }
+.cv9-head h2 { margin: 0 !important; font: 700 34px/1.05 Fredoka, Nunito, sans-serif !important; color: #4a2e1c !important; }
+.cv9-head small { display: block; margin-top: 4px; font: 700 15px Nunito, sans-serif; color: #7a6656; }
+.cv9-face { width: 84px; height: 84px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .15)); }
+.cv9-card { background: #fffaf2; border-radius: 22px; padding: 16px; box-shadow: 0 4px 0 #eadbc8, 0 8px 18px rgba(120, 90, 60, .08); }
+.cv9-ph { display: flex; align-items: center; gap: 10px; }
+.cv9-ph > div { flex: 1; min-width: 0; } .cv9-ph b { display: block; font: 700 19px/1.2 Fredoka, Nunito, sans-serif; color: #4a2e1c; } .cv9-ph small { font: 600 13px Nunito, sans-serif; color: #7a6656; }
+.cv9-ic .cv9-img { width: 40px; height: 40px; object-fit: contain; display: block; }
+.cv9-avg { flex: none; text-align: center; background: #dbe9fb; border-radius: 14px; padding: 7px 12px; }
+.cv9-avg b { font: 800 19px/1 Nunito, sans-serif; color: #24507f; } .cv9-avg small { display: block; font: 700 11px Nunito, sans-serif; color: #3d6595; margin-top: 2px; }
+.cv9-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
+.cv9-box { border-radius: 14px; padding: 10px 6px; text-align: center; }
+.cv9-box b { display: block; font: 800 17px/1.1 Nunito, sans-serif; } .cv9-box small { display: block; margin-top: 4px; font: 700 11.5px/1.2 Nunito, sans-serif; }
+.cv9-box.g { background: #e1f2d9; } .cv9-box.g b, .cv9-box.g small { color: #3c6b2f; }
+.cv9-box.y { background: #fdf0c4; } .cv9-box.y b, .cv9-box.y small { color: #7a5a12; }
+.cv9-box.p { background: #fde1dc; } .cv9-box.p b, .cv9-box.p small { color: #9a3f33; }
+.cv9-bar { height: 9px; border-radius: 99px; background: #ece4d8; overflow: hidden; } .cv9-bar i { display: block; height: 100%; border-radius: 99px; background: #5f8a4f; }
+.cv9-note { margin: 8px 0 0; font: 600 13px Nunito, sans-serif; color: #6b5a4a; }
+.cv9-pill { margin: 0 0 10px !important; background: #e1f2d9; border-radius: 14px; padding: 10px 12px; font: 700 18px/1.2 Fredoka, Nunito, sans-serif !important; color: #2f5a24 !important; }
+.cv9-txt { margin: 0 0 10px; font: 600 14px/1.4 Nunito, sans-serif; color: #6b5a4a; }
+.cv9-ticks { display: grid; gap: 7px; }
+.cv9-tick { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid #efe4d6; border-radius: 12px; padding: 9px 12px; cursor: pointer; font: 700 15px Nunito, sans-serif; color: #4a2e1c; }
+.cv9-tick input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #5f8a4f; }
+.cv9-tick.on { background: #eef8ea; border-color: #a9d39a; }
+.cv9-go { display: block; width: 100%; margin-top: 12px; min-height: 50px; border: 0; border-radius: 14px; background: #bcd8f2 !important; color: #24486e !important; font: 700 16px Fredoka, Nunito, sans-serif !important; box-shadow: 0 4px 0 #94b9dc !important; cursor: pointer; }
+.cv9-ok { background: #eef8ea; } .cv9-ok p { margin: 0; font: 600 14px/1.4 Nunito, sans-serif; color: #2f5a24; }
+.cv9-rest { margin: 0 !important; }
+/* 🎨 v301 (Broo2a's picture 10 Dec): a kid's card on the Points page — face + name, big score + ring, 3 boxes, Show more, white buttons */
+.pt-row.pt9 { display: flex !important; flex-direction: column; gap: 10px; background: #f6efe4 !important; border: 0 !important; border-radius: 24px !important; padding: 12px !important; box-shadow: none !important; }
+.pt9-card { position: relative; background: #fff; border-radius: 20px; padding: 16px; box-shadow: 0 3px 10px rgba(120, 90, 60, .08); }
+.pt9-rank { position: absolute; top: 10px; right: 12px; font: 800 12px Nunito, sans-serif; color: #8a7666; background: #f6efe4; border-radius: 99px; padding: 3px 9px; }
+.pt9-who { display: flex; align-items: center; gap: 14px; }
+.pt9-face { position: relative; width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--soft, #fbe6d4); display: grid; place-items: center; font-size: 44px; overflow: visible; }
+.pt9-face .pt-feel { width: 84px !important; height: 84px !important; object-fit: contain; border-radius: 0 !important; }
+.pt9-face .star-badge { position: absolute; right: -4px; bottom: -2px; font-size: 22px; }
+.pt9-nm { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pt9-nm > b { font: 700 24px/1.1 Fredoka, Nunito, sans-serif; color: #3b2a1e; overflow-wrap: anywhere; }
+.pt9-spark { min-height: 0 !important; padding: 5px 12px !important; border: 0 !important; border-radius: 99px !important; background: #f6ead6 !important; color: #6b5a4a !important; font: 700 14px Nunito, sans-serif !important; box-shadow: none !important; }
+.pt9-score { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.pt9-score small { font: 700 17px Nunito, sans-serif; color: #6b5a4a; }
+.pt9-score p { margin: 2px 0 0; font: 700 22px Nunito, sans-serif; color: #7a6656; } .pt9-score p b { font: 900 54px/1 Nunito, sans-serif; color: #3b2a1e; }
+.pt9-ring { width: 92px; height: 92px; flex: none; border-radius: 50%; background: radial-gradient(closest-side, #fff 72%, transparent 73%), conic-gradient(#f2a93b calc(var(--p) * 1%), #efe6d6 0); }
+.pt9-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.pt9-box { background: #fff; border-radius: 16px; padding: 10px 8px 12px; text-align: center; box-shadow: 0 3px 10px rgba(120, 90, 60, .06); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pt9-bimg { width: 30px; height: 30px; object-fit: contain; }
+.pt9-box small { font: 600 13px Nunito, sans-serif; color: #6b5a4a; } .pt9-box b { font: 900 20px/1.1 Nunito, sans-serif; color: #3b2a1e; }
+.pt9-bbar { width: 88%; height: 6px; border-radius: 99px; background: #efe6d6; overflow: hidden; } .pt9-bbar i { display: block; height: 100%; border-radius: 99px; }
+.pt9-more-btn { width: 100%; min-height: 48px !important; border: 0 !important; border-radius: 16px !important; background: #86a85a !important; color: #fff !important; font: 700 18px Fredoka, Nunito, sans-serif !important; box-shadow: 0 4px 0 #6c8c45 !important; }
+.pt9-more { background: #fff; border-radius: 16px; padding: 12px; }
+.pt9-more .pt-note .linkbtn { display: none; }
+.pt9-wbtn, .pt-row.pt9 .pt-held > summary { width: 100%; min-height: 46px !important; display: flex !important; align-items: center; justify-content: center; gap: 6px; border: 0 !important; border-radius: 16px !important;
+  background: #fff !important; color: #3b2a1e !important; font: 700 16px Fredoka, Nunito, sans-serif !important; box-shadow: 0 3px 8px rgba(120, 90, 60, .08) !important; cursor: pointer; list-style: none; }
+.pt-row.pt9 .pt-held { background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
+.pt-row.pt9 .pt-held > summary::-webkit-details-marker { display: none; }
+.pt-row.pt9 .pt-held[open] > summary { margin-bottom: 8px; }
+.pt-row.pt9 .pt-held > :not(summary) { background: #fff; border-radius: 14px; padding: 10px 12px; }
+.pt-row.pt9 { align-items: stretch !important; grid-template-columns: none !important; }
+.pt-row.pt9 > *, .pt-row.pt9 .pt-held > summary { width: auto !important; max-width: none !important; align-self: stretch !important; margin-left: 0 !important; margin-right: 0 !important; }
+.pt-row.pt9 .pt-held ul { margin: 0; padding-left: 20px; }
+/* 📝 v301 (Broo2a): the worksheet notes on top of the page, above the worksheet */
+.ws-notestop { display: grid; gap: 10px; margin: 14px auto; }
+.ws-notestop .wr9-note { margin: 0 !important; }
+/* ✨ v301 (Broo2a's picture 10 Dec): "MY SPARK" card in the kid's home hero (was a small ✨ Lv chip) */
+.kh6-spark { display: flex !important; align-items: center; gap: 14px; width: 100%; margin-top: 14px; padding: 14px 16px !important; min-height: 0 !important; border: 0 !important; border-radius: 22px !important;
+  background: #fff8ee !important; box-shadow: 0 5px 0 rgba(160, 110, 80, .18), 0 8px 16px rgba(120, 80, 50, .08) !important; text-align: left; color: #3b2a1e !important; cursor: pointer; }
+.kh6-sp-face { width: 64px; height: 64px; flex: none; border-radius: 18px; background: #f6ead6; display: grid; place-items: center; font-size: 34px; }
+.kh6-sp-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.kh6-sp-mid > small { font: 800 11px Nunito, sans-serif; letter-spacing: .06em; color: #7a6656; }
+.kh6-sp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.kh6-sp-row b { font: 600 24px/1.1 Fredoka, Nunito, sans-serif; color: #3b2a1e; }
+.kh6-sp-row em { font: 700 12px Nunito, sans-serif; font-style: normal; color: #5b4a8a; background: #ece4fb; border-radius: 99px; padding: 4px 10px; white-space: nowrap; }
+.kh6-sp-mid > i { display: block; height: 8px; border-radius: 99px; background: #efe3d2; overflow: hidden; margin-top: 4px; } .kh6-sp-mid > i u { display: block; height: 100%; border-radius: 99px; background: #e08a4a; }
+.kh6-sp-left { display: flex; justify-content: space-between; font: 600 13.5px Nunito, sans-serif; color: #5c4a3c; margin-top: 4px; } .kh6-sp-left span { font-size: 20px; line-height: .8; }
+.kh6-tiles.kh6-two-tiles { grid-template-columns: repeat(2, 1fr); }   /* (v301: My Stars tile removed) */
+.me-person .me-fam { display: block; font: 700 11.5px Nunito, sans-serif; font-style: normal; color: #b1455c; margin-top: 2px; }   /* (v301: "Your mother" / "Your father") */
+/* (v301: the kid bar with 7-8 buttons — My family, My school, Account — still fits a 360 phone: names may take 2 short lines) */
+.kid-bar:has(button:nth-child(7)) { gap: 0 !important; padding: 6px 4px !important; }
+.kid-bar:has(button:nth-child(7)) button { flex: 1 1 0 !important; padding: 4px 0 !important; }
+.kid-bar:has(button:nth-child(7)) small { white-space: normal !important; text-align: center; font-size: 9.5px !important; line-height: 1.05 !important; letter-spacing: -.1px; }
+.kid-bar:has(button:nth-child(7)) .kb-clay { width: 28px !important; height: 28px !important; }
+/* 🧾 v302 mistake card: key ideas and the why, one short line each */
 .mist-line { display: block; }
 .mist-line + .mist-line { margin-top: 4px; }

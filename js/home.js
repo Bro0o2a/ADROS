@@ -91,7 +91,8 @@ function kidBarHtml() {
   const bar = [["data-go=\"points\"", "🏆", "Points", screen === "points"], ["data-kidpanel=\"habits\"", "⭐", "Habits", screen === "home" && kidPanel === "habits"],
                ...(feat("diary") ? [["data-go=\"diary\"", "📔", "My day", screen === "diary"]] : []),
                ...(feat("meeting") ? [[`data-extra="meeting"`, "🏡", "Community", screen === "extra" && extraPage === "meeting"]] : []),
-               ["data-profile", "👤", "Me", screen === "me"], ["data-homemore", "☰", "More", screen === "home" && homeMore]];
+               ["data-profile", "👤", "Me", screen === "me" && meWho === me], ["data-myfamily", "👨‍👩‍👧", "My family", screen === "me" && meWho !== me],
+               ["data-schoolset", "🏫", "My school", false], ["data-homemore", "🔐", "Account", screen === "home" && homeMore]];   // (v301 Broo2a: 🏫 My school · 🔐 Account = Privacy + the tour)   // (v301 Broo2a: ☰ More → 👨‍👩‍👧 My family = the family profiles)
   return `<nav class="kid-bar" aria-label="More">${bar.map(([attr, e, label, on]) => `<button ${attr} class="${on ? "on" : ""}"><span class="e">${KID_BAR_CLAY[label] ? ico3d(KID_BAR_CLAY[label], "kb-clay") : e}</span><small>${label}</small></button>`).join("")}</nav>`;
 }
 function drawKidBarAll() {
@@ -99,7 +100,7 @@ function drawKidBarAll() {
   const show = exists(me) && !isParentId(me) && !["home", "start", "setup"].includes(screen);
   el.innerHTML = show ? kidBarHtml() : "";
 }
-const KID_BAR_CLAY = { Points: "c-trophy", Habits: "c-heart", "My day": "c-book", Community: "c-gift", Me: "c-starbox", More: "c-plus" };   // 🧸 v239 clay icons in the kid's menu
+const KID_BAR_CLAY = { Points: "c-trophy", Habits: "c-heart", "My day": "c-book", Community: "c-gift", Me: "c-starbox", More: "c-plus", "My family": "h-hug", "My school": "c-school", Account: "c-shield" };   // 🧸 v239 clay icons in the kid's menu
 function drawKidHome(u) {
   const p = lifetimePoints(u.id), L = levelOf(p), pct = levelPct(p), from = data.points.week, to = weekEnd();
   const today = todayItems(u.id), doneToday = today.filter(x => isDone(todayYmd(), x.id, u.id)).length;
@@ -125,7 +126,7 @@ function drawKidHome(u) {
     return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.start >= 0 ? clockSpan(x.start, x.end) : "Any time"}</small></span>${
       ok ? `<span class="kd3-ok" aria-label="Done">✓</span>` : isNext && x.start >= 0 ? `<span class="kd3-at">${clock(x.start, true).toUpperCase()}</span>` : `<span class="kd3-todo"></span>`}</button>`; };
   // 🌈 v239 (Broo2a's kid-home design, 28 Nov): hero (standing me · date pill · Hi Name! · today's line · 🔥 days · ★ +N this week · ✨ Lv) ·
-  //   MY SCORE + TODAY cards · My day list · 3 tiles (My Stars · School · Calendar). ⭐ points and 🎯 score stay apart (two different numbers).
+  //   MY SCORE + TODAY cards · My day list · 2 tiles (School · Calendar; v301 Broo2a: My Stars = the Points button). ⭐ points and 🎯 score stay apart (two different numbers).
   const streak = dayStreak(u.id), pts = pointsByUser()[u.id] || 0, scored = scoredUsers().some(x => x.id === u.id);
   const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
@@ -136,16 +137,18 @@ function drawKidHome(u) {
       ${stand ? `<img class="kh6-pic" src="${stand}" alt="">` : `<button class="kh6-pic k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji)}<small>Choose your character</small></button>`}
       <div class="kh6-mid">
         <h1 class="kh6-hi">Hi <em>${safe(u.name)}!</em></h1><p class="kh6-sub">${safe(head)}</p>
-        <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${plWord(pts, "star")} this week</button>${
-          feat("buddy") && hasSpark(u.id) ? `<button class="kh6-chip spark" data-buhist="${safe(u.id)}" aria-label="Spark level ${L}, ${pct}% to level ${L + 1}">✨ Lv ${L} · ${pct}%</button>` : ""}</div></div></div>
+        <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${plWord(pts, "star")} this week</button></div>
+        ${feat("buddy") && hasSpark(u.id) ? `<button class="kh6-spark" data-buhist="${safe(u.id)}" aria-label="My Spark ${safe(sparkName(u, true))}, level ${L}, ${pct}% to level ${L + 1}">
+          <span class="kh6-sp-face" aria-hidden="true">${buddyFace(u.id, L)}</span>
+          <span class="kh6-sp-mid"><small>MY SPARK</small><span class="kh6-sp-row"><b>${safe(sparkName(u, true))}</b><em>Lv ${L} · ${pct}% to Lv ${L + 1}</em></span>
+            <i><u style="width:${Math.max(4, pct)}%"></u></i><span class="kh6-sp-left">${plWord(Math.max(0, levelStart(L + 1) - p), "point")} to the next level <span aria-hidden="true">›</span></span></span></button>` : ""}</div></div>
     <div class="kh6-two">${scored ? `<button class="kh6-stat sc" data-sdpop="${safe(u.id)}"><small>🎯 My score</small><b>${sc.overall}<span class="kh6-of"> / ${sc.max || 100}</span></b><i><em style="width:${Math.min(100, Math.round(sc.overall / (sc.max || 100) * 100))}%"></em></i></button>` : ""}
       <button class="kh6-stat td" data-kidcal><small>Today</small><b>${doneToday}<span> of ${today.length}</span></b><small class="kh6-unit">${today.length === 1 ? "activity" : "activities"}</small><i><em style="width:${today.length ? Math.round(doneToday / today.length * 100) : 0}%"></em></i></button></div>
     ${comingCardHtml(comingUp(u.id), false)}
     ${today.length || bedM != null ? `<div class="kh6-card"><div class="kh6-h"><b>My day</b><small>${today.length} ${today.length === 1 ? "thing" : "things"}</small></div>${today.slice(0, 8).map(row6).join("")}${today.length > 8 ? `<button class="pl-more" data-kidcal>See all ${today.length}</button>` : ""}
       ${bedM != null ? `<div class="kh6-bed"><span class="kh6-ic sq-l">${ico3d("c-clock", "kh6-i3")}</span><b>Bedtime</b><span>${clock(bedM, true)}</span></div>` : ""}</div>` : `<div class="kh6-card"><p class="kh6-sub">${safe(sub)}</p></div>`}
     ${(r => r.length ? `<div class="kh6-card rm9-kid"><div class="kh6-h"><b>Reminders</b><small>${r.length}</small></div>${r.map(x => remindRowHtml(x, false)).join("")}</div>` : "")(remindersOf(u.id))}
-    <div class="kh6-tiles">${tile6("y", `data-go="points"`, ico3d("c-star"), "My Stars", `${pts} this week`)}
-      ${tile6("b", `data-school="${safe(u.id)}"`, ico3d("c-backpack"), "School", "My subjects")}
+    <div class="kh6-tiles kh6-two-tiles">${tile6("b", `data-school="${safe(u.id)}"`, ico3d("c-backpack"), "School", "My subjects")}
       ${tile6("p", "data-kidcal", ico3d("c-calendar"), "Calendar", "This week")}</div>
     <div class="kh6-more"><button class="kh6-row" data-kidpanel="habits"><span class="kh6-ic sq-r">${ico3d("c-heart", "kh6-i3")}</span><span class="kh6-t"><b>Good habits</b><small>${hb.all ? `${hb.done} of ${hb.all} done today` : "None today"}</small></span><span class="kh6-go">${ico3d("c-chevron", "kh6-gi")}</span></button></div>
     <div class="kh3-say">${sayBoxHtml(u)}</div>
@@ -806,6 +809,7 @@ document.addEventListener("click", e => {
 // ☰ More: simple, the same for everyone: 👤 My profile (big: each person's ⚙️ settings, and a parent's 👨‍👩‍👧 Family settings,
 // 🚪 Sign out at its bottom) · 🔒 Your privacy · 👋 Show the tour. (✏️ Add activities and 🖨️ Print are on 📅 Calendar.)
 function moreTilesHtml() {
+  if (!isParentId(me)) return [PRIVACY_TILE, TOUR_TILE].map(tileHtml).join("");   // (🔐 v301 Broo2a: a kid's Account = Privacy + the tour; profiles + school have their own buttons)
   return [{ ...PROFILE_TILE, cls: "primary more-profile", sub: hasSpark(me) ? "My settings, my Spark, my school" : "My settings, my picture" },
     { profile: true, emoji: "👥", label: "Family profiles", sub: "Everyone's picture, birthday and Spark" },
     ...(isParentId(me) ? [] : [{ attr: "data-schoolset", emoji: "🏫", label: "My school", sub: "School, year, worksheets a day" }]), PRIVACY_TILE, TOUR_TILE].map(tileHtml).join("");
