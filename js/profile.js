@@ -410,6 +410,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("#scr-me button");
   if (!b) return;
   const ds = b.dataset;
+  // ⬅️ v301 (Broo2a): Back on a Me small page (a settings tile) goes back to the Me page, not to the page before Me
+  if ("navback" in ds && meEdit) { e.stopImmediatePropagation(); return mpGo(meEdit === "menu" ? false : meBackTo, false); }
   if (ds.mewho) { meWho = ds.mewho; meEdit = false; return render(); }
   if ("menotyou" in ds) return askWhichParent(true);   // 👨‍👩‍👧 the family's main login: pick yourself again (this device only)
   // ⚙️ My settings (data-meedit = "") · ✏️ the Birthday card's Edit / ❤️ + Add: straight to that small page (Back = the Me page)
