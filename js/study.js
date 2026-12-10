@@ -2594,10 +2594,10 @@ function wsViewNode(w, id, s, isDad) {
     wsLevelNode(w),
     wsSheetNode(w, show)];
   return parentFirst
-    ? h("div", null, wsNotesTopNode(w), h("div", { class: "ws-asktop" }, wsAskedNode(w, w.check)),
+    ? h("div", null, h("div", { class: "ws-asktop" }, wsAskedNode(w, w.check)),
         w.check.questions.length ? h("div", { class: "ws-misttop" }, mistakesNode(w, w.check)) : null,
-        checkCard, h("div", { class: "ws-papertop" }, paper), sessionBarNode(w, id), aiLinksNode(w))
-    : h("div", null, done ? wsNotesTopNode(w) : null, paper, checkCard, sessionBarNode(w, id), aiLinksNode(w));
+        checkCard, h("div", { class: "ws-papertop" }, paper), wsNotesTopNode(w), sessionBarNode(w, id), aiLinksNode(w))
+    : h("div", null, paper, done ? wsNotesTopNode(w) : null, checkCard, sessionBarNode(w, id), aiLinksNode(w));
 }
 // 📚 A study session's worksheet while the session lasts: 🙋 I'm done, then ➕ More questions (the minutes left, nothing repeated)
 function sessionBarNode(w, id) {
@@ -2727,7 +2727,7 @@ function wsAskedNode(w, c) {
 }
 // 🎨 v281 a note card: colour, a picture on the left, the text
 const wr9Note = (tone, ic, text) => h("div", { class: "ai-note wr9-note wr9-" + tone }, h("span", { class: "wr9-ic", "aria-hidden": "true" }, ic), h("p", null, text));
-// 📝 v301 (Broo2a): after checking, the notes come FIRST on the page, above the worksheet (each note its own colour card)
+// 📝 v301 (Broo2a): after checking, the notes come right UNDER the worksheet paper (each note its own colour card)
 function wsNotesTopNode(w) {
   const c = w.check;
   if (!c) return null;
@@ -2746,7 +2746,7 @@ function resultNode(w) {
   return h("div", { class: "ws-res3" },
     wsResTopNode(w, c, pct),
     // (🎨 v281 Broo2a's design: each note its own colour card with a picture on the left)
-    // (🎨 v301 Broo2a: the notes — Well done / Strong / Practise / Coach tip — moved to the TOP of the page, above the worksheet: wsNotesTopNode)
+    // (🎨 v301 Broo2a: the notes — Well done / Strong / Practise / Coach tip — moved to right under the worksheet paper: wsNotesTopNode)
     levelUpNode(w, pct),
     spellingNode(c),
     // (v274 Broo2a: no ✓ / ✕ question list for parents: "See all answers" has every question with its buttons;
