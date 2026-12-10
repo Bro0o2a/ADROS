@@ -6659,3 +6659,12 @@ body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-
 .k-days .k-dbtn small { font-size: 15px !important; }
 /* 🔑 v295 (Broo2a bug 15): a kid's sign-in code always shows on their row in 👨‍👩‍👧 Family */
 .fam3-t .fam3-code { display: block; font-weight: 800; letter-spacing: .08em; color: #8a4a1c; }
+/* ➖➕ v295 (Broo2a bug 25): Max activities = − 2 + counter */
+.mt-step { display: inline-flex; align-items: center; gap: 10px; }
+.mt-step button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 24px; font-weight: 900; line-height: 1; }
+.mt-step input#maxTogether { width: 44px !important; min-width: 0; text-align: center; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 22px; font-weight: 900; padding: 0; pointer-events: none; -moz-appearance: textfield; }
+.mt-step input#maxTogether::-webkit-outer-spin-button, .mt-step input#maxTogether::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* 💾 v295 (Broo2a bug 22): room under the last card, so it can scroll up above the Save bar (Our Community, Kids' habits) */
+.screen:has(.savebar.dirty) { padding-bottom: 140px; }
+html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
+.set3-grp .set3.open:last-child { margin-bottom: 24px; }

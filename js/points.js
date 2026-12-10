@@ -547,7 +547,7 @@ const mustOffDay = ymd => isRestDay(ymd);
 function mustMissed(id) {
   const today = todayYmd(), missed = [];
   let due = 0, done = 0;
-  data.habits.filter(h => h.must && !h.gone && !h.off.includes(id)).forEach(h => {
+  data.habits.filter(h => h.must && habitLive(h) && !h.off.includes(id)).forEach(h => {
     for (let d = h.must > data.points.week ? h.must : data.points.week; d < today && d < weekEnd(); d = addDaysYmd(d, 1)) {
       if (mustOffDay(d)) continue;   // (🏖️ a day off: must-dos don't count)
       const v = data.habitMarks[habitKey(d, h.id, id)];
@@ -576,7 +576,7 @@ function mustMissed(id) {
 // (🕌 3 of 5 prayers = 0.6, 💧 4 of 6 drops ≈ 0.67, one tick = 1). Today's only once they're (partly) ticked. → { planned, done }
 function habitsTally(id) {
   const today = todayYmd(), out = { planned: 0, done: 0 };
-  data.habits.filter(h => !h.gone && !h.off.includes(id)).forEach(h => {
+  data.habits.filter(h => habitLive(h) && !h.off.includes(id)).forEach(h => {
     for (let d = data.points.week; d <= today && d < weekEnd(); d = addDaysYmd(d, 1)) {
       const v = data.habitMarks[habitKey(d, h.id, id)];
       const part = h.kind === "prayers" ? (Array.isArray(v) ? v.filter(Boolean).length : 0) / PRAYERS.length

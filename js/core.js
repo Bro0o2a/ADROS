@@ -275,7 +275,13 @@ function schoolFieldsHtml(p, u) {
     <div class="row"><div><label class="small" for="${p}Curr">📚 Curriculum</label><select id="${p}Curr" data-currpick="${p}"><option value="">—</option>
         ${CURRICULA.map(([c]) => `<option ${u.curriculum === c ? "selected" : ""}>${c}</option>`).join("")}<option value="Other" ${other ? "selected" : ""}>Other (type it)</option></select>
         <input type="text" id="${p}CurrOther" maxlength="40" value="${other ? safe(u.curriculum) : ""}" placeholder="Type the curriculum" data-yearpick="${p}" ${other ? "" : "hidden"}></div>
-      <div><label class="small" for="${p}Year">🎓 Year / Grade</label><select id="${p}Year" data-yearpick="${p}">${yearOptionsHtml(known ? u.curriculum : "", u.year)}</select></div></div></div>`;
+      <div><label class="small" for="${p}Year" id="${p}YearL">🎓 ${yearLabel(known ? u.curriculum : "")}</label><select id="${p}Year" data-yearpick="${p}">${yearOptionsHtml(known ? u.curriculum : "", u.year)}</select></div></div></div>`;
+}
+// 🎓 v295 (Broo2a bug 19): the year box's name = the curriculum's own word (Year 6 → "Year", Grade 3 → "Grade", Stage, Class)
+function yearLabel(curriculum) {
+  if (!curriculum) return "Year / Grade";
+  const m = yearsOf(curriculum).map(y => /^(Year|Stage|Grade|Class) \d/.exec(y)).find(Boolean);
+  return m ? m[1] : "Year";
 }
 function yearOptionsHtml(curriculum, year) {
   const list = yearsOf(curriculum);
@@ -327,6 +333,7 @@ function onCurrPick(p) {
   $(p + "CurrOther").hidden = !other;
   const list = yearsOf(other ? "" : c);
   year.innerHTML = yearOptionsHtml(other ? "" : c, list.includes(year.value) ? year.value : "");
+  const yl = $(p + "YearL"); if (yl) yl.textContent = (yl.textContent.startsWith("🎓") ? "🎓 " : "") + yearLabel(other ? "" : c);
   onYearPick(p);
 }
 function onYearPick(p) {

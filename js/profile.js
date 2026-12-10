@@ -153,7 +153,7 @@ function drawMeSettings(u) {
     if (!meSchoolKid || !kids.some(x => x.id === meSchoolKid)) { meSchoolKid = !isParentId(u.id) ? u.id : (kids[0] || {}).id; meSubAdds = []; }
     const k = userById(meSchoolKid), s = schoolFor(k.id);
     // (v279 Broo2a's design: plain labels, "Choose" in the empty lists, subject tiles with their clay picture)
-    const fields = schoolFieldsHtml("ms", k).replace(/>🏫 School</, ">School<").replace(/>📚 Curriculum</, ">Curriculum<").replace(/>🎓 Year \/ Grade</, ">Year / Grade<")
+    const fields = schoolFieldsHtml("ms", k).replace(/>🏫 School</, ">School<").replace(/>📚 Curriculum</, ">Curriculum<").replace(/>🎓 ([^<]+)</, ">$1<")
       .replace(/<option value="">—<\/option>/g, `<option value="">Choose</option>`);
     const tileOf = (id, name, on) => `<label class="mp9-subj"><img src="icons/3d/${subjectIcon3d(name)}.png" alt="" aria-hidden="true"><span>${safe(name)}</span><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="Show ${safe(name)}"></label>`;
     html = `${head("school", "School and subjects", isParentId(u.id) ? "Set up for one of your kids" : `For ${safe(k.name)}`)}${bub("Pick the school and the subjects!")}
@@ -535,7 +535,7 @@ function updateEncLines() {
   setupEncLines();
   let hidden = false;
   try { hidden = localStorage.getItem(ENC_HIDE) === todayYmd(); } catch (e) {}
-  const list = !hidden && exists(me) && !["start", "setup"].includes(screen) && $("loginScreen").hidden ? encMessages() : [];
+  const list = !hidden && exists(me) && !["start", "setup", "settings", "family"].includes(screen) && $("loginScreen").hidden ? encMessages() : [];   // (⚙️ v295 Broo2a bug 28: not on Settings pages)
   const m = list.length ? list[Math.floor(encPick * list.length) % list.length] : null;
   document.querySelectorAll(".enc-line").forEach(el => {
     el.hidden = !m;

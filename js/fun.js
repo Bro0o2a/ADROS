@@ -4,7 +4,9 @@
 let habitDay = -1;   // (-1 = today) which day of the points week the habits card shows (0 = its first day … today; set when a screen opens). No future days.
 
 // The habits that are on for this person (kids only; Bro2a can turn them off per kid in Settings)
-function habitsFor(user) { return isParentId(user) || !exists(user) ? [] : data.habits.filter(h => !h.gone && !h.off.includes(user)); }
+// 🕌 v295 (Broo2a bug 21): the family's ⚙️ Prayer times switch is the boss: off = no 🕌 prayers habit for the kids either
+const habitLive = h => !h.gone && !(h.kind === "prayers" && !feat("prayer"));
+function habitsFor(user) { return isParentId(user) || !exists(user) ? [] : data.habits.filter(h => habitLive(h) && !h.off.includes(user)); }
 const habitKey = (date, habitId, user) => `${date}|${habitId}|${user}`;
 // Is the habit fully done? (all 5 prayers, all 6 drops)
 function habitDone(h, v) {

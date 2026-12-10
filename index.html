@@ -311,7 +311,8 @@
         <h2>🧠 Planning</h2>
         <div class="setting" style="margin-top:10px">
           <label for="maxTogether">Max activities at the same time <small>(for one person)</small></label>
-          <input type="number" id="maxTogether" min="1" max="5" value="2">
+          <!-- ➖➕ v295 (Broo2a bug 25): a clear counter (the number box looked like a button) -->
+          <div class="mt-step"><button type="button" data-mtstep="-1" aria-label="One less">−</button><input type="number" id="maxTogether" min="1" max="5" value="2" readonly><button type="button" data-mtstep="1" aria-label="One more">+</button></div>
         </div>
         <p class="hint pl9-note" style="margin:8px 0 0"><span class="pl9-i" aria-hidden="true">i</span><span>One person is only in two activities at once if you allowed them together.
           Different people can always do different things at the same time.</span></p>

@@ -471,7 +471,7 @@ function calSetupSummary() {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-calsetopen], [data-addopen], [data-rtopen]"); if (!b || !isParentId(me)) return;
-  if ("rtopen" in b.dataset) { setOpen.add("rtSetCard"); setSec = "calendar"; go("settings"); settingsMenu(); return setTimeout(() => { const c = $("rtSetCard"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }   // (🧺 v267 Routines live in ⚙️ Settings)
+  if ("rtopen" in b.dataset) { setOpen.clear(); setOpen.add("rtSetCard"); setSec = "calendar"; go("settings"); settingsMenu(); return setTimeout(() => { const c = $("rtSetCard"); if (c) c.scrollIntoView({ block: "start" }); }, 50); }   // (🧺 v267 Routines live in ⚙️ Settings)
   if ("calsetopen" in b.dataset) {
     bedDraft = null;
     qePop("⚙️ Calendar settings", "", [["Close", null]]);
@@ -1162,7 +1162,8 @@ function setupSubjectTap(ds) {
   if ("susubdone" in ds) { setupStep = "features"; go("home"); return toast("✅ Your family app is ready!", 2600); }
   const [kid, x] = (ds.susubdel || ds.susubadd || ds.susubnew || "").split("|");
   if (!kid || !userById(kid)) return;
-  if (ds.susubdel) { schoolKid = kid; return deleteSubject(x); }   // (the usual 🗑️: work in it → hidden instead)
+  // ✕ v295 (Broo2a bug 27): Remove = put away (hidden, no "Delete?" pop-up), so ➕ adding it back brings the same icon in the same place
+  if (ds.susubdel) { const sx = schoolFor(kid).subjects[x]; if (!sx) return; sx.hidden = true; writeData(); render(); return toast(`✕ ${sx.name} removed. Tap ➕ to add it back.`, 2600); }
   const name = (ds.susubadd ? x : ($("susub-" + kid) || {}).value || "").trim().slice(0, 30);
   if (!name) return toast("Type a subject first.", 2000);
   ensureFolder(schoolFor(kid), name);
@@ -1184,7 +1185,7 @@ function drawFeatures() {
   if (!isParentDevice()) { card.innerHTML = ""; card.hidden = true; return; }
   card.hidden = false;
   const on = FEATURES.filter(([k]) => feat(k));
-  card.innerHTML = `<h2>⚙️ Features</h2><p class="hint">${on.length} of ${FEATURES.length} on: ${on.map(([, e]) => e).join(" ")}</p>
+  card.innerHTML = `<h2>⚙️ Features</h2><p class="hint">${on.length ? `${on.length} of ${FEATURES.length} on: ${safe(on.map(([, , n]) => n).join(", "))}` : "All features are off."}</p>
     <div class="btnrow"><button class="primary" data-setupopen>✨ Choose the features</button></div>`;
 }
 document.addEventListener("change", e => {

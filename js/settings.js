@@ -48,11 +48,11 @@ const SET_SVG = {
 const SET_GROUPS = [
   ["School", [["@school", "school", "#e1ecfa", "School settings", "School, year, subjects, worksheets"],
     ["@schcal", "c-calendar", "#e1ecfa", "School calendar", () => schoolCalLine()]]],
-  ["Calendar", [["bed-set", "k-calendar", "#fbf0d4", "Week settings", () => data.bedAll && data.bedAll.wd ? `Bedtime ${clock(toMin(data.bedAll.wd), true)} · weekend, rest days, school hours` : "Week, weekend, rest days, bedtimes, school hours"],
+  ["Calendar", [["bed-set", "k-calendar", "#fbf0d4", "Week settings", "Week, weekend, rest days, bedtimes, school hours"],   // (📌 v295 Broo2a bug 26: one line that never changes)
     ["dayHours", "svg:sun", "#fdeacc", "My day", "When each day starts and ends"],
     ["rtSetCard", "c-clock", "#e1ecfa", "Routines", "Meals, shower, bedtime routine"],
     ["maxTogether", "svg:list", "#e1ecfa", "Planning", "How many things at once"],
-    ["prMine", "svg:moon", "#e3e0f7", "Prayer times", "City and times"]]],
+    ["prMine", "svg:moon", "#e3e0f7", "Prayer times", () => feat("prayer") ? "City and times" : "Off for the family (Features)"]]],
   ["Events", [["@events", "c-day", "#dff0d6", "Your events", "Add, change or delete: times, days, who"]]],
   ["Family", [["@family", "heart", "#fde3ea", "Family members", () => { const n = data.users.length; return `${n} ${n === 1 ? "person" : "people"} · add a kid, sign-in codes, edit, remove`; }],
     ["@profiles", "c-heart", "#fde3ea", "Family profiles", "Each one's info, Spark, wishes, week"],
@@ -129,8 +129,10 @@ function settingsMenu() {
 }
 document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-delacct]")) return openDeleteAccount(); });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-setrow]"); if (!b) return;
-  const k = b.dataset.setrow; if (setOpen.has(k)) setOpen.delete(k); else setOpen.add(k);
-  const card = b.closest(".set3"); if (card) card.classList.toggle("open", setOpen.has(k)); });
+  // 📂 v295 (Broo2a bug 24): one section open at a time (opening one closes the others)
+  const k = b.dataset.setrow, was = setOpen.has(k); setOpen.clear(); if (!was) setOpen.add(k);
+  document.querySelectorAll("#scr-settings .set3.open").forEach(c => c.classList.toggle("open", setOpen.has(c.dataset.setkey)));
+  const card = b.closest(".set3"); if (card) { card.classList.toggle("open", setOpen.has(k)); if (!was) requestAnimationFrame(() => card.scrollIntoView({ block: "nearest", behavior: "smooth" })); } });
 
 // ---------- My day ----------
 // Puts the saved "My day" hours into the boxes: "Day starts at" / "Day ends at" for each day, Monday … Sunday.
@@ -213,7 +215,10 @@ $("freeWho").addEventListener("click", e => {
   freeWho = b.dataset.freewho;
   drawFreeTime();
 });
-// The "Max activities at the same time" setting
+// The "Max activities at the same time" setting (➖➕ v295: the − / + buttons, 1 to 5)
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-mtstep]"); if (!b) return;
+  const box = $("maxTogether"), n = Math.min(5, Math.max(1, Number(box.value) + Number(b.dataset.mtstep)));
+  if (n !== Number(box.value)) { box.value = n; box.dispatchEvent(new Event("change")); } });
 $("maxTogether").addEventListener("change", () => {
   const n = Math.round(Number($("maxTogether").value));
   if (n >= 1 && n <= 5) data.maxTogether = n;   // only accept 1 to 5
@@ -420,7 +425,15 @@ document.addEventListener("click", e => {
 // On / Off and the reminder are each person's own choice: kept right away (on all their devices).
 // The place is Bro2a's (a draft until 💾 Save, like the rest of Settings).
 function fillPrayer() {
-  const p = data.prayer, u = userById(me), on = u.showPrayer === true;
+  const p = data.prayer, u = userById(me);
+  // 🕌 v295 (Broo2a bug 21): the family switch (⚙️ Features) is the boss: off = this row only says so
+  const fam = feat("prayer"), on = fam && u.showPrayer === true;
+  $("prMine").hidden = $("prRemind").closest("label").hidden = !fam;
+  const note = $("prMine").parentNode.querySelector(".pr9-note"); if (note) note.hidden = !fam;
+  let offNote = $("prFamOff");
+  if (!offNote) { $("prMine").insertAdjacentHTML("beforebegin", `<p class="hint pr9-off" id="prFamOff"></p>`); offNote = $("prFamOff"); }
+  offNote.hidden = fam;
+  offNote.innerHTML = fam ? "" : `🔕 Off for the family. ${isParentDevice() ? `Turn it on in <button class="linkbtn" data-setupopen>✨ Features</button>.` : `A parent can turn it on.`}`;
   $("prMine").innerHTML = `<button type="button" class="${on ? "on" : ""}" data-prmine="on" aria-pressed="${on}">🕌 On</button>
     <button type="button" class="${on ? "" : "on"}" data-prmine="off" aria-pressed="${!on}">Off</button>`;
   $("prRemind").checked = on && u.prayerRemind !== false;
@@ -539,7 +552,7 @@ function drawHabitList() {
   const kids = data.users.filter(u => !isParentId(u.id)), list = data.habits.filter(h => !h.gone);
   $("hbList").innerHTML = list.length ? list.map((h, i) => `
     <li class="${h.id === editingHabit ? "editing" : ""}"><span class="uemoji">${safe(h.emoji)}</span>
-      <span class="what">${safe(h.name)}<small>${h.kind === "prayers" ? `5 ticks: ${PRAYERS.join(", ")}` : h.kind === "water" ? `${WATER_DROPS} drops a day` : `1 tick a day · +${h.points || 1}`}${h.must ? ` · <b style="color:#b45309">⭐ Must-do</b>` : ""}</small>
+      <span class="what">${safe(h.name)}<small>${h.kind === "prayers" ? `5 ticks: ${PRAYERS.join(", ")}${feat("prayer") ? "" : " · 🔕 hidden: Prayer times is off in Features"}` : h.kind === "water" ? `${WATER_DROPS} drops a day` : `1 tick a day · +${h.points || 1}`}${h.must ? ` · <b style="color:#b45309">⭐ Must-do</b>` : ""}</small>
         <span class="hb-kids">${kids.map(k => { const c = colorsOf(k), on = !h.off.includes(k.id);
           return `<button class="chip ${on ? "on" : "off"}" data-hbkid="${safe(h.id)}|${safe(k.id)}" style="--soft:${c.soft};--ink:${c.ink}"
             aria-pressed="${on}" title="${on ? "On" : "Off"} for ${safe(k.name)}"><span class="e">${safe(k.emoji)}</span>${safe(k.name)}</button>`; }).join("")}</span></span>

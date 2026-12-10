@@ -428,7 +428,7 @@ function schoolBasicsHtml(kid, canEdit) {
       : `<span aria-label="Level 5 of 10">★★☆ 5/10</span><small>🌱 starting level: no results yet</small>`}</b></li>`;
   }).join("");
   return `<div class="card me-card sc-basics"><h2>🏫 School</h2><ul class="me-list">
-      ${row("🏫 School", schoolNameOf(kid))}${row("📚 Curriculum", u.curriculum)}${row("🎓 Year / Grade", gradeOf(kid))}
+      ${row("🏫 School", schoolNameOf(kid))}${row("📚 Curriculum", u.curriculum)}${row(`🎓 ${yearLabel(u.curriculum)}`, gradeOf(kid))}
       ${row("📄 Syllabus", syl ? syl.name : "")}</ul>
     ${subjects ? `<h3 class="ph-group">📚 Subjects and levels</h3><ul class="me-list">${subjects}</ul>` : ""}
     ${canEdit ? `<div class="btnrow"><button class="pill" data-schoolset="${safe(kid)}">✏️ Edit school info</button></div>`
