@@ -1891,9 +1891,9 @@
   .ws-q { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; padding: 12px 0; border-top: 1.5px dashed #cfcfcf; break-inside: avoid; page-break-inside: avoid; }
   .ws-num { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--accent-soft); color: var(--accent); }
   .ws-prompt { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .ws-wbox { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 10px 0 6px; padding: 10px 14px; border: 1.5px solid #bbb; border-radius: 12px; white-space: normal; }
+  .ws-wbox { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 24px; margin: 10px 0 6px; padding: 10px 14px; border: 1.5px solid #bbb; border-radius: 12px; white-space: normal; }
   .ws-wword { white-space: nowrap; }
-  .ws-wword::before { content: "●"; font-size: 1.15em; margin-right: 8px; }
+  .ws-wword::before { content: "●"; font-size: .6em; vertical-align: .2em; margin-right: 8px; }
   .ws-wline { margin-top: 14px; }
   .ws-opts { list-style: none; padding: 0; margin: 8px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 6px 18px; }
   .ws-opt { display: flex; gap: 8px; align-items: flex-start; overflow-wrap: anywhere; }
