@@ -6689,3 +6689,24 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 /* 🧒 v295 (Broo2a bug 53): characters in the Print pop-up */
 #printWho .face img.pr-char { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; display: block; }
 .ss9-box[hidden] { display: none !important; }   /* (v295: a switched-off feature hides its setting) */
+/* 🎨 v298 (Broo2a): kid's My Stars page as colourful as the parent's Points cards (the kid's own colour + a pastel per day) */
+.ms-col .ms-buddy { background: var(--soft) !important; }
+.ms-col .ms-buddy b { color: var(--ink) !important; }
+.ms-col .ms-today { background: var(--soft); box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 35%, transparent); }
+.ms-col .ms-today h3, .ms-col .ms-today p { color: var(--ink); }
+.ms-col .ms-ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #fff 0); }
+.ms-col .ms-week { background: linear-gradient(180deg, #fff7e8, #fdeff6); }
+.ms-col .ms-wh span { background: var(--soft); color: var(--ink); }
+.ms-col .ms-bar:nth-child(1) i { background: #ffc9c2; } .ms-col .ms-bar:nth-child(2) i { background: #ffd9a8; }
+.ms-col .ms-bar:nth-child(3) i { background: #fff0a6; } .ms-col .ms-bar:nth-child(4) i { background: #c9efc4; }
+.ms-col .ms-bar:nth-child(5) i { background: #bfe3fb; } .ms-col .ms-bar:nth-child(6) i { background: #d9ccfa; }
+.ms-col .ms-bar:nth-child(7) i { background: #fbcbe6; }
+.ms-col .ms-bar i { box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+.ms-col .ms-bar.now i { background: linear-gradient(180deg, #ffd66b, #f2a93b) !important; box-shadow: 0 3px 0 #d98a1e; }
+.ms-col .ms-score { background: #e3f6df; box-shadow: 0 4px 0 #b9e0b1; }
+.ms-col .ms-score span { color: #2f5a2a; } .ms-col .ms-score small { color: #557a4f; }
+.ms-col .ms-shine { background: linear-gradient(135deg, #fff1b8, #ffd8a8); box-shadow: 0 4px 0 #f0c070; }
+.ms-col .ms-hab:nth-child(6n+1) { background: #ffe9e4; } .ms-col .ms-hab:nth-child(6n+2) { background: #fff1d9; }
+.ms-col .ms-hab:nth-child(6n+3) { background: #fff9d6; } .ms-col .ms-hab:nth-child(6n+4) { background: #e8f6e4; }
+.ms-col .ms-hab:nth-child(6n+5) { background: #e4f1fc; } .ms-col .ms-hab:nth-child(6n) { background: #f0eafc; }
+.ms-col .ms-hab .ms-tick:not(.on) { background: #fff; }

@@ -1120,7 +1120,8 @@ function myStarsHtml(id) {
   const starTxt = star.length ? `${star.map(k => safe(userById(k).name)).join(" & ")} ${star.length > 1 ? "are" : "is"} the Shining Star!`
     : lead && fi[lead.id].fair > 0 ? `Leading now: ${safe(lead.name)} · 🎯 Score ${fi[lead.id].fair}` : "Who will it be this week?";
   const starPic = charPic(star.length ? userById(star[0]) : lead || u, "confetti") || charPic(u, "jump");
-  return `<div class="ms3"><div class="ms-title"><h2>My Stars</h2><small>${safe(u.name)} · points and habits</small></div>
+  const mc = colorsOf(u);   // 🎨 v298 (Broo2a): the kid page in the kid's own colour, as colourful as the parent's cards
+  return `<div class="ms3 ms-col" style="--soft:${mc.soft};--ink:${mc.ink};--c:${mc.color}"><div class="ms-title"><h2>My Stars</h2><small>${safe(u.name)} · points and habits</small></div>
     <div class="ms-buddy">${charPic(u, now > best ? "proud" : "happy") ? `<img src="${charPic(u, now > best ? "proud" : "happy")}" alt="">` : `<span class="ms-e">${safe(u.emoji)}</span>`}
       <p><b>${head}</b><small>Beat yourself, not anyone else</small></p></div>
     <div class="ms-today"><div class="ms-ring" style="--p:${pct}"><b>${now}<small>of ${goal}</small></b></div>
@@ -1141,7 +1142,8 @@ function myHabitsHtml(id) {
     return `<div class="ms-hab${full ? " on" : ""}"><span class="ms-hico ${habitClay(h) ? "ms-clay" : ""}">${habitClay(h) ? ico3d(habitClay(h)) : safe(h.emoji)}</span><span class="ms-htxt"><b>${safe(h.name)}</b><small>${full ? "Done today" : multi ? `${n} of ${of} today` : "Not yet"}</small></span>
       ${multi ? `<span class="ms-tick${full ? " on" : ""}" aria-hidden="true">${full ? "✓" : ""}</span>`
         : `<button class="ms-tick${full ? " on" : ""}" data-hb="${safe(id)}|${safe(h.id)}|0" aria-pressed="${full}" aria-label="${safe(h.name)}">${full ? "✓" : ""}</button>`}</div>`; }).join("");
-  return habits ? `<div class="ms3 ms-habbox"><h3 class="ms-h">Today's habits</h3><div class="ms-habs">${habits}</div></div>` : "";
+  const hc = colorsOf(userById(id));
+  return habits ? `<div class="ms3 ms-habbox ms-col" style="--soft:${hc.soft};--ink:${hc.ink};--c:${hc.color}"><h3 class="ms-h">Today's habits</h3><div class="ms-habs">${habits}</div></div>` : "";
 }
 
 // ("🎉 Jawad beat Bro2a this week!" was removed: parents aren't scored any more)
