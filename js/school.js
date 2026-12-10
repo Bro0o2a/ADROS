@@ -428,7 +428,7 @@ function schoolBasicsHtml(kid, canEdit) {
       : `<span aria-label="Level 5 of 10">★★☆ 5/10</span><small>🌱 starting level: no results yet</small>`}</b></li>`;
   }).join("");
   return `<div class="card me-card sc-basics"><h2>🏫 School</h2><ul class="me-list">
-      ${row("🏫 School", schoolNameOf(kid))}${row("📚 Curriculum", u.curriculum)}${row("🎓 Year / Grade", gradeOf(kid))}
+      ${row("🏫 School", schoolNameOf(kid))}${row("📚 Curriculum", u.curriculum)}${row(`🎓 ${yearLabel(u.curriculum)}`, gradeOf(kid))}
       ${row("📄 Syllabus", syl ? syl.name : "")}</ul>
     ${subjects ? `<h3 class="ph-group">📚 Subjects and levels</h3><ul class="me-list">${subjects}</ul>` : ""}
     ${canEdit ? `<div class="btnrow"><button class="pill" data-schoolset="${safe(kid)}">✏️ Edit school info</button></div>`
@@ -719,8 +719,8 @@ function subjectFormHtml(x) {
     ${sugg.length ? `<div class="ph-chips sc-sugg">${sugg.map(([e, n]) => `<button type="button" class="ph-chip" data-scsugg="${safe(e)}|${safe(n)}"><span class="e">${e}</span><span>${safe(n)}</span></button>`).join("")}</div>` : ""}
     <div class="row"><div style="flex:0 0 84px"><label class="small" for="scsEmoji">Emoji</label><input type="text" id="scsEmoji" maxlength="8" value="${safe(x.emoji || "")}" placeholder="📘"></div>
       <div><label class="small" for="scsName">Subject</label><input type="text" id="scsName" maxlength="30" value="${safe(x.name || "")}" placeholder="History"></div></div>
-    <label class="small">Color</label>
-    <div class="swatches">${Object.entries(PALETTE).map(([key, c]) => `<label title="${key}"><input type="radio" name="scsColor" value="${key}" ${(x.color || "blue") === key ? "checked" : ""}>
+    <label class="small">Colour</label>
+    <div class="swatches">${Object.entries(PALETTE).map(([key, c]) => `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="scsColor" value="${key}" ${(x.color || "blue") === key ? "checked" : ""}>
       <span style="background:${c.color}"></span></label>`).join("")}</div>
     ${subjectLevelPickHtml(x.id ? s.profile.subjects[x.id] || {} : {}, !x.id)}
     ${scButtons("subject", !!schoolEditId)}</div>`;
@@ -1662,7 +1662,7 @@ function sameEventTitle(a, b) {
 function eventHtml(e, who) {
   const kids = [...new Set((e.copies || [[e.kid]]).map(([k]) => k))].map(userById), when = e.time ? clock(toMin(e.time), true) : "All day";
   return `<button class="k-event" data-kevent="${safe(e.kid)}|${safe(e.id)}" title="${safe(`📌 ${e.title} · ${when} (${kids.map(u => u.name).join(", ")})`)}">
-    📌 ${who === e.kid ? "" : safe(kids.map(u => u.emoji).join("")) + " "}${e.time ? `<b>${clock(toMin(e.time))}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
+    📌 ${who === e.kid ? "" : safe(kids.map(u => u.emoji).join("")) + " "}${e.time ? `<b>${clock(toMin(e.time), true)}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
 }
 // 🔔 v274 SCHOOL REMINDERS (from an upload): shown on the kid's home and in the parents' Needs you; ✓ Done removes it.
 // They go by themselves the day after their date, or 7 days after they came (no date).
@@ -1761,7 +1761,7 @@ function pactCardHtml(a, d, opts) {
   return `<div class="k-block k-pact ${pactFaded(a, opts) ? "faded" : ""}" data-kblock="${n}" role="button" tabindex="0" style="${pactStyle(a)}"
       title="${safe(title)} · ${clock(toMin(a.from), true)}–${clock(toMin(a.to), true)} (${safe(userById(a.by).name)})">
     ${pactTag(a)}<span class="who"><span class="t-full">${safe(title)}</span><span class="t-short">${safe(title)}</span></span>
-    <span class="k-sub"><span class="when">${clock(toMin(a.from))} - ${clock(toMin(a.to))}</span></span>${check ? `<div class="k-checks">${check}</div>` : ""}</div>`;
+    <span class="k-sub"><span class="when">${clockSpan(toMin(a.from), endMin(a.from, a.to))}</span></span>${check ? `<div class="k-checks">${check}</div>` : ""}</div>`;
 }
 // All day: a small chip under the day name (its ✅ tick next to it)
 function pactDayHtml(a, d, opts) {

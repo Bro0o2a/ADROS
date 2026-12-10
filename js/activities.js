@@ -169,7 +169,7 @@ function addWhoListHtml(id) {
   const has = f => peopleOf(f).includes(id), u = userById(id);
   const fixed = data.fixed.filter(has).sort((a, b) => (Math.min(...a.days) - Math.min(...b.days)) || toMin(a.start) - toMin(b.start));
   const flex = data.flexible.filter(has).sort((a, b) => a.name.localeCompare(b.name));
-  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 fixed · ${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(endMin(f.start, f.end))}`)),
+  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 ${fixedWhenText(f)}`)),
                 ...flex.map(f => addRowHtml(f, "flex", false, `🔄 flexible · ${f.duration} min × ${f.times} a week${f.onDays ? ` · 📅 ${daysText(f.onDays)}` : ""}${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`))];
   return `<div class="card add-who-list"><h3>${faceHtml(u)} ${safe(u.name)}: ${rows.length} ${rows.length === 1 ? "activity" : "activities"}</h3>
     <ul class="list add-list">${rows.join("") || `<li class="empty">Nothing here yet.</li>`}</ul></div>`;
@@ -187,7 +187,7 @@ const qaPresets = () => allActTypes().map(([key, , w]) => [w.replace(/\s*\(onlin
 let qa = null;
 function qaFresh() {
   // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
-  return { t: -1, name: "", who: newFormWho(), days: [], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "",
+  return { t: -1, name: "", who: newFormWho(), days: [], ...nextHourSlot(), mode: "fx", dur: 45, times: 3, err: "",
            kind: "", subs: [], how: "sole", helper: "", repeat: false, dates: [], when: "week", month: 0, allDay: false };   // (📅 when: week | dates | every)   // (🧭 v267 wizard: kind study|act, subjects, alone/with a parent, ↻ every week)
 }
 // 🧭 v267 (Broo2a): ONE "Add your Event" wizard. 1 Plan (📌 Fixed time / ✨ ADROS picks the time) · 2 Type (📚 Study / 🎯 Activity or
@@ -304,7 +304,19 @@ function qaFill() {
   else { $("flDur").value = qa.dur; $("flTimes").value = wz ? Math.min(7, Math.max(1, qa.repeat ? qa.days.length : qa.dates.length)) : qa.times; flDaysSet(qa.days); }
   return name;
 }
-function qaSave(win) {
+// 🌙 v295 (Broo2a bugs 52 + 58): a soft reminder (never a block) when something starts before the day starts,
+// or (bedToo) ends after a kid's bedtime. days = weekdays (0 = Monday). → the sentence, or "" when all is fine.
+function timeWarnText(name, start, end, days, who, bedToo) {
+  const early = days.map(d => dayWindow(d)[0]).find(ws => start < ws);
+  if (early != null) return `“${name}” starts before the day starts (${clock(early, true)}).`;
+  if (!bedToo) return "";
+  for (const id of who.filter(x => exists(x) && !isParentId(x))) for (const d of days) {
+    const bed = bedUsual(id, d);
+    if (bed != null && end > bed) return `“${name}” ends after ${userById(id).name}'s bedtime (${clock(bed, true)}).`;
+  }
+  return "";
+}
+function qaSave(win, sure) {
   qaRead();
   const p = qa.mode;
   if (!qa.kind) { qa.err = "Pick the event type: Study or Activity."; return drawQuick(); }
@@ -312,6 +324,11 @@ function qaSave(win) {
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
   if (!(qa.repeat ? qa.days : qa.dates).length) { qa.err = "Pick at least one day."; return drawQuick(); }
   if (qa.kind === "study" && qa.how === "assisted" && !qa.helper && data.users.some(u => isParentId(u.id) && !qa.who.includes(u.id))) { qa.err = "🤝 With assistance: tap who helps."; return drawQuick(); }
+  if (!sure && p === "fx" && !qa.allDay && qa.from && qa.to && isParentId(me)) {   // (🌙 v295: before the day / after bedtime → ask)
+    const days = qa.repeat ? qa.days : [...new Set(qa.dates.map(weekdayOf))];
+    const warn = timeWarnText(qaFill() || "This event", toMin(qa.from), endMin(qa.from, qa.to), days, qa.who, true);
+    if (warn) return qePop("🌙 Just checking", `${safe(warn)} Save anyway?`, [["💾 Save anyway", () => qaSave(win, true), "primary"], ["⏰ Change time", null]]);
+  }
   if (win) fxWinPending = true;
   $(p + "Err").textContent = "";
   const qaWeek0 = !qa.repeat || (qa.allDay && p === "fx") ? { ...(qa.repeat ? {} : { dates: [...qa.dates].sort() }), ...(qa.allDay && p === "fx" ? { allDay: true } : {}) } : null; qaWeek = qaWeek0;
@@ -328,7 +345,7 @@ function qaSave(win) {
   const keep = { mode: qa.mode, who: qa.who, kind: qa.edit ? "" : qa.kind, repeat: qa.edit ? false : qa.repeat, when: qa.edit ? "week" : qa.when }; qa = Object.assign(qaFresh(), keep); drawQuick();
   // 💾 v256 (Broo2a): "Save activity" really saves (it was only a draft, with a 2nd 💾 Save at the top). A kid's ask is
   // already sent (askParent); a free time's "Add here" saves in slotSave (calendar.js).
-  if (isParentId(me) && saveChanges()) toast("✅ Saved", 2500, "#16a34a");   // (🧭 v267 an "Add here" too)
+  if (isParentId(me)) saveChanges();   // (🧭 v267 an "Add here" too) (💾 v295: the "Saved! ✓" box says it, no 2nd "✅ Saved" message)
 }
 document.addEventListener("change", e => { if ((e.target.id === "qaRepeat" || e.target.id === "qaAllDay") && qa) { qaRead(); drawQuick(); } });
 function qaRead() {
@@ -586,10 +603,16 @@ function resetFixedForm() {
 }
 $("fxCancel").onclick = resetFixedForm;
 
+// 📌 v295 (Broo2a bug 8): an event's days in the lists: "↻ Mon, Wed · 4pm–5pm" every week; one on dates = only its time
+// (its "📅 only Thu 10" is added by addRowHtml) · "all day"
+function fixedWhenText(f) {
+  const time = f.allDay ? "all day" : showSpan(toMin(f.start), endMin(f.start, f.end));
+  return f.dates && f.dates.length ? time : `↻ ${f.days.map(d => SHORT[d]).join(", ")} · ${time}`;
+}
 function drawFixedList() {
   const mine = listFor(data.fixed);
   $("fxList").innerHTML = mine.length ? mine.map(f => addRowHtml(f, "fixed", f.id === editingFixed,
-      `${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(endMin(f.start, f.end))}`)).join("")
+      fixedWhenText(f))).join("")
     : `<li class="empty">Nothing here yet.</li>`;
   drawPickList("fxOverlapList", editingFixed); // refresh the checklist too (keeps your current ticks)
   if ($("fxCount")) $("fxCount").textContent = `(${mine.length})`;
@@ -749,7 +772,7 @@ function closeRoutineForm() {
 }
 $("rtCancel").onclick = closeRoutineForm;
 
-$("rtAdd").onclick = () => {
+$("rtAdd").onclick = e => {
   if (!isParentId(me)) return;
   const custom = !rtPreset;
   const name = custom ? $("rtName").value.trim().slice(0, 30) : rtPreset.name;
@@ -764,6 +787,11 @@ $("rtAdd").onclick = () => {
   if (toMin(start) + duration > 24 * 60) return $("rtErr").textContent = "It must end before midnight.";
   if (!days.length) return $("rtErr").textContent = "Pick at least one day.";
   if (!users.length) return $("rtErr").textContent = "Tick “Who?” — at least one person.";
+  if (!(e && e.sure)) {   // (🌙 v295 Broo2a bug 52: before the day starts → a reminder, not a block)
+    const warn = timeWarnText(name, toMin(start), toMin(start) + duration, days, users, false);
+    if (warn) return qePop("🌙 Just checking", `${safe(warn)} It won't show on the calendar before then. Save anyway?`,
+      [["💾 Save anyway", () => $("rtAdd").onclick({ sure: true }), "primary"], ["⏰ Change time", null]]);
+  }
   const old = editingRoutine ? data.routines.find(r => r.id === editingRoutine) : null;
   if (old) Object.assign(old, { name, emoji, duration, start, days, users });
   else data.routines.push({ id: newId(), name, emoji, duration, start, days, users, custom });
@@ -777,7 +805,7 @@ function drawRoutineList() {
   $("rtList").innerHTML = list.length ? list.map(r => {
     const s = toMin(r.start);
     return `<li class="${r.id === editingRoutine ? "editing" : ""}"><button class="add-row" data-edit-rt="${r.id}" aria-label="Edit ${safe(r.name)}">
-      <span class="what">${safe(r.emoji)} ${safe(r.name)}<small>${isEveryone(r.users) ? "Everyone" : safe(emojisOf(r.users))} · ${daysText(r.days)} · ${showTime(s)}–${showTime(s + r.duration)}</small></span>
+      <span class="what">${safe(r.emoji)} ${safe(r.name)}<small>${isEveryone(r.users) ? "Everyone" : safe(emojisOf(r.users))} · ${daysText(r.days)} · ${showSpan(s, s + r.duration)}</small></span>
       <span class="add-go" aria-hidden="true">✏️</span></button></li>`;
   }).join("") : `<li class="empty">No routines yet. Tap a button above to add one.</li>`;
   if ($("rtCount")) $("rtCount").textContent = `(${data.routines.length})`;

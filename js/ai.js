@@ -659,7 +659,7 @@ async function loadTopics() {
 }
 function schoolMakeHtml(s) {
   if (!mk) mk = { subject: "", picked: [], typed: [], count: 10 };
-  if (!mk.subject) return `<div class="card mk-card"><h2>1️⃣ Which subject?</h2>
+  if (!mk.subject) return `<div class="card mk-card"><h2>Which subject?</h2>
     <div class="mk-subjects">${subjectList(s).map(f => `<button class="mk-sub" data-mksub="${safe(f.name)}" style="--c:${subjectColors(f).color}"><span class="e">${safe(f.emoji)}</span><b>${safe(f.name)}</b></button>`).join("")}</div>
     <div class="row mk-other"><div><label class="small" for="mkOther">➕ Other subject</label><input type="text" id="mkOther" maxlength="30" placeholder="Science, French…"></div></div>
     <div class="btnrow"><button data-mkother>➕ Use this subject</button></div></div>`;
@@ -671,7 +671,7 @@ function schoolMakeHtml(s) {
     : aiWait === "topics" ? `<p class="sc-empty">🤖 Finding the topics…</p>`
     : `<div class="btnrow"><button class="primary" data-mkload data-aiwait="topics">🤖 Find the topics</button></div>`;
   return `<div class="card mk-card"><div class="sc-head"><h2>${f ? safe(f.emoji) : "📘"} ${safe(mk.subject)}</h2><button class="linkbtn" data-mksub="">Change subject</button></div>
-    <h3 class="ph-group">2️⃣ Pick one or more topics</h3>
+    <h3 class="ph-group">Pick one or more topics</h3>
     <div class="mk-aihead"><b>📚 This year's topics</b>${ai ? `<button class="linkbtn" data-mkload data-aiwait="topics" aria-label="Find the topics again">🔄 Again</button>` : ""}</div>
     ${aiPart}
     ${learned.length ? `<b class="mk-label">📥 Learned already</b><div class="ph-chips">${learned.map(t => chip(t)).join("")}</div>` : ""}

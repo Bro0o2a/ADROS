@@ -125,7 +125,7 @@ function drawMeSettings(u) {
           <input type="file" id="mePhotoFile" accept="image/*" hidden>` : ""}
         <label class="mp9-l">${my} emoji ${faceAvatar(u) ? `<small>(shown when no character is picked)</small>` : ""}</label>
         <div class="emoji-pick me-emojis">${[...new Set([u.emoji, ...EMOJIS])].map(e => `<button type="button" class="${e === u.emoji ? "on" : ""}" data-meemoji="${e}" aria-label="Use ${e}">${e}</button>`).join("")}</div>
-        <label class="mp9-l">${my} colour</label><div class="swatches me-colors">${Object.entries(PALETTE).map(([key, x]) => `<label title="${key}"><input type="radio" name="meColor" value="${key}" ${u.color === key ? "checked" : ""}><span style="background:${x.color}"></span></label>`).join("")}</div>
+        <label class="mp9-l">${my} colour</label><div class="swatches me-colors">${Object.entries(PALETTE).map(([key, x]) => `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="meColor" value="${key}" ${u.color === key ? "checked" : ""}><span style="background:${x.color}"></span></label>`).join("")}</div>
       </div>${btns}`;
   } else if (page === "birthday") {
     html = `${head("balloons", "Birthday", "So we can count down to it")}${bub(mine ? "When is your birthday?" : `When is ${safe(u.name)}'s birthday?`)}
@@ -153,7 +153,7 @@ function drawMeSettings(u) {
     if (!meSchoolKid || !kids.some(x => x.id === meSchoolKid)) { meSchoolKid = !isParentId(u.id) ? u.id : (kids[0] || {}).id; meSubAdds = []; }
     const k = userById(meSchoolKid), s = schoolFor(k.id);
     // (v279 Broo2a's design: plain labels, "Choose" in the empty lists, subject tiles with their clay picture)
-    const fields = schoolFieldsHtml("ms", k).replace(/>🏫 School</, ">School<").replace(/>📚 Curriculum</, ">Curriculum<").replace(/>🎓 Year \/ Grade</, ">Year / Grade<")
+    const fields = schoolFieldsHtml("ms", k).replace(/>🏫 School</, ">School<").replace(/>📚 Curriculum</, ">Curriculum<").replace(/>🎓 ([^<]+)</, ">$1<")
       .replace(/<option value="">—<\/option>/g, `<option value="">Choose</option>`);
     const tileOf = (id, name, on) => `<label class="mp9-subj"><img src="icons/3d/${subjectIcon3d(name)}.png" alt="" aria-hidden="true"><span>${safe(name)}</span><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="Show ${safe(name)}"></label>`;
     html = `${head("school", "School and subjects", isParentId(u.id) ? "Set up for one of your kids" : `For ${safe(k.name)}`)}${bub("Pick the school and the subjects!")}
@@ -301,11 +301,12 @@ function avatarPickHtml(u, tone) {
   const kidIds = ids => ids.map(id => tone === "d" && CHAR_DARK.includes(id) ? id + "d" : id);
   const teens = g => TEENS.filter(c => c[2] === g).map(c => c[0]);
   const groups = [["Girls", kidIds(AVATARS.girls)], ["Boys", kidIds(AVATARS.boys)], ["Teen girls", teens("g")], ["Teen boys", teens("b")], ...(isParentId(u.id) ? [["Parents", AVATARS.parents]] : [])];
-  return `<div class="av-pick" id="avPick"><p class="hint av-hint">Pick the one that looks like you! It shows on every page.</p>
+  // 🧒 v295 (Broo2a bug 31): pictures load straight away (no lazy wait), and with no character yet, none looks picked
+  return `<div class="av-pick" id="avPick"><p class="hint av-hint">${cur ? "Pick the one that looks like you! It shows on every page." : "No character yet. Pick the one that looks like you! It shows on every page."}</p>
     <div class="av-tones" role="group" aria-label="Skin colour"><button type="button" class="pill av-tone ${tone ? "" : "on"}" data-metone=""><i class="av-dot" style="background:#f3c9a6"></i>Lighter</button>
       <button type="button" class="pill av-tone ${tone ? "on" : ""}" data-metone="d"><i class="av-dot" style="background:#b97b52"></i>Darker</button></div>
     ${groups.map(([name, ids]) => `<p class="av-group">${name}</p><div class="av-grid">${ids.map(id =>
-      `<button type="button" class="av-opt ${id === cur ? "on" : ""}" data-meavatar="${id}" aria-label="Use this character"><img src="${avatarSrc(id)}" alt="" loading="lazy"></button>`).join("")}</div>`).join("")}
+      `<button type="button" class="av-opt ${id === cur ? "on" : ""}" data-meavatar="${id}" aria-label="Use this character"><img src="${avatarSrc(id)}" alt="" decoding="async"></button>`).join("")}</div>`).join("")}
     <div class="btnrow"><button type="button" class="pill av-none ${cur ? "" : "on"}" data-meavatar="">😀 No character, use my emoji</button></div></div>`;
 }
 // 🖼️ A parent's picture while editing: null = as saved · "" = use the emoji · a new photo (a small JPEG, see takePhoto)
@@ -535,7 +536,7 @@ function updateEncLines() {
   setupEncLines();
   let hidden = false;
   try { hidden = localStorage.getItem(ENC_HIDE) === todayYmd(); } catch (e) {}
-  const list = !hidden && exists(me) && !["start", "setup"].includes(screen) && $("loginScreen").hidden ? encMessages() : [];
+  const list = !hidden && exists(me) && !["start", "setup", "settings", "family"].includes(screen) && $("loginScreen").hidden ? encMessages() : [];   // (⚙️ v295 Broo2a bug 28: not on Settings pages)
   const m = list.length ? list[Math.floor(encPick * list.length) % list.length] : null;
   document.querySelectorAll(".enc-line").forEach(el => {
     el.hidden = !m;

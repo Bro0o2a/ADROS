@@ -275,7 +275,13 @@ function schoolFieldsHtml(p, u) {
     <div class="row"><div><label class="small" for="${p}Curr">📚 Curriculum</label><select id="${p}Curr" data-currpick="${p}"><option value="">—</option>
         ${CURRICULA.map(([c]) => `<option ${u.curriculum === c ? "selected" : ""}>${c}</option>`).join("")}<option value="Other" ${other ? "selected" : ""}>Other (type it)</option></select>
         <input type="text" id="${p}CurrOther" maxlength="40" value="${other ? safe(u.curriculum) : ""}" placeholder="Type the curriculum" data-yearpick="${p}" ${other ? "" : "hidden"}></div>
-      <div><label class="small" for="${p}Year">🎓 Year / Grade</label><select id="${p}Year" data-yearpick="${p}">${yearOptionsHtml(known ? u.curriculum : "", u.year)}</select></div></div></div>`;
+      <div><label class="small" for="${p}Year" id="${p}YearL">🎓 ${yearLabel(known ? u.curriculum : "")}</label><select id="${p}Year" data-yearpick="${p}">${yearOptionsHtml(known ? u.curriculum : "", u.year)}</select></div></div></div>`;
+}
+// 🎓 v295 (Broo2a bug 19): the year box's name = the curriculum's own word (Year 6 → "Year", Grade 3 → "Grade", Stage, Class)
+function yearLabel(curriculum) {
+  if (!curriculum) return "Year / Grade";
+  const m = yearsOf(curriculum).map(y => /^(Year|Stage|Grade|Class) \d/.exec(y)).find(Boolean);
+  return m ? m[1] : "Year";
 }
 function yearOptionsHtml(curriculum, year) {
   const list = yearsOf(curriculum);
@@ -327,6 +333,7 @@ function onCurrPick(p) {
   $(p + "CurrOther").hidden = !other;
   const list = yearsOf(other ? "" : c);
   year.innerHTML = yearOptionsHtml(other ? "" : c, list.includes(year.value) ? year.value : "");
+  const yl = $(p + "YearL"); if (yl) yl.textContent = (yl.textContent.startsWith("🎓") ? "🎓 " : "") + yearLabel(other ? "" : c);
   onYearPick(p);
 }
 function onYearPick(p) {
@@ -351,6 +358,9 @@ const PALETTE = {
   red:    { color: "#e9776a", soft: "#f9d3cc", ink: "#8b3027" },
   yellow: { color: "#f5bd55", soft: "#fde0b7", ink: "#7a5410" }
 };
+// 🎨 v295 (Broo2a bug 11): the names people see (the keys stay, so nobody's colour changes: "pink" is coral)
+const COLOUR_NAMES = { blue: "Soft blue", green: "Sage", pink: "Coral", orange: "Peach", teal: "Teal", purple: "Lavender", red: "Red", yellow: "Butter" };
+const colourName = key => COLOUR_NAMES[key] || key;
 // The grey for fixed and shared activities
 const GREY = { color: "#a9aebb", soft: "#f2f3f6", ink: "#4b5263" };
 // Routines: the quick-add buttons (emoji, name, minutes, and the time the form starts with)
@@ -393,7 +403,7 @@ function liteHabitsFor(kidId) {
   if (!data.habitsLite || !kidId || isParentId(kidId)) return;
   data.habits.forEach(h => { if (!LITE_HABITS.includes(h.id) && !h.off.includes(kidId)) h.off.push(kidId); });
 }
-const NEW_KID_HABITS = [["h-listen", "👂", "I listened to Mum and Dad"], ["h-duties", "⏰", "I did my duties on time"]];
+const NEW_KID_HABITS = [["h-listen", "👂", "I listened to my parents"], ["h-duties", "⏰", "I did my duties on time"]];
 // ⚙️ Features the family can turn on / off (Settings, parents). Off = all its buttons, cards and points are hidden.
 // A new family: all on except 🧹 Home duties and 🕌 Prayer times (v265 Broo2a: a parent picks it in ✨ Make the app yours).
 const FEATURES = [["coach", "🎒", "School coach"], ["newsletter", "📰", "Newsletter"], ["riddles", "🧩", "Riddles"], ["diary", "📔", "My day"],
@@ -821,7 +831,7 @@ function cleanData(d) {
     .filter(h => h && typeof h.id === "string" && h.id && !h.id.includes("|") && !REMOVED_HABITS.includes(h.id)
                  && typeof h.name === "string" && h.name.trim())
     // v257: the old starter name "Hug Mom and Dad" → "Mum" like the rest of the app (a name a parent typed stays)
-    .map(h => ({ id: h.id, name: h.name.trim() === "Hug Mom and Dad" ? "Hug Mum and Dad" : h.name.trim().slice(0, 40),
+    .map(h => ({ id: h.id, name: h.name.trim() === "Hug Mom and Dad" ? "Hug Mum and Dad" : h.name.trim() === "I listened to Mum and Dad" ? "I listened to my parents" : h.name.trim().slice(0, 40),   // (👂 v295 Broo2a bug 40)
                  emoji: typeof h.emoji === "string" && h.emoji.trim() ? h.emoji.trim().slice(0, 8) : "⭐",
                  kind: h.kind === "prayers" || h.kind === "water" ? h.kind : "single",
                  off: Array.isArray(h.off) ? [...new Set(h.off.map(String))].filter(id => userIds.includes(id)) : [],
@@ -1626,6 +1636,14 @@ function toMin(t) { const [h, m] = t.split(":").map(Number); return h * 60 + m; 
 // 🌙 v289 (Broo2a): a fixed activity's end in minutes. An end time earlier than its start = the NEXT day
 // ("22:00"–"00:30" → 1350, so 10 PM – 12:30 AM). The day is never longer than 12 hours that way (the form checks it).
 function endMin(start, end) { const s = toMin(start), e = toMin(end); return e <= s ? e + 1440 : e; }
+// 🕓 v295 (Broo2a bug 4): a new event's first time = the next round hour for one hour (8:20 PM → 9–10 PM);
+// after 10 PM (or before 6 AM) it stays 4–5 PM, because a new event at midnight is rarely wanted
+function nextHourSlot() {
+  const h = new Date().getHours() + 1, pad = n => String(n).padStart(2, "0") + ":00";
+  return h >= 6 && h <= 22 ? { from: pad(h), to: pad(h + 1) } : { from: "16:00", to: "17:00" };
+}
+// 🌙 v295 (Broo2a bug 3): "10pm–12:30am (next day)" when the end goes past midnight
+function showSpan(s, e) { return `${showTime(s)}–${showTime(e)}${e >= 1440 ? " (next day)" : ""}`; }
 // 990 -> "4:30pm"
 function showTime(min) {
   let h = Math.floor(min / 60) % 24, m = min % 60;

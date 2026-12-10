@@ -24,7 +24,7 @@
      This section only controls colors, sizes and spacing.
      ============================================================ -->
 <!-- THE LOOK (all the CSS) is in css/app.css -->
-<link rel="stylesheet" href="css/app.css?v=294">
+<link rel="stylesheet" href="css/app.css?v=295">
 </head>
 <body>
 <!-- ============================================================
@@ -93,7 +93,7 @@
     <!-- Fixed activities: same time every week -->
     <button class="add-sec" id="secFxBtn" data-addsec="fx" aria-expanded="false" aria-controls="secFx"><span class="e"><img class="i3d i3d-clay" src="icons/3d/c-calendar.png" alt=""></span><b>Fixed events</b><span class="add-count" id="fxCount"></span></button>
     <div class="card add-panel" id="secFx" hidden>
-      <p class="hint">Same time every week, like school or gym. You choose the days and the time.</p>
+      <p class="hint">Events at a set time: every week (like school or gym), or only on the dates you pick.</p>
       <div class="btnrow"><button class="primary" data-addnew="fx">➕ New fixed activity</button></div>
       <div class="add-form" id="fxForm" hidden>
       <h3 class="add-form-title" id="fxFormTitle">➕ New fixed activity</h3>
@@ -245,7 +245,8 @@
 
 <!-- ===== ✨ MAKE THE APP YOURS (parents): which features the family uses ===== -->
 <section class="screen" id="scr-setup" hidden>
-  <header class="bar"><button class="pill nav-btn" data-navback aria-label="Back" title="Back">⬅️ Back</button><button class="pill nav-btn" data-go="home" aria-label="Home" title="Home">🏠 Home</button><button class="pill bell-btn" data-bell aria-label="What's new">🔔 News<span class="bell-num" hidden></span></button></header>
+  <!-- (v295 Broo2a bug 49: 📅 Calendar + 🎒 School in the top bar, like the other pages) -->
+  <header class="bar"><button class="pill nav-btn" data-navback aria-label="Back" title="Back">⬅️ Back</button><button class="pill nav-btn" data-go="home" aria-label="Home" title="Home">🏠 Home</button><button class="pill cal-btn" data-go="mine">📅 Calendar</button><button class="pill sch-btn" data-schoolnav aria-label="School">🎒 School</button><button class="pill bell-btn" data-bell aria-label="What's new">🔔 News<span class="bell-num" hidden></span></button></header>
   <button class="pill bk9" data-navback aria-label="Back">⬅️ Back</button>
   <h1 class="page-title">✨ Make the app yours</h1>
   <div id="setupBody"></div>
@@ -295,7 +296,7 @@
       </div>
       <!-- My day -->
       <div class="card" style="margin-top:18px">
-        <h2>🕗 My day</h2>
+        <h2>🕗 Day start and end</h2>
         <p class="hint">When does each day start and end? Free time = the day minus fixed activities and routines.
           The planner never puts anything before the start or after the end, and the calendar shows only that time.</p>
         <!-- 🕗 Day starts at / Day ends at, Monday … Sunday (filled by fillMyDay) -->
@@ -311,7 +312,8 @@
         <h2>🧠 Planning</h2>
         <div class="setting" style="margin-top:10px">
           <label for="maxTogether">Max activities at the same time <small>(for one person)</small></label>
-          <input type="number" id="maxTogether" min="1" max="5" value="2">
+          <!-- ➖➕ v295 (Broo2a bug 25): a clear counter (the number box looked like a button) -->
+          <div class="mt-step"><button type="button" data-mtstep="-1" aria-label="One less">−</button><input type="number" id="maxTogether" min="1" max="5" value="2" readonly><button type="button" data-mtstep="1" aria-label="One more">+</button></div>
         </div>
         <p class="hint pl9-note" style="margin:8px 0 0"><span class="pl9-i" aria-hidden="true">i</span><span>One person is only in two activities at once if you allowed them together.
           Different people can always do different things at the same time.</span></p>
@@ -368,10 +370,10 @@
       </div>
     </div>
     <div>
-      <!-- People -->
-      <div class="card">
+      <!-- People (👨‍👩‍👧 v295 Broo2a bug 18: hidden; Settings → Family members opens the one 👨‍👩‍👧 Family page) -->
+      <div class="card" hidden>
         <h2>👨‍👩‍👧‍👦 People</h2>
-        <p class="hint fm9-hint">Each person has a name, an emoji and a color. To add a kid or a parent: <button class="linkbtn" data-go="family">👨‍👩‍👧 Family</button></p>
+        <p class="hint fm9-hint">Each person has a name, an emoji and a colour. To add a kid or a parent: <button class="linkbtn" data-go="family">👨‍👩‍👧 Family</button></p>
         <ul class="list" id="userList" style="margin-bottom:16px"></ul>
         <!-- (only for ✏️ Edit: new people are added in 👨‍👩‍👧 Family) -->
         <div id="uForm" hidden>
@@ -380,7 +382,7 @@
           <div><label class="small">Name</label><input type="text" id="uName" placeholder="Name"></div>
         </div>
         <div class="emoji-pick" id="uEmojiPick"></div>
-        <label class="small">Color</label>
+        <label class="small">Colour</label>
         <div class="swatches" id="uColors"></div>
         <div class="btnrow">
           <button class="primary" id="uAdd">Save changes</button>
@@ -723,6 +725,8 @@
   </div>
 </div>
 <!-- After 💾 Save: "Saved! ✓" with a button to see your own calendar -->
+<!-- 💾 v295 (Broo2a bug 7): a real pop-up: the see-through cover behind it catches taps (a tap there closes it) -->
+<div class="saved-back" id="savedBack" hidden></div>
 <div class="saved-pop" id="savedPop" role="status" hidden>
   <div class="saved-msg">Saved! ✓<small>Your plan and the family plan are updated.</small></div>
   <button class="pill cal-btn" data-go="mine">📅 See the calendar</button>
@@ -966,23 +970,23 @@
 <!-- 🕌 adhan: works out the prayer times on the device (sw.js keeps a copy, so it also works offline) -->
 <script src="https://cdn.jsdelivr.net/npm/adhan@4.4.3/lib/bundles/adhan.umd.min.js"></script>
 <!-- THE BRAIN: the app's JavaScript, split by feature in the js/ folder (they load in this order; see CLAUDE.md) -->
-<script src="js/core.js?v=294"></script>
-<script src="js/screens.js?v=294"></script>
-<script src="js/points.js?v=294"></script>
-<script src="js/fun.js?v=294"></script>
-<script src="js/reports.js?v=294"></script>
-<script src="js/profile.js?v=294"></script>
-<script src="js/home.js?v=294"></script>
-<script src="js/activities.js?v=294"></script>
-<script src="js/calendar.js?v=294"></script>
-<script src="js/school.js?v=294"></script>
-<script src="js/ai.js?v=294"></script>
-<script src="js/pictures.js?v=294"></script>
-<script src="js/study.js?v=294"></script>
-<script src="js/settings.js?v=294"></script>
-<script src="js/taps.js?v=294"></script>
-<script src="js/cloud.js?v=294"></script>
-<script src="js/news.js?v=294"></script>
-<script src="js/start.js?v=294"></script>
+<script src="js/core.js?v=295"></script>
+<script src="js/screens.js?v=295"></script>
+<script src="js/points.js?v=295"></script>
+<script src="js/fun.js?v=295"></script>
+<script src="js/reports.js?v=295"></script>
+<script src="js/profile.js?v=295"></script>
+<script src="js/home.js?v=295"></script>
+<script src="js/activities.js?v=295"></script>
+<script src="js/calendar.js?v=295"></script>
+<script src="js/school.js?v=295"></script>
+<script src="js/ai.js?v=295"></script>
+<script src="js/pictures.js?v=295"></script>
+<script src="js/study.js?v=295"></script>
+<script src="js/settings.js?v=295"></script>
+<script src="js/taps.js?v=295"></script>
+<script src="js/cloud.js?v=295"></script>
+<script src="js/news.js?v=295"></script>
+<script src="js/start.js?v=295"></script>
 </body>
 </html>

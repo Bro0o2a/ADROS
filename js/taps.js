@@ -83,7 +83,8 @@ document.addEventListener("click", e => {
   // 📔 My day: open (mine or a kid's), a face, a day in the strip, whose days, 💾 Save
   if ("fxwin" in ds) return fxWinNow();   // ⭐ v196: a fixed activity wins over the fixed ones it clashes with
   if (ds.dyopen !== undefined) return openDiary(ds.dyopen || me);
-  if (ds.dymood) { diaryMood = ds.dymood; document.querySelectorAll("[data-dymood]").forEach(b => { const on = b.dataset.dymood === ds.dymood; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); return; }
+  if (ds.dymood) { diaryMood = ds.dymood; document.querySelectorAll("[data-dymood]").forEach(b => { const on = b.dataset.dymood === ds.dymood; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+    const say = document.querySelector(".dy9-say"); if (say) say.outerHTML = diarySayHtml(diaryOf(me, todayYmd()), diaryMood); return; }
   if (ds.dyday) { diaryDay = ds.dyday === todayYmd() ? null : ds.dyday; return render(); }
   if (ds.dywho) { if (kidLockedOut(ds.dywho)) return lockedToast(ds.dywho); diaryWho = ds.dywho; diaryDay = null; return render(); }
   if ("dysave" in ds) return saveDiary(t);
@@ -138,7 +139,9 @@ document.addEventListener("click", e => {
   if ("movecancel" in ds) return closeMoveBox();
   // Save bar and the "Save your changes?" box
   if ("savechanges" in ds) return saveChanges();
-  if ("cancelchanges" in ds) return hasDraft() ? leaveDraft(() => {}) : undefined;   // (v257: ask first: 💾 Save / Don't save / Stay)
+  // ↩ v295 (Broo2a bug 54): "Cancel changes" asks only "Throw away your changes?" (it asked "Save your changes?")
+  if ("cancelchanges" in ds) return hasDraft() ? qePop("↩ Throw away your changes?", "What you changed on this page is not saved.",
+    [["🗑️ Throw away", () => { cancelChanges(true); toast("↩ Changes thrown away."); }, "danger-fill"], ["Keep editing", null]]) : undefined;
   if (ds.leave) return answerLeave(ds.leave);
   // Leaving the page: ask first if there are unsaved changes
   if ("viewall" in ds) return openViewAll();

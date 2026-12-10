@@ -1812,7 +1812,7 @@ function comingLineHtml(e, showKid) {
   const ws = e.trial && aiDocs.worksheets[e.trial];
   const btn = !isTestEvent(e) ? "" : ws ? `<button class="pill" data-evopen="${safe(e.kid)}|${safe(e.trial)}">📝 Open the practice test</button>`
     : `<button class="pill" data-evtrial="${safe(e.kid)}|${safe(e.id)}" data-aiwait="trial|${safe(e.id)}">✏️ Make a practice test</button>`;
-  return `<li class="cu-line${e.days === 0 ? " now" : ""}"><b>${whenWord(e.days)}${e.time ? ` ${clock(toMin(e.time))}` : ""} · ${safe(e.title)}</b>${showKid ? ` <small>(${safe(kidNameOf(e.kid))})</small>` : ""}
+  return `<li class="cu-line${e.days === 0 ? " now" : ""}"><b>${whenWord(e.days)}${e.time ? ` ${clock(toMin(e.time), true)}` : ""} · ${safe(e.title)}</b>${showKid ? ` <small>(${safe(kidNameOf(e.kid))})</small>` : ""}
     ${e.note ? `<span class="cu-note">👉 ${safe(e.note)}</span>` : ""}${btn ? `<div class="btnrow">${btn}</div>` : ""}</li>`;
 }
 function comingCardHtml(list, showKid) {

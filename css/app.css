@@ -778,9 +778,10 @@
   .brief-past { font-size: 16px; color: var(--muted); margin-top: 4px; padding-top: 6px; border-top: 2px dashed var(--line); }
 
   /* "Saved! ✓" box after Save, with "See my calendar" under it */
-  /* Taps go THROUGH the box to the buttons under it (only its own "See my calendar" button catches taps).
+  /* 💾 v295 (Broo2a bug 7): a real pop-up now: the .saved-back cover catches taps behind it (a tap there closes the box).
      --bar-h = how tall the Save bar is on screen (set by liftAboveSaveBar), so the box sits above it. */
-  .saved-pop { position: fixed; left: 50%; transform: translateX(-50%); z-index: 60; pointer-events: none;
+  .saved-back { position: fixed; inset: 0; z-index: 59; background: rgba(40, 25, 20, .18); }   /* 💾 v295: taps behind the box are blocked */
+  .saved-pop { position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
                bottom: max(calc(100px + env(safe-area-inset-bottom)), calc(var(--bar-h, 0px) + 12px));
                width: max-content; max-width: calc(100% - 32px); background: #fff; border: 3px solid #16a34a; border-radius: 26px;
                padding: 14px 20px; box-shadow: 0 12px 34px rgba(0, 0, 0, .2); text-align: center; animation: pop .18s ease-out; }
@@ -6653,3 +6654,34 @@ body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-
 /* ✈️ an all-day event over several days: one card, then a thin "continues" line */
 .gp-cont { display: block; margin: 4px 0 2px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.6); color: #7a5a3c; font: 700 12px/1.2 Nunito, sans-serif; border: 1.5px dashed #e2cfb8; }
 .gp-act.gp-multi small { color: #3d6fa8; font-weight: 800; white-space: normal; overflow-wrap: anywhere; }
+/* 📆 v295 (Broo2a bug 6): Day view shows 7 days in the strip: a little smaller so "Wed" fits on a 360px phone */
+.k-days .k-dbtn { font-size: 13px !important; }
+.k-days .k-dbtn small { font-size: 15px !important; }
+/* 🔑 v295 (Broo2a bug 15): a kid's sign-in code always shows on their row in 👨‍👩‍👧 Family */
+.fam3-t .fam3-code { display: block; font-weight: 800; letter-spacing: .08em; color: #8a4a1c; }
+/* ➖➕ v295 (Broo2a bug 25): Max activities = − 2 + counter */
+.mt-step { display: inline-flex; align-items: center; gap: 10px; }
+.mt-step button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 24px; font-weight: 900; line-height: 1; }
+.mt-step input#maxTogether { width: 44px !important; min-width: 0; text-align: center; border: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 22px; font-weight: 900; padding: 0; pointer-events: none; -moz-appearance: textfield; }
+.mt-step input#maxTogether::-webkit-outer-spin-button, .mt-step input#maxTogether::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* 💾 v295 (Broo2a bug 22): room under the last card, so it can scroll up above the Save bar (Our Community, Kids' habits) */
+.screen:has(.savebar.dirty) { padding-bottom: 140px; }
+html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
+.set3-grp .set3.open:last-child { margin-bottom: 24px; }
+/* 🔢 v295 (Broo2a bug 37): kid Home "Today 0 of 1 activities" (habits are not in this number) */
+.kh6-stat small.kh6-unit { text-transform: none; letter-spacing: 0; font-size: 14px; margin-top: -2px; }
+/* 🧒 v295 (Broo2a bug 31): only the picked character has a ring (no ring from a phone's stuck tap / focus) */
+.me3-pick .av-opt:not(.on), .me3-pick .av-opt:not(.on):hover, .me3-pick .av-opt:not(.on):focus { border-color: transparent; outline: none; }
+.me3-pick .av-opt:not(.on):focus-visible { outline: 3px solid #e98a80; outline-offset: 2px; }
+/* ⬅️ v295 (Broo2a bug 32): one Back only: a page with its own Back (My settings pages: Birthday, Name …, School settings parts, kids' work) hides the top pill */
+.screen:has(.mp9-back) > button.bk9, .screen:has(.ss8-back) > button.bk9, .screen:has([data-kwback]) > button.bk9 { display: none; }
+/* 💌 v295 (Broo2a bug 36): wish boxes look like boxes to write in, and Send always looks ready */
+.wi-card input { background: #fff !important; border: 2px solid #f1c9d8 !important; border-radius: 14px; box-shadow: none; }
+.wi-card input:focus { border-color: var(--c, #e98a80) !important; outline: none; }
+.wi-card [data-wishsave] { background: #16a34a !important; border-color: #16a34a !important; color: #fff !important; opacity: 1 !important; }
+.wi-card input { min-height: 46px; padding: 10px 14px; font-size: 16px; box-sizing: border-box; }
+/* 🧸 v295 (Broo2a bug 50): each subject's own clay picture in "Make the app yours" → subjects */
+.su-ic { width: 26px; height: 26px; vertical-align: middle; object-fit: contain; }
+/* 🧒 v295 (Broo2a bug 53): characters in the Print pop-up */
+#printWho .face img.pr-char { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; display: block; }
+.ss9-box[hidden] { display: none !important; }   /* (v295: a switched-off feature hides its setting) */

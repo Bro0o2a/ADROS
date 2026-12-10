@@ -306,7 +306,7 @@ async function cloudSignedIn(user) {
       return;
     } else {
       // Wrong code / no family / not allowed: signed out again, with a friendly message on the right step
-      const msg = err.message === "badcode" ? (wasKid ? "Ask your parent for your code." : "That parent code isn't right. Ask the other parent for a new one.")
+      const msg = err.message === "badcode" ? (wasKid ? "That code isn't right. Check the letters, or ask your parent for your code." : "That parent code isn't right. Ask the other parent for a new one.")
         : err.message === "nofamily" && wasKid ? "A parent signed this phone out. Type your code to come back."
         : err.message === "nofamily" ? "This account isn't in a family yet. Tap “New family”, or “Parent code”."
         : "The cloud said no to this account." + helpLine();

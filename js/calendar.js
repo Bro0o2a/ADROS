@@ -19,7 +19,7 @@ function openOneDay(id) {
   if (!isParentDevice()) return;
   if (hasDraft()) return toast("💾 Save your changes first, then add the event.", 3500);
   const e = id && (data.oneDay || []).find(x => x.id === id);
-  od = e ? { ...e, who: [...e.who] } : { id: null, title: "", who: kidsList().map(k => k.id).slice(0, 1), date: todayYmd(), from: "16:00", to: "17:00" };
+  od = e ? { ...e, who: [...e.who] } : { id: null, title: "", who: kidsList().map(k => k.id).slice(0, 1), date: todayYmd(), ...nextHourSlot() };
   closeCard();
   drawOneDay();
   $("odModal").hidden = false;
@@ -88,7 +88,7 @@ function oneDayCardHtml(e, ds, opts) {
   const n = blocks.push({ oneDay: e, day: ds }) - 1, faded = (opts.fade && opts.fade !== "all" && !e.who.includes(opts.fade)) || !!opts.subj;
   return `<div class="k-block k-oneday ${faded ? "faded" : ""}" data-kblock="${n}" role="button" tabindex="0" title="${safe(`📌 ${e.title} · ${clock(toMin(e.from), true)}–${clock(toMin(e.to), true)}`)}">
     <span class="who"><span class="t-full">📌 ${safe(e.title)}</span><span class="t-short">📌 ${safe(e.title)}</span></span>
-    <span class="k-sub"><span class="when">${clock(toMin(e.from))} - ${clock(toMin(e.to))}</span> <span class="what">${namesTag(e.who)}</span></span></div>`;
+    <span class="k-sub"><span class="when">${clockSpan(toMin(e.from), toMin(e.to))}</span> <span class="what">${namesTag(e.who)}</span></span></div>`;
 }
 function openOneDayCard(b) {
   const e = b.oneDay;
@@ -244,9 +244,9 @@ function navHtml(dates) {
         <button class="${wholeWeek ? "on" : ""}" data-kmode="week">📅 Week</button></div>
       <button class="pill small k-planbtn" data-dayplan="${wholeWeek ? today : calDates()[viewDay] || today}" aria-label="Day plan" title="This day's plan">📋 Plan</button></div>
     <div class="k-days"><button class="k-arrow" data-kprev aria-label="Previous ${wholeWeek ? "week" : "day"}">‹</button>${dates.map(ds => [ds, calDates().indexOf(ds)])
-      // (v154: Day = only the day before, the day, the day after · Week = the 7 days shown)
+      // (v154: Day = only the day before, the day, the day after · Week = the 7 days shown · 📆 v295 Day: 7 days, 3 each side)
       // (📱 v212 ✏️ Edit calendar: every day from today shows, so a session can be dropped on any of them)
-      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 2)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
+      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 3)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
       return `<button class="k-dbtn wd-${weekdayOf(ds)} ${i === viewDay && !wholeWeek ? "sel" : ""} ${ds === today ? "istoday" : ""} ${ds < today ? "past" : ""}" data-kday="${i}" data-date="${ds}"
         ${ds === today ? `aria-label="${d} (today)"` : ""}>${d}<small>${fromYmd(ds).getDate()}</small></button>`; }).join("")}<button class="k-arrow" data-knext aria-label="Next ${wholeWeek ? "week" : "day"}">›</button></div></div>`;
 }
@@ -795,7 +795,7 @@ function openCard(b) {
   const viewer = userById(me), kidOne = b.users.length === 1 && !isParentId(b.users[0]) ? userById(b.users[0]) : null;
   const bud = kidOne && (isParentDevice() || kidOne.id === me) ? kidOne : viewer, isT = b.day === todayYmd();
   const ac = actId && (b.fixed ? data.fixed : data.flexible).find(a => a.id === baseActId(actId));
-  const sayTxt = `${what} ${isT ? "today" : "on " + DAYS[weekdayOf(b.day)]}! ${b.type === "free" ? "Pick something fun." : `Get ready at ${clock(b.start)}.`}`;
+  const sayTxt = `${what} ${isT ? "today" : "on " + DAYS[weekdayOf(b.day)]}! ${b.type === "free" ? "Pick something fun." : `Get ready at ${clock(b.start, true)}.`}`;
   const chips = [b.fixed ? "Fixed" : "Flexible", `${tEmoji} ${tWord}`, len, ac && ac.must ? "⭐ Must-do" : "", isSecondId(actId || "") ? "2nd today" : ""].filter(Boolean);
   const ppl = b.users.map(id => userById(id)).filter(Boolean);
   const mine = b.acts.find(a => a.user === me) || (isParentDevice() && kids.length === 1 ? kids[0] : null);
@@ -805,7 +805,7 @@ function openCard(b) {
     <div class="kc3-buddy">${(m => charPic(bud, m) ? `<img src="${charPic(bud, m)}" alt="">` : "")(b.users.includes(bud.id) && !isParentId(bud.id) ? actFaceMood(b, bud.id) : "jump")}<p>${safe(sayTxt)}</p></div>
     <div class="kc3-card">
       <div class="kc3-head"><span class="kc3-ic">${b.fixed ? `<span class="e">${safe(b.emoji)}</span>` : actIcon3d(b.name, b.type, "k-bigic")}</span>
-        <span class="kc3-t"><b>${subj ? `${safe(subj.emoji)} ` : ""}${safe(what)}</b><small>${safe(dayLong(b.day))} · ${safe(clock(b.start))} - ${safe(clock(b.end))}</small></span>
+        <span class="kc3-t"><b>${subj ? `${safe(subj.emoji)} ` : ""}${safe(what)}</b><small>${safe(dayLong(b.day))} · ${safe(clockSpan(b.start, b.end))}</small></span>
         ${canMove ? `<button class="k-edit kc2-pen" data-kedit="move|${safe(b.day)}|${safe(actId)}" aria-label="Change the day or time">✏️</button>` : ""}</div>
       <div class="kc3-chips">${chips.map(c => `<span>${safe(c)}</span>`).join("")}</div>
       <div class="kc3-ppl"><span class="kc3-faces">${ppl.map(u => { const m = actFaceMood(b, u.id); return charPic(u, m) ? `<img src="${charPic(u, m)}" alt="">` : `<i>${safe(u.emoji)}</i>`; }).join("")}</span><b>${safe(namesOf(b.users))}</b></div>
@@ -1292,7 +1292,7 @@ function updateDrag(x, y) {
   drag.el.classList.toggle("drop-room", !drag.check.ok && !!drag.check.room);
   drag.el.classList.toggle("drop-bad", !drag.check.ok && !drag.check.room);
   const when = drag.el.querySelector(".when");
-  if (when) when.textContent = `${drag.toDay !== drag.fromDay ? dayHead(drag.toDay) + " · " : ""}${clock(drag.start)} - ${clock(drag.start + act.duration)}`;
+  if (when) when.textContent = `${drag.toDay !== drag.fromDay ? dayHead(drag.toDay) + " · " : ""}${clockSpan(drag.start, drag.start + act.duration)}`;
 }
 
 document.addEventListener("pointerup", e => { if (drag && e.pointerId === drag.id) endDrag(true); });
@@ -1504,7 +1504,8 @@ function drawMine() {
   $("minePeople").innerHTML = chip("all", allFace, "Everyone", { soft: "#fde0e4", ink: "#9b2f3a" })
     + (parent ? fam.map(x => chip(x.id, pFace(x), x.id === me ? "Me" : x.name, colorsOf(x))).join("")
        : chip(me, charPic(userById(me)) ? pFace(userById(me)) : "🙋", "Me", colorsOf(userById(me))));
-  $("mineTitle").textContent = all ? "Everyone's Week" : mine ? "My Week" : `${u.name}'s Week`;   // (🫧 the puffy banner: see puffTitles)
+  const span = wholeWeek ? "Week" : "Day";   // 📆 v295 (Broo2a bug 5): Day view says "Day"
+  $("mineTitle").textContent = all ? `Everyone's ${span}` : mine ? `My ${span}` : `${u.name}'s ${span}`;   // (🫧 the puffy banner: see puffTitles)
   $("mineSub").textContent = !mine && !parent && !all ? `Just looking 👀 Only ${u.name} or ${dadName()} can tick these.` : "";   // (v154: short)
   document.querySelector("#scr-mine .bar .cal-btn").classList.toggle("here", calWho === (parent ? "all" : me));
   // (real = this points week's plan, for the week's numbers; the calendar shows its 12 dates, routines even with no plan yet)
@@ -1663,7 +1664,7 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
     oneDayOn(ds).filter(e => e.who.includes(who))).forEach(([gs, ge]) => cards.push({ st: gs, gap: true, html: gapCardHtml(ds, who, gs, ge) }));
   cards.sort((x, y) => x.st - y.st);
   const pr = prayersOn(ds), noon = 12 * 60;
-  const strip = pr.length ? `<div class="gd3-pray">${pr.filter(x => x.start >= noon - 60).map(x => `<span><b>${safe(x.name)}</b> ${clock(x.start)}</span>`).join("")}</div>` : "";
+  const strip = pr.length ? `<div class="gd3-pray">${pr.filter(x => x.start >= noon - 60).map(x => `<span><b>${safe(x.name)}</b> ${clock(x.start, true)}</span>`).join("")}</div>` : "";
   let list = "", stripDone = !strip;
   let ti = 0;
   cards.forEach(c => { if (!stripDone && c.st >= noon) { list += strip; stripDone = true; }
@@ -1683,7 +1684,7 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
   const nextD = addDaysYmd(ds, 1), nl = sumOf(nextD);
   let freeD = null; for (let k = 2; k <= 7 && !freeD; k++) { const c = addDaysYmd(ds, k); if (hasPlan() && data.plan.dates[c] && !sumOf(c).length) freeD = c; }
   const nextRow = (d, l, title) => `<button class="gd-next" data-glopen="${d}">${l.length ? actIcon3d(l[0].name, l[0].type, "gd-nic") : `<span class="gd-nic gd-clock">🕒</span>`}
-      <span><b>${safe(title)}, ${DAYS[weekdayOf(d)]} ${fromYmd(d).getDate()}</b><small>${l.length ? safe(l.slice(0, 2).map(it => `${it.name} · ${multiDayRun(it.actId, d) ? "all day" : clock(it.start)}`).join(" · ")) + (l.length > 2 ? ` +${l.length - 2}` : "") : "Free day · plan something fun?"}</small></span><span class="kc-go">›</span></button>`;
+      <span><b>${safe(title)}, ${DAYS[weekdayOf(d)]} ${fromYmd(d).getDate()}</b><small>${l.length ? safe(l.slice(0, 2).map(it => `${it.name} · ${multiDayRun(it.actId, d) ? "all day" : clock(it.start, true)}`).join(" · ")) + (l.length > 2 ? ` +${l.length - 2}` : "") : "Free day · plan something fun?"}</small></span><span class="kc-go">›</span></button>`;
   const next = `<h2 class="gd-nexth">Coming next</h2>${nextRow(nextD, nl, nextD === addDaysYmd(today, 1) ? "Tomorrow" : "Next")}${freeD ? nextRow(freeD, [], "Free day") : ""}`;
   const out = `<div class="gd-top"><button class="pill small" data-glopen="">‹ My week</button>
       <button class="pill small k-planbtn" data-dayplan="${ds}" aria-label="Day plan">📋 Plan</button></div>
@@ -1801,9 +1802,11 @@ function weekRange() {
 function openPrintMenu() {
   if (!isParentId(me)) return;
   if (!printDays()) return toast("Press 🔄 Update the calendar first, then you can print it.", 3500);
-  const btn = (id, emoji, name, c) => `<button class="who-btn" data-print="${safe(id)}" style="--soft:${c.soft};--ink:${c.ink}">
-      <span class="face">${safe(emoji)}</span><span class="nm">${safe(name)}</span></button>`;
-  $("printWho").innerHTML = familyOrder(data.users).map(u => btn(u.id, u.emoji, u.name, colorsOf(u))).join("")
+  // 🧒 v295 (Broo2a bug 53): each person's character (their emoji when they have none)
+  const btn = (id, face, name, c) => `<button class="who-btn" data-print="${safe(id)}" style="--soft:${c.soft};--ink:${c.ink}">
+      <span class="face">${face}</span><span class="nm">${safe(name)}</span></button>`;
+  const faceOf = u => charPic(u) ? `<img class="pr-char" src="${charPic(u, "happy")}" alt="">` : faceHtml(u);
+  $("printWho").innerHTML = familyOrder(data.users).map(u => btn(u.id, faceOf(u), u.name, colorsOf(u))).join("")
     + btn("all", "👨‍👩‍👧‍👦", "Everyone", { soft: "#fef3c7", ink: "var(--text)" });
   $("printModal").hidden = false;
   $("printWho").querySelector("button").focus();
@@ -1824,14 +1827,14 @@ function paperItem(it, pageFor, same) {
   if (helperOf(it) && pageFor !== it.helper) notes.push(`with ${helperOf(it).name}`);
   const c = colorsOf(userById(owners[0])).color;
   return `<div class="p-item ${pageFor === "all" ? "striped" : ""}" style="--c:${c}"><span class="p-box"></span>
-    <div><div class="p-time">${clock(it.start)}–${clock(it.end)}</div><div class="p-what">${safe(what)}</div>
+    <div><div class="p-time">${clockSpan(it.start, it.end)}</div><div class="p-what">${safe(what)}</div>
     ${notes.length ? `<div class="p-note">${safe(notes.join(" · "))}</div>` : ""}${pSame(same)}</div></div>`;
 }
 // The table: one column per day, and one row per start time (like the calendar on screen),
 // so things that start at the same time line up across the week. item / strip = how to draw them (optional).
 function paperTable(pageFor, item, strip) {
   item = item || ((it, same) => paperItem(it, pageFor, same));
-  strip = strip || (r => `<div class="p-routine">${clock(r.start)} ${safe(r.emoji)} ${safe(r.name)}</div>`);
+  strip = strip || (r => `<div class="p-routine">${clock(r.start, true)} ${safe(r.emoji)} ${safe(r.name)}</div>`);
   const week = printDays();   // (📅 paper: today … today + 6, like the plan)
   const cols = week.map(day => {
     let items = pageFor === "all" ? day.items : day.items.filter(it => it.people.includes(pageFor));
@@ -1880,7 +1883,7 @@ function paperPage(id) {
 function everyonePage() {
   return `<section class="p-page" style="--soft:#ede9fe;--ink:#4c1d95">
     <div><div class="p-title">👨‍👩‍👧‍👦 Everyone's Week ⭐ ${weekRange()}</div>
-      <div class="p-sub">The whole family's plan. Each color is one person.</div></div>
+      <div class="p-sub">The whole family's plan. Each colour is one person.</div></div>
     ${paperTable("all")}
     <div class="p-foot"><div class="p-legend">${data.users.map(u => `<span style="--c:${colorsOf(u).color}"><i></i>${safe(u.emoji)} ${safe(u.name)}</span>`).join("")}</div>
       <div class="p-sign">Parent signature:<span class="line"></span></div></div></section>`;
@@ -1975,7 +1978,7 @@ function familyPage() {
     const people = namesOf(it.users) + (helperOf(it) ? ` with ${helperOf(it).name}` : "");
     return `<div class="pg-ev" style="${blockColors(it)}">
         <span class="pg-boxes">${it.users.map(() => `<span class="p-box"></span>`).join("")}</span>
-        <div><b>${safe(name)}</b> <span class="pf-meta">${clock(it.start)}–${clock(it.end)} · ${safe(people)}</span>${pSame(same)}</div></div>`;
+        <div><b>${safe(name)}</b> <span class="pf-meta">${clockSpan(it.start, it.end)} · ${safe(people)}</span>${pSame(same)}</div></div>`;
   }, r => `<div class="pg-rt">${safe(r.name)}</div>`);
   return `<section class="p-page pro">
     <div class="pf-top"><div class="p-title">${APP_NAME}</div><div class="p-sub">Week of ${weekRangeLong()}</div></div>
