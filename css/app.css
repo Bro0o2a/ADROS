@@ -5943,7 +5943,7 @@ label.mp9-subj span { font-size: 15px; overflow-wrap: normal; word-break: normal
 .nc8 { position: fixed; z-index: 9000; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   width: min(420px, calc(100vw - 20px)); display: flex; gap: 12px; align-items: center; text-align: left; font: inherit; color: #1f2937;
   background: rgba(255,255,255,.97); border: 1.5px solid rgba(31,41,55,.16); border-radius: 22px; padding: 10px 14px;
-  box-shadow: 0 10px 28px rgba(0,0,0,.18); cursor: pointer; animation: nc8In .35s ease-out; }
+  box-shadow: 0 10px 28px rgba(0,0,0,.18); cursor: pointer; animation: nc8In .35s ease-out; touch-action: none; user-select: none; -webkit-user-select: none; }
 .nc8[hidden] { display: none; }
 .nc8-ic { width: 42px; height: 42px; border-radius: 11px; flex: none; }
 .nc8-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
