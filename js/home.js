@@ -125,7 +125,7 @@ function drawKidHome(u) {
     return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.start >= 0 ? clockSpan(x.start, x.end) : "Any time"}</small></span>${
       ok ? `<span class="kd3-ok" aria-label="Done">✓</span>` : isNext && x.start >= 0 ? `<span class="kd3-at">${clock(x.start, true).toUpperCase()}</span>` : `<span class="kd3-todo"></span>`}</button>`; };
   // 🌈 v239 (Broo2a's kid-home design, 28 Nov): hero (standing me · date pill · Hi Name! · today's line · 🔥 days · ★ +N this week · ✨ Lv) ·
-  //   MY SCORE + TODAY cards · My day list · 3 tiles (My Stars · School · Calendar). ⭐ points and 🎯 score stay apart (two different numbers).
+  //   MY SCORE + TODAY cards · My day list · 2 tiles (School · Calendar; v301 Broo2a: My Stars = the Points button). ⭐ points and 🎯 score stay apart (two different numbers).
   const streak = dayStreak(u.id), pts = pointsByUser()[u.id] || 0, scored = scoredUsers().some(x => x.id === u.id);
   const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
@@ -147,8 +147,7 @@ function drawKidHome(u) {
     ${today.length || bedM != null ? `<div class="kh6-card"><div class="kh6-h"><b>My day</b><small>${today.length} ${today.length === 1 ? "thing" : "things"}</small></div>${today.slice(0, 8).map(row6).join("")}${today.length > 8 ? `<button class="pl-more" data-kidcal>See all ${today.length}</button>` : ""}
       ${bedM != null ? `<div class="kh6-bed"><span class="kh6-ic sq-l">${ico3d("c-clock", "kh6-i3")}</span><b>Bedtime</b><span>${clock(bedM, true)}</span></div>` : ""}</div>` : `<div class="kh6-card"><p class="kh6-sub">${safe(sub)}</p></div>`}
     ${(r => r.length ? `<div class="kh6-card rm9-kid"><div class="kh6-h"><b>Reminders</b><small>${r.length}</small></div>${r.map(x => remindRowHtml(x, false)).join("")}</div>` : "")(remindersOf(u.id))}
-    <div class="kh6-tiles">${tile6("y", `data-go="points"`, ico3d("c-star"), "My Stars", `${pts} this week`)}
-      ${tile6("b", `data-school="${safe(u.id)}"`, ico3d("c-backpack"), "School", "My subjects")}
+    <div class="kh6-tiles kh6-two-tiles">${tile6("b", `data-school="${safe(u.id)}"`, ico3d("c-backpack"), "School", "My subjects")}
       ${tile6("p", "data-kidcal", ico3d("c-calendar"), "Calendar", "This week")}</div>
     <div class="kh6-more"><button class="kh6-row" data-kidpanel="habits"><span class="kh6-ic sq-r">${ico3d("c-heart", "kh6-i3")}</span><span class="kh6-t"><b>Good habits</b><small>${hb.all ? `${hb.done} of ${hb.all} done today` : "None today"}</small></span><span class="kh6-go">${ico3d("c-chevron", "kh6-gi")}</span></button></div>
     <div class="kh3-say">${sayBoxHtml(u)}</div>

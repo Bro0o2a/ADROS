@@ -6816,3 +6816,4 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .kh6-sp-row em { font: 700 12px Nunito, sans-serif; font-style: normal; color: #5b4a8a; background: #ece4fb; border-radius: 99px; padding: 4px 10px; white-space: nowrap; }
 .kh6-sp-mid > i { display: block; height: 8px; border-radius: 99px; background: #efe3d2; overflow: hidden; margin-top: 4px; } .kh6-sp-mid > i u { display: block; height: 100%; border-radius: 99px; background: #e08a4a; }
 .kh6-sp-left { display: flex; justify-content: space-between; font: 600 13.5px Nunito, sans-serif; color: #5c4a3c; margin-top: 4px; } .kh6-sp-left span { font-size: 20px; line-height: .8; }
+.kh6-tiles.kh6-two-tiles { grid-template-columns: repeat(2, 1fr); }   /* (v301: My Stars tile removed) */
