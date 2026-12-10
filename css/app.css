@@ -6823,3 +6823,6 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .kid-bar:has(button:nth-child(7)) button { flex: 1 1 0 !important; padding: 4px 0 !important; }
 .kid-bar:has(button:nth-child(7)) small { white-space: normal !important; text-align: center; font-size: 9.5px !important; line-height: 1.05 !important; letter-spacing: -.1px; }
 .kid-bar:has(button:nth-child(7)) .kb-clay { width: 28px !important; height: 28px !important; }
+/* 🧾 v302 mistake card: key ideas and the why, one short line each */
+.mist-line { display: block; }
+.mist-line + .mist-line { margin-top: 4px; }
