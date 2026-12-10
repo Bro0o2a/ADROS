@@ -778,9 +778,10 @@
   .brief-past { font-size: 16px; color: var(--muted); margin-top: 4px; padding-top: 6px; border-top: 2px dashed var(--line); }
 
   /* "Saved! ✓" box after Save, with "See my calendar" under it */
-  /* Taps go THROUGH the box to the buttons under it (only its own "See my calendar" button catches taps).
+  /* 💾 v295 (Broo2a bug 7): a real pop-up now: the .saved-back cover catches taps behind it (a tap there closes the box).
      --bar-h = how tall the Save bar is on screen (set by liftAboveSaveBar), so the box sits above it. */
-  .saved-pop { position: fixed; left: 50%; transform: translateX(-50%); z-index: 60; pointer-events: none;
+  .saved-back { position: fixed; inset: 0; z-index: 59; background: rgba(40, 25, 20, .18); }   /* 💾 v295: taps behind the box are blocked */
+  .saved-pop { position: fixed; left: 50%; transform: translateX(-50%); z-index: 60;
                bottom: max(calc(100px + env(safe-area-inset-bottom)), calc(var(--bar-h, 0px) + 12px));
                width: max-content; max-width: calc(100% - 32px); background: #fff; border: 3px solid #16a34a; border-radius: 26px;
                padding: 14px 20px; box-shadow: 0 12px 34px rgba(0, 0, 0, .2); text-align: center; animation: pop .18s ease-out; }
@@ -6653,3 +6654,6 @@ body:has(#kidBarAll .kid-bar) .toast { bottom: calc(100px + env(safe-area-inset-
 /* ✈️ an all-day event over several days: one card, then a thin "continues" line */
 .gp-cont { display: block; margin: 4px 0 2px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.6); color: #7a5a3c; font: 700 12px/1.2 Nunito, sans-serif; border: 1.5px dashed #e2cfb8; }
 .gp-act.gp-multi small { color: #3d6fa8; font-weight: 800; white-space: normal; overflow-wrap: anywhere; }
+/* 📆 v295 (Broo2a bug 6): Day view shows 7 days in the strip: a little smaller so "Wed" fits on a 360px phone */
+.k-days .k-dbtn { font-size: 13px !important; }
+.k-days .k-dbtn small { font-size: 15px !important; }

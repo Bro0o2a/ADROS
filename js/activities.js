@@ -169,7 +169,7 @@ function addWhoListHtml(id) {
   const has = f => peopleOf(f).includes(id), u = userById(id);
   const fixed = data.fixed.filter(has).sort((a, b) => (Math.min(...a.days) - Math.min(...b.days)) || toMin(a.start) - toMin(b.start));
   const flex = data.flexible.filter(has).sort((a, b) => a.name.localeCompare(b.name));
-  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 fixed · ${f.days.map(d => SHORT[d]).join(", ")} · ${showSpan(toMin(f.start), endMin(f.start, f.end))}`)),
+  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 ${fixedWhenText(f)}`)),
                 ...flex.map(f => addRowHtml(f, "flex", false, `🔄 flexible · ${f.duration} min × ${f.times} a week${f.onDays ? ` · 📅 ${daysText(f.onDays)}` : ""}${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`))];
   return `<div class="card add-who-list"><h3>${faceHtml(u)} ${safe(u.name)}: ${rows.length} ${rows.length === 1 ? "activity" : "activities"}</h3>
     <ul class="list add-list">${rows.join("") || `<li class="empty">Nothing here yet.</li>`}</ul></div>`;
@@ -328,7 +328,7 @@ function qaSave(win) {
   const keep = { mode: qa.mode, who: qa.who, kind: qa.edit ? "" : qa.kind, repeat: qa.edit ? false : qa.repeat, when: qa.edit ? "week" : qa.when }; qa = Object.assign(qaFresh(), keep); drawQuick();
   // 💾 v256 (Broo2a): "Save activity" really saves (it was only a draft, with a 2nd 💾 Save at the top). A kid's ask is
   // already sent (askParent); a free time's "Add here" saves in slotSave (calendar.js).
-  if (isParentId(me) && saveChanges()) toast("✅ Saved", 2500, "#16a34a");   // (🧭 v267 an "Add here" too)
+  if (isParentId(me)) saveChanges();   // (🧭 v267 an "Add here" too) (💾 v295: the "Saved! ✓" box says it, no 2nd "✅ Saved" message)
 }
 document.addEventListener("change", e => { if ((e.target.id === "qaRepeat" || e.target.id === "qaAllDay") && qa) { qaRead(); drawQuick(); } });
 function qaRead() {
@@ -586,10 +586,16 @@ function resetFixedForm() {
 }
 $("fxCancel").onclick = resetFixedForm;
 
+// 📌 v295 (Broo2a bug 8): an event's days in the lists: "↻ Mon, Wed · 4pm–5pm" every week; one on dates = only its time
+// (its "📅 only Thu 10" is added by addRowHtml) · "all day"
+function fixedWhenText(f) {
+  const time = f.allDay ? "all day" : showSpan(toMin(f.start), endMin(f.start, f.end));
+  return f.dates && f.dates.length ? time : `↻ ${f.days.map(d => SHORT[d]).join(", ")} · ${time}`;
+}
 function drawFixedList() {
   const mine = listFor(data.fixed);
   $("fxList").innerHTML = mine.length ? mine.map(f => addRowHtml(f, "fixed", f.id === editingFixed,
-      `${f.days.map(d => SHORT[d]).join(", ")} · ${showSpan(toMin(f.start), endMin(f.start, f.end))}`)).join("")
+      fixedWhenText(f))).join("")
     : `<li class="empty">Nothing here yet.</li>`;
   drawPickList("fxOverlapList", editingFixed); // refresh the checklist too (keeps your current ticks)
   if ($("fxCount")) $("fxCount").textContent = `(${mine.length})`;

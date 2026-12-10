@@ -93,7 +93,7 @@
     <!-- Fixed activities: same time every week -->
     <button class="add-sec" id="secFxBtn" data-addsec="fx" aria-expanded="false" aria-controls="secFx"><span class="e"><img class="i3d i3d-clay" src="icons/3d/c-calendar.png" alt=""></span><b>Fixed events</b><span class="add-count" id="fxCount"></span></button>
     <div class="card add-panel" id="secFx" hidden>
-      <p class="hint">Same time every week, like school or gym. You choose the days and the time.</p>
+      <p class="hint">Events at a set time: every week (like school or gym), or only on the dates you pick.</p>
       <div class="btnrow"><button class="primary" data-addnew="fx">➕ New fixed activity</button></div>
       <div class="add-form" id="fxForm" hidden>
       <h3 class="add-form-title" id="fxFormTitle">➕ New fixed activity</h3>
@@ -723,6 +723,8 @@
   </div>
 </div>
 <!-- After 💾 Save: "Saved! ✓" with a button to see your own calendar -->
+<!-- 💾 v295 (Broo2a bug 7): a real pop-up: the see-through cover behind it catches taps (a tap there closes it) -->
+<div class="saved-back" id="savedBack" hidden></div>
 <div class="saved-pop" id="savedPop" role="status" hidden>
   <div class="saved-msg">Saved! ✓<small>Your plan and the family plan are updated.</small></div>
   <button class="pill cal-btn" data-go="mine">📅 See the calendar</button>

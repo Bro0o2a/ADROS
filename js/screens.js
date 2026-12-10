@@ -233,11 +233,14 @@ let savedTimer = null;
 function showSaved() {
   $("toast").hidden = true;
   liftAboveSaveBar();
-  $("savedPop").hidden = false;
+  $("savedPop").hidden = false; $("savedBack").hidden = false;
   clearTimeout(savedTimer);
   savedTimer = setTimeout(hideSaved, 7000);
 }
-function hideSaved() { $("savedPop").hidden = true; clearTimeout(savedTimer); }
+function hideSaved() { $("savedPop").hidden = true; $("savedBack").hidden = true; clearTimeout(savedTimer); }
+// 💾 v295 (Broo2a bug 7): a tap beside the box only closes it (it never reaches the page behind) · "See the calendar" closes it and opens the calendar
+$("savedBack").addEventListener("click", e => { e.stopPropagation(); hideSaved(); });
+$("savedPop").addEventListener("click", e => { if (e.target.closest("[data-go]")) hideSaved(); });
 // "Cancel changes": throw the draft away and go back to what was saved
 function cancelChanges(quiet) {
   if (savedJson === null) return;

@@ -128,7 +128,7 @@ function drawKidHome(u) {
   const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
     const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start, true).toUpperCase()}` : len ? clockSpan(x.start, x.end) : clock(x.start, true).toUpperCase()) : isNext && !ok ? "Next up · any time" : "Any time";
-    return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span><span class="kh6-box ${ok ? "ok" : ""}" aria-label="${ok ? "Done" : "Not done yet"}">${ok ? ico3d("c-check", "kh6-ck") : ""}</span></button>`; };
+    return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span><span class="kh6-box ${ok ? "ok" : ""}" data-check="${d0}|${safe(x.id)}|${safe(u.id)}" role="checkbox" aria-checked="${ok}" aria-label="${ok ? "Done" : "Tap when done"}">${ok ? ico3d("c-check", "kh6-ck") : ""}</span></button>`; };
   const tile6 = (cls, attr, icon, title, sub2) => `<button class="kh6-tile ${cls}" ${attr}><span class="kh6-ti">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   $("homeBig").innerHTML = `${homeLogoHtml()}<div class="kh6-hero" style="--soft:${c.soft};--c:${c.color}">${SPARKLES}${calTileHtml()}
       ${stand ? `<img class="kh6-pic" src="${stand}" alt="">` : `<button class="kh6-pic k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji)}<small>Choose your character</small></button>`}
@@ -161,7 +161,7 @@ function drawKidHome(u) {
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#scr-home [data-kidpanel], #scr-home [data-kidcal], #kidBarAll [data-kidpanel]");
-  if (!b) return;
+  if (!b || e.target.closest("[data-check]")) return;   // (✅ v295 Broo2a bug 9/57: the tick box ticks, see taps.js; the rest of the row opens the calendar)
   if ("kidcal" in b.dataset) { go("mine"); calWho = me; return render(); }   // 📅 my own calendar, today
   if (screen !== "home") { kidPanel = b.dataset.kidpanel; homeMore = false; return go("home"); }   // (🧒 v289 the bar on another page: Home, habits open)
   kidPanel = kidPanel === b.dataset.kidpanel ? null : b.dataset.kidpanel;

@@ -244,9 +244,9 @@ function navHtml(dates) {
         <button class="${wholeWeek ? "on" : ""}" data-kmode="week">📅 Week</button></div>
       <button class="pill small k-planbtn" data-dayplan="${wholeWeek ? today : calDates()[viewDay] || today}" aria-label="Day plan" title="This day's plan">📋 Plan</button></div>
     <div class="k-days"><button class="k-arrow" data-kprev aria-label="Previous ${wholeWeek ? "week" : "day"}">‹</button>${dates.map(ds => [ds, calDates().indexOf(ds)])
-      // (v154: Day = only the day before, the day, the day after · Week = the 7 days shown)
+      // (v154: Day = only the day before, the day, the day after · Week = the 7 days shown · 📆 v295 Day: 7 days, 3 each side)
       // (📱 v212 ✏️ Edit calendar: every day from today shows, so a session can be dropped on any of them)
-      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 2)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
+      .filter(([ds, i]) => wholeWeek || (editMode && isParentId(me) ? ds >= today : Math.abs(i - viewDay) <= 3)).map(([ds, i]) => { const d = SHORT[weekdayOf(ds)];
       return `<button class="k-dbtn wd-${weekdayOf(ds)} ${i === viewDay && !wholeWeek ? "sel" : ""} ${ds === today ? "istoday" : ""} ${ds < today ? "past" : ""}" data-kday="${i}" data-date="${ds}"
         ${ds === today ? `aria-label="${d} (today)"` : ""}>${d}<small>${fromYmd(ds).getDate()}</small></button>`; }).join("")}<button class="k-arrow" data-knext aria-label="Next ${wholeWeek ? "week" : "day"}">›</button></div></div>`;
 }
@@ -1504,7 +1504,8 @@ function drawMine() {
   $("minePeople").innerHTML = chip("all", allFace, "Everyone", { soft: "#fde0e4", ink: "#9b2f3a" })
     + (parent ? fam.map(x => chip(x.id, pFace(x), x.id === me ? "Me" : x.name, colorsOf(x))).join("")
        : chip(me, charPic(userById(me)) ? pFace(userById(me)) : "🙋", "Me", colorsOf(userById(me))));
-  $("mineTitle").textContent = all ? "Everyone's Week" : mine ? "My Week" : `${u.name}'s Week`;   // (🫧 the puffy banner: see puffTitles)
+  const span = wholeWeek ? "Week" : "Day";   // 📆 v295 (Broo2a bug 5): Day view says "Day"
+  $("mineTitle").textContent = all ? `Everyone's ${span}` : mine ? `My ${span}` : `${u.name}'s ${span}`;   // (🫧 the puffy banner: see puffTitles)
   $("mineSub").textContent = !mine && !parent && !all ? `Just looking 👀 Only ${u.name} or ${dadName()} can tick these.` : "";   // (v154: short)
   document.querySelector("#scr-mine .bar .cal-btn").classList.toggle("here", calWho === (parent ? "all" : me));
   // (real = this points week's plan, for the week's numbers; the calendar shows its 12 dates, routines even with no plan yet)
