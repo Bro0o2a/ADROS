@@ -170,15 +170,41 @@ function newsCard(title, body) {
     el = document.createElement("button");
     el.id = "newsCard"; el.className = "nc8"; el.type = "button"; el.hidden = true;
     el.setAttribute("role", "status");
-    el.onclick = () => { el.hidden = true; openNews(); };
+    el.onclick = () => { if (el.dataset.swiped) { delete el.dataset.swiped; return; } el.hidden = true; openNews(); };
+    newsCardSwipe(el);
     document.body.appendChild(el);
   }
-  el.innerHTML = `<img class="nc8-ic" src="icons/icon-192.png" alt=""><span class="nc8-txt"><span class="nc8-top"><b>ADROS</b><span>now</span></span>
+  el.innerHTML = `<img class="nc8-ic" src="icons/icon-192.png" alt="" draggable="false"><span class="nc8-txt"><span class="nc8-top"><b>ADROS</b><span>now</span></span>
     <b class="nc8-t">${safe(title)}</b>${body ? `<span class="nc8-b">${safe(body)}</span>` : ""}</span>`;
+  el.style.transform = el.style.opacity = "";
   el.hidden = true; void el.offsetWidth;   // (restart the slide-in)
   el.hidden = false;
   clearTimeout(newsCardTimer);
   newsCardTimer = setTimeout(() => el.hidden = true, 5000);
+}
+// v298 (Broo2a): push the box UP (or sideways) with a finger to close it, like a phone notification.
+function newsCardSwipe(el) {
+  let y0 = null, x0 = 0, dy = 0, dx = 0;
+  el.addEventListener("pointerdown", e => { y0 = e.clientY; x0 = e.clientX; dy = dx = 0; el.style.transition = "none"; try { el.setPointerCapture(e.pointerId); } catch (_) {} });
+  el.addEventListener("pointermove", e => {
+    if (y0 === null) return;
+    dy = Math.min(0, e.clientY - y0); dx = e.clientX - x0;
+    const side = Math.abs(dx) > Math.abs(dy) ? dx : 0, up = side ? 0 : dy;
+    el.style.transform = `translate(calc(-50% + ${side}px), ${up}px)`;
+    el.style.opacity = String(Math.max(.2, 1 - (Math.abs(up) + Math.abs(side)) / 160));
+  });
+  const end = () => {
+    if (y0 === null) return;
+    y0 = null; el.style.transition = "transform .2s, opacity .2s";
+    if (dy < -25 || Math.abs(dx) > 70) {          // a real swipe: close, and don't count it as a tap
+      el.dataset.swiped = "1"; setTimeout(() => delete el.dataset.swiped, 400);
+      el.style.transform = dy < -25 ? "translate(-50%, -140%)" : `translate(calc(-50% + ${dx > 0 ? 120 : -120}vw), 0)`;
+      el.style.opacity = "0";
+      clearTimeout(newsCardTimer);
+      newsCardTimer = setTimeout(() => { el.hidden = true; el.style.transform = el.style.opacity = el.style.transition = ""; }, 200);
+    } else { el.style.transform = el.style.opacity = ""; }
+  };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
 }
 // A phone/computer notification. Through the service worker, so it also shows when the app is in the background.
 // The same tag replaces the old notification quietly (that's how a minute of ticks stays ONE notification).
