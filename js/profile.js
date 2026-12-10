@@ -5,6 +5,15 @@
 //   u.birthday, u.loves.)
 // =====================================================================
 let meWho = null, meEdit = false;
+// 👨‍👩‍👧 v301 (Broo2a): on a kid's phone, under Mum's name "Your mother", under Dad's "Your father" (from the picked mum / dad character,
+// else the name, e.g. "Mum", "Mama", "Dad", "Baba"; a parent we can't tell: "Your parent")
+function parentKind(u) {
+  const a = String(u.avatar || ""), n = String(u.name || "").toLowerCase();
+  if (/^mum/.test(a) || /\b(mum|mom|mommy|mummy|mama|mother|umm|ummi)\b/.test(n)) return "mother";
+  if (/^dad/.test(a) || /\b(dad|daddy|papa|baba|father|abu|abi)\b/.test(n)) return "father";
+  return "parent";
+}
+const famWordHtml = x => isParentId(x.id) && !isParentId(me) && x.id !== me ? `<em class="me-fam">Your ${parentKind(x)}</em>` : "";
 function openProfile(id) {
   id = id || me;
   if (!exists(id)) return;
@@ -56,7 +65,7 @@ function drawMe() {
   // 👥 v213 (Broo2a) FAMILY PROFILES: a card per person on top (picture, name, age, Spark level), for everyone
   const chips = `<div class="me-people" role="list">${familyOrder(data.users).map(x => { const xc = colorsOf(x), xb = birthdayInfo(x.birthday), xL = hasSpark(x.id) ? levelOf(lifetimePoints(x.id)) : null;
     return `<button class="me-person ${x.id === u.id ? "on" : ""}" role="listitem" data-mewho="${safe(x.id)}" aria-pressed="${x.id === u.id}" style="--soft:${xc.soft};--ink:${xc.ink}">
-      <span class="me-pface">${faceHtml(x)}</span><b>${x.id === me ? "Me" : safe(x.name)}</b><small>${[xb && xb.age != null ? `${xb.age} yrs` : "", xL ? `Lv ${xL}` : ""].filter(Boolean).join(" · ") || (isParentId(x.id) ? "Parent" : "")}</small></button>`; }).join("")}</div>`;
+      <span class="me-pface">${faceHtml(x)}</span><b>${x.id === me ? "Me" : safe(x.name)}</b><small>${[xb && xb.age != null ? `${xb.age} yrs` : "", xL ? `Lv ${xL}` : ""].filter(Boolean).join(" · ") || (isParentId(x.id) && !famWordHtml(x) ? "Parent" : "")}</small>${famWordHtml(x)}</button>`; }).join("")}</div>`;
   // 👤 Who this device is signed in as (a parent on the family's main login can say "Not you?": the picker again; kids never)
   const notYou = !isKidDevice() && isParentId(me) && isMainLogin(cloudMeta().member) && parentsList().length > 1;
   const signedIn = exists(me) ? `<p class="me-signed">Signed in as: <b>${whoHtml(me)}</b>${notYou ? `<button class="linkbtn" data-menotyou>Not you?</button>` : ""}</p>` : "";
@@ -77,7 +86,7 @@ function drawMe() {
     ${!loves.length ? `<p class="mp9-sub">${canEdit ? "Tap what fits, or add your own." : "Nothing yet."}</p>` : ""}
     <div class="mp9-chips">${loves.map((t, i) => mpChip(t, i)).join("")}${ideas.map(([t, i]) => `<button class="mp9-chip mp9-idea mp9-t${i}" data-melove="${safe(t)}">+ ${safe(t)}</button>`).join("")}</div></div>`;
   $("meBody").innerHTML = `${signedIn}${chips}
-    <div class="mp9-head">${mpPic("star")}<div class="mp9-ht"><h1>${mine ? "Me" : safe(u.name)}</h1><small>${mine ? "Your profile" : `${safe(u.name)}'s profile`}</small></div></div>
+    <div class="mp9-head">${mpPic("star")}<div class="mp9-ht"><h1>${mine ? "Me" : safe(u.name)}</h1><small>${mine ? "Your profile" : famWordHtml(u) ? `Your ${parentKind(u)}` : `${safe(u.name)}'s profile`}</small></div></div>
     <div class="card me3 mp9-card mp9-top" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
       <div class="mp9-big">${charPic(u, "happy") ? `<img src="${charPic(u, "happy")}" alt="">` : `<span>${faceHtml(u)}</span>`}</div>
       <div class="mp9-name"><h2>${safe(u.name)}</h2>${stars().includes(u.id) ? `<span class="me3-star">STAR</span>` : ""}</div>
@@ -410,6 +419,8 @@ document.addEventListener("click", e => {
   const b = e.target.closest("#scr-me button");
   if (!b) return;
   const ds = b.dataset;
+  // ⬅️ v301 (Broo2a): Back on a Me small page (a settings tile) goes back to the Me page, not to the page before Me
+  if ("navback" in ds && meEdit) { e.stopImmediatePropagation(); return mpGo(meEdit === "menu" ? false : meBackTo, false); }
   if (ds.mewho) { meWho = ds.mewho; meEdit = false; return render(); }
   if ("menotyou" in ds) return askWhichParent(true);   // 👨‍👩‍👧 the family's main login: pick yourself again (this device only)
   // ⚙️ My settings (data-meedit = "") · ✏️ the Birthday card's Edit / ❤️ + Add: straight to that small page (Back = the Me page)
@@ -613,9 +624,10 @@ const habitPic = (h, cls = "") => habitClay(h) ? ico3d(habitClay(h), "hb-pic " +
 const clayOrEmoji = e => CLAY_EMOJI[e] ? `<img class="rb-clay" src="icons/3d/${CLAY_EMOJI[e]}.png" alt="">` : e;
 function tidyBars() {
   document.querySelectorAll(".screen .bar").forEach(bar => {
-    bar.classList.add("bar3");
-    // 🎒 v256 (Broo2a): School is a plain round button like Calendar/News; it is the big yellow pill ONLY on the School page
-    if (!bar.closest("#scr-school")) bar.querySelectorAll("button.sch-btn").forEach(b => b.classList.replace("sch-btn", "sch-plain"));
+    bar.classList.add("bar3", "bar-v2");
+    // 🎯 v298 (Broo2a): EVERY top button looks and works the same (round picture, name under it), all in the middle;
+    // the button of the page you are on is lit up (rb-on). (Was: Home + School big pills, the rest round.)
+    bar.querySelectorAll("button.sch-btn").forEach(b => b.classList.replace("sch-btn", "sch-plain"));
     bar.querySelectorAll("button.sch-btn:not(.rb-clayed)").forEach(b => { b.classList.add("rb-clayed"); b.innerHTML = b.innerHTML.replace("🎒", clayOrEmoji("🎒")); });
     bar.querySelectorAll("button.pill").forEach(b => {
       if (b.classList.contains("rb-done") || b.hasAttribute("data-navback") || b.classList.contains("sch-btn")) return;
@@ -629,6 +641,8 @@ function tidyBars() {
       keep.forEach(k => b.appendChild(k));
       if (!b.getAttribute("aria-label")) b.setAttribute("aria-label", m[2]);
     });
+    const scr = (bar.closest(".screen") || {}).id || "", on = scr === "scr-school" ? "[data-schoolnav]" : `[data-go="${scr.replace("scr-", "")}"]`;
+    bar.querySelectorAll("button.pill:not([data-navback])").forEach(b => { const here = b.matches(on); b.classList.toggle("rb-on", here); if (here) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   });
 }
 // 👋 v241 (Broo2a): an empty card ("No worksheets yet", "Nothing today" …) gets my character waving, instead of plain words
@@ -940,6 +954,7 @@ function leaderTap(ds) {
     return;
   }
   if (ds.wantok && parent) { const w = data.points.want[wkey(ds.wantok)]; if (w) { data.points.want[wkey(ds.wantok)] = { ...w, ok: true }; ptEdit = null; keepNow(); toast("✅ Approved"); } return; }
+  if (ds.ptmore) { if (ptMore.has(ds.ptmore)) ptMore.delete(ds.ptmore); else ptMore.add(ds.ptmore); return render(); }   // (🎨 v301 Show more / less)
   if (ds.ptnote && parent) { ptEdit = { id: ds.ptnote, kind: "note" }; return render(); }
   if (ds.notesave && parent) {
     const id = ds.notesave, text = $("noteText").value.trim().slice(0, 80);
@@ -949,7 +964,7 @@ function leaderTap(ds) {
     if (text) { addNews([newsItem("school", `💬 a note for ${userById(id).name}: ${text}`, "💬 a note", me)]); toast("💌 Sent!"); }
   }
 }
-const LEADER_KEYS = ["ptcancel", "want", "wantlock", "wantsave", "wantpick", "wantok", "ptnote", "notesave", "halledit", "hallsave", "hallcancel"];
+const LEADER_KEYS = ["ptmore", "ptcancel", "want", "wantlock", "wantsave", "wantpick", "wantok", "ptnote", "notesave", "halledit", "hallsave", "hallcancel"];
 
 // =====================================================================
 //  🏆 HALL OF STARS (everyone sees it, under the leaderboard): the ⭐ of every week since 1 October 2026, newest first
@@ -1052,6 +1067,7 @@ function hallTap(ds) {
 }
 
 // ---------- Points screen ----------
+const ptMore = new Set();   // (🎨 v301: kids whose "Show more" is open)
 function drawPoints() {
   // 🎨 v233 (Broo2a's picture): a kid sees "My Stars" first (today's ⭐, beat yourself, today's habits, the Shining Star), the leaderboard below
   const mine = !isParentDevice() && !isParentId(me) && exists(me);
@@ -1072,24 +1088,33 @@ function drawPoints() {
   $("ptsList").innerHTML = sorted.map((u, rank) => {   // (a tie: whoever reached it first is higher)
     const c = colorsOf(u), max = plannedCount(u.id) * POINTS_EACH, pct = fair[u.id];
     const kinds = pointKinds(u.id, from, to, acts[u.id]);
-    return `<div class="pt-row${star.includes(u.id) ? " is-star" : ""}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">
-      <div class="pt-rank">${fair[u.id] > 0 && rank < 3 ? `${medals[rank]}<small>${ordinal(rank + 1)}</small>` : `<small>${ordinal(rank + 1)}</small>`}</div>
-      <div class="face">${ptFeelPic(u, pct, fi[u.id].max, star.includes(u.id))}${starBadge(u.id)}</div>
-      <div>
-        <div class="pt-top"><span class="pt-name"><span class="pt-nameline">${buddyMiniHtml(u.id)}<span>${safe(u.name)}</span></span>${star.includes(u.id) ? `<span class="star-label">Shining Star of the Week!</span>` : ""}</span>
-          ${wantChipHtml(u.id, star.includes(u.id))}<span class="pt-num pt-fair" aria-label="Score ${pct} of ${fi[u.id].max}"><small>⭐ Score</small> ${pct}<small> / ${fi[u.id].max}</small></span></div>
+    // 🎨 v301 (Broo2a's picture 10 Dec): a clean card — face + name + Spark, big score + ring, 3 small boxes (Study · Worksheets · Ticks),
+    // the details behind a green "Show more", then "Write a note" and "What held them back" as white buttons
+    const sc = fi[u.id], isStar = star.includes(u.id), L = hasSpark(u.id) ? levelOf(lifetimePoints(u.id)) : 0;
+    const part = (k, ic, label, col) => { const on = sc.has && sc.has[k], v = on ? Math.min(100, k === "extra" ? sc.extraPct || 0 : sc[k] || 0) : 0;
+      return `<div class="pt9-box"><span class="pt9-bic">${ico3d(ic, "pt9-bimg")}</span><small>${label}</small><b>${on ? v + "%" : "–"}</b><span class="pt9-bbar"><i style="width:${v}%;background:${col}"></i></span></div>`; };
+    const more = ptMore.has(u.id);
+    return `<div class="pt-row pt9${isStar ? " is-star" : ""}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}">
+      <div class="pt9-card">
+        <span class="pt9-rank">${pct > 0 && rank < 3 ? medals[rank] + " " : ""}${ordinal(rank + 1)}</span>
+        <div class="pt9-who"><div class="pt9-face">${ptFeelPic(u, pct, sc.max, isStar)}${starBadge(u.id)}</div>
+          <div class="pt9-nm"><b>${safe(u.name)}</b>${L ? `<button class="pt9-spark" data-buhist="${safe(u.id)}">🚀 Spark Lv ${L}</button>` : ""}${isStar ? `<span class="star-label">Shining Star of the Week!</span>` : ""}</div></div>
+        <div class="pt9-score"><div><small>⭐ Score</small><p aria-label="Score ${pct} of ${sc.max}"><b>${pct}</b> / ${sc.max}</p>${wantChipHtml(u.id, isStar)}</div>
+          <span class="pt9-ring" style="--p:${sc.max ? Math.round(pct / sc.max * 100) : 0}" aria-hidden="true"></span></div>
         ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "want" ? wantFormHtml(u.id) : ""}
-        <div class="pt-bar${star.includes(u.id) ? " shine" : ""}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i>
-          ${star.includes(u.id) && pct ? `<span class="pt-spark" style="left:max(2px, calc(${pct}% - 20px))" aria-hidden="true">✨</span>` : ""}</div>
-        ${subBarsHtml(fi[u.id])}
+      </div>
+      <div class="pt9-boxes">${part("study", "c-book", "Study", "#f2a93b")}${part("extra", "c-plus", "Worksheets", "#8fbf6a")}${part("ticks", "c-check", "Events", "#7fa7d8")}</div>
+      <button class="pt9-more-btn" data-ptmore="${safe(u.id)}" aria-expanded="${more}">${more ? "⌃ Show less" : "⌄ Show more"}</button>
+      ${more ? `<div class="pt9-more">${subBarsHtml(sc)}
         <button class="pill small sd-open" data-sdopen="${safe(u.id)}">📈 ${sdOpen === u.id ? "Hide the day graph" : "Score through the day"}</button>
         <div class="pt-kinds">${kindsText(kinds)} <small>· ${plWord(totals[u.id], "point")}</small></div>
         <div class="pt-sub">${max ? `${acts[u.id] / POINTS_EACH} of ${max / POINTS_EACH} activities done` : "No planned activities yet"}</div>
-        ${noteHtml(u.id, rank, fi, sorted)}
-        ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "note" ? ptNoteFormHtml(u.id) : ""}
-        ${star.includes(u.id) ? "" : heldBackHtml(u.id, fi, sorted)}
-        ${buHist === u.id ? levelHistoryHtml(u.id) : ""}
-      </div></div>${sdOpen === u.id ? `<div class="pt-graph">${dayGraphHtml(u, c.color)}</div>` : ""}`;
+        ${noteHtml(u.id, rank, fi, sorted)}</div>` : ""}
+      ${isParentDevice() && u.id !== me ? `<button class="pt9-wbtn" data-ptnote="${safe(u.id)}">✏️ ${weekItem("notes", u.id) ? "Change the note" : "Write a note"}</button>` : ""}
+      ${ptEdit && ptEdit.id === u.id && ptEdit.kind === "note" ? ptNoteFormHtml(u.id) : ""}
+      ${isStar ? "" : heldBackHtml(u.id, fi, sorted)}
+      ${buHist === u.id ? levelHistoryHtml(u.id) : ""}
+      </div>${sdOpen === u.id ? `<div class="pt-graph">${dayGraphHtml(u, c.color)}</div>` : ""}`;
   }).join("") + funLineHtml(fair);
   $("ptsHall").innerHTML = hallHtml();   // 🏆 every week's ⭐
   $("ptsRiddles").innerHTML = isParentDevice() ? "" : riddleBoardHtml();   // 🧩 the family riddle board (kids only)
@@ -1120,7 +1145,8 @@ function myStarsHtml(id) {
   const starTxt = star.length ? `${star.map(k => safe(userById(k).name)).join(" & ")} ${star.length > 1 ? "are" : "is"} the Shining Star!`
     : lead && fi[lead.id].fair > 0 ? `Leading now: ${safe(lead.name)} · 🎯 Score ${fi[lead.id].fair}` : "Who will it be this week?";
   const starPic = charPic(star.length ? userById(star[0]) : lead || u, "confetti") || charPic(u, "jump");
-  return `<div class="ms3"><div class="ms-title"><h2>My Stars</h2><small>${safe(u.name)} · points and habits</small></div>
+  const mc = colorsOf(u);   // 🎨 v298 (Broo2a): the kid page in the kid's own colour, as colourful as the parent's cards
+  return `<div class="ms3 ms-col" style="--soft:${mc.soft};--ink:${mc.ink};--c:${mc.color}"><div class="ms-title"><h2>My Stars</h2><small>${safe(u.name)} · points and habits</small></div>
     <div class="ms-buddy">${charPic(u, now > best ? "proud" : "happy") ? `<img src="${charPic(u, now > best ? "proud" : "happy")}" alt="">` : `<span class="ms-e">${safe(u.emoji)}</span>`}
       <p><b>${head}</b><small>Beat yourself, not anyone else</small></p></div>
     <div class="ms-today"><div class="ms-ring" style="--p:${pct}"><b>${now}<small>of ${goal}</small></b></div>
@@ -1141,7 +1167,8 @@ function myHabitsHtml(id) {
     return `<div class="ms-hab${full ? " on" : ""}"><span class="ms-hico ${habitClay(h) ? "ms-clay" : ""}">${habitClay(h) ? ico3d(habitClay(h)) : safe(h.emoji)}</span><span class="ms-htxt"><b>${safe(h.name)}</b><small>${full ? "Done today" : multi ? `${n} of ${of} today` : "Not yet"}</small></span>
       ${multi ? `<span class="ms-tick${full ? " on" : ""}" aria-hidden="true">${full ? "✓" : ""}</span>`
         : `<button class="ms-tick${full ? " on" : ""}" data-hb="${safe(id)}|${safe(h.id)}|0" aria-pressed="${full}" aria-label="${safe(h.name)}">${full ? "✓" : ""}</button>`}</div>`; }).join("");
-  return habits ? `<div class="ms3 ms-habbox"><h3 class="ms-h">Today's habits</h3><div class="ms-habs">${habits}</div></div>` : "";
+  const hc = colorsOf(userById(id));
+  return habits ? `<div class="ms3 ms-habbox ms-col" style="--soft:${hc.soft};--ink:${hc.ink};--c:${hc.color}"><h3 class="ms-h">Today's habits</h3><div class="ms-habs">${habits}</div></div>` : "";
 }
 
 // ("🎉 Jawad beat Bro2a this week!" was removed: parents aren't scored any more)

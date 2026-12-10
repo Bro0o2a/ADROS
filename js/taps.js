@@ -99,6 +99,7 @@ document.addEventListener("click", e => {
   if (ds.buhist) return isParentDevice() || ds.buhist === me ? openBuddyBox(ds.buhist) : undefined;   // 👨‍👩‍👧 a kid's buddy page (🧒 a kid: only their own; someone else's does nothing)
   // 🌱 The buddy badge (top bar) → the buddy page; 👨‍👩‍👧 Change buddy
   if ("bubadge" in ds) return openProfile(me);   // 👤 the Spark badge → My profile
+  if ("myfamily" in ds) { const f = familyOrder(data.users).find(x => x.id !== me); return openProfile(f ? f.id : me); }   // 👨‍👩‍👧 v301 kid bar: the family's profiles (Mum or Dad first)
   if ("profile" in ds) return openProfile(ds.profile && isParentViewer() ? ds.profile : me);   // ☰ More → 👤 My profile (👧 the Kid page: that kid's)
   if ("report" in ds) return openReport();       // 📊 How are my kids doing? (parents)
   // ✨ The encouraging line: go there, or ✕ hide it for today
