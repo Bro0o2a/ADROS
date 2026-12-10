@@ -74,7 +74,7 @@ const SET_GROUPS = [
 const SET_LINKS = { "@family": ['data-go="family"', true], "@school": ['data-schoolset=""', true], "@schcal": ["data-schcal", true], "@events": ['data-go="add"', true],
   "@profiles": ["data-profile", false], "@community": ['data-extra="meeting"', false, () => feat("meeting")], "@myday": ['data-dyopen=""', false, () => feat("diary")],
   "@plan": ['data-soon="Subscriptions"', true], "@lang": ['data-soon="More languages"', false],
-  "@news": ["data-bell", false], "@help": ["data-askus", false], "@tour": ["data-tour", false], "@privacy": ["data-privacy", false] };
+  "@news": ["data-bell", false], "@help": ["data-helppop", false], "@tour": ["data-tour", false], "@privacy": ["data-privacy", false] };
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-soon]"); if (b) toast(`⏳ ${b.dataset.soon}: coming soon.`, 2500); });
 const SET_INK = { "#dff0d6": "#3f7d3a", "#fde3ea": "#b1455c", "#e1ecfa": "#3d6aa6", "#fbf0d4": "#9a6b12", "#efe6fb": "#6f4fa8", "#fdeacc": "#b0661c", "#e3e0f7": "#5b4fa0", "#f3ebe2": "#7a6656" };
 // 🧸 v239 (Broo2a "use all new icons"): the line icons become clay icons too, no coloured square

@@ -1802,9 +1802,11 @@ function weekRange() {
 function openPrintMenu() {
   if (!isParentId(me)) return;
   if (!printDays()) return toast("Press 🔄 Update the calendar first, then you can print it.", 3500);
-  const btn = (id, emoji, name, c) => `<button class="who-btn" data-print="${safe(id)}" style="--soft:${c.soft};--ink:${c.ink}">
-      <span class="face">${safe(emoji)}</span><span class="nm">${safe(name)}</span></button>`;
-  $("printWho").innerHTML = familyOrder(data.users).map(u => btn(u.id, u.emoji, u.name, colorsOf(u))).join("")
+  // 🧒 v295 (Broo2a bug 53): each person's character (their emoji when they have none)
+  const btn = (id, face, name, c) => `<button class="who-btn" data-print="${safe(id)}" style="--soft:${c.soft};--ink:${c.ink}">
+      <span class="face">${face}</span><span class="nm">${safe(name)}</span></button>`;
+  const faceOf = u => charPic(u) ? `<img class="pr-char" src="${charPic(u, "happy")}" alt="">` : faceHtml(u);
+  $("printWho").innerHTML = familyOrder(data.users).map(u => btn(u.id, faceOf(u), u.name, colorsOf(u))).join("")
     + btn("all", "👨‍👩‍👧‍👦", "Everyone", { soft: "#fef3c7", ink: "var(--text)" });
   $("printModal").hidden = false;
   $("printWho").querySelector("button").focus();

@@ -6680,3 +6680,7 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .wi-card input:focus { border-color: var(--c, #e98a80) !important; outline: none; }
 .wi-card [data-wishsave] { background: #16a34a !important; border-color: #16a34a !important; color: #fff !important; opacity: 1 !important; }
 .wi-card input { min-height: 46px; padding: 10px 14px; font-size: 16px; box-sizing: border-box; }
+/* 🧸 v295 (Broo2a bug 50): each subject's own clay picture in "Make the app yours" → subjects */
+.su-ic { width: 26px; height: 26px; vertical-align: middle; object-fit: contain; }
+/* 🧒 v295 (Broo2a bug 53): characters in the Print pop-up */
+#printWho .face img.pr-char { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; display: block; }

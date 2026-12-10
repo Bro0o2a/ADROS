@@ -489,13 +489,24 @@ document.addEventListener("click", e => {
   go("add"); addOpen = { fx: false, fl: false, rt: false }; addWho = null; qa = Object.assign(qaFresh(), { mode: k === "fl" ? "fl" : "fx" }); drawAddSections();
   setTimeout(() => { const w = $("qa3"); if (w) w.scrollIntoView({ block: "start" }); }, 50);
 });
+// 💬 v295 (Broo2a bug 48): ⚙️ Help = a pop-up with the support email (Copy works with no email app), Email us and the tour
+document.addEventListener("click", e => {
+  if (!(e.target.closest && e.target.closest("[data-helppop]"))) return;
+  const copy = async () => { try { await navigator.clipboard.writeText(CONTACT); toast(`📋 Copied: ${CONTACT}`, 3000); } catch (err) { toast(`📧 ${CONTACT}`, 6000); } };
+  qePop("💬 Help", `Questions or ideas? Write to us:<br><b class="help-mail">${safe(CONTACT)}</b><br>We answer as soon as we can.`,
+    [["📋 Copy the email", copy, "primary"], ["📧 Email us", () => askUsMail()],
+     ["👋 How the app works", () => showTour()], ["Close", null]]);
+});
 // 💬 v213 Ask us: an email to the app's support address (the phone's email app opens)
 document.addEventListener("click", e => {
   if (!(e.target.closest && e.target.closest("[data-askus]"))) return;
+  askUsMail();
+});
+function askUsMail() {
   // (v257: the Family ID goes at the bottom of the email, so we can help: it's no longer shown on the Family page)
   const fid = typeof cloud !== "undefined" && cloud.familyId ? `\n\n\n(Family ID, for support: ${cloud.familyId})` : "";
   location.href = `mailto:${CONTACT}?subject=${encodeURIComponent(`${APP_NAME}: a question`)}${fid ? `&body=${encodeURIComponent(fid)}` : ""}`;
-});
+}
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-needsx], [data-needs], [data-homeaddplan], [data-kidpage], [data-kidreport]");
   if (!b) return;
@@ -1152,12 +1163,12 @@ function saveSetup(later) {
 // ➕ a suggested one or any name · ✕ remove (one with work in it is hidden instead). Changed any time in 🎒 School → ✏️ Edit subjects.
 function drawSetupSubjects() {
   $("setupBody").innerHTML = `<p class="lead">📘 Each kid's school subjects</p>
-    <p class="hint">For 📚 Study activities. Change them any time in 🎒 School → ✏️ Edit subjects.</p>
+    <p class="hint">For 📚 Study activities. Change them any time in 👤 Me → School and subjects.</p>
     ${kidsList().map(k => { const list = subjectList(schoolOf(k.id)), have = n => list.some(x => sameSubject(x.name, n));
       return `<div class="card su-subs"><h2>${safe(k.emoji)} ${safe(k.name)}</h2>
-        <div class="su-have">${list.length ? list.map(x => `<span class="su-sub">${safe(x.emoji)} ${safe(x.name)}<button type="button" class="x" data-susubdel="${safe(k.id)}|${safe(x.id)}" aria-label="Remove ${safe(x.name)}">✕ Remove</button></span>`).join("")
+        <div class="su-have">${list.length ? list.map(x => `<span class="su-sub">${ico3d(subjectIcon3d(x.name), "su-ic")} ${safe(x.name)}<button type="button" class="x" data-susubdel="${safe(k.id)}|${safe(x.id)}" aria-label="Remove ${safe(x.name)}">✕ Remove</button></span>`).join("")
           : `<span class="hint">No subjects yet.</span>`}</div>
-        <div class="su-sugg">${SUBJECTS.filter(x => !have(x.name)).map(x => `<button type="button" class="pill" data-susubadd="${safe(k.id)}|${safe(x.name)}">➕ ${x.emoji} ${safe(x.name)}</button>`).join("")}</div>
+        <div class="su-sugg">${SUBJECTS.filter(x => !have(x.name)).map(x => `<button type="button" class="pill" data-susubadd="${safe(k.id)}|${safe(x.name)}">➕ ${ico3d(subjectIcon3d(x.name), "su-ic")} ${safe(x.name)}</button>`).join("")}</div>
         <label class="small" for="susub-${safe(k.id)}">➕ Another subject</label>
         <div class="su-addrow"><input type="text" id="susub-${safe(k.id)}" maxlength="30" placeholder="French, Computing…"><button type="button" class="pill" data-susubnew="${safe(k.id)}">➕ Add</button></div></div>`; }).join("")}
     <div class="btnrow su-save"><button class="primary" data-susubdone>✅ Done</button></div>`;
