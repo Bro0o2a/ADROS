@@ -6741,3 +6741,32 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
   :is(#scr-z, .screen) .bar.bar3.bar-v2 .pill .rb-l { font-size: 10px !important; padding: 3px 4px; }
   :is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { margin-right: 2px !important; }
 }
+/* 🎨 v301 (Broo2a's picture 10 Dec): subject "Official curriculum vs school" page */
+.cv9 { display: grid; gap: 14px; }
+.cv9-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 0; }
+.cv9-head h2 { margin: 0 !important; font: 700 34px/1.05 Fredoka, Nunito, sans-serif !important; color: #4a2e1c !important; }
+.cv9-head small { display: block; margin-top: 4px; font: 700 15px Nunito, sans-serif; color: #7a6656; }
+.cv9-face { width: 84px; height: 84px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .15)); }
+.cv9-card { background: #fffaf2; border-radius: 22px; padding: 16px; box-shadow: 0 4px 0 #eadbc8, 0 8px 18px rgba(120, 90, 60, .08); }
+.cv9-ph { display: flex; align-items: center; gap: 10px; }
+.cv9-ph > div { flex: 1; min-width: 0; } .cv9-ph b { display: block; font: 700 19px/1.2 Fredoka, Nunito, sans-serif; color: #4a2e1c; } .cv9-ph small { font: 600 13px Nunito, sans-serif; color: #7a6656; }
+.cv9-ic .cv9-img { width: 40px; height: 40px; object-fit: contain; display: block; }
+.cv9-avg { flex: none; text-align: center; background: #dbe9fb; border-radius: 14px; padding: 7px 12px; }
+.cv9-avg b { font: 800 19px/1 Nunito, sans-serif; color: #24507f; } .cv9-avg small { display: block; font: 700 11px Nunito, sans-serif; color: #3d6595; margin-top: 2px; }
+.cv9-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
+.cv9-box { border-radius: 14px; padding: 10px 6px; text-align: center; }
+.cv9-box b { display: block; font: 800 17px/1.1 Nunito, sans-serif; } .cv9-box small { display: block; margin-top: 4px; font: 700 11.5px/1.2 Nunito, sans-serif; }
+.cv9-box.g { background: #e1f2d9; } .cv9-box.g b, .cv9-box.g small { color: #3c6b2f; }
+.cv9-box.y { background: #fdf0c4; } .cv9-box.y b, .cv9-box.y small { color: #7a5a12; }
+.cv9-box.p { background: #fde1dc; } .cv9-box.p b, .cv9-box.p small { color: #9a3f33; }
+.cv9-bar { height: 9px; border-radius: 99px; background: #ece4d8; overflow: hidden; } .cv9-bar i { display: block; height: 100%; border-radius: 99px; background: #5f8a4f; }
+.cv9-note { margin: 8px 0 0; font: 600 13px Nunito, sans-serif; color: #6b5a4a; }
+.cv9-pill { margin: 0 0 10px !important; background: #e1f2d9; border-radius: 14px; padding: 10px 12px; font: 700 18px/1.2 Fredoka, Nunito, sans-serif !important; color: #2f5a24 !important; }
+.cv9-txt { margin: 0 0 10px; font: 600 14px/1.4 Nunito, sans-serif; color: #6b5a4a; }
+.cv9-ticks { display: grid; gap: 7px; }
+.cv9-tick { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid #efe4d6; border-radius: 12px; padding: 9px 12px; cursor: pointer; font: 700 15px Nunito, sans-serif; color: #4a2e1c; }
+.cv9-tick input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #5f8a4f; }
+.cv9-tick.on { background: #eef8ea; border-color: #a9d39a; }
+.cv9-go { display: block; width: 100%; margin-top: 12px; min-height: 50px; border: 0; border-radius: 14px; background: #bcd8f2 !important; color: #24486e !important; font: 700 16px Fredoka, Nunito, sans-serif !important; box-shadow: 0 4px 0 #94b9dc !important; cursor: pointer; }
+.cv9-ok { background: #eef8ea; } .cv9-ok p { margin: 0; font: 600 14px/1.4 Nunito, sans-serif; color: #2f5a24; }
+.cv9-rest { margin: 0 !important; }

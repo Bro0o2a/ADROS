@@ -205,22 +205,31 @@ function compareHtml(kid, s, f, parent) {
   const nowAt = units.findIndex(u => u.now), lastAt = units.reduce((n, u, i) => u.parts.some(p => p.taught) ? i : n, -1);
   const cut = nowAt >= 0 ? nowAt : lastAt, missed = units.slice(0, Math.max(0, cut)).flatMap(u => u.parts).filter(p => !p.taught && !p.n);
   const left = cut >= 0 ? units[cut].parts.filter(p => !p.taught && !p.n) : [];
-  const summary = missed.length ? `<div class="st-cmp-sum"><p>📢 <b>${parent ? `${who}'s school` : "Your school"} hasn't covered ${missed.length} ${missed.length === 1 ? "topic" : "topics"} from the official curriculum</b>
-      that the class has already gone past. ${parent ? `${who} needs` : "You need"} to practise ${missed.length === 1 ? "it" : "them"} at home:</p>
-      <ul>${missed.map(p => `<li>${safe(p.title)}</li>`).join("")}</ul>
-      <div class="btnrow"><button class="primary" data-stcmpmissed="${safe(missed.slice(0, 4).map(p => encodeURIComponent(p.title)).join("|"))}">✏️ Tick ${missed.length > 4 ? "the first 4" : missed.length === 1 ? "it" : "them"} for a worksheet</button></div></div>`
-    : all.length && cut >= 0 ? `<div class="st-cmp-sum ok"><p>👍 <b>So far the school has covered the official topics</b> of the units the class has finished.${left.length ? ` Still to come in ${safe(units[cut].title)}: ${left.map(p => safe(p.title)).join(", ")}.` : ""}</p></div>` : "";
-  return `<div class="card bd-card st-cmp"><h2>📊 ${safe(f.name)}: official curriculum vs school</h2>${summary}
-    <p class="st-bench"><b>📖 ${all.length} official topics</b> · <b>✅ ${taught} taught at school (${pc(taught, all.length)}%)</b> · <b>✏️ ${practised} practised (${pc(practised, all.length)}%)</b> · <b>❌ ${notYet} not yet (${pc(notYet, all.length)}%)</b>${scoreOf(all) != null ? ` · <b>🎯 average score ${scoreOf(all)}%</b>` : ""}</p>
-    <div class="cur-bar st-cmp-bar" role="img" aria-label="${pc(taught, all.length)}% taught at school"><i style="width:${pc(taught, all.length)}%"></i></div>
-    <p class="hint">${pc(taught, all.length)}% of this year's ${safe(f.name)} has been taught at school so far.</p>
+  // 🎨 v301 (Broo2a's picture 10 Dec): big subject title + the kid's character, a "Curriculum progress" card with 3 colour boxes,
+  // and a green "N topics to practise at home" card with a tick box per topic (ticks = the same picks as the table below)
+  const ku = userById(kid), kpic = ku && charPic(ku, "wave"), avg = scoreOf(all);
+  const box = (cls, n, label) => `<div class="cv9-box ${cls}"><b>${n} · ${pc(n, all.length)}%</b><small>${label}</small></div>`;
+  const tick = p => { const on = stCmpPick.includes(p.title);
+    return `<label class="cv9-tick${on ? " on" : ""}"><input type="checkbox" data-stcmptick="${safe(encodeURIComponent(p.title))}" ${on ? "checked" : ""}><span>${safe(p.title)}</span></label>`; };
+  const summary = missed.length ? `<div class="cv9-card cv9-home"><h3 class="cv9-pill">✏️ ${missed.length} ${missed.length === 1 ? "topic" : "topics"} to practise at home</h3>
+      <p class="cv9-txt">${parent ? `${who}'s school` : "Your school"} hasn't covered ${missed.length === 1 ? "this topic" : `these ${missed.length} topics`} from the official curriculum that the class has already gone past. ${parent ? `${who} needs` : "You need"} to practise ${missed.length === 1 ? "it" : "them"} at home.</p>
+      <div class="cv9-ticks">${missed.map(tick).join("")}</div>
+      <button class="cv9-go" data-stcmpmissed="${safe(missed.slice(0, 4).map(p => encodeURIComponent(p.title)).join("|"))}">✏️ Tick ${missed.length > 4 ? "the first 4" : missed.length === 1 ? "it" : "them"} for a worksheet</button></div>`
+    : all.length && cut >= 0 ? `<div class="cv9-card cv9-ok"><p>👍 <b>So far the school has covered the official topics</b> of the units the class has finished.${left.length ? ` Still to come in ${safe(units[cut].title)}: ${left.map(p => safe(p.title)).join(", ")}.` : ""}</p></div>` : "";
+  return `<div class="st-cmp cv9"><div class="cv9-head"><div><h2>${safe(f.name)}</h2><small>Official curriculum vs school</small></div>${kpic ? `<img class="cv9-face" src="${kpic}" alt="">` : ""}</div>
+    <div class="cv9-card cv9-prog"><div class="cv9-ph"><span class="cv9-ic">${ico3d(subjectIcon3d(f.name), "cv9-img")}</span><div><b>Curriculum progress</b><small>${all.length} official topics</small></div>
+      ${avg != null ? `<span class="cv9-avg"><b>${avg}%</b><small>Average score</small></span>` : ""}</div>
+      <div class="cv9-boxes">${box("g", taught, "Taught at school")}${box("y", practised, "Practised")}${box("p", notYet, "Not yet")}</div>
+      <div class="cv9-bar" role="img" aria-label="${pc(taught, all.length)}% taught at school"><i style="width:${pc(taught, all.length)}%"></i></div>
+      <p class="cv9-note">${pc(taught, all.length)}% of this year's ${safe(f.name)} has been taught at school so far.</p></div>
+    ${summary}<div class="card bd-card cv9-rest">
     ${noParts && parent ? `<p class="hint">This list only has the big units. <button class="linkbtn" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">🔄 Get the small topics of each unit</button></p>` : ""}
     <div class="st-cmp-units">${units.map(unit).join("")}</div>
     ${m.official && parent ? matchOldHtml(kid, f) : ""}${extra.length ? `<details class="st-cmp-unit other"><summary><b>School topics not in the official list</b> <small>${extra.length}</small></summary>
       <ul class="st-blist">${extra.map(r => `<li>${statusDot(r.st)} ${safe(r.title)}</li>`).join("")}</ul></details>` : ""}
     <p class="st-legend">School: ✅ taught · 🟠 unit started · ❌ not yet. Result: ⚪ New · 🟡 Practising · 🔴 Needs work · 🟢 Mastered</p>
     <div class="btnrow"><button class="primary ${stCmpPick.length ? "" : "off"}" data-stcmpmake="${safe(f.id)}" data-aiwait="stcmpmake" aria-disabled="${!stCmpPick.length}">✏️ Make a worksheet${stCmpPick.length ? ` (${stCmpPick.length})` : ""}</button></div>
-    <p class="hint">Tick up to 4 topics. Topics the school hasn't taught yet start easy, with a short explanation first.</p></div>`;
+    <p class="hint">Tick up to 4 topics. Topics the school hasn't taught yet start easy, with a short explanation first.</p></div></div>`;
 }
 async function compareWorksheet(kid, sid) {
   const s = schoolOf(kid), f = s.subjects[sid] && { id: sid, ...s.subjects[sid] };
