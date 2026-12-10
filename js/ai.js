@@ -512,7 +512,8 @@ const WS_COUNT = 15, SESSION_COUNT = 20;
 const LEVEL_COUNT = WS_COUNT, PRACTICE_COUNT = WS_COUNT, REVIEW_COUNT = WS_COUNT;
 // 😊 Use the family's names in story, sentence and grammar questions: always kind, happy and safe (never someone hurt, sad or naughty)
 const wsNamesNote = kid => { const me = kidNameOf(kid), others = kidsList().map(u => u.name).filter(n => n && n !== me);
-  return ` Where it fits (stories, sentences, grammar, word problems), use the child's name ${me}${others.length ? ` and sometimes ${others.join(", ")}` : ""} in some questions. Keep these sentences kind, happy and safe: never a child who is hurt, sad, scared, rude or in trouble, and never jokes about anyone.`; };
+  // (v298 Broo2a: the AI joined two nicknames into one person, "Mr Charisma, the star jawad": each name is its own child, written exactly)
+  return ` Where it fits (stories, sentences, grammar, word problems), use the child's name "${me}"${others.length ? ` and sometimes the other children's names: ${others.map(x => `"${x}"`).join(", ")}` : ""} in some questions. Each name in quotes is a DIFFERENT child: never put two names together for one person, and write every name EXACTLY as given (the same capital letters, symbols and emoji). Keep these sentences kind, happy and safe: never a child who is hurt, sad, scared, rude or in trouble, and never jokes about anyone.`; };
 // 💛 The kid's likes (👤 Kid profile): the questions' stories and examples use them (the school topic stays the same)
 const wsLikesNote = kid => { const likes = (schoolOf(kid).profile.likes || "").trim(), me = kidNameOf(kid);
   return likes ? ` Make it fun for ${me}: use things ${me} likes in the stories, examples and word problems (${likes}). Keep the school topic and skills exactly the same.`
