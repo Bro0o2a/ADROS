@@ -299,7 +299,7 @@ function kidTodayLine(kid) {
   if (!items.length) return "Nothing today";
   if (done === items.length) return "All finished ✅";
   const next = items.find(x => !isDone(date, x.id, kid) && x.end > now && x.start >= 0);
-  return `Today ${done} of ${items.length} done${next ? ` · next ${next.name} ${clock(next.start)}` : ""}`;
+  return `Today ${done} of ${items.length} done${next ? ` · next ${next.name} ${clock(next.start, true)}` : ""}`;
 }
 // 🌟 Star = last week's Shining Star (until the next announcement) · 🔥 Leading = the best score this week right now
 const kidCardTags = id => (stars().includes(id) ? ` <span class="kc-tag kc-star">🌟 Star</span>` : "") +
@@ -341,10 +341,10 @@ function kidRowHtml(k) {
   const all = items.length && done.length === items.length, pic = charPic(k, "stand") || charPic(k, all ? "proud" : "happy");
   const next = items.find(x => !isD(x) && x.end > now), last = done[done.length - 1];
   const nm = x => String(x.name).replace(/^\S+\s(?=\S)/u, m => /\p{Extended_Pictographic}/u.test(m) ? "" : m);
-  const dots = [last ? `<span class="kr5-dot ok">${safe(nm(last))} done</span>` : "", next ? `<span class="kr5-dot nx">${safe(nm(next))} ${next.start >= 0 && !last ? clock(next.start) : "next"}</span>` : ""].join("");
+  const dots = [last ? `<span class="kr5-dot ok">${safe(nm(last))} done</span>` : "", next ? `<span class="kr5-dot nx">${safe(nm(next))} ${next.start >= 0 && !last ? clock(next.start, true) : "next"}</span>` : ""].join("");
   const streak = typeof dayStreak === "function" ? dayStreak(k.id) : 0, pts = pointsByUser()[k.id] || 0;
   const L = hasSpark(k.id) ? levelOf(lifetimePoints(k.id)) : 0;
-  const line = !items.length ? "Nothing today" : all ? `All ${items.length} done today ✓` : `${done.length} of ${items.length} today${next ? ` · Next: ${nm(next)}${next.start >= 0 ? ` ${clock(next.start)}` : ""}` : ""}`;
+  const line = !items.length ? "Nothing today" : all ? `All ${items.length} done today ✓` : `${done.length} of ${items.length} today${next ? ` · Next: ${nm(next)}${next.start >= 0 ? ` ${clock(next.start, true)}` : ""}` : ""}`;
   return `<div class="kr5-box" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><button class="kr5" data-kidpage="${safe(k.id)}" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}" aria-label="${safe(k.name)}: score ${sc.overall}. ${safe(line)}">${SPARKLES}
     <span class="kr5-pic">${pic ? `<img src="${pic}" alt="">` : `<span class="kr5-face">${faceHtml(k)}</span>`}</span>
     <span class="kr5-mid"><span class="kr5-name"><b>${safe(k.name)}</b><span class="kr5-emo">${safe(k.emoji || "")}</span>${stars().includes(k.id) ? `<span class="kr5-star">🌟 Star</span>` : ""}</span>
@@ -859,7 +859,7 @@ const cmPosts = () => Object.entries(data.points.community).map(([id, p]) => ({ 
 function cmSeen() { try { return localStorage.getItem(CM_SEEN) || ""; } catch (e) { return ""; } }
 function cmMarkSeen() { try { localStorage.setItem(CM_SEEN, new Date().toISOString()); } catch (e) {} }
 const cmNewCount = () => { const seen = cmSeen(); return cmPosts().filter(p => p.by !== me && (p.at || "") > seen).length; };
-const cmWhen = at => at ? new Date(at).toLocaleString("en-GB", { timeZone: "Asia/Dubai", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "";
+const cmWhen = at => whenText(at);   // 🕘 v295 (Broo2a bug 2): "Wed 9 Dec · 12:27 AM", not the 24-hour "0:27"
 function communityHtml() {
   const posts = cmPosts(), d = cmDraft, parent = isParentDevice();
   // (🎨 v285 Broo2a's theme: a hello card, a big peach Write, the post count, white post cards with a tag, a parents-only "Clear the community")

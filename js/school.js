@@ -1662,7 +1662,7 @@ function sameEventTitle(a, b) {
 function eventHtml(e, who) {
   const kids = [...new Set((e.copies || [[e.kid]]).map(([k]) => k))].map(userById), when = e.time ? clock(toMin(e.time), true) : "All day";
   return `<button class="k-event" data-kevent="${safe(e.kid)}|${safe(e.id)}" title="${safe(`📌 ${e.title} · ${when} (${kids.map(u => u.name).join(", ")})`)}">
-    📌 ${who === e.kid ? "" : safe(kids.map(u => u.emoji).join("")) + " "}${e.time ? `<b>${clock(toMin(e.time))}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
+    📌 ${who === e.kid ? "" : safe(kids.map(u => u.emoji).join("")) + " "}${e.time ? `<b>${clock(toMin(e.time), true)}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
 }
 // 🔔 v274 SCHOOL REMINDERS (from an upload): shown on the kid's home and in the parents' Needs you; ✓ Done removes it.
 // They go by themselves the day after their date, or 7 days after they came (no date).
@@ -1761,7 +1761,7 @@ function pactCardHtml(a, d, opts) {
   return `<div class="k-block k-pact ${pactFaded(a, opts) ? "faded" : ""}" data-kblock="${n}" role="button" tabindex="0" style="${pactStyle(a)}"
       title="${safe(title)} · ${clock(toMin(a.from), true)}–${clock(toMin(a.to), true)} (${safe(userById(a.by).name)})">
     ${pactTag(a)}<span class="who"><span class="t-full">${safe(title)}</span><span class="t-short">${safe(title)}</span></span>
-    <span class="k-sub"><span class="when">${clock(toMin(a.from))} - ${clock(toMin(a.to))}</span></span>${check ? `<div class="k-checks">${check}</div>` : ""}</div>`;
+    <span class="k-sub"><span class="when">${clockSpan(toMin(a.from), endMin(a.from, a.to))}</span></span>${check ? `<div class="k-checks">${check}</div>` : ""}</div>`;
 }
 // All day: a small chip under the day name (its ✅ tick next to it)
 function pactDayHtml(a, d, opts) {

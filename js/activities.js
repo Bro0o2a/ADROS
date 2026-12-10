@@ -169,7 +169,7 @@ function addWhoListHtml(id) {
   const has = f => peopleOf(f).includes(id), u = userById(id);
   const fixed = data.fixed.filter(has).sort((a, b) => (Math.min(...a.days) - Math.min(...b.days)) || toMin(a.start) - toMin(b.start));
   const flex = data.flexible.filter(has).sort((a, b) => a.name.localeCompare(b.name));
-  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 fixed · ${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(endMin(f.start, f.end))}`)),
+  const rows = [...fixed.map(f => addRowHtml(f, "fixed", false, `📌 fixed · ${f.days.map(d => SHORT[d]).join(", ")} · ${showSpan(toMin(f.start), endMin(f.start, f.end))}`)),
                 ...flex.map(f => addRowHtml(f, "flex", false, `🔄 flexible · ${f.duration} min × ${f.times} a week${f.onDays ? ` · 📅 ${daysText(f.onDays)}` : ""}${f.between ? ` · 🕓 ${betweenText(f.between)}` : ""}`))];
   return `<div class="card add-who-list"><h3>${faceHtml(u)} ${safe(u.name)}: ${rows.length} ${rows.length === 1 ? "activity" : "activities"}</h3>
     <ul class="list add-list">${rows.join("") || `<li class="empty">Nothing here yet.</li>`}</ul></div>`;
@@ -187,7 +187,7 @@ const qaPresets = () => allActTypes().map(([key, , w]) => [w.replace(/\s*\(onlin
 let qa = null;
 function qaFresh() {
   // (📅 v256 Broo2a: no day picked at first; today used to be picked, so a tap on Wed saved Tue AND Wed)
-  return { t: -1, name: "", who: newFormWho(), days: [], from: "16:00", to: "17:00", mode: "fx", dur: 45, times: 3, err: "",
+  return { t: -1, name: "", who: newFormWho(), days: [], ...nextHourSlot(), mode: "fx", dur: 45, times: 3, err: "",
            kind: "", subs: [], how: "sole", helper: "", repeat: false, dates: [], when: "week", month: 0, allDay: false };   // (📅 when: week | dates | every)   // (🧭 v267 wizard: kind study|act, subjects, alone/with a parent, ↻ every week)
 }
 // 🧭 v267 (Broo2a): ONE "Add your Event" wizard. 1 Plan (📌 Fixed time / ✨ ADROS picks the time) · 2 Type (📚 Study / 🎯 Activity or
@@ -589,7 +589,7 @@ $("fxCancel").onclick = resetFixedForm;
 function drawFixedList() {
   const mine = listFor(data.fixed);
   $("fxList").innerHTML = mine.length ? mine.map(f => addRowHtml(f, "fixed", f.id === editingFixed,
-      `${f.days.map(d => SHORT[d]).join(", ")} · ${showTime(toMin(f.start))}–${showTime(endMin(f.start, f.end))}`)).join("")
+      `${f.days.map(d => SHORT[d]).join(", ")} · ${showSpan(toMin(f.start), endMin(f.start, f.end))}`)).join("")
     : `<li class="empty">Nothing here yet.</li>`;
   drawPickList("fxOverlapList", editingFixed); // refresh the checklist too (keeps your current ticks)
   if ($("fxCount")) $("fxCount").textContent = `(${mine.length})`;
@@ -777,7 +777,7 @@ function drawRoutineList() {
   $("rtList").innerHTML = list.length ? list.map(r => {
     const s = toMin(r.start);
     return `<li class="${r.id === editingRoutine ? "editing" : ""}"><button class="add-row" data-edit-rt="${r.id}" aria-label="Edit ${safe(r.name)}">
-      <span class="what">${safe(r.emoji)} ${safe(r.name)}<small>${isEveryone(r.users) ? "Everyone" : safe(emojisOf(r.users))} · ${daysText(r.days)} · ${showTime(s)}–${showTime(s + r.duration)}</small></span>
+      <span class="what">${safe(r.emoji)} ${safe(r.name)}<small>${isEveryone(r.users) ? "Everyone" : safe(emojisOf(r.users))} · ${daysText(r.days)} · ${showSpan(s, s + r.duration)}</small></span>
       <span class="add-go" aria-hidden="true">✏️</span></button></li>`;
   }).join("") : `<li class="empty">No routines yet. Tap a button above to add one.</li>`;
   if ($("rtCount")) $("rtCount").textContent = `(${data.routines.length})`;

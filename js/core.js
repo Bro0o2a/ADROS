@@ -1626,6 +1626,14 @@ function toMin(t) { const [h, m] = t.split(":").map(Number); return h * 60 + m; 
 // 🌙 v289 (Broo2a): a fixed activity's end in minutes. An end time earlier than its start = the NEXT day
 // ("22:00"–"00:30" → 1350, so 10 PM – 12:30 AM). The day is never longer than 12 hours that way (the form checks it).
 function endMin(start, end) { const s = toMin(start), e = toMin(end); return e <= s ? e + 1440 : e; }
+// 🕓 v295 (Broo2a bug 4): a new event's first time = the next round hour for one hour (8:20 PM → 9–10 PM);
+// after 10 PM (or before 6 AM) it stays 4–5 PM, because a new event at midnight is rarely wanted
+function nextHourSlot() {
+  const h = new Date().getHours() + 1, pad = n => String(n).padStart(2, "0") + ":00";
+  return h >= 6 && h <= 22 ? { from: pad(h), to: pad(h + 1) } : { from: "16:00", to: "17:00" };
+}
+// 🌙 v295 (Broo2a bug 3): "10pm–12:30am (next day)" when the end goes past midnight
+function showSpan(s, e) { return `${showTime(s)}–${showTime(e)}${e >= 1440 ? " (next day)" : ""}`; }
 // 990 -> "4:30pm"
 function showTime(min) {
   let h = Math.floor(min / 60) % 24, m = min % 60;
