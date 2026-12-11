@@ -356,7 +356,8 @@ function schoolAllWsHtml(s) {
   return `<div class="awl9"><h2 class="awl9-title">All the worksheets ${safe(u.name)} did</h2>
     <div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${list.length} ${list.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>
     <div class="chips aw-chips awl9-chips">${chip("all", "All")}${subs.map(([k, name]) => chip(k, `${subPic(name)} ${safe(name)}`)).join("")}${chip("todo", `<span aria-hidden="true">⏳</span> Not checked`)}</div>
-    ${list.length ? `<ul class="list aw-list awl9-list">${rows}</ul>` : `<p class="sc-empty">${all.length ? "None here." : "No worksheets yet."}</p>`}</div>`;
+    ${list.length ? `<ul class="list aw-list awl9-list">${rows}</ul>` : `<p class="sc-empty">${all.length ? "None here." : "No worksheets yet."}</p>`}
+    ${cloud.user ? `<div class="btnrow"><button class="pill small" data-wsolder>📂 Load older worksheets</button></div>` : ""}</div>`;
 }
 // ---------- ⏳ WAITING: answers not checked yet, and older asks a kid's device saved before kids could ask 🤖 themselves ----------
 async function doRequest(id) {
@@ -1549,6 +1550,7 @@ $("scr-school").addEventListener("click", e => {
   if (ds.sckid) { if (kidLockedOut(ds.sckid)) return lockedToast(ds.sckid); schoolKid = ds.sckid; return goSchool("home"); }
   if (ds.scgo) { const [view, id, tab] = ds.scgo.split("|"); if (view === "allws") awFilter = "all"; return goSchool(view, id, tab); }
   if (ds.awfilter) { awFilter = ds.awfilter; schoolFresh = true; return render(); }   // 📝 All my worksheets: All · a subject · ⏳ Not checked
+  if (hasOwn(ds, "wsolder")) return aiLoadOlderNow();   // 📂 v303: the older ones come from the cloud only once a week by themselves
   if (ds.wsback) return unhideWorksheet(ds.wsback);   // ♻️ a deleted worksheet back
   if (ds.sctab) { schoolTab = schoolTab === ds.sctab ? "" : ds.sctab; scMakeOpen = false; schoolOlder = false; schoolEdit = schoolEditId = null; schoolFresh = true; return render(); }
   // 👨‍👩‍👧 ⚙️ For parents · ✏️ Edit subjects (↑ ↓ · ✏️ rename · 🙈 hide · 🗑️ delete, or hide when it has work) · ➕ a suggested subject
