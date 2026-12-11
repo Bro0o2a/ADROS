@@ -75,8 +75,12 @@ function planNews(before, now) {
   if (edited.length) parts.push("changed " + few(edited));
   // (a person's own 🕌 prayer choice isn't news for the family)
   const plain = (k, p) => k !== "users" ? p[k] : (p.users || []).map(({ showPrayer, prayerRemind, buddy, buddyAt, sparkName, focus, focusAt, toured, setupAsked, ...u }) => u);   // (🌱 a buddy, ⭐ focus habits, 👋 the tour: not news either)
+  // 🏫 v305 (Broo2a): a kid's school / curriculum / year is its own news ("changed the people" was wrong for it)
+  const schoolBits = p => (p.users || []).map(u => [u.id, u.school || "", u.curriculum || "", u.year || ""]);
+  const noSchool = p => ({ ...p, users: plain("users", p).map(({ school, curriculum, year, ...u }) => u) });
+  if (sameText(schoolBits(before)) !== sameText(schoolBits(now))) parts.push("changed the school details");
   [["users", "the people"], ["routines", "the routines"], ["habits", "the good habits"], ["parentHabits", "the parents' habits"], ["features", "the app's features"]].forEach(([k, label]) => {
-    if (sameText(plain(k, before)) !== sameText(plain(k, now))) parts.push("changed " + label);
+    if (k === "users" ? sameText(noSchool(before).users) !== sameText(noSchool(now).users) : sameText(plain(k, before)) !== sameText(plain(k, now))) parts.push("changed " + label);
   });
   if (sameText(before.myDay) !== sameText(now.myDay) || before.maxTogether !== now.maxTogether
       || sameText(before.prayer) !== sameText(now.prayer)) parts.push("changed the settings");

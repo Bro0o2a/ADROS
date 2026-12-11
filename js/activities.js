@@ -516,7 +516,8 @@ $("fxAdd").onclick = () => {
   if (!days.length) return $("fxErr").textContent = "Pick at least one day.";
   // 🌙 v289 (Broo2a): an end time earlier than the start = the next day (10 PM – 12:30 AM), at most 12 hours
   if (!start || !end || toMin(end) === toMin(start)) return $("fxErr").textContent = "End time must be after start time.";
-  if (endMin(start, end) - toMin(start) > 12 * 60) return $("fxErr").textContent = "End time must be after start time (an evening activity may end after midnight).";
+  // (📅 v305 Broo2a: an all-day event (00:00–23:59) is longer than 12 hours on purpose: it was refused, so it never saved)
+  if (!(qaWeek && qaWeek.allDay) && endMin(start, end) - toMin(start) > 12 * 60) return $("fxErr").textContent = "End time must be after start time (an evening activity may end after midnight).";
   if (help.err) return $("fxErr").textContent = help.err;
 
   // ⭐ v196: "Use this one" → the new one wins: the other fixed activities lose those days (no days left → deleted)

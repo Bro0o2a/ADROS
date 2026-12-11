@@ -6826,3 +6826,7 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 /* 🧾 v302 mistake card: key ideas and the why, one short line each */
 .mist-line { display: block; }
 .mist-line + .mist-line { margin-top: 4px; }
+/* ⬅️ v305 (Broo2a): My settings pages: only the top bar's Back (it goes back to the menu, see profile.js) */
+#scr-me button.mp9-back { display: none; }
+/* 🔒 v305 (Broo2a): kid Home tick box before the activity starts: grey with a lock (a tap says when it opens) */
+.kh6-box.lock { background: #f3ede6; box-shadow: inset 0 0 0 2px #e6dccf; font-size: 16px; opacity: .8; }

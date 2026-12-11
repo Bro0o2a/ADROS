@@ -696,7 +696,7 @@ function briefNode(kid, b) {
 // 🧸 v159: a 3D icon for each subject (icons/3d)
 // 🎨 v241: Broo2a's own clay picture for each subject (icons/3d/s-*.png)
 const subjectIcon3d = n => [[/math/i, "s-math"], [/science|physics|chem|bio/i, "s-science"], [/phonics|reading|library|spell/i, "s-reading"], [/english/i, "s-english"], [/arabic|urdu/i, "s-arabic"],
-  [/french/i, "s-french"], [/islam|quran|religio/i, "s-islamic"], [/humanit|history|ssa|social|geo|moral/i, "s-social"], [/art|design|draw/i, "s-art"], [/music/i, "s-music"],
+  [/french/i, "s-french"], [/islam|quran|religio/i, "s-islamic"], [/geo/i, "map"], [/humanit|history|ssa|social|moral/i, "s-social"], [/art|design|draw/i, "s-art"], [/music/i, "s-music"],
   [/comput|ict|coding|tech/i, "s-computing"], [/\bpe\b|p\.e|physical|sport|swim/i, "s-pe"]].find(([re]) => re.test(n || ""))?.[1] || "homework";
 // 🎨 v241 (Broo2a's design): each subject card has its own soft colour (card, bottom edge)
 const SUBJ_TILE_COL = { "s-math": ["#dbe8f8", "#a9c4e6"], "s-science": ["#dcebd2", "#acc996"], "s-english": ["#f8dcdc", "#e3a3a5"], "s-arabic": ["#fcecc0", "#ecc376"],
@@ -2189,7 +2189,7 @@ function schSetHtml() {
     return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${safe(k.emoji || "🙂")}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : "";
   const a = d.about, row = (label, v) => `<div class="ss8-row"><span>${label}</span><b>${v ? safe(v) : `<i class="ss8-wait">waiting for you</i>`}</b></div>`;
   const about = edit && ssAboutOpen ? schoolFieldsHtml("ss", { ...u, ...a })
-    : `${row("School", a.school)}${row("Curriculum", a.curriculum && curriculumShort(a.curriculum))}${row("Year", a.year || gradeOf(kid))}`;
+    : `${row("School", a.school)}${row("Curriculum", a.curriculum && curriculumShort(a.curriculum))}${row(yearLabel(a.curriculum), a.year || gradeOf(kid))}`;   // (🎓 v305: "Grade" for a Grade)
   const all = subjectList(schoolOf(kid), true);
   const COMMON = ["Math", "English", "Science", "Arabic", "Islamic", "French", "Social Studies", "Humanities", "Computing", "Spelling", "Reading", "History", "Geography"];
   const have = n => all.some(f => sameSubject(f.name, n)) || d.add.some(x => sameSubject(x, n));
