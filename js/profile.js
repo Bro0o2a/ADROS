@@ -184,7 +184,7 @@ function mpTilesHtml(u) {
   const tile = (go, pic, title, sub, tone, badge = "", wide = false) => `<button class="mp9-tile mp9-${tone}${wide ? " mp9-wide" : ""}" data-mepage="${go}">
       ${badge ? `<span class="mp9-badge">${badge}</span>` : ""}${mpPic(pic)}<span class="mp9-tt"><b>${title}</b><small>${sub}</small></span></button>`;
   return `<div class="mp9-tiles">
-      ${tile("name", "palette", "Name and colour", `${safe(u.name)} · ${safe(u.color || "")}`, "butter")}
+      ${tile("name", "palette", "Name and colour", `${safe(u.name)} · ${safe(colourName(u.color || ""))}`, "butter")}
       ${tile("birthday", "balloons", "Birthday", bd ? `${bd.label} · ${bd.days === 0 ? "today!" : `${bd.days} ${bd.days === 1 ? "day" : "days"}`}` : "Add it", "blue")}
       ${tile("loves", "heart", lovesTitle(u), safe(loves.slice(0, 3).join(", ")) || "Add some", "pink", "", !spark)}
       ${spark ? tile("spark", "star", mine ? "My Spark" : `${safe(u.name)}'s Spark`, u.buddy ? safe(sparkName(u, true)) : "Pick your Spark", "lilac", "kids") : ""}
@@ -1281,4 +1281,11 @@ document.addEventListener("click", e => {
   if (!canEditProfile(me)) return;
   meEdit = false; avTone = null; render();   // (v279: the character list is on the Me page itself, folded: open it)
   setTimeout(() => { const p = $("avPick"); if (!p) return; const g = p.closest("details"); if (g) g.open = true; p.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+});
+// ⬅️ v305 (Broo2a): one Back on My settings pages (Birthday, Name and colour …): the top bar's Back does what the page's own
+// "← Back" did (back to the menu), and that second button is hidden (CSS .mp9-back)
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("#scr-me [data-navback]"); if (!b) return;
+  const own = document.querySelector("#scr-me .mp9-back"); if (!own) return;
+  e.stopImmediatePropagation(); own.click();
 });
