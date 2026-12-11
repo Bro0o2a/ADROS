@@ -27,8 +27,8 @@ function cloudMeta() { try { return JSON.parse(localStorage.getItem(CLOUD_META))
 function setCloudMeta(change) { try { localStorage.setItem(CLOUD_META, JSON.stringify({ ...cloudMeta(), ...change })); } catch (e) {} }
 
 // The data split into the 3 cloud documents (copies), and put back together.
-// 🎒 School pages live in the habits document too (a "school" field next to "marks"), so a kid ticking homework
-// changes only that one item, like a habit tick. (Older cloud data has no "school" field: then it's empty.)
+// 🎒 In the app, the school pages are part of "habits" (next to "marks"). In the cloud (v303) they have their own
+// documents, one per kid and big part (see "each kid's school data" below), and a kid ticking homework changes only that one item.
 function splitData(d) {
   const { points, habitMarks, school, ...plan } = JSON.parse(JSON.stringify(d));
   return { plan, points, habits: { marks: habitMarks || {}, school: school || {} } };
@@ -40,6 +40,110 @@ function joinData(plan, points, habits) {
 function sameText(v) {
   return JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x)
     ? Object.fromEntries(Object.keys(x).sort().map(key => [key, x[key]])) : x);
+}
+
+// ---------- 🎒 v303: each kid's school data in its own cloud documents (families/{id}/school/…) ----------
+// It used to be ONE "school" field inside the habits document, and a Firestore document holds at most 1 MiB (ours was
+// ~730 KB in Nov 2026, growing every day). Now: school/<kid> (the small parts) and school/<kid>~<part> for each big part.
+// The app itself still sees data.school = { kid: { part: … } } as before: only the cloud layout changed.
+// An OLD app version (not updated yet) may still write habits.school: those "leftovers" only fill in what the new
+// documents don't have, and the first new-version phone that sees them moves them across (see schoolMoveOld).
+const SCHOOL_BIG = ["learn", "curr", "files", "grades", "wsScores"];
+const schoolDocId = (kid, part) => SCHOOL_BIG.includes(part) ? kid + "~" + part : kid;
+const schoolKidOf = id => String(id).split("~")[0];
+const isObj = x => !!x && typeof x === "object" && !Array.isArray(x);
+const schoolRef = id => cloud.fb.doc(cloud.db, "families", cloud.familyId, "school", id);
+// { kid: { part: … } } → { docId: { part: … } } (every kid always has its main document)
+function schoolToDocs(school) {
+  const out = {};
+  Object.entries(isObj(school) ? school : {}).forEach(([kid, s]) => {
+    if (!okId(kid) || !isObj(s)) return;
+    out[kid] = out[kid] || {};
+    Object.entries(s).forEach(([part, v]) => { const id = schoolDocId(kid, part); (out[id] = out[id] || {})[part] = v; });
+  });
+  return out;
+}
+// The school documents in the cloud → { kid: { part: … } }
+function schoolFromSnap(snap) {
+  const school = {};
+  if (snap) snap.forEach(d => { const kid = schoolKidOf(d.id); if (okId(kid)) school[kid] = { ...(school[kid] || {}), ...d.data() }; });
+  return school;
+}
+// The new documents, plus what only an old app version's habits.school has (the new documents win)
+function schoolWithOld(fresh, old) {
+  const out = JSON.parse(JSON.stringify(fresh || {}));
+  Object.entries(isObj(old) ? old : {}).forEach(([kid, s]) => {
+    if (!isObj(s)) return;
+    if (!isObj(out[kid])) return (out[kid] = JSON.parse(JSON.stringify(s)));
+    Object.entries(s).forEach(([part, v]) => {
+      const x = out[kid][part];
+      if (x === undefined) out[kid][part] = v;
+      else if (isObj(x) && isObj(v)) Object.keys(v).forEach(id => { if (!hasOwn(x, id)) x[id] = v[id]; });
+    });
+  });
+  return out;
+}
+// The habits document as the app knows it: { marks, …, school } (the school part put together from the school documents)
+function habitsNow() {
+  const s = cloud.snaps, raw = s.habits && s.habits.exists() ? s.habits.data() : {};
+  return { ...raw, school: schoolWithOld(schoolFromSnap(s.school), raw.school) };
+}
+// The habits document as it goes to the cloud: never with "school" inside any more
+function habitsForCloud(h) { const { school, ...rest } = h || {}; return rest; }
+// 🚚 Leftovers in habits.school (the first time after the update, or written by an old app version): move them to the
+// school documents, then take them out of the habits document. One batch: both happen, or neither.
+// (🧒 a kid's device moves only that kid's own school data)
+function schoolMoveOld() {
+  const s = cloud.snaps, fb = cloud.fb;
+  if (!cloud.ready || !s.habits || !s.school || s.habits.metadata.fromCache || s.school.metadata.fromCache || !s.habits.exists()) return;
+  const old = s.habits.data().school;
+  if (old === undefined) return;
+  const kid = isKidDevice() ? kidDeviceId() : null;
+  if (!isObj(old) || !Object.keys(old).length) {   // (an empty or odd "school" field: just remove it)
+    if (!kid) fb.updateDoc(cloud.refs.habits, { school: fb.deleteField() }).catch(cloudError);
+    return;
+  }
+  const kids = Object.keys(old).filter(k => okId(k) && (!kid || k === kid));
+  if (!kids.length) return;
+  const sign = sameText(kids.map(k => old[k]));
+  if (cloud.schoolMoving === sign) return;   // (already on its way)
+  cloud.schoolMoving = sign;
+  const all = habitsNow().school, batch = fb.writeBatch(cloud.db);
+  kids.forEach(k => {
+    if (isObj(all[k])) Object.entries(schoolToDocs({ [k]: all[k] })).forEach(([id, doc]) => batch.set(schoolRef(id), doc, { merge: true }));
+    batch.update(cloud.refs.habits, new fb.FieldPath("school", k), fb.deleteField());
+  });
+  batch.commit().then(() => console.info("🎒 School data moved to its own documents: " + kids.join(", ")))
+    .catch(err => { cloud.schoolMoving = null; cloudError(err); });
+}
+// 🎒 Upload what changed in the school data: one document per kid (and per big part), only the items that changed
+// (🧒 a kid's device: only that kid's own documents)
+function schoolCloudSend(was, is) {
+  if (sameText(was || {}) === sameText(is || {})) return;
+  const fb = cloud.fb, kid = isKidDevice() ? kidDeviceId() : null, a = schoolToDocs(was), b = schoolToDocs(is);
+  new Set([...Object.keys(a), ...Object.keys(b)]).forEach(id => {
+    const k = schoolKidOf(id), x = a[id], y = b[id], ref = schoolRef(id);
+    if ((kid && k !== kid) || sameText(x) === sameText(y)) return;
+    if (!y) { if (!isObj(is) || !hasOwn(is, k)) fb.deleteDoc(ref).catch(cloudError); return; }   // (only when the kid itself was removed)
+    if (!x) return fb.setDoc(ref, y, { merge: true }).catch(cloudError);
+    const changes = [], path = (...p) => new fb.FieldPath(...p);
+    // (like before: a part only goes away when the whole kid does, so an older version never deletes a newer version's part)
+    Object.keys(y).forEach(part => {
+      const p = x[part], q = y[part];
+      if (sameText(p) === sameText(q)) return;
+      if (part === "info" || !isObj(p) || !isObj(q)) return changes.push(path(part), q);
+      new Set([...Object.keys(p), ...Object.keys(q)]).forEach(item => {
+        if (sameText(p[item]) !== sameText(q[item])) changes.push(path(part, item), hasOwn(q, item) ? q[item] : fb.deleteField());
+      });
+    });
+    if (changes.length) fb.updateDoc(ref, ...changes).catch(err => err && err.code === "not-found" ? fb.setDoc(ref, y, { merge: true }).catch(cloudError) : cloudError(err));
+  });
+}
+// Replace all the school documents (first upload, "Replace cloud", Import backup …): kids that are gone lose their documents
+function schoolCloudSetAll(school) {
+  const fb = cloud.fb, docs = schoolToDocs(school);
+  Object.entries(docs).forEach(([id, doc]) => fb.setDoc(schoolRef(id), doc).catch(cloudError));
+  if (cloud.snaps.school) cloud.snaps.school.forEach(d => { if (!hasOwn(docs, d.id)) fb.deleteDoc(d.ref).catch(cloudError); });
 }
 
 // ---------- 📊 ANALYTICS (Google Analytics for Firebase): how many people use the app, and which pages they open ----------
@@ -336,7 +440,9 @@ async function cloudSignedIn(user) {
     me = DAD;
   }
   const fb = cloud.fb, ref = name => fb.doc(cloud.db, "families", cloud.familyId, "state", name);
-  cloud.refs = { plan: ref("plan"), points: ref("points"), habits: ref("habits") };
+  cloud.refs = { plan: ref("plan"), points: ref("points"), habits: ref("habits"),
+                 school: fb.collection(cloud.db, "families", cloud.familyId, "school") };   // (🎒 v303: the kids' school documents)
+  cloud.schoolMoving = null;
   cloud.snaps = {};
   cloud.ready = false;
   clearTimeout(cloud.cacheTimer); cloud.cacheTimer = null; cloud.cacheOk = false;   // (see cloudFirstSync)
@@ -419,6 +525,16 @@ function cloudSnap(name, snap) {
   cloud.snaps[name] = snap;
   showSync();
   if (!cloud.ready) return cloudFirstSync();
+  if (name === "habits" || name === "school") {   // (🎒 both make up the app's habits part)
+    // (a moment later, so when one change touches both, e.g. moving the school data, the app sees them together)
+    clearTimeout(cloud.habitsTimer);
+    cloud.habitsTimer = setTimeout(() => {
+      if (!cloud.ready || !cloud.snaps.habits) return;
+      if (cloud.snaps.habits.exists() || cloud.snaps.school) cloudApply("habits", habitsNow());
+      schoolMoveOld();
+    }, 150);
+    return;
+  }
   if (snap.exists()) cloudApply(name, snap.data());
   else if (name === "plan" && !snap.metadata.fromCache && !snap.metadata.hasPendingWrites) familyMaybeGone();
 }
@@ -438,8 +554,8 @@ async function familyMaybeGone() {
 // ---------- The first time (on this device, since opening the app): match up the cloud and this device ----------
 function cloudFirstSync() {
   const s = cloud.snaps;
-  if (!s.plan || !s.points || !s.habits || cloud.asking) return;
-  const cloudHasData = s.plan.exists(), cached = [s.plan, s.points, s.habits].some(x => x.metadata.fromCache);
+  if (!s.plan || !s.points || !s.habits || !s.school || cloud.asking) return;
+  const cloudHasData = s.plan.exists(), cached = [s.plan, s.points, s.habits, s.school].some(x => x.metadata.fromCache);
   // Not in the offline copy yet: wait for the cloud's real answer before deciding it's empty
   if (!cloudHasData && cached) return;
   // ⚠️ Only this phone's OLD offline copy so far (e.g. a phone not opened for days): wait for the cloud's real answer,
@@ -477,7 +593,7 @@ function cloudFirstSync() {
 // The cloud's data, cleaned up like any saved data
 function cloudData() {
   const s = cloud.snaps, val = snap => snap && snap.exists() ? snap.data() : {};
-  return cleanData(joinData(val(s.plan), val(s.points), val(s.habits)));
+  return cleanData(joinData(val(s.plan), val(s.points), habitsNow()));
 }
 function answerSync(choice) {
   if (choice === "local" && !confirm("Replace the family's cloud data with this device's data?\n\nAll the family's phones will then show this device's data.")) return;
@@ -494,7 +610,7 @@ function answerSync(choice) {
 // keepEarly = also keep the ticks/changes made on this device while waiting for the cloud's first answer
 function cloudUseCloud(keepEarly) {
   const s = cloud.snaps, raw = snap => snap.exists() ? snap.data() : {};
-  cloud.sent = { plan: raw(s.plan), points: raw(s.points), habits: raw(s.habits) };
+  cloud.sent = { plan: raw(s.plan), points: raw(s.points), habits: habitsNow() };
   data = keepEarly && cloud.base ? keepEarlyChanges(cloudData(), JSON.parse(cloud.base), JSON.parse(savedJson)) : cloudData();
   cloud.stash = null;
   finishPlanAfterLoad();
@@ -562,6 +678,7 @@ function cloudReady() {
   uploadPhotos();      // 📥 Seesaw photos added before the cloud was ready
   uploadFiles();       // 🎒 school files too
   topicsFromAllWorksheets();   // 📚 the worksheets' topics into 📚 My topics (the ones already done too: once, no doubles)
+  schoolMoveOld();     // 🎒 v303: school data still in the habits document → its own documents
   showSync();
 }
 
@@ -586,7 +703,9 @@ function cloudUploadAll(told) {
     addNews([newsItem("plan", what)]);
   }
   cloud.sent = JSON.parse(JSON.stringify(parts));
-  Object.keys(cloud.refs).forEach(name => cloud.fb.setDoc(cloud.refs[name], parts[name]).catch(cloudError));
+  ["plan", "points"].forEach(name => cloud.fb.setDoc(cloud.refs[name], parts[name]).catch(cloudError));
+  cloud.fb.setDoc(cloud.refs.habits, habitsForCloud(parts.habits)).catch(cloudError);   // (🎒 v303: school in its own documents)
+  schoolCloudSetAll(parts.habits.school);
 }
 // Only what changed since the last upload.
 // how = "auto": the app tidied up by itself (a new week, planned again after an update) — that isn't news.
@@ -665,49 +784,24 @@ function cloudUpdateFields(name, now) {
     });
   });
   // The other fields (week, history …) only change on a new week.
-  // 🎒 "school" (habits document): only the items that changed (e.g. school.mody.tasks.abc12), when the cloud has it already.
+  // 🎒 v303: "school" (habits part) goes to the kids' own school documents, never into the habits document
+  if (name === "habits" && sameText(before.school) !== sameText(now.school)) {
+    schoolCloudSend(before.school, now.school);
+    cloud.sent[name] = { ...(cloud.sent[name] || {}), school: now.school };
+  }
   Object.keys(now).forEach(k => {
-    if (BY_ITEM.includes(k) || sameText(before[k]) === sameText(now[k])) return;
-    if (k === "school" && kid) {   // 🧒 only school.<this kid>, never the other kids' school data
-      const w = before.school && typeof before.school === "object" ? before.school : {}, n = now.school || {};
-      if (sameText(w[kid]) === sameText(n[kid])) return;
-      if (w[kid] && n[kid]) changes.push(...schoolChanges({ [kid]: w[kid] }, { [kid]: n[kid] }));
-      else if (n[kid]) changes.push(new fb.FieldPath("school", kid), n[kid]);
-      return;
-    }
-    if (k === "school" && before.school && typeof before.school === "object") changes.push(...schoolChanges(before.school, now.school));
-    else changes.push(k, now[k]);
+    if (BY_ITEM.includes(k) || k === "school" && name === "habits" || sameText(before[k]) === sameText(now[k])) return;
+    changes.push(k, now[k]);
   });
   if (!changes.length) return;
   cloud.sent[name] = now;
   fb.updateDoc(cloud.refs[name], ...changes).catch(err => {
     // The document isn't in the cloud yet: create it with everything
     // (🧒 never from a kid's device: it would write the whole document)
-    if (err && err.code === "not-found" && !kid) fb.setDoc(cloud.refs[name], splitData(data)[name]).catch(cloudError);
+    if (err && err.code === "not-found" && !kid) { const whole = splitData(data)[name]; fb.setDoc(cloud.refs[name], name === "habits" ? habitsForCloud(whole) : whole).catch(cloudError); }
     else if (err && err.code === "not-found") console.warn("☁️ Not sent: a kid's device doesn't create the family's " + name + " document.");
     else cloudError(err);
   });
-}
-
-// 🎒 The changed parts of the school data, as Firestore field changes: a kid, a kid's info, or one item of a list
-function schoolChanges(was, is) {
-  const fb = cloud.fb, out = [], path = (...p) => new fb.FieldPath("school", ...p);
-  const obj = x => x && typeof x === "object" && !Array.isArray(x);
-  new Set([...Object.keys(was), ...Object.keys(is)]).forEach(kid => {
-    const a = was[kid], b = is[kid];
-    if (sameText(a) === sameText(b)) return;
-    if (!hasOwn(is, kid)) return out.push(path(kid), fb.deleteField());
-    if (!obj(a)) return out.push(path(kid), b);
-    Object.keys(b).forEach(part => {
-      const x = a[part], y = b[part];
-      if (sameText(x) === sameText(y)) return;
-      if (part === "info" || !obj(x) || !obj(y)) return out.push(path(kid, part), y);
-      new Set([...Object.keys(x), ...Object.keys(y)]).forEach(id => {
-        if (sameText(x[id]) !== sameText(y[id])) out.push(path(kid, part, id), hasOwn(y, id) ? y[id] : fb.deleteField());
-      });
-    });
-  });
-  return out;
 }
 
 // ---------- A change from another phone ----------
@@ -839,7 +933,7 @@ $("ssOut").onclick = () => cloud.user ? signOutDevice() : showLogin();
 // codes, every member's "who is who" (members/*, so no phone can open the family any more) and then its own login.
 // Another parent deletes only their own login (the family stays). Needs the password (Firebase asks for a fresh sign-in)
 // and the word DELETE. Nothing is sent anywhere else.
-const FAMILY_COLS = ["state", "files", "worksheets", "explanations"];
+const FAMILY_COLS = ["state", "files", "worksheets", "explanations", "school"];
 const delMain = () => !!cloud.user && cloud.user.uid === cloud.familyId;
 function openDeleteAccount() {
   if (!cloud.user || !cloud.user.email || isKidDevice()) return;

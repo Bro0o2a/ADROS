@@ -395,6 +395,7 @@ function cleanExplain(d) {
 // ---------- The cloud: worksheets and explanations (each its own document) ----------
 const aiRef = (name, id) => cloud.fb.doc(cloud.db, "families", cloud.familyId, name, id);
 function aiSave(name, id, doc) {
+  doc = { ...doc, up: Date.now() };   // (📉 v303: when it last changed, so the phones that only listen to recent ones hear about it)
   aiDocs[name][id] = doc;
   if (cloud.user && cloud.db) cloud.fb.setDoc(aiRef(name, id), doc).catch(cloudError);
   // 📚 a new worksheet's topics go into the subject's 📚 My topics (once, no doubles)
@@ -402,32 +403,108 @@ function aiSave(name, id, doc) {
 }
 function aiDelete(name, id) {
   delete aiDocs[name][id];
+  if (aiParts[name]) { delete aiParts[name].old.all[id]; delete aiParts[name].old.hid[id]; }
   if (cloud.user && cloud.db) cloud.fb.deleteDoc(aiRef(name, id)).catch(cloudError);
+}
+// 📉 v303 (Hani, before many families join): the app used to download EVERY worksheet and explanation ever made each time
+// it opened (one cloud "read" each, and the free plan allows 50,000 a day for everyone together). Now:
+//  • live from the cloud: only the ones dated in the last AI_LIVE_DAYS days, or changed in that time ("up");
+//  • the older ones: from this phone's own saved copy (free), and from the cloud once every AI_FULL_DAYS days,
+//    or straight away with "Load older worksheets" (All worksheets).
+const AI_LIVE_DAYS = 30, AI_FULL_DAYS = 7;
+const aiParts = {};   // name → { now: { all, hid } (the live recent ones), old: { all, hid } (the older ones) }
+const aiSinceYmd = () => ymd(new Date(Date.now() - AI_LIVE_DAYS * 864e5));
+const aiSinceMs = () => Date.now() - AI_LIVE_DAYS * 864e5;
+const aiIsRecent = d => !!d && ((typeof d.date === "string" && d.date >= aiSinceYmd()) || (typeof d.up === "number" && d.up >= aiSinceMs()));
+const aiFullKey = name => "adros-ai-full|" + cloud.familyId + "|" + name;
+// The documents of a cloud answer, cleaned: { all, hid } (🙈 hid = worksheets a parent deleted, kept in the cloud)
+function aiReadSnap(name, snap, keep) {
+  const all = {}, hid = {};
+  snap.forEach(d => { let x = null; const raw = d.data();
+    if (keep && !keep(raw)) return;
+    try { x = (name === "worksheets" ? cleanWorksheet : cleanExplain)(raw); } catch (err) { console.warn("AI " + name + " " + d.id, err); }   // (one odd document never hides the others)
+    if (x && okId(d.id)) (x.hidden ? hid : all)[d.id] = typeof raw.up === "number" ? { ...x, up: raw.up } : x; });
+  return { all, hid };
+}
+// The recent ones win over the older copy of the same worksheet
+function aiCombine(name) {
+  const p = aiParts[name], all = { ...p.old.all, ...p.now.all }, hid = { ...p.old.hid, ...p.now.hid };
+  Object.keys(p.now.all).forEach(id => delete hid[id]); Object.keys(p.now.hid).forEach(id => delete all[id]);
+  aiDocs[name] = all;
+  if (name === "worksheets") aiDocs.hiddenWs = hid;
 }
 // Signed in: listen to both lists (changes from any phone arrive here; Firestore also keeps an offline copy)
 function aiListen() {
-  ["worksheets", "explanations"].forEach(name => { aiDocs[name] = {}; aiListenOne(name, cloud.turn); });
+  ["worksheets", "explanations"].forEach(name => {
+    aiDocs[name] = {}; aiParts[name] = { now: { all: {}, hid: {} }, old: { all: {}, hid: {} } };
+    aiListenOne(name, cloud.turn);
+    aiLoadOlder(name, cloud.turn);
+  });
 }
 // (v246: when the cloud stops the listening because of an error, it starts again by itself after 5–60 s, like cloudListen)
 function aiListenOne(name, turn, wait = 5000) {
   const fb = cloud.fb, uid = cloud.familyId;
   if (turn !== cloud.turn || !cloud.user || !uid) return;
   {
-    cloud.unsub.push(fb.onSnapshot(fb.collection(cloud.db, "families", uid, name), snap => {
-      const all = {}, hid = {};
-      snap.forEach(d => { let x = null;
-        try { x = (name === "worksheets" ? cleanWorksheet : cleanExplain)(d.data()); } catch (err) { console.warn("AI " + name + " " + d.id, err); }   // (one odd document never hides the others)
-        if (x && okId(d.id)) (x.hidden ? hid : all)[d.id] = x; });
+    // (two small lists: made in the last 30 days, and changed in the last 30 days; a worksheet in both is the same one)
+    const col = fb.collection(cloud.db, "families", uid, name), got = { date: null, up: null }, stops = [];
+    let failed = false;
+    [["date", aiSinceYmd()], ["up", aiSinceMs()]].forEach(([field, since]) => { const stop = fb.onSnapshot(fb.query(col, fb.where(field, ">=", since)), snap => {
+      const p = aiParts[name], was = aiDocs[name];
+      got[field] = aiReadSnap(name, snap);
+      // (a recent one deleted on another phone: gone from the older copy too)
+      snap.docChanges().forEach(c => { if (c.type === "removed") { delete p.old.all[c.doc.id]; delete p.old.hid[c.doc.id]; } });
+      const a = got.date || { all: {}, hid: {} }, u = got.up || { all: {}, hid: {} };
+      const all = { ...a.all, ...u.all }, hid = { ...a.hid, ...u.hid };
+      Object.keys(all).forEach(id => { if (hid[id]) { const newer = (hid[id].up || 0) > (all[id].up || 0); delete (newer ? all : hid)[id]; } });
+      p.now = { all, hid };
       // 🩺 v199: a worksheet's answer photos came back from the cloud fewer than this phone had (in ⚙️ App problems, to find out why)
-      if (name === "worksheets") Object.entries(all).forEach(([id, x]) => { const was = aiDocs.worksheets[id];
-        if (was && (was.answers || []).some(f => !x.answers.includes(f)) && !snap.metadata.hasPendingWrites)
-          console.error(`Worksheet answers came back from the cloud without ${(was.answers || []).filter(f => !x.answers.includes(f)).length} photo(s)` + (snap.metadata.fromCache ? " (offline copy)" : "")); });
-      aiDocs[name] = all;
-      if (name === "worksheets") aiDocs.hiddenWs = hid;
+      if (name === "worksheets") Object.entries(all).forEach(([id, x]) => { const w = was[id];
+        if (w && (w.answers || []).some(f => !x.answers.includes(f)) && !snap.metadata.hasPendingWrites)
+          console.error(`Worksheet answers came back from the cloud without ${(w.answers || []).filter(f => !x.answers.includes(f)).length} photo(s)` + (snap.metadata.fromCache ? " (offline copy)" : "")); });
+      aiCombine(name);
       if (name === "worksheets") topicsFromAllWorksheets();   // 📚 (worksheets made before, or on another phone: their topics too)
       if (screen === "school") render();
-    }, err => { console.warn("AI " + name + ":", err); setTimeout(() => aiListenOne(name, turn, Math.min(60000, wait * 2)), wait); }));
+    }, err => {
+      console.warn("AI " + name + ":", err);
+      if (failed) return;   // (both lists stop, and start again together, once)
+      failed = true;
+      stops.forEach(f => f());
+      setTimeout(() => aiListenOne(name, turn, Math.min(60000, wait * 2)), wait);
+    }); stops.push(stop); cloud.unsub.push(stop); });
   }
+}
+// 📉 The older ones: this phone's saved copy first (free), then the cloud when it's been AI_FULL_DAYS days (or now = true)
+async function aiLoadOlder(name, turn, now = false) {
+  const fb = cloud.fb;
+  if (turn !== cloud.turn || !cloud.user || !cloud.familyId || !aiParts[name]) return false;
+  const col = fb.collection(cloud.db, "families", cloud.familyId, name);
+  let last = 0;
+  try { last = +localStorage.getItem(aiFullKey(name)) || 0; } catch (e) {}
+  const fromCloud = now || Date.now() - last > AI_FULL_DAYS * 864e5;
+  let snap = null;
+  if (!now) try { snap = await fb.getDocsFromCache(col); } catch (e) {}
+  if (snap && turn === cloud.turn) aiTakeOlder(name, snap);
+  if (!fromCloud) return true;
+  try { snap = await fb.getDocsFromServer(col); } catch (e) { console.warn("AI " + name + " (older):", e); return false; }
+  if (turn !== cloud.turn) return false;
+  aiTakeOlder(name, snap, true);
+  try { localStorage.setItem(aiFullKey(name), String(Date.now())); } catch (e) {}
+  return true;
+}
+function aiTakeOlder(name, snap, full) {
+  const p = aiParts[name], got = aiReadSnap(name, snap, raw => !aiIsRecent(raw));
+  // (the whole list from the cloud: it is the older list; this phone's copy only adds to what we have)
+  p.old = full ? got : { all: { ...p.old.all, ...got.all }, hid: { ...p.old.hid, ...got.hid } };
+  aiCombine(name);
+  if (name === "worksheets") topicsFromAllWorksheets();
+  if (screen === "school") render();
+}
+// 📂 "Load older worksheets" (All worksheets): the older ones from the cloud right now
+async function aiLoadOlderNow() {
+  toast("⏳ Loading the older worksheets…", 3000);
+  const ok = (await Promise.all(["worksheets", "explanations"].map(name => aiLoadOlder(name, cloud.turn, true)))).every(Boolean);
+  toast(ok ? "✅ All the older worksheets are here." : "⚠ Couldn't reach the cloud. Try again when you're online.", 4000);
 }
 // A subject folder was renamed: its worksheets and explanations follow
 function aiRenameSubject(kid, from, to) {
