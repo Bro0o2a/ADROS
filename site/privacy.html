@@ -18,11 +18,11 @@
 <main class="wrap">
 <article class="doc">
 <h1>🔒 Privacy policy</h1>
-<p class="small">Last updated: 4 December 2026</p>
+<p class="small">Last updated: 11 December 2026</p>
 <p>ADROS ("we", "the app") is a family planner for parents and their children. This policy explains what data the app collects, why, who helps us run it, and how you can delete it. In short: <b>your family's data is only for your family. We never sell it, never show ads, and never use it to train AI.</b></p>
 
 <h2>Who is responsible</h2>
-<p>ADROS is made by <b>Codeula</b>, Dubai, United Arab Emirates. Contact: <a href="mailto:adros.helper@gmail.com">adros.helper@gmail.com</a>. We answer privacy questions within 30 days.</p>
+<p>ADROS is made by <b>Codeula</b>, Dubai, United Arab Emirates. Contact: <a href="mailto:help@adrosapp.com">help@adrosapp.com</a>. We answer privacy questions within 30 days.</p>
 
 <h2>What we collect</h2>
 <ul>
@@ -32,7 +32,7 @@
   <li><b>Photos:</b> photos are meant for school work (worksheets, answers, school letters). Please don't take photos of faces. The camera or photo library opens only when you tap to add a photo.</li>
   <li><b>App problems:</b> when the app breaks, a short error message (the error text, the app version, the screen and parent or kid). Never the family's content. Parents can see and clear these in Settings.</li>
   <li><b>Reports about AI answers:</b> when someone taps "Report", the reason, an optional short note and which answer it was.</li>
-  <li><b>Notifications:</b> if you allow notifications, the app shows reminders on that phone. You can turn them off in the phone's settings at any time.</li>
+  <li><b>Phone notifications:</b> if you allow notifications on a phone, the app gets a notification code for that phone from Google (a random code, not a phone number) and our server keeps it with the family's account, so we can send family news, a child's requests to a parent and event reminders even when the app is closed. The notification text can include a first name (for example "Bana finished Math!"). Notifications are delivered by Google Firebase Cloud Messaging. You can turn them off in the phone's settings at any time; the code is removed when that phone signs out.</li>
   <li><b>Usage counts (parents' devices only):</b> how many people open the app and which pages, through Google Analytics for Firebase, without names or family content. <b>Never on children's devices.</b></li>
 </ul>
 
@@ -44,14 +44,14 @@
 </ul>
 
 <h2>The AI study helper</h2>
-<p>The AI helper is off until a parent agrees on a screen that explains this. <b>This is the parent's permission to share the child's school work with Anthropic, a company outside ADROS, to make AI answers.</b> A parent can turn the AI helper off at any time; after that nothing more is sent. When the family uses it, the school work you choose (photos, files, answers) and the child's first name, school year and school are sent to <b>Anthropic</b> (the company that makes Claude) through our small server, only to make the answer. Our server does not keep this content; it only counts how many AI answers each family used this month (a number, so the family's plan limit works). Anthropic does not use this data to train its AI. Anthropic may keep a request for a short time to check for misuse and safety, then deletes it under its own rules. Every AI answer has a "Report" button for answers that are wrong or not right for a child.</p>
+<p>The AI helper is off until a parent agrees on a screen that explains this. <b>This is the parent's permission to share the child's school work with Anthropic, a company outside ADROS, to make AI answers.</b> A parent can turn the AI helper off at any time; after that nothing more is sent. When the family uses it, the school work you choose (photos, files, answers) and the child's first name, school year and school are sent to <b>Anthropic</b> (the company that makes Claude) through our small server, only to make the answer. Our server does not keep this content; it only counts how many AI answers each family used this month (a number, so the family's plan limit works) and adds up what the AI costs us (totals with no names). When the app matches a school topic to the official curriculum, only the topic's words go to Anthropic, and the match (topic words and the official code, with no family or child data) is kept in a shared list so the next family gets it faster. Anthropic does not use this data to train its AI. Anthropic may keep a request for a short time to check for misuse and safety, then deletes it under its own rules. Every AI answer has a "Report" button for answers that are wrong or not right for a child.</p>
 
 <h2>Who helps us run ADROS</h2>
 <ul>
-  <li><b>Google Firebase</b> (Authentication, Cloud Firestore database, Analytics): stores the family's data and logins. Data is encrypted in transit (HTTPS) and at rest.</li>
+  <li><b>Google Firebase</b> (Authentication, Cloud Firestore database, Analytics, Cloud Messaging): stores the family's data and logins, and delivers phone notifications. Data is encrypted in transit (HTTPS) and at rest.</li>
   <li><b>Anthropic</b>: makes the AI answers, only when the family uses the AI helper.</li>
-  <li><b>Cloudflare</b>: runs our small AI server, which passes the request to Anthropic.</li>
-  <li><b>GitHub Pages</b>: hosts the app's files and this website.</li>
+  <li><b>Cloudflare</b>: runs our small server, which passes AI requests to Anthropic and sends phone notifications. It keeps the monthly AI counts, the notification codes and waiting notifications, and the shared topic list.</li>
+  <li><b>GitHub Pages</b>: hosts the app's files and this website at adrosapp.com.</li>
   <li><b>Google Fonts</b>, <b>jsDelivr</b> and <b>cdnjs (Cloudflare)</b>: send the app its letter styles and some tools (prayer times, reading PDF files, making PDF files). Like any website, they see the phone's internet address when they send these files. No family content is sent to them.</li>
 </ul>
 <p>We never share the data with anyone else, unless the law requires it.</p>
@@ -73,7 +73,9 @@
   <tr><th>Data</th><th>How long we keep it</th></tr>
   <tr><td>Family plan, profiles (birthday, things I love), points, habits, notes, moods, school binder, photos, worksheets</td><td>Until a parent deletes it in the app, or the family account is deleted</td></tr>
   <tr><td>App problem reports and AI answer reports</td><td>Until a parent clears them in Settings, or the family account is deleted</td></tr>
-  <tr><td>AI requests on our server</td><td>Not kept. Only a monthly count of AI answers</td></tr>
+  <tr><td>AI requests on our server</td><td>Not kept. Only a monthly count of AI answers per family (deleted after about 45 days) and cost totals with no names</td></tr>
+  <tr><td>Notification codes and waiting notifications on our server</td><td>Until the phone signs out; a sent reminder is remembered for 30 days so it is not sent twice</td></tr>
+  <tr><td>Shared topic list on our server (topic words and official codes, no family data)</td><td>Kept to help all families; only the newest 5,000 per curriculum</td></tr>
   <tr><td>AI requests at Anthropic</td><td>A short time for safety checks, then deleted by Anthropic</td></tr>
   <tr><td>Usage counts (Google Analytics, parents only)</td><td>Up to 14 months, then deleted by Google</td></tr>
 </table>
@@ -88,7 +90,7 @@
   <li><b>Stop or limit</b> how we use it, or <b>object</b> to a use.</li>
   <li><b>Take back permission</b>, for example by turning the AI helper off.</li>
 </ul>
-<p>Email <a href="mailto:adros.helper@gmail.com">adros.helper@gmail.com</a>. We answer within 30 days. If you are not happy with our answer, you can complain to the UAE Data Office or the data protection authority in your country.</p>
+<p>Email <a href="mailto:help@adrosapp.com">help@adrosapp.com</a>. We answer within 30 days. If you are not happy with our answer, you can complain to the UAE Data Office or the data protection authority in your country.</p>
 
 <h2>Keeping data safe</h2>
 <p>Data is encrypted when it travels and when it is stored, and each family can only open its own data. If a data breach ever affects your family, we will tell you and the authorities as the law requires, as soon as we can.</p>
@@ -97,6 +99,6 @@
 <p>If we change this policy, we will update the date at the top and tell families in the app when the change is important.</p>
 </article>
 </main>
-<footer>© 2026 Codeula · ADROS · <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="delete-account.html">Delete account</a><a href="mailto:adros.helper@gmail.com">adros.helper@gmail.com</a></footer>
+<footer>© 2026 Codeula · ADROS · <a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="delete-account.html">Delete account</a><a href="mailto:help@adrosapp.com">help@adrosapp.com</a></footer>
 </body>
 </html>
