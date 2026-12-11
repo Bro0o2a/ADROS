@@ -1,0 +1,10 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.adros.app",
+    "sha256_cert_fingerprints": [
+      "36:2E:26:C9:52:39:21:DB:6E:DE:6A:CD:ED:EC:8C:58:6B:16:85:59:83:0B:6C:6A:AB:30:68:5F:F3:DA:00:04"
+    ]
+  }
+}]
