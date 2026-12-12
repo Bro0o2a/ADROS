@@ -1014,6 +1014,7 @@ function cleanData(d) {
     if (Array.isArray(c.own)) sc.own = c.own.filter(x => x && isMustDate(x.from) && isMustDate(x.to) && x.from <= x.to).slice(-60)
       .map(x => ({ name: String(x.name || "Day off").slice(0, 40), from: x.from, to: x.to }));
     if (c.fix && typeof c.fix === "object") { const f = Object.fromEntries(Object.entries(c.fix).filter(([k, x]) => k.length <= 40 && x && isMustDate(x.from) && isMustDate(x.to) && x.from <= x.to).slice(0, 40).map(([k, x]) => [k, { from: x.from, to: x.to }])); if (Object.keys(f).length) sc.fix = f; }   // ✏️ v306
+    if (c.all === true) sc.all = true;   // (🛌 v309 the same days-off choice for the whole family)
     if (c.mode && typeof c.mode === "object") sc.mode = Object.fromEntries(Object.entries(c.mode).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && ["rest", "light", "normal"].includes(v)));
     if (Object.keys(sc).length) clean.schoolCal = sc;
   }

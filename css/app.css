@@ -6857,3 +6857,5 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .ss8-offkids { margin-bottom: 8px; }
 /* 🛌 v309: messages show on top of pop-ups too (they were hidden behind School settings) */
 body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 95; }
+.ss8-all { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-weight: 700; color: #4a2e1c; font-size: 15px; cursor: pointer; }
+.ss8-all input { width: 20px; height: 20px; accent-color: #7cc27a; margin: 0; }
