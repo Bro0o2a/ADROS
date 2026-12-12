@@ -2174,7 +2174,7 @@ let ssAddOpen = false;   // ➕ Add a subject: the list is open
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-ssaddopen]")) return; ssAddOpen = !ssAddOpen; redrawSchoolSet(); });
 // 🏫 v268 (Broo2a): School settings, short: the kids as small characters (the oldest first), About school in 3 rows (✏️ to change),
 //  the subjects as plain words in one swipe row, 📅 School calendar, and the extra worksheets for each subject.
-let ssView = "main", ssAboutOpen = false, ssCalAdd = false;   // (main · cal = the School calendar) · ✏️ About school open · ➕ Add a day open
+let ssView = "main", ssAboutOpen = false, ssCalAdd = false, ssCalEdit = null;   // (main · cal = the School calendar) · ✏️ About school open · ➕ Add a day open
 function schSetHtml() {
   const edit = isParentDevice(), kids = familyOrder(edit ? kidsList() : kidsList().filter(k => k.id === me));
   if (!kids.length) return `<p class="hint">Add a kid first in Family settings → Family members.</p>`;
@@ -2231,15 +2231,24 @@ function schoolCalHtml(kid) {
       : `<b>${ctry ? safe(SCHOOL_CALS[ctry].name) : "Own days only"}</b>`}</section>
     ${next ? `<div class="ss8-next">🎉 ${safe(schoolCalNext(next))}</div>` : ""}
     <section class="ss8-card"><p class="ss8-lab">Days off</p>
-      ${list.map(x => `<div class="ss8-row ${x.to < t ? "past" : ""}"><span>${x.own != null ? "🏫 " : ""}${safe(x.name)}</span><b>${x.moon ? "≈ " : ""}${calSpan(x)}${x.moon ? " 🌙" : ""}${x.own != null && edit ? `<button type="button" class="ss8-x" data-ssdelday="${x.own}" aria-label="Delete ${safe(x.name)}">✕</button>` : ""}</b></div>`).join("") || `<p class="hint">No days off yet.</p>`}
+      ${list.map(x => { const key = x.own != null ? `o${x.own}` : `p${x.name}`, open = edit && ssCalEdit === key;
+        return `<div class="ss8-row ${x.to < t && !open ? "past" : ""} ${open ? "ss8-editing" : ""}"><span>${x.own != null ? "🏫 " : ""}${safe(x.name)}${x.fixed ? `<small class="ss8-fixed">✏️ your dates</small>` : ""}</span><b>${x.moon && !x.fixed ? "≈ " : ""}${calSpan(x)}${x.moon && !x.fixed ? " 🌙" : ""}${edit ? `<button type="button" class="ss8-ed" data-ssdayedit="${safe(key)}" aria-label="Change ${safe(x.name)}" aria-expanded="${open}">✏️</button>` : ""}</b></div>${open ? schoolDayEditHtml(x) : ""}`; }).join("") || `<p class="hint">No days off yet.</p>`}
       ${edit ? (ssCalAdd ? `<div class="ss8-addday"><input type="text" id="ssDayName" maxlength="40" placeholder="Name, e.g. Training day">
           <label>From <input type="date" id="ssDayFrom" value="${t}"></label><label>To <input type="date" id="ssDayTo" value="${t}"></label>
           <div class="ss8-addrow"><button type="button" class="pill" data-ssdaycancel>Cancel</button><button type="button" class="pill primary" data-ssdayadd>Add</button></div></div>`
         : `<div class="ss8-addrow"><button type="button" class="ss8-dash" data-ssdayopen>+ Add a day</button><button type="button" class="ss8-dash" data-soon="Reading a school calendar photo">⬆ Upload school calendar</button></div>`) : ""}
-      <p class="hint">🌙 = moon dates, may move a day or two. 🏫 = added by you. Weekends don't change.</p></section>
+      <p class="hint">🌙 = moon dates, may move a day or two. 🏫 = added by you. ✏️ = change the dates. Weekends don't change.</p></section>
     <section class="ss8-card"><p class="ss8-lab">On days off, ${safe(u ? u.name : "")}…</p>
       <div class="ss8-opts">${opt("rest", "Rests", "no study")}${opt("light", "Light study", "1 session")}${opt("normal", "Studies", "as normal")}</div>
       <p class="hint">There's no School on the calendar on days off.</p></section></div>`;
+}
+// ✏️ v306 (Broo2a): parents change the dates of any day off. A country day keeps its name (new dates in data.schoolCal.fix,
+//  "Use KHDA dates" takes them away); a day the family added can change its name too, or be deleted.
+function schoolDayEditHtml(x) {
+  const own = x.own != null, back = !own && x.fixed ? `<button type="button" class="pill" data-ssdayreset>↺ KHDA dates</button>` : "";
+  return `<div class="ss8-addday ss8-dayedit">${own ? `<input type="text" id="ssEdName" maxlength="40" value="${safe(x.name)}" aria-label="Name">` : `<b class="ss8-edname">${safe(x.name)}</b>`}
+    <label>From <input type="date" id="ssEdFrom" value="${x.from}"></label><label>To <input type="date" id="ssEdTo" value="${x.to}"></label>
+    <div class="ss8-addrow">${own ? `<button type="button" class="pill ss8-del" data-ssdelday="${x.own}">🗑 Delete</button>` : back}<span class="ss8-gap"></span><button type="button" class="pill" data-ssdayedit="">Cancel</button><button type="button" class="pill primary" data-ssdaysave>Save</button></div></div>`;
 }
 function saveSchoolCal(fn) {   // (a change to the School calendar: kept at once, the week is planned again if it needs to)
   const c = data.schoolCal = { ...(data.schoolCal || {}) };
@@ -2248,7 +2257,7 @@ function saveSchoolCal(fn) {   // (a change to the School calendar: kept at once
   keepNow(); redrawSchoolSet();
 }
 function openSchoolSet(kid, view) {
-  schSetDraft = null; ssView = view === "cal" ? "cal" : "main"; ssAboutOpen = ssCalAdd = ssAddOpen = false;
+  schSetDraft = null; ssView = view === "cal" ? "cal" : "main"; ssAboutOpen = ssCalAdd = ssAddOpen = false; ssCalEdit = null;
   schSetKid = kid && exists(kid) ? kid : null;   // (🏫 v219: the kid it was opened for, e.g. "Add Jawad's school"; none = the oldest)
   qePop(isParentDevice() ? "🏫 School settings" : "🏫 My school", "", [["Close", null]]);
   const card = document.querySelector(".qe-pop .qe-popcard"); card.classList.add("cal-popcard", "ss-popcard");
@@ -2276,18 +2285,29 @@ document.addEventListener("change", e => {
   saveSchoolCal(c => { c.country = s.value === "none" ? "none" : s.value; });
 });
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-schoolset], [data-schcal], [data-sskid], [data-ssstep], [data-sssave], [data-sssub], [data-ssunadd], [data-ssnew], [data-ssaddtyped], [data-ssabout], [data-ssback], [data-ssmode], [data-ssdayopen], [data-ssdaycancel], [data-ssdayadd], [data-ssdelday]");
+  const b = e.target.closest && e.target.closest("[data-schoolset], [data-schcal], [data-sskid], [data-ssstep], [data-sssave], [data-sssub], [data-ssunadd], [data-ssnew], [data-ssaddtyped], [data-ssabout], [data-ssback], [data-ssmode], [data-ssdayopen], [data-ssdaycancel], [data-ssdayadd], [data-ssdelday], [data-ssdayedit], [data-ssdaysave], [data-ssdayreset]");
   if (!b) return;
   const ds = b.dataset;
   if ("schoolset" in ds) return openSchoolSet(ds.schoolset);
   if ("schcal" in ds) { if (!$("ssBody")) return openSchoolSet(schSetKid, "cal"); ssKeepAbout(); ssView = "cal"; return redrawSchoolSet(); }
-  if ("ssback" in ds) { ssView = "main"; ssCalAdd = false; return redrawSchoolSet(); }
+  if ("ssback" in ds) { ssView = "main"; ssCalAdd = false; ssCalEdit = null; return redrawSchoolSet(); }
   if (ds.sskid) { if (ds.sskid !== schSetKid) { ssKeepAbout(); schSetKid = ds.sskid; schSetDraft = null; ssAboutOpen = false; } return redrawSchoolSet(); }
   if (!isParentDevice()) return;
   const d = schSetDraft;
   if ("ssabout" in ds) { ssAboutOpen = true; return redrawSchoolSet(); }
   if (ds.ssmode) return saveSchoolCal(c => { c.mode = { ...(c.mode || {}), [schSetKid]: ds.ssmode }; });
-  if ("ssdayopen" in ds || "ssdaycancel" in ds) { ssCalAdd = "ssdayopen" in ds; return redrawSchoolSet(); }
+  if ("ssdayopen" in ds || "ssdaycancel" in ds) { ssCalAdd = "ssdayopen" in ds; ssCalEdit = null; return redrawSchoolSet(); }
+  if ("ssdayedit" in ds) { ssCalEdit = ds.ssdayedit && ds.ssdayedit !== ssCalEdit ? ds.ssdayedit : null; ssCalAdd = false; return redrawSchoolSet(); }
+  if ("ssdaysave" in ds || "ssdayreset" in ds) {   // (✏️ v306 new dates for a day off)
+    const key = ssCalEdit || "", own = key[0] === "o", ref = key.slice(1);
+    if ("ssdayreset" in ds) { ssCalEdit = null; saveSchoolCal(c => { const f = { ...(c.fix || {}) }; delete f[ref]; c.fix = f; }); return toast(`🏫 ${ref}: KHDA dates again.`, 2000); }
+    const from = $("ssEdFrom").value, to = $("ssEdTo").value || from;
+    if (!isMustDate(from) || !isMustDate(to) || to < from) return toast("📅 Pick the dates: the last day can't be before the first.", 3000);
+    const name = own ? ($("ssEdName").value.trim().slice(0, 40) || "Day off") : ref;
+    ssCalEdit = null;
+    saveSchoolCal(c => { if (own) c.own = (c.own || []).map((x, i) => i === Number(ref) ? { name, from, to } : x); else c.fix = { ...(c.fix || {}), [ref]: { from, to } }; });
+    return toast(`🏫 ${name}: ${calSpan({ from, to })}.`, 2500);
+  }
   if ("ssdayadd" in ds) {
     const name = $("ssDayName").value.trim().slice(0, 40) || "Day off", from = $("ssDayFrom").value, to = $("ssDayTo").value || from;
     if (!isMustDate(from) || !isMustDate(to) || to < from) return toast("📅 Pick the dates: the last day can't be before the first.", 3000);
@@ -2295,7 +2315,7 @@ document.addEventListener("click", e => {
     saveSchoolCal(c => { c.own = [...(c.own || []), { name, from, to }]; });
     return toast(`🏫 ${name} added.`, 2000);
   }
-  if (ds.ssdelday) return saveSchoolCal(c => { c.own = (c.own || []).filter((_, i) => i !== Number(ds.ssdelday)); });
+  if (ds.ssdelday) { ssCalEdit = null; return saveSchoolCal(c => { c.own = (c.own || []).filter((_, i) => i !== Number(ds.ssdelday)); }); }
   if (ds.ssstep) {
     const [k, by] = ds.ssstep.split("|"), add = Number(by);
     if (add < 0 || wsDaySum(d) < WS_DAY_MAX) d.list[k] = Math.max(0, (d.list[k] || 0) + add);
