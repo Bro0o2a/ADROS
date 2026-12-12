@@ -284,6 +284,11 @@ function blockColors(it) {
   return `--c:${c.color};--soft:${c.soft};--ink:${c.ink}`;
 }
 // The day header for a date: name and date on ONE line, the same for every day, e.g. "Thu 23 Oct" (calendar, View all plan, print)
+// 🎉 v308 (Broo2a): a school day off shows on the calendar (its dates come from the School calendar, the parents' ✏️ dates too)
+function dayOffTagHtml(ds) {
+  const x = schoolBreakOn(ds); if (!x) return "";
+  return `<button type="button" class="k-dayoff" data-schcal title="${safe(`${x.name}: ${calSpan(x)}`)}">🎉 ${safe(x.name)}<small> · no school</small></button>`;
+}
 function dayHead(ds) { const dt = fromYmd(ds); return `${SHORT[weekdayOf(ds)]} ${dt.getDate()} ${MONTHS[dt.getMonth()]}`; }
 // Small colored dots, one per person (for fixed and shared activities)
 function dotsHtml(ids) {
@@ -453,7 +458,7 @@ function weekHtml(days, opts) {
   const bars = travelBars(opts.only || null, dates).map(x => ({ ...x, html: travelBarHtml(x, opts) }));
   // opts.whole = always all the days, without the Day / Week switch (View all plan → "🗓️ Full week")
   return (opts.whole ? "" : navHtml(dates)) + weekRowsHtml(dayParts, d => { const ds = dates[d];
-    return `<div class="k-dayname wd-${weekdayOf(ds)}" ${ds === today ? `title="Today"` : ""}><span class="k-daynum">${fromYmd(ds).getDate()}</span>${ds === today ? "Today · " : ""}${dayHead(ds)}</div>${dayHoursHtml(ds, opts)}${examTagsHtml(ds, opts.only || null)}${countdownHtml(ds, opts.only || null)}${
+    return `<div class="k-dayname wd-${weekdayOf(ds)}" ${ds === today ? `title="Today"` : ""}><span class="k-daynum">${fromYmd(ds).getDate()}</span>${ds === today ? "Today · " : ""}${dayHead(ds)}</div>${dayHoursHtml(ds, opts)}${dayOffTagHtml(ds)}${examTagsHtml(ds, opts.only || null)}${countdownHtml(ds, opts.only || null)}${
       eventsOn(ds, opts.only || null).filter(e => !e.time).map(e => eventHtml(e, opts.only || null)).join("")}${
       pactsOn(ds, opts.only || null).filter(a => a.type !== "travel" && !a.from).map(a => pactDayHtml(a, ds, opts)).join("")}`; }, opts.whole || wholeWeek, bars, dates);
 }

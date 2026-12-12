@@ -128,6 +128,8 @@ function schoolOffDay(ymd) {
   const hit = schoolCalDays().find(x => x.from <= ymd && ymd <= x.to);
   return hit ? hit.name : null;
 }
+// 🎉 v308: the day off a date falls in (weekends inside a break count too), for the calendar's day tag
+const schoolBreakOn = ymd => { const hit = schoolCalDays().find(x => x.from <= ymd && ymd <= x.to); return hit || null; };
 const schoolOffMode = kid => (data && data.schoolCal && data.schoolCal.mode && data.schoolCal.mode[kid]) || "normal";
 // 🌙 v193: a "Bedtime routine" (or any routine named bed / sleep) counts as bedtime too: nothing for that person after it ends
 const isBedRoutine = r => /\b(bed|sleep)/i.test(String(r && r.name || ""));
