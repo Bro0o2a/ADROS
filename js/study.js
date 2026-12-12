@@ -569,8 +569,10 @@ function curriculumReviewNodes(s) {
             : t.off ? h("small", { class: "aw-off" + (res.mostlyOff && !t.on ? " aw-offpill" : "") }, t.on ? "Will be kept as an other item: not counted in the official match"
               : res.mostlyOff ? `Not in ${kidNameOf(aw.kid)}'s ${f.name} curriculum` : `Not in ${kidNameOf(aw.kid)}'s ${gradeOf(aw.kid) || "year"} ${f.name} list. Tick to keep it as an other item.`)
             : t.sure === "probable" ? h("span", { class: "aw-close" }, h("small", { class: "aw-maybe" }, `Close to: ${t.offName}`),
-              h("span", { class: "aw-choose" }, h("button", { type: "button", class: "aw-ch" + (t.pick === "add" ? " on" : ""), data: { awchoose: `${gi}|${ti}|add` } }, "Add to official"),
-                h("button", { type: "button", class: "aw-ch" + (t.pick === "ws" ? " on" : ""), data: { awchoose: `${gi}|${ti}|ws` } }, "Worksheet only")))
+              h("span", { class: "aw-choose" }, h("button", { type: "button", class: "aw-ch" + (t.pick === "add" ? " on" : ""), "aria-pressed": String(t.pick === "add"), data: { awchoose: `${gi}|${ti}|add` } }, (t.pick === "add" ? "✓ " : "") + "Add to official"),
+                h("button", { type: "button", class: "aw-ch" + (t.pick === "ws" ? " on" : ""), "aria-pressed": String(t.pick === "ws"), data: { awchoose: `${gi}|${ti}|ws` } }, (t.pick === "ws" ? "✓ " : "") + "Worksheet only")),
+              // 🐞 v307 (Broo2a: "the yellow button does nothing"): the yellow one is the CHOICE (already picked); saying what happens next
+              t.pick ? h("small", { class: "aw-chsay" }, t.pick === "add" ? `Will count as “${t.offName}” when you tap ✓ Add below` : "Only for worksheets. Not counted in the official list") : null)
             : t.offName ? h("small", { class: "aw-code" }, `= ${t.offName} ✓`)
             : t.note ? h("small", null, t.note) : null))); })));
   });
@@ -837,6 +839,7 @@ $("aiWorkModal").addEventListener("click", e => {
   if ("awclose" in ds) return closeWork();
   if (ds.awkind) { aw.kind = ds.awkind; return drawUpload(); }
   if (ds.awchoose && aw.result) { const [g, t, k] = ds.awchoose.split("|"), x = aw.result.groups[Number(g)].topics[Number(t)];
+    if (x.pick === k) return toast(k === "add" ? "✓ Already picked. Tap ✓ Add at the bottom to save." : "✓ Already picked: worksheet only.", 2500);
     x.pick = k; x.on = k === "add"; return drawUpload(); }
   if ("awpick" in ds) { aiPick = "work"; $("aiFile").value = ""; return $("aiFile").click(); }
   if (ds.awdel !== undefined) return removeUploadFile(Number(ds.awdel));

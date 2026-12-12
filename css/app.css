@@ -5664,6 +5664,7 @@ ul.list.aw9-topics > li.aw9-rem { border-left-color: #f5bd55; }
 .aw9 .aw-choose { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .aw9 .aw-ch { padding: 8px 14px; border-radius: 999px; border: 0; background: #fff8ee; color: #6b4f37; font: 800 14px Nunito, sans-serif; box-shadow: 0 2px 0 #eadcc6; min-height: 0; }
 .aw9 .aw-ch.on { background: #f2b84b; color: #4a2f1c; box-shadow: 0 3px 0 #d39a2e; }
+.aw-chsay { display: block; margin-top: 6px; color: #8a6a4a; font: 700 12.5px Nunito, sans-serif; }
 .aw9 .aw-off { color: #c0392b; font-weight: 800; }
 .cc8-most .aw-off, .aw9-no .aw-off { display: inline-block; }
 .aw9 .cc8-most ~ ul .aw-off { padding: 3px 10px; border-radius: 999px; background: #fde0dd; }
