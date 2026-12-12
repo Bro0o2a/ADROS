@@ -117,9 +117,10 @@ const SCHOOL_CALS = { uae: { name: "UAE private schools 2026–27 (KHDA)", days:
   ["Eid al-Adha", "2027-05-15", "2027-05-18", true], ["Islamic New Year", "2027-06-06", "2027-06-07", true],
   ["Summer holiday", "2027-07-03", "2027-08-29"]] } };
 const schoolCalCountry = () => { const c = data && data.schoolCal && data.schoolCal.country; return c === "none" ? "" : c && SCHOOL_CALS[c] ? c : "uae"; };
-function schoolCalDays() {   // every day off, by date: { name, from, to, moon, own (its place in data.schoolCal.own) }
+function schoolCalDays() {   // every day off, by date: { name, from, to, moon, own (its place in data.schoolCal.own), fixed (✏️ parents changed the dates) }
   const c = SCHOOL_CALS[schoolCalCountry()], own = (data.schoolCal && data.schoolCal.own) || [];
-  return [...(c ? c.days.map(([name, from, to, moon]) => ({ name, from, to, moon: !!moon })) : []),
+  const fix = (data.schoolCal && data.schoolCal.fix) || {};   // (✏️ v306: the parents' own dates for a country day off, by its name)
+  return [...(c ? c.days.map(([name, from, to, moon]) => fix[name] ? { name, from: fix[name].from, to: fix[name].to, moon: !!moon, fixed: true } : { name, from, to, moon: !!moon }) : []),
     ...own.map((x, i) => ({ ...x, own: i }))].sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
 }
 function schoolOffDay(ymd) {
@@ -1010,6 +1011,7 @@ function cleanData(d) {
     if (c.country === "none" || SCHOOL_CALS[c.country]) sc.country = c.country;
     if (Array.isArray(c.own)) sc.own = c.own.filter(x => x && isMustDate(x.from) && isMustDate(x.to) && x.from <= x.to).slice(-60)
       .map(x => ({ name: String(x.name || "Day off").slice(0, 40), from: x.from, to: x.to }));
+    if (c.fix && typeof c.fix === "object") { const f = Object.fromEntries(Object.entries(c.fix).filter(([k, x]) => k.length <= 40 && x && isMustDate(x.from) && isMustDate(x.to) && x.from <= x.to).slice(0, 40).map(([k, x]) => [k, { from: x.from, to: x.to }])); if (Object.keys(f).length) sc.fix = f; }   // ✏️ v306
     if (c.mode && typeof c.mode === "object") sc.mode = Object.fromEntries(Object.entries(c.mode).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && ["rest", "light", "normal"].includes(v)));
     if (Object.keys(sc).length) clean.schoolCal = sc;
   }

@@ -6830,3 +6830,14 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 #scr-me button.mp9-back { display: none; }
 /* 🔒 v305 (Broo2a): kid Home tick box before the activity starts: grey with a lock (a tap says when it opens) */
 .kh6-box.lock { background: #f3ede6; box-shadow: inset 0 0 0 2px #e6dccf; font-size: 16px; opacity: .8; }
+/* ✏️ v306 change the dates of a day off */
+.ss8-ed { margin-left: 6px; border: 0; background: #f3e6d6; border-radius: 50%; width: 26px; height: 26px; padding: 0; font-size: 12px; cursor: pointer; box-shadow: none; flex: none; vertical-align: middle; }
+.ss8-ed[aria-expanded="true"] { background: #f6c99a; }
+.ss8-row > b:has(.ss8-ed) { display: flex; align-items: center; justify-content: flex-end; overflow: visible; }
+.ss8-fixed { display: block; font-size: 11px; color: #c0703a; font-weight: 700; }
+.ss8-row.ss8-editing { border-bottom: 0; }
+.ss8-dayedit { background: #fbf1e5; border-radius: 14px; padding: 10px; margin: 2px 0 8px; }
+.ss8-dayedit .ss8-addrow { flex-wrap: wrap; align-items: center; }
+.ss8-gap { flex: 1; }
+.ss8-edname { font-size: 15px; }
+.ss8-del { color: #b33; }
