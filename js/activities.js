@@ -208,7 +208,7 @@ function wzEdit(mode, id) {
   qa = Object.assign(qaFresh(), { edit: { mode, id: a.id }, mode, kind: study ? "study" : "act", t: qaIdx(type), name: a.name, who: [...a.users],
     subs: study ? subjectIdsOf(a).filter(Boolean) : [], how: a.studyMode === "assisted" ? "assisted" : "sole", helper: a.helper || "",
     repeat: !a.dates, dates: a.dates ? a.dates.filter(ds => ds >= t) : [], days: mode === "fx" ? [...a.days] : [...(a.onDays || [])],
-    from: a.start || "16:00", to: a.end || "17:00", dur: a.duration || 45, allDay: a.allDay === true,
+    from: a.start || "16:00", to: a.end || "17:00", dur: a.duration || 45, allDay: a.allDay === true, offStop: a.offStop === true,
     when: !a.dates ? "every" : a.dates.some(ds => !eventDateRows(a.dates).some(([, l]) => l.includes(ds))) ? "dates" : "week" });
   addWho = null; drawAddSections();
   setTimeout(() => { const b = $("qa3"); if (b) b.scrollIntoView({ block: "start" }); }, 30);
@@ -269,6 +269,7 @@ function wizardHtml() {
       ${qa.allDay ? "" : `<div class="qa3-time"><input type="time" id="qaFrom" value="${qa.from}" aria-label="Start"><span>to</span><input type="time" id="qaTo" value="${qa.to}" aria-label="End"></div>`}`
       : `<p class="wz-lbl">How long each time?</p><div class="qa3-row">${[15, 30, 45, 60, 90].map(m => chip("data-qadur", m, qa.dur === m, `${m} min`)).join("")}</div>
       <small class="wz-note">One time on each day you picked${(qa.repeat ? qa.days : qa.dates).length ? ` (${(qa.repeat ? qa.days : qa.dates).length} ${qa.repeat ? "a week" : "in all"})` : ""}.</small>`}
+    ${qa.when === "every" && qa.kind !== "study" ? `<label class="wz-rep wz-offstop"><input type="checkbox" id="qaOffStop" ${qa.offStop ? "checked" : ""}> ${ico3d("c-school", "wz-repic")}<span><b>Stops on school days off</b><small>Like a club that closes in the holidays: not on the calendar on days off (Winter break, Eid…).</small></span></label>` : ""}
     <div class="qa3-err" id="qaErr" role="alert">${qa.err}</div>
     <button type="button" class="qa3-save" data-qasave>${ed ? "Save changes" : "Save event"}</button>
     ${ed ? `<button type="button" class="linkish wz-del" data-wzdel>🗑️ Delete this event</button>` : ""}</div>`;
@@ -335,6 +336,10 @@ function qaSave(win, sure) {
   try { $(p + "Add").click(); } finally { qaWeek = null; }
   const err = $(p + "Err").innerHTML.replace(/data-fxwin/g, "data-qawin");
   if (err) { qa.err = err; return drawQuick(); }
+  if (isParentId(me) && qa.kind !== "study") {   // (🏫 v311 Broo2a: ☑ Stops on school days off, only for every-week events)
+    const list = p === "fx" ? data.fixed : data.flexible, a = qa.edit && qa.edit.mode === p ? list.find(x => x.id === qa.edit.id) : list[list.length - 1];
+    if (a) { if (qa.offStop && qa.when === "every") a.offStop = true; else delete a.offStop; }
+  }
   if (qa.edit && isParentId(me)) {   // (✏️ wizard edit: its dates; a changed plan (📌 ↔ ✨) = the new one replaces the old one)
     const ed = qa.edit, sameKind = ed.mode === p, list = p === "fx" ? data.fixed : data.flexible;
     const a = sameKind ? list.find(x => x.id === ed.id) : list[list.length - 1];
@@ -351,6 +356,7 @@ document.addEventListener("change", e => { if ((e.target.id === "qaRepeat" || e.
 function qaRead() {
   if ($("qaRepeat")) qa.repeat = $("qaRepeat").checked;
   if ($("qaAllDay")) qa.allDay = $("qaAllDay").checked;
+  if ($("qaOffStop")) qa.offStop = $("qaOffStop").checked;
   if (!$("qaName")) return;
   qa.name = $("qaName").value;
   if ($("qaFrom")) { qa.from = $("qaFrom").value || qa.from; qa.to = $("qaTo").value || qa.to; }
@@ -1082,6 +1088,7 @@ function onDayOk(act, ymd) {
 // 🏫 v268 a school day off (School calendar): may this study event go on that day for its kids? "rest" = no study that day,
 // "light" = only one study session that day (none there yet), "normal" = yes
 function offStudyBlocked(act, day) {
+  if (act && act.offStop === true && schoolBreakOn(day.date)) return true;   // (🏫 v311 ☑ stops on school days off)
   if (!act || defaultActType(act) !== "study" || !schoolOffDay(day.date)) return false;
   const isStudy = it => { const a = !it.fixed && data.flexible.find(f => f.id === baseActId(it.actId)); return !!a && defaultActType(a) === "study"; };
   return (act.users || []).filter(k => exists(k) && !isParentId(k)).some(k => { const m = schoolOffMode(k);
@@ -1113,7 +1120,7 @@ function makePlan(mode = "replan") {
     // ✏️ Edited activities show at once, today too (only what nobody ticked yet stays as it was):
     if (day.date >= today && open(day.date) && !ticked) {
       if (!act) return;   // deleted
-      if (it.fixed && defaultActType(act) === "school" && schoolOffDay(day.date)) return;   // (🏫 v268 a school day off)
+      if (it.fixed && offStops(act, day.date)) return;   // (🏫 v268 a school day off · v311 or an event that stops then)
       if (!it.fixed && it.start > now && offStudyBlocked(act, { date: day.date, items: [] })) return;   // (🏫 v268 a rest day off)
       // fixed: its weekday taken off, or new times → placed again with the new times (STEP B)
       // (🏫 v180: or changed for this date only: didn't happen / other times)
@@ -1144,7 +1151,7 @@ function makePlan(mode = "replan") {
       if (!f.days.includes(weekdayOf(day.date)) || !actOnDate(f, day.date) || !open(day.date) || skippedOn(day.date, f.id)) continue;
       const once = fixedOnOf(day.date, f.id);   // (🏫 v180: changed for this date only)
       if (once && once.off) continue;
-      if (defaultActType(f) === "school" && schoolOffDay(day.date)) continue;   // (🏫 v268 School calendar: a school day off)
+      if (offStops(f, day.date)) continue;   // (🏫 v268 School calendar: a school day off · v311 ☑ events that stop then)
       let s = toMin(once ? once.start : f.start), e = once ? endMin(once.start, once.end) : endMin(f.start, f.end);
       if (f.allDay && !once) [s, e] = dayWindow(weekdayOf(day.date));   // (📅 v267 All day: that day's hours)
       if (day.items.some(it => it.kept && it.actId === f.id)) continue;   // (already there)
@@ -1333,10 +1340,10 @@ function planKey() {
   // 🤝 the helper as the older "Needs Dad" was (Bro2a → true, nobody → false), so plans made before still count as up to date
   const helps = f => f.helper === DAD ? true : f.helper || false;
   return JSON.stringify({
-    fx: data.fixed.map(f => [f.id, f.days, f.start, f.end, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f), ...(f.dates ? [{ dates: f.dates }] : [])]),   // (📅 v267 its dates)
+    fx: data.fixed.map(f => [f.id, f.days, f.start, f.end, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f), ...(f.dates ? [{ dates: f.dates }] : []), ...(f.offStop ? [{ off: true }] : [])]),   // (📅 v267 its dates · v311 stops on days off)
     // (the "Only between" time only when it's set, so plans made before it existed still count as up to date)
     fl: data.flexible.map(f => [f.id, f.duration, f.times, [...f.overlapWith].sort(), f.users, helps(f), ...pads(f),
-                                ...(f.between ? [{ only: [f.between.from, f.between.to] }] : []), ...(f.twice === false ? [{ once: true }] : []), ...(f.twiceDay ? [{ two: true }] : []), ...(f.dates ? [{ dates: f.dates }] : []), ...(f.onDays ? [{ on: f.onDays }] : [])]),
+                                ...(f.between ? [{ only: [f.between.from, f.between.to] }] : []), ...(f.twice === false ? [{ once: true }] : []), ...(f.twiceDay ? [{ two: true }] : []), ...(f.dates ? [{ dates: f.dates }] : []), ...(f.onDays ? [{ on: f.onDays }] : []), ...(f.offStop ? [{ off: true }] : [])]),
     day: [data.myDay.start, data.myDay.end, data.myDay.weekendOwn, data.myDay.weekendStart, data.myDay.weekendEnd],
     // (🕗 each day's own hours: only when they're set, so a plan made before still counts as up to date)
     ...(data.myDay.days ? { days: data.myDay.days.map(x => [x.start, x.end]) } : {}),

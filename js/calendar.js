@@ -133,7 +133,7 @@ function planDay(ds) {
   // 📅 (Broo2a, 8 Dec) a week ahead past the plan (Week view ›, up to 4 weeks): only the 📌 fixed events, look-only;
   //   ✨ study and "ADROS picks the time" events are planned later (Saturday / ✨ Plan the study week)
   const ahead = !saved && hasPlan() && ds > (data.plan.upTo || todayYmd()) ? data.fixed.filter(f => (f.days || []).includes(wd) && actOnDate(f, ds)
-      && !fixedOnOf(ds, f.id) && !(defaultActType(f) === "school" && schoolOffDay(ds)))
+      && !fixedOnOf(ds, f.id) && !offStops(f, ds))
     .map(f => { const [ws, we] = dayWindow(wd); return { actId: f.id, fixed: true, ahead: true, start: f.allDay ? ws : toMin(f.start), end: f.allDay ? we : toMin(f.end) }; }) : [];
   const items = (saved ? saved.items : ahead).map(it => {
     const act = (it.fixed ? data.fixed : data.flexible).find(a => a.id === baseActId(it.actId));

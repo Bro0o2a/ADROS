@@ -130,6 +130,9 @@ function schoolOffDay(ymd) {
 }
 // 🎉 v308: the day off a date falls in (weekends inside a break count too), for the calendar's day tag
 const schoolBreakOn = ymd => { const hit = schoolCalDays().find(x => x.from <= ymd && ymd <= x.to); return hit || null; };
+// 🏫 v311 (Broo2a): not on a school day off: School itself, and every event the parents ticked "Stops on school days off"
+//  (a ticked event stops on the weekends inside a break too: the club is closed the whole holiday)
+const offStops = (act, ymd) => !!act && (act.offStop === true ? !!schoolBreakOn(ymd) : defaultActType(act) === "school" && !!schoolOffDay(ymd));
 const schoolOffMode = kid => (data && data.schoolCal && data.schoolCal.mode && data.schoolCal.mode[kid]) || "normal";
 // 🌙 v193: a "Bedtime routine" (or any routine named bed / sleep) counts as bedtime too: nothing for that person after it ends
 const isBedRoutine = r => /\b(bed|sleep)/i.test(String(r && r.name || ""));
@@ -752,7 +755,7 @@ function cleanData(d) {
   // 📅 v267 (Broo2a): "Repeat every week" NOT ticked = only on these dates (this week's days still to come, + next week from Wednesday).
   // None = every week on its weekdays.
   const weekOf = f => { const d = Array.isArray(f.dates) ? [...new Set(f.dates.filter(isMustDate))].sort().slice(0, 60) : [];
-    return { ...(d.length ? { dates: d } : {}), ...(f.allDay === true ? { allDay: true } : {}) }; };   // (📅 v267 All day too)
+    return { ...(d.length ? { dates: d } : {}), ...(f.allDay === true ? { allDay: true } : {}), ...(f.offStop === true ? { offStop: true } : {}) }; };   // (📅 v267 All day too · 🏫 v311 stops on school days off)
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.
