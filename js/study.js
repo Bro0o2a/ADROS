@@ -970,10 +970,12 @@ async function loadMap(kid, sid) {
   if (!f || !isParentDevice()) return;
   const syl = s.syllabus;
   delete mapErr[kid + "|" + sid]; render();
+  if (!aiOkNow()) return askAiOk();   // (🤖 v313: the AI isn't turned on yet: only the "Turn on the AI helper?" box, no error under the button)
   const r = await callAi("topics", { ...kidInfo(kid), subject: f.name, today: todayYmd(), ...(syl && syl.text ? { syllabus: syl.text } : {}) }, "map|" + sid);
   const list = (r && Array.isArray(r.topics) ? r.topics : []).map(t => ({ title: aiTxt(t.title, 80), term: aiTxt(t.term, 20), now: t.now === true,
     ...(Array.isArray(t.parts) && t.parts.length ? { parts: t.parts.map(x => aiTxt(x, 80)).filter(Boolean).slice(0, 8) } : {}) })).filter(t => t.title).slice(0, 30);
   // (v231: never silent. No answer at all → callAi already said why; an empty answer → say so)
+  if (!r && aiStop) return render();   // (💳 / 📅 / 🎁 its own box already said why: no "didn't answer" as well)
   if (!list.length) {   // (v257: the reason stays in the box, with 🔁 Try again, not only a quick pop-up)
     mapErr[kid + "|" + sid] = r ? `No topics came back for ${f.name}. Check the curriculum and year in 🏫 School settings, then try again.`
       : (aiFail && aiFail.key === "map|" + sid ? aiFail.text : "The AI helper didn't answer. Please try again in a minute.");

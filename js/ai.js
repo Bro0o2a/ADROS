@@ -215,7 +215,7 @@ async function callAi(action, body, key, auto = false) {
       : out && (out.code === "limit" || (res.status === 429 && Number.isFinite(out.used) && out.used >= out.limit)) ? "limit" : "";
     if (code) { aiStop = code; if (!auto) aiStopBox(code); return null; }
     // 🎁 v310 a new family: the free worksheets are used ("free_over": the box C), or a step that isn't in the free start (🧩 riddles: quietly)
-    if (out && out.code === "free_over") { if (!auto) aiStopBox("free_over"); return null; }
+    if (out && out.code === "free_over") { aiFail = { key: key || action, text: "🎁 You used your free AI worksheets.", at: Date.now() }; if (!auto) aiStopBox("free_over"); return null; }
     if (out && out.code === "free_skip") { if (!auto) toast("🎁 This isn't in the free start yet.", 3500); return null; }
     // The server's own words when it says what to do (not signed in, files too big, try other wording …); otherwise "didn't answer"
     const why = out && out.code !== "ai_error" && res.status >= 400 && res.status < 500 && res.status !== 429 && typeof out.error === "string" && out.error.trim()
