@@ -129,6 +129,7 @@ function goSchool(view, subject, tab) {
 }
 
 function drawSchool() {
+  if (typeof refreshAiFree === "function") refreshAiFree();   // 🎁 v310 the free worksheets left (at most every 5 minutes)
   const kids = kidsList(), isDad = isDadNow();
   if (!isDad) schoolKid = me;
   else if (!kids.some(k => k.id === schoolKid)) schoolKid = kids.length ? kids[0].id : null;
@@ -855,7 +856,7 @@ function subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns) {
       ${left.map(w => `<button class="sj7-ws" data-aiopen="worksheet|${safe(w.id)}">${ico3d("k-ws")}<span><b>${safe(w.title)}</b><small>${safe(["Made " + shortDate(w.date), w.questions && w.questions.length ? `${w.questions.length} questions` : ""].filter(Boolean).join(" · "))}</small></span><i>Not done</i></button>`).join("")}</div>`
     : (() => { const weak = topicRows(schoolKid, s, f).filter(t => t.st === "needs")[0];
         return `<button class="sh7-next" data-mkgo="${fid}"><span><small>NEXT STEP</small><b>${safe(weak ? `Practise ${topicShort(weak.title)}: 1 worksheet` : `Make a ${f.name} worksheet`)}</b></span>${ico3d("k-ws")}</button>`; })();
-  const make = `<button class="sj7-make" data-mkgo="${fid}">${ico3d("c-pencil")}Make a worksheet</button>`;
+  const make = `<button class="sj7-make${aiFreeOver() ? " fr10-off" : ""}" data-mkgo="${fid}">${ico3d("c-pencil")}Make a worksheet</button>` + aiFreePillHtml();   // (🎁 v310 the free start)
   const wk = subjectWeeks(schoolKid, f), tr = weeksTrend(wk), last = wk.filter(x => x != null).slice(-1)[0];
   const TILE = { ws: ["k-ws", "#e6f1dc"], marks: ["c-trophy", "#e1ecfa"], topics: ["k-topics", "#ece4f6"], curr: ["t-gaps", "#fdf0d4"] };
   const tile = x => `<button class="sj7-tile" data-stsec="${x.id}" style="--bg:${TILE[x.id][1]}">${ico3d(TILE[x.id][0])}<b>${x.label}</b>${x.id === "marks"
@@ -874,6 +875,7 @@ document.addEventListener("click", e => {
   if (!b) return;
   const f = schoolOf(schoolKid).subjects[b.dataset.mkgo];
   if (!f) return;
+  if (aiFreeOver()) return aiStopBox("free_over");   // 🎁 v310 the free worksheets are used: the kind box (C), no picker
   mk = { subject: f.name, picked: [], typed: [], count: 10 };
   goSchool("make", b.dataset.mkgo);
 });
