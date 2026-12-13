@@ -2243,7 +2243,8 @@ function schoolCalHtml(kid) {
     <section class="ss8-card"><p class="ss8-lab">On days off, ${all ? "the whole family" : safe(u ? u.name : "")}…</p>${edit && kidsList().length > 1 ? `<label class="ss8-all"><input type="checkbox" data-ssall ${all ? "checked" : ""}> Same for the whole family</label>` : ""}${edit && !all && kidsList().length > 1 ? `<div class="ss8-kids ss8-offkids">${kidsList().map(k => { const pic = charPic(k, "happy");
       return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${safe(k.emoji || "🙂")}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : ""}
       <div class="ss8-opts">${opt("rest", "Rest day", "you choose")}${opt("light", "Light study", "1 session")}${opt("normal", "Studies", "as normal")}</div>
-      <p class="hint">${safe(OFF_MODES[mode][2])} There's no School on days off.</p></section></div>`;
+      <p class="hint">${safe(OFF_MODES[mode][2])} There's no School on days off.</p>
+      ${edit ? `<button type="button" class="ss8-refresh" data-ssrefresh>🔄 Refresh the calendar</button>` : ""}</section></div>`;
 }
 // ✏️ v306 (Broo2a): parents change the dates of any day off. A country day keeps its name (new dates in data.schoolCal.fix,
 //  "Use KHDA dates" takes them away); a day the family added can change its name too, or be deleted.
@@ -2380,7 +2381,7 @@ document.addEventListener("change", e => {
   saveSchoolCal(c => { c.country = s.value === "none" ? "none" : s.value; });
 });
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-schoolset], [data-schcal], [data-sskid], [data-ssstep], [data-sssave], [data-sssub], [data-ssunadd], [data-ssnew], [data-ssaddtyped], [data-ssabout], [data-ssback], [data-ssmode], [data-ssdayopen], [data-ssdaycancel], [data-ssdayadd], [data-ssdelday], [data-ssdayedit], [data-ssdaysave], [data-ssdayreset]");
+  const b = e.target.closest && e.target.closest("[data-schoolset], [data-schcal], [data-sskid], [data-ssstep], [data-sssave], [data-sssub], [data-ssunadd], [data-ssnew], [data-ssaddtyped], [data-ssabout], [data-ssback], [data-ssmode], [data-ssdayopen], [data-ssdaycancel], [data-ssdayadd], [data-ssdelday], [data-ssdayedit], [data-ssdaysave], [data-ssdayreset], [data-ssrefresh]");
   if (!b) return;
   const ds = b.dataset;
   if ("schoolset" in ds) return openSchoolSet(ds.schoolset);
@@ -2390,6 +2391,10 @@ document.addEventListener("click", e => {
   if (!isParentDevice()) return;
   const d = schSetDraft;
   if ("ssabout" in ds) { ssAboutOpen = true; return redrawSchoolSet(); }
+  if ("ssrefresh" in ds) {   // (🔄 v312 Broo2a: plan the days ahead again with the days off and the choices above)
+    if (!hasPlan()) return toast("📅 No calendar yet: plan the week first.", 2500);
+    makeAndKeepPlan(); keepNow(); return toast("🔄 Calendar refreshed with your days off.", 2500);
+  }
   if (ds.ssmode) return askSchoolOffMode(schSetKid, ds.ssmode, !!(data.schoolCal && data.schoolCal.all) && kidsList().length > 1);
   if ("ssdayopen" in ds || "ssdaycancel" in ds) { ssCalAdd = "ssdayopen" in ds; ssCalEdit = null; return redrawSchoolSet(); }
   if ("ssdayedit" in ds) { ssCalEdit = ds.ssdayedit && ds.ssdayedit !== ssCalEdit ? ds.ssdayedit : null; ssCalAdd = false; return redrawSchoolSet(); }

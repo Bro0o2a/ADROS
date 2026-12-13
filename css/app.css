@@ -6894,3 +6894,4 @@ body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 95; }
 .ss8-kseg { display: flex; flex: none; border: 2px solid #e5d4bf; border-radius: 999px; overflow: hidden; }
 .ss8-kseg button { border: 0; background: #fff; padding: 6px 9px; font: 700 13px inherit; font-family: inherit; color: #7a6656; box-shadow: none; cursor: pointer; min-height: 0; border-radius: 0; }
 .ss8-kseg button.on { background: #e6f5e2; color: #2f6b3a; } .ss8-kseg button.on.stop { background: #fde3dc; color: #a3361f; }
+.ss8-refresh { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 2px solid #e0c9ad; border-radius: 999px; background: #fffaf3; color: #c0703a; font: 700 15px inherit; font-family: inherit; cursor: pointer; box-shadow: none; }
