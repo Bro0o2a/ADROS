@@ -1627,7 +1627,7 @@ function pathHtml(wdays, who, subj) {
     if (contOnly && d.date !== today) return "";
     const i = shown++;
     const list = itemsOf(d), seen = new Set(), uniq = list.filter(it => !seen.has(it.name) && seen.add(it.name)), wd = weekdayOf(d.date);
-    const card = `<button class="gp-card" data-glopen="${d.date}" style="--t:${GL_TINTS[wd]}"><b class="gp-dn">${SHORT[wd]}</b>${uniq.length
+    const card = `<button class="gp-card" data-glopen="${d.date}" style="--t:${GL_TINTS[wd]}"><b class="gp-dn">${SHORT[wd]}</b>${(x => x ? `<span class="gp-off" title="${safe(x.name)}: no school">🎉 ${safe(x.name)}</span>` : "")(schoolBreakOn(d.date))}${uniq.length
       ? uniq.slice(0, 3).map(it => { const run = multiDayRun(it.actId, d.date);
           // (✈️ an all-day event over several days: its card on the first day of this week only, then a thin "continues" line)
           if (run && run.first < d.date) return `<span class="gp-cont">↳ ${safe(it.name)} continues</span>`;
@@ -1696,7 +1696,7 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
     <div class="gd3-buddy">${pic ? `<img src="${pic}" alt="">` : ""}<p>${safe(say)}</p></div>
     <div class="gd-card gd3"><div class="gd3-head"><div class="gd3-date"><b>${fromYmd(ds).getDate()}</b><small>${safe(mon)}</small></div>
       <div><h2 class="gd-title">${ds === today ? "Today" : ds === addDaysYmd(today, 1) ? "Tomorrow" : safe(DAYS[wd])}</h2><p class="gd-sub">${ds === today || ds === addDaysYmd(today, 1) ? `${safe(DAYS[wd])} · ` : ""}${safe(subTxt)}</p></div></div>
-      ${list || `<div class="gd-none">Nothing planned. Enjoy your free day!</div>`}</div>
+      ${dayOffTagHtml(ds)}${list || `<div class="gd-none">Nothing planned. Enjoy your free day!</div>`}</div>
     ${glDayChips(ds)}${next}`;
   if (!inDay) return out;
   const all = calDates();
