@@ -2242,8 +2242,9 @@ function schoolCalHtml(kid) {
       <p class="hint">🌙 = moon dates, may move a day or two. 🏫 = added by you. ✏️ = change the dates. Weekends don't change.</p></section>
     <section class="ss8-card"><p class="ss8-lab">On days off, ${all ? "the whole family" : safe(u ? u.name : "")}…</p>${edit && kidsList().length > 1 ? `<label class="ss8-all"><input type="checkbox" data-ssall ${all ? "checked" : ""}> Same for the whole family</label>` : ""}${edit && !all && kidsList().length > 1 ? `<div class="ss8-kids ss8-offkids">${kidsList().map(k => { const pic = charPic(k, "happy");
       return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${safe(k.emoji || "🙂")}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : ""}
-      <div class="ss8-opts">${opt("rest", "Rests", "no study")}${opt("light", "Light study", "1 session")}${opt("normal", "Studies", "as normal")}</div>
-      <p class="hint">${safe(OFF_MODES[mode][2])} There's no School on days off.</p></section></div>`;
+      <div class="ss8-opts">${opt("rest", "Rest day", "you choose")}${opt("light", "Light study", "1 session")}${opt("normal", "Studies", "as normal")}</div>
+      <p class="hint">${safe(OFF_MODES[mode][2])} There's no School on days off.</p>
+      ${edit ? `<button type="button" class="ss8-refresh" data-ssrefresh>🔄 Refresh the calendar</button>` : ""}</section></div>`;
 }
 // ✏️ v306 (Broo2a): parents change the dates of any day off. A country day keeps its name (new dates in data.schoolCal.fix,
 //  "Use KHDA dates" takes them away); a day the family added can change its name too, or be deleted.
@@ -2255,13 +2256,14 @@ function schoolDayEditHtml(x) {
 }
 // 🛌 v309 (Broo2a): Rests / Light study / Studies ask "are you sure?" first (an ADROS pop-up over School settings), say what
 //  each one does, then the calendar is planned again and a message says what changed on the days off ahead.
-const OFF_MODES = { rest: ["😴", "Rests", "No study sessions on days off. Other events (sports, family time…) stay."],
+const OFF_MODES = { rest: ["😴", "Rest day", "No study on days off. You choose which other events stop too."],
   light: ["📖", "Light study", "Only 1 study session on each day off. The others that day come off."],
   normal: ["📚", "Studies", "Study sessions as on a normal day."] };
 function askSchoolOffMode(kid, mode, all) {
   const u = userById(kid), m = OFF_MODES[mode]; if (!u || !m) return;
   const who = all ? kidsList() : [u], whoName = all ? "the whole family" : u.name;
   if (who.every(k => schoolOffMode(k.id) === mode)) return toast(`${m[0]} ${all ? "The whole family" : u.name} already ${all ? (mode === "rest" ? "rest" : mode === "light" ? "have light study" : "study as normal") : mode === "rest" ? "rests" : mode === "light" ? "has light study" : "studies as normal"} on days off.`, 2500);
+  if (mode === "rest" && offOthers(who).length) return askRestDay(who, whoName);   // (😴 v312: all events, or study only + pick)
   document.querySelectorAll(".ss8-sure").forEach(x => x.remove());
   const el = document.createElement("div");
   el.className = "ss8-sure"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
@@ -2278,6 +2280,60 @@ function askSchoolOffMode(kid, mode, all) {
   });
   document.body.appendChild(el);
   el.querySelector('[data-ssure="1"]').focus();
+}
+// 😴 v312 (Broo2a): "Rest day" asks what comes off on days off: ALL the kid's weekly events, or study only. Study only →
+//  a list of the other events, each ✓ Keep / ✕ Stop (= the event's ☑ Stops on school days off, act.offStop).
+function offOthers(who) {   // (the kids' every-week events that aren't School or study)
+  const ids = who.map(k => k.id);
+  return [...data.fixed.map(a => ["fx", a]), ...data.flexible.map(a => ["fl", a])].filter(([, a]) => !a.dates && (a.users || []).some(id => ids.includes(id))
+    && !["study", "school"].includes(defaultActType(a)));
+}
+function surePop(html, onClick) {   // (an ADROS pop-up over School settings; onClick(button) → true keeps it open)
+  document.querySelectorAll(".ss8-sure").forEach(x => x.remove());
+  const el = document.createElement("div");
+  el.className = "ss8-sure"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+  el.innerHTML = `<div class="ss8-surecard">${html}</div>`;
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b && e.target !== el) return;
+    if (b && onClick(b, el) === true) return;
+    el.remove();
+  });
+  document.body.appendChild(el);
+  const f = el.querySelector(".primary") || el.querySelector("button"); if (f) f.focus();
+  return el;
+}
+function saveRestDay(who, whoName, stops) {   // stops: { "<fx|fl>:<id>": true/false }
+  let off = 0;
+  saveSchoolCal(c => {
+    c.mode = { ...(c.mode || {}), ...Object.fromEntries(who.map(k => [k.id, "rest"])) };
+    offOthers(who).forEach(([m, a]) => { const k = `${m}:${a.id}`; if (!(k in stops)) return; if (stops[k]) { a.offStop = true; off++; } else delete a.offStop; });
+  });
+  toast(`😴 Saved: ${whoName} · Rest day. No study${off ? ` and ${off} ${off === 1 ? "event" : "events"}` : ""} on days off.`, 3500);
+}
+function askRestDay(who, whoName) {
+  const list = offOthers(who);
+  surePop(`<span class="ss8-sureic">😴</span><b>Rest day on days off?</b>
+    <p>For <b>${safe(whoName)}</b>: what comes off the calendar on days off?</p>
+    <div class="ss8-restopts"><button type="button" class="pill primary" data-rest="all">🗑 All events<small>study + ${list.length} other ${list.length === 1 ? "event" : "events"}</small></button>
+      <button type="button" class="pill" data-rest="study">📚 Study only<small>then choose the others</small></button></div>
+    <p class="ss8-surenote">There's never School on days off. The calendar changes straight away.</p>
+    <div class="ss8-surebtns"><button type="button" class="pill" data-rest="no">Cancel</button></div>`, b => {
+    if (b.dataset.rest === "all") saveRestDay(who, whoName, Object.fromEntries(list.map(([m, a]) => [`${m}:${a.id}`, true])));
+    if (b.dataset.rest === "study") setTimeout(() => askRestKeep(who, whoName), 0);
+  });
+}
+function askRestKeep(who, whoName) {   // (📚 Study only: each other event, ✓ Keep or ✕ Stop on days off)
+  const list = offOthers(who), pick = Object.fromEntries(list.map(([m, a]) => [`${m}:${a.id}`, a.offStop === true]));
+  const rows = () => list.map(([m, a]) => { const k = `${m}:${a.id}`, stop = pick[k];
+    return `<div class="ss8-krow"><span><b>${safe(a.name)}</b><small>${safe(emojisOf(a.users))} ${m === "fx" ? safe(clockSpan(toMin(a.start), endMin(a.start, a.end))) : `${a.times}× a week`}</small></span>
+      <span class="ss8-kseg"><button type="button" class="${stop ? "" : "on"}" data-keep="${safe(k)}|0" aria-pressed="${!stop}">✓ Keep</button><button type="button" class="${stop ? "on stop" : ""}" data-keep="${safe(k)}|1" aria-pressed="${stop}">✕ Stop</button></span></div>`; }).join("");
+  surePop(`<span class="ss8-sureic">📋</span><b>Keep these on days off?</b>
+    <p>Study comes off for <b>${safe(whoName)}</b>. For each other event, tap Keep or Stop.</p>
+    <div class="ss8-klist">${rows()}</div>
+    <div class="ss8-surebtns"><button type="button" class="pill" data-rest="no">Cancel</button><button type="button" class="pill primary" data-rest="save">Yes, save</button></div>`, (b, el) => {
+    if (b.dataset.keep) { const [k, v] = b.dataset.keep.split("|"); pick[k] = v === "1"; el.querySelector(".ss8-klist").innerHTML = rows(); return true; }
+    if (b.dataset.rest === "save") saveRestDay(who, whoName, pick);
+  });
 }
 function offStudyCount(kid) {   // (the kid's study sessions on school days off in the planned days ahead)
   if (!hasPlan()) return 0;
@@ -2325,7 +2381,7 @@ document.addEventListener("change", e => {
   saveSchoolCal(c => { c.country = s.value === "none" ? "none" : s.value; });
 });
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-schoolset], [data-schcal], [data-sskid], [data-ssstep], [data-sssave], [data-sssub], [data-ssunadd], [data-ssnew], [data-ssaddtyped], [data-ssabout], [data-ssback], [data-ssmode], [data-ssdayopen], [data-ssdaycancel], [data-ssdayadd], [data-ssdelday], [data-ssdayedit], [data-ssdaysave], [data-ssdayreset]");
+  const b = e.target.closest && e.target.closest("[data-schoolset], [data-schcal], [data-sskid], [data-ssstep], [data-sssave], [data-sssub], [data-ssunadd], [data-ssnew], [data-ssaddtyped], [data-ssabout], [data-ssback], [data-ssmode], [data-ssdayopen], [data-ssdaycancel], [data-ssdayadd], [data-ssdelday], [data-ssdayedit], [data-ssdaysave], [data-ssdayreset], [data-ssrefresh]");
   if (!b) return;
   const ds = b.dataset;
   if ("schoolset" in ds) return openSchoolSet(ds.schoolset);
@@ -2335,6 +2391,10 @@ document.addEventListener("click", e => {
   if (!isParentDevice()) return;
   const d = schSetDraft;
   if ("ssabout" in ds) { ssAboutOpen = true; return redrawSchoolSet(); }
+  if ("ssrefresh" in ds) {   // (🔄 v312 Broo2a: plan the days ahead again with the days off and the choices above)
+    if (!hasPlan()) return toast("📅 No calendar yet: plan the week first.", 2500);
+    makeAndKeepPlan(); keepNow(); return toast("🔄 Calendar refreshed with your days off.", 2500);
+  }
   if (ds.ssmode) return askSchoolOffMode(schSetKid, ds.ssmode, !!(data.schoolCal && data.schoolCal.all) && kidsList().length > 1);
   if ("ssdayopen" in ds || "ssdaycancel" in ds) { ssCalAdd = "ssdayopen" in ds; ssCalEdit = null; return redrawSchoolSet(); }
   if ("ssdayedit" in ds) { ssCalEdit = ds.ssdayedit && ds.ssdayedit !== ssCalEdit ? ds.ssdayedit : null; ssCalAdd = false; return redrawSchoolSet(); }
