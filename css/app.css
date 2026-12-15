@@ -6900,3 +6900,5 @@ body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 9600; }
 /* ⏳ v317 (QA report): Home while the cloud's fresh copy is on its way: "Updating…" + faded numbers */
 .nums-note { margin: 4px auto 8px; padding: 6px 14px; width: fit-content; border-radius: 999px; background: #fff3e2; color: #6b4a1c; font-weight: 700; font-size: 14px; }
 body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHabits) { opacity: .45; transition: opacity .3s; }
+.fam-dead { color: #b42318; font-weight: 700; font-size: 15px; }
+.lg3-help { margin: 8px 4px 0; text-align: center; }

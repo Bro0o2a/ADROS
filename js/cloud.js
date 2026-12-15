@@ -413,7 +413,7 @@ async function cloudSignedIn(user) {
       return;
     } else {
       // Wrong code / no family / not allowed: signed out again, with a friendly message on the right step
-      const msg = err.message === "badcode" ? (wasKid ? "That code isn't right. Check the letters, or ask your parent for your code." : "That parent code isn't right. Ask the other parent for a new one.")
+      const msg = err.message === "badcode" ? (wasKid ? "That code isn't right. Ask your parent to check it: Family members → your name → 👁 Show (or 🔁 New code)." : "That parent code isn't right. Ask the other parent for a new one.")
         : err.message === "nofamily" && wasKid ? "A parent signed this phone out. Type your code to come back."
         : err.message === "nofamily" ? "This account isn't in a family yet. Tap “New family”, or “Parent code”."
         : "The cloud said no to this account." + helpLine();
@@ -1047,6 +1047,8 @@ async function clearAppErrors() {
     if (e.key === "Enter") document.querySelector("[data-lgjoin]").click(); });
   document.addEventListener("paste", e => { const bs = boxes(), i = bs.indexOf(e.target); if (i < 0) return;
     e.preventDefault(); fill(i, (e.clipboardData || window.clipboardData).getData("text")); });
+  document.addEventListener("click", e => { const hb = e.target.closest && e.target.closest("[data-lgcodehelp]"); if (!hb) return;   // (🔑 v317 QA report: real help, not another code box)
+    const box = $("lgCodeHelp"); box.hidden = !box.hidden; hb.setAttribute("aria-expanded", String(!box.hidden)); });
   document.addEventListener("click", e => { if (!(e.target.closest && e.target.closest("[data-lgjoin]"))) return;
     const code = boxes().map(x => x.value).join("");
     loginStep("kid"); $("kidCode").value = code;

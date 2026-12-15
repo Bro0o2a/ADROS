@@ -730,22 +730,35 @@ function drawFamily() {
 }
 // 🎨 v233 (Broo2a's picture): everyone in one list (character, name, a short line, Parent / Kid tag); tap a kid → their code + buttons;
 // the dashed "+ Add a family member" → Add a kid · Add a parent
-let famOpen = null, famAdd = false, famCodeShown = null;   // (🔑 v317 QA report: a kid's code is hidden until 👁 Show)
+let famOpen = null, famAdd = false, famCodeShown = null;
+// 🔑 v317 (QA report: "kid code rejected"): the code a parent sees is checked in the cloud (codes/{CODE} for this kid and family).
+// An old copy of the family's data can bring back a code that was already replaced: then it says so, never shows a dead code.
+const codeCheck = {};   // code → "checking" | "ok" | "dead"
+function checkKidCode(u) {
+  if (!u || !u.code || codeCheck[u.code] || !cloud.user || !cloud.fb || !cloud.familyId || !navigator.onLine) return;
+  const code = u.code; codeCheck[code] = "checking";
+  cloud.fb.getDoc(cloud.fb.doc(cloud.db, "codes", code)).then(c => {
+    const d = c.exists() ? c.data() : null;
+    codeCheck[code] = d && d.familyId === cloud.familyId && d.kidId === u.id ? "ok" : "dead";
+    if (codeCheck[code] === "dead") noteAppError("A kid's code on the Family list wasn't in the cloud");   // (never the code itself)
+    if (screen === "family" || screen === "settings") render();
+  }).catch(() => { delete codeCheck[code]; });   // (offline or not allowed: no warning)
+}   // (🔑 v317 QA report: a kid's code is hidden until 👁 Show)
 const NUM_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 function famPeopleHtml(kids, form) {
   const all = [...parentsList(), ...kids], pts = pointsByUser(), star = stars(), fi = fairInfo();
   const lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0], meU = userById(me);
   const pic = x => charPic(x, "happy") ? `<img src="${charPic(x, "happy")}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`;
   const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), plWord(pts[x.id] || 0, "star")].filter(Boolean).join(" · ");
-  const kidMore = u => `<div class="fam3-more">${famEdit === u.id ? form : ""}
-      <div class="fam-code">${u.code ? `🔑 <span class="code-big">${famCodeShown === u.id ? safe(u.code) : "• • • • • •"}</span> <button class="pill small" data-famreveal="${safe(u.id)}">${famCodeShown === u.id ? "🙈 Hide" : "👁 Show"}</button>` : `<span class="sc-empty">No code yet</span>`}</div>
+  const kidMore = u => { checkKidCode(u); return `<div class="fam3-more">${famEdit === u.id ? form : ""}
+      <div class="fam-code">${u.code && codeCheck[u.code] === "dead" ? `<span class="fam-dead">⚠️ This code doesn't work anymore. Tap 🔁 New code.</span>` : u.code ? `🔑 <span class="code-big">${famCodeShown === u.id ? safe(u.code) : "• • • • • •"}</span> <button class="pill small" data-famreveal="${safe(u.id)}">${famCodeShown === u.id ? "🙈 Hide" : "👁 Show"}</button>` : `<span class="sc-empty">No code yet</span>`}</div>
       <div class="ai-btns">
-        ${u.code ? `<button data-famcopy="${safe(u.id)}">📋 Copy</button><button data-famshare="${safe(u.id)}">📤 Share</button>` : ""}
+        ${u.code && codeCheck[u.code] !== "dead" ? `<button data-famcopy="${safe(u.id)}">📋 Copy</button><button data-famshare="${safe(u.id)}">📤 Share</button>` : ""}
         <button data-famcode="${safe(u.id)}">${u.code ? "🔁 New code" : "🔑 Make code"}</button>
         ${famEdit === u.id ? "" : `<button data-famedit="${safe(u.id)}">✏️ Edit</button>`}
         ${cloud.user ? `<button class="danger-text" data-famsignout="${safe(u.id)}">🚪 Sign out ${safe(u.name)}'s phone</button>` : ""}
         <button class="danger-text" data-famdel="${safe(u.id)}">🗑️ Remove</button>
-        ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`;
+        ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`; };
   const rows = all.map(x => { const kid = !isParentId(x.id), open = kid && (famOpen === x.id || famEdit === x.id);
     return `<div class="fam3-item${open ? " open" : ""}"><button class="fam3-row" ${kid ? `data-famopen="${safe(x.id)}" aria-expanded="${open}"` : "disabled"}>
       <span class="fam3-pic" style="--soft:${colorsOf(x).soft}">${pic(x)}</span><span class="fam3-t"><b>${safe(x.name)}</b><small>${safe(subOf(x))}</small></span>
@@ -812,7 +825,7 @@ async function makeCode(kidId) {
     await fb.setDoc(fb.doc(cloud.db, "codes", code), { familyId: cloud.familyId, kidId, createdBy: cloud.user.uid, createdAt: new Date().toISOString() });
     if (u) {
       if (u.code) fb.deleteDoc(fb.doc(cloud.db, "codes", u.code)).catch(() => {});
-      u.code = code;
+      u.code = code; codeCheck[code] = "ok";
       keepNow();
     } else { famParentCode = code; render(); }
     toast(`🔑 New code: ${code}`, 3500);
