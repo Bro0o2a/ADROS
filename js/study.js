@@ -3222,6 +3222,11 @@ async function checkWorksheetNow(wsId) {
                                        ...(q.skill ? { skill: q.skill } : {}), ...(q.difficulty ? { difficulty: q.difficulty } : {}),
                                        ...(q.picture ? { picture: q.picture.alt || q.picture.title || q.picture.type } : {}) })), files }, "check|" + wsId);
   if (!r) { schoolFresh = true; return render(); }   // (⚠️ the reason shows under the button)
+  // 📷 v317 (QA report): the photo isn't this worksheet → no mark, no 0%, no stars: ask for a new photo
+  if (r.wrong_paper === true) {
+    const say = "📷 This photo doesn't look like this worksheet. Please take a new photo of the right worksheet.";
+    aiFail = { key: "check|" + wsId, text: say, at: Date.now() }; schoolFresh = true; render(); return toast(say, 6000);
+  }
   const c = cleanCheck({ ...r, at: todayYmd() }, wsTotal(w));
   if (c) { wsSureRight(w, c); wsOrderMarks(w, c); wsBoxMarks(w, c); wsSameTotal(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
   if (!c) { aiFail = { key: "check|" + wsId, text: "🤖 The check came back empty. Please try again.", at: Date.now() }; schoolFresh = true; render(); return toast("🤖 The check came back empty. Please try again.", 4000); }
