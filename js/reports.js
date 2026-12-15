@@ -20,7 +20,8 @@ const stars5 = lv => lv ? "★".repeat(lv) + "☆".repeat(Math.max(0, 3 - lv)) :
 // 🏫 v231: the marks a parent typed in School → 📊 Marks (quiz, exam, homework …) between two dates (to = not included).
 // Only shown in the reports: the 🎯 weekly score doesn't use them.
 function typedMarksIn(kid, from, to, subject) {
-  return Object.values(schoolOf(kid).grades).filter(g => g && g.max > 0 && isYmd(g.date) && g.date >= from && g.date < to && (!subject || sameSubject(g.subject, subject)));
+  // (📊 v317 QA report: a checked worksheet's own mark is kept here too, for 📈 My marks: never counted again as a 🏫 school mark)
+  return Object.values(schoolOf(kid).grades).filter(g => g && g.max > 0 && g.type !== "worksheet" && isYmd(g.date) && g.date >= from && g.date < to && (!subject || sameSubject(g.subject, subject)));
 }
 const typedMarksText = list => list.length ? `${avgOf(list)}% (${list.length} ${list.length === 1 ? "mark" : "marks"})` : "–";
 function reportData(kid, r) {
