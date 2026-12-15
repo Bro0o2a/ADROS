@@ -2101,6 +2101,7 @@ async function makePdf(node, fileName, opts = {}) {
     $("toast").hidden = true;
     if (opts.ask) pdfReadyBar(file); else await sharePdf(file);
   } catch (e) {
+    noteAppError("PDF: " + String(e && e.message || e).slice(0, 160), e && e.stack);   // (📄 v317 QA report: the real reason, in ⚙️ App problems)
     toast("😕 Couldn't make the PDF. Please try again (the first time it needs the internet).", 5000);
   } finally {
     stage.remove();

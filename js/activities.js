@@ -156,8 +156,9 @@ let addWho = null;   // null = All (the 3 sections as usual)
 // 👤 v231: who a NEW activity is for at first: the person picked on top, else (a parent) the first kid, else me
 function newFormWho() {
   if (addWho && data.users.some(u => u.id === addWho)) return [addWho];
-  const kid = isParentDevice() ? kidsList()[0] : null;
-  return [kid ? kid.id : me];
+  // (👥 v317 QA report: never the first kid by itself: the kid whose calendar is open, or nobody yet: the parent taps who)
+  if (!isParentDevice()) return [me];
+  return typeof calWho === "string" && kidsList().some(k => k.id === calWho) ? [calWho] : [];
 }
 function addWhoHtml() {
   const people = isParentId(me) ? data.users : data.users.filter(u => u.id === me);
