@@ -722,7 +722,7 @@ function drawFamily() {
 }
 // 🎨 v233 (Broo2a's picture): everyone in one list (character, name, a short line, Parent / Kid tag); tap a kid → their code + buttons;
 // the dashed "+ Add a family member" → Add a kid · Add a parent
-let famOpen = null, famAdd = false;
+let famOpen = null, famAdd = false, famCodeShown = null;   // (🔑 v317 QA report: a kid's code is hidden until 👁 Show)
 const NUM_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 function famPeopleHtml(kids, form) {
   const all = [...parentsList(), ...kids], pts = pointsByUser(), star = stars(), fi = fairInfo();
@@ -730,7 +730,7 @@ function famPeopleHtml(kids, form) {
   const pic = x => charPic(x, "happy") ? `<img src="${charPic(x, "happy")}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`;
   const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), plWord(pts[x.id] || 0, "star")].filter(Boolean).join(" · ");
   const kidMore = u => `<div class="fam3-more">${famEdit === u.id ? form : ""}
-      <div class="fam-code">${u.code ? `🔑 <span class="code-big">${safe(u.code)}</span>` : `<span class="sc-empty">No code yet</span>`}</div>
+      <div class="fam-code">${u.code ? `🔑 <span class="code-big">${famCodeShown === u.id ? safe(u.code) : "• • • • • •"}</span> <button class="pill small" data-famreveal="${safe(u.id)}">${famCodeShown === u.id ? "🙈 Hide" : "👁 Show"}</button>` : `<span class="sc-empty">No code yet</span>`}</div>
       <div class="ai-btns">
         ${u.code ? `<button data-famcopy="${safe(u.id)}">📋 Copy</button><button data-famshare="${safe(u.id)}">📤 Share</button>` : ""}
         <button data-famcode="${safe(u.id)}">${u.code ? "🔁 New code" : "🔑 Make code"}</button>
@@ -740,7 +740,7 @@ function famPeopleHtml(kids, form) {
         ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`;
   const rows = all.map(x => { const kid = !isParentId(x.id), open = kid && (famOpen === x.id || famEdit === x.id);
     return `<div class="fam3-item${open ? " open" : ""}"><button class="fam3-row" ${kid ? `data-famopen="${safe(x.id)}" aria-expanded="${open}"` : "disabled"}>
-      <span class="fam3-pic" style="--soft:${colorsOf(x).soft}">${pic(x)}</span><span class="fam3-t"><b>${safe(x.name)}</b><small>${safe(subOf(x))}</small>${kid && x.code ? `<small class="fam3-code">🔑 ${safe(x.code)}</small>` : ""}</span>
+      <span class="fam3-pic" style="--soft:${colorsOf(x).soft}">${pic(x)}</span><span class="fam3-t"><b>${safe(x.name)}</b><small>${safe(subOf(x))}</small></span>
       <span class="fam3-tag ${kid ? "kid" : "par"}">${kid ? "Kid" : "Parent"}</span></button>${open ? kidMore(x) : ""}</div>`; }).join("");
   const n = all.length, say = `${NUM_WORDS[n] || n} of us! Kids join with their own code and pick a buddy.`;
   const addBox = famAdd || famEdit === "new" || famParentCode ? `<div class="card bd-card fam3-add">
@@ -866,7 +866,7 @@ $("scr-family").addEventListener("click", e => {
   const ds = b.dataset;
   if (ds.famedit) { famEdit = ds.famedit; render(); const n = $("famName"); if (n) n.focus(); return; }
   if ("famcancel" in ds) { famEdit = null; famAdd = false; return render(); }
-  if (ds.famopen) { famOpen = famOpen === ds.famopen ? null : ds.famopen; return render(); }
+  if (ds.famopen) { famOpen = famOpen === ds.famopen ? null : ds.famopen; famCodeShown = null; return render(); }
   if ("famaddopen" in ds) { famAdd = true; return render(); }
   if ("famsave" in ds) return saveFamilyKid();
   if (ds.famemoji) { $("famEmoji").value = ds.famemoji; return; }
@@ -879,6 +879,7 @@ $("scr-family").addEventListener("click", e => {
     return qePop(`🔁 Make a new code for ${safe(k.name)}?`, `The old code <b>${safe(k.code)}</b> stops working for new phones. Phones already signed in stay signed in.`,
       [["🔁 Make a new code", () => makeCode(k.id), "primary"], ["Cancel", null]]);
   }
+  if (ds.famreveal) { famCodeShown = famCodeShown === ds.famreveal ? null : ds.famreveal; return render(); }
   if (ds.famcopy) return shareCode(ds.famcopy, "copy");
   if ("famidcopy" in ds) return copyText(cloud.familyId || "").then(ok => toast(ok ? "📋 Family ID copied" : "Couldn't copy. Please write it down.", 2400));
   if (ds.famshare) return shareCode(ds.famshare, "share");
