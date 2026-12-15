@@ -1677,8 +1677,12 @@ function drawStudyWeek() {
   else body = kids.map(k => {
     const rows = sw.rows[k.id] || [], tot = rows.reduce((n, r) => n + r.n, 0);
     const parents = data.users.filter(u => isParentId(u.id));
-    return `<div class="sw-kid"><div class="sw-kh">${faceHtml(k)}<b>${safe(k.name)}</b><small>${swH(sw.hours[k.id])} a day · ${tot} × ${SW_LEN} min</small></div>
-      ${!rows.length ? `<p class="sw-note">No subjects yet. Add them in 🎒 School.</p>` : rows.map((r, i) => `<div class="sw-row${r.n ? "" : " off"}">
+    // 🔢 N15 (QA): the study already in the calendar this week counts first, so say how much (and why a list can be all 0)
+    const already = swAlready(k.id, days), need = Math.round(sw.hours[k.id] * 60 / SW_LEN) * days.length;
+    const note = rows.length && already ? `<p class="sw-note sw-have">📅 Already in the calendar: ${already} study ${already === 1 ? "session" : "sessions"} this week.${!tot && already >= need
+      ? ` That already covers ${swH(sw.hours[k.id])} a day, so nothing new is needed. Pick more hours, or tap + to add extra.` : ""}</p>` : "";
+    return `<div class="sw-kid"><div class="sw-kh">${faceHtml(k)}<b>${safe(k.name)}</b><small>${swH(sw.hours[k.id])} a day · ${tot} new × ${SW_LEN} min</small></div>
+      ${note}${!rows.length ? `<p class="sw-note">No subjects yet. Add them in 🎒 School.</p>` : rows.map((r, i) => `<div class="sw-row${r.n ? "" : " off"}">
         <span class="sw-ic">${ico3d(subjectIcon3d(r.name), "sw-img")}</span>
         <div class="sw-mid"><b>${safe(r.name)}</b><small>${safe(r.why)}${r.how === "assisted" && r.helper ? ` · 🤝 ${safe(userById(r.helper).name)} helps` : ""}</small></div>
         <div class="sw-n"><button type="button" class="sw-pm" data-swn="${safe(k.id)}|${i}|-1" aria-label="Fewer">−</button><b>${r.n}×</b><button type="button" class="sw-pm" data-swn="${safe(k.id)}|${i}|1" aria-label="More">+</button></div>
@@ -1704,7 +1708,19 @@ function addStudyWeek() {
   data.studyHours = { ...(data.studyHours || {}), ...sw.hours };
   data.skips = { ...(data.skips || {}), [swKey()]: { by: me, at: new Date().toISOString(), why: "skip" } };
   sw = null; closeCard();
-  if (saveChanges()) toast(`✅ ${add.length} study ${add.length === 1 ? "event" : "events"} added. ADROS put them in free time.`, 3500, "#16a34a");
+  if (saveChanges()) { toast(`✅ ${add.length} study ${add.length === 1 ? "event" : "events"} added. ADROS put them in free time.`, 3500, "#16a34a"); swPlacedPop(add, days); }
+}
+// 🕒 N15 (QA): after ➕ Add these, show when each new session landed (and which didn't find free time)
+function swPlacedPop(add, days) {
+  const lines = [], missing = [];
+  add.forEach(a => {
+    const k = userById(a.users[0]), at = [];
+    days.forEach(ds => planItemsOn(ds).filter(it => !it.fixed && baseActId(it.actId) === a.id).forEach(it => at.push(`${SHORT[weekdayOf(ds)]} ${clock(it.start, true)}`)));
+    if (at.length) lines.push(`<b>${safe(k ? k.name : "")}</b> · ${safe(a.name)}: ${safe(at.join(", "))}`);
+    if (at.length < a.times) missing.push(`${safe(a.name)} (${safe(k ? k.name : "")})`);
+  });
+  if (!lines.length && !missing.length) return;
+  qePop("🕒 When the new study is", `<span class="sw-placed">${lines.join("<br>")}${missing.length ? `<br><br>⚠️ No free time found for some sessions of: ${missing.join(", ")}. Try fewer, or free up time in the calendar.` : ""}</span>`, [["OK", null, "primary"]]);
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-studyweek], [data-swh], [data-swgo], [data-swhow], [data-swn], [data-swadd], [data-swback], [data-swclose], [data-swnot]");

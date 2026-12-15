@@ -6913,3 +6913,4 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
   .kid-bar:has(button:nth-child(7)) small { font-size: 9px !important; letter-spacing: -.2px; max-width: 100%; }
 }
 @media (max-width: 340px) { .kid-bar:has(button:nth-child(7)) small { font-size: 8.5px !important; } }
+.sw-placed { display: block; max-height: 50vh; overflow: auto; text-align: left; line-height: 1.5; }
