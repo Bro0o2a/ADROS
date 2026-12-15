@@ -2621,7 +2621,9 @@ let wsMist = { id: null, i: 0, done: false, show: false }, wsAllAns = false;
 function mistakesNode(w, c) {
   const wrong = c.questions.filter(q => !q.correct);
   if (wsMist.id !== schoolDoc) { wsMist = { id: schoolDoc, i: 0, done: false, show: true }; wsAllAns = false; }
-  if (!wrong.length) return h("p", { class: "ai-note mist-none" }, "🌟 No mistakes! Every answer is right.");
+  // (✍️ v317 QA report: a mark typed by hand has no answers to list · 🟡 all "right" but some with part marks: never "No mistakes" below full marks)
+  if (!c.questions.length) return h("p", { class: "ai-note mist-none" }, "✍️ Marked by hand, so there's no list of mistakes.");
+  if (!wrong.length) return h("p", { class: "ai-note mist-none" }, c.score >= c.max_score ? "🌟 No mistakes! Every answer is right." : "🟡 Some answers got part marks.");
   // (v255 Broo2a: the mistakes show straight away, one by one, like before; Done folds them away)
   if (!wsMist.show) return h("div", { class: "btnrow" }, h("button", { data: { wsact: "mistagain" } }, `❌ See the mistakes again (${wrong.length})`));
   const i = Math.min(wsMist.i, wrong.length - 1), q = wrong[i], wq = w.questions.find(x => x.number === q.number) || {}, rtl = isArabicWs(w);
@@ -2687,14 +2689,14 @@ function wsResTopNode(w, c, pct) {
   const u = userById(w.kid), name = kidNameOf(w.kid), wrong = c.questions.filter(q => !q.correct).length;
   const mood = pct >= 80 ? "proud" : pct >= 50 ? "happy" : "think", src = charPic(u, mood);   // (🎭 v241 Broo2a: 80%+ proud · 50-79 happy · under 50 think)
   const say = !c.questions.length ? (pct >= 85 ? "Brilliant work!" : pct >= 60 ? "Good work! Keep going." : "Let's practise this together.")
-    : !wrong ? "Every answer is right!" : wrong === 1 ? "One little fix and it is perfect." : pct >= 60 ? `${wrong} little fixes and it is perfect.` : "Let's fix them together, one by one.";
+    : !wrong ? (c.score >= c.max_score ? "Every answer is right!" : "Some answers got part marks. Nearly perfect!") : wrong === 1 ? "One little fix and it is perfect." : pct >= 60 ? `${wrong} little fixes and it is perfect.` : "Let's fix them together, one by one.";
   const col = pct >= 70 ? "#6cc070" : pct >= 40 ? "#f2b84b" : "#ee8a7d";
   // (🎨 v281 Broo2a's design: ONE card: the ring, "Checked!" big with the %, the kid's round face on the right; a kid also gets the buddy's line)
   const face = charPic(u, "happy") || src, tone = pct >= 70 ? "ok" : pct >= 40 ? "mid" : "low";
   return [isParentDevice() ? null : h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
       h("p", null, `${num(c.score)} of ${num(c.max_score)}, ${name}! ${say}`)),
     h("div", { class: "ws-ring3 wr9-top wr9-" + tone }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
-      h("div", { class: "wr9-txt" }, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!wrong ? "No mistakes at all." : isParentDevice() ? "" : "Your mistakes are below."}`)),
+      h("div", { class: "wr9-txt" }, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!c.questions.length ? "✍️ Marked by hand, so there's no list of mistakes." : !wrong ? (c.score >= c.max_score ? "No mistakes at all." : "Some answers got part marks.") : isParentDevice() ? "" : "Your mistakes are below."}`)),
       face ? h("span", { class: "wr9-face" }, h("img", { src: face, alt: "" })) : h("span", { class: "wr9-face" }, (u && u.emoji) || "🙂"))];
 }
 // 🙋 v260 (Broo2a): on the question itself, for the kid AND the parents: who was asked to check it and when, then who checked it
