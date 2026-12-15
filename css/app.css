@@ -6751,6 +6751,7 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .cv9-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 0; }
 .cv9-head h2 { margin: 0 !important; font: 700 34px/1.05 Fredoka, Nunito, sans-serif !important; color: #4a2e1c !important; }
 .cv9-head small { display: block; margin-top: 4px; font: 700 15px Nunito, sans-serif; color: #7a6656; }
+.cv9-aitag { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: #efe6ff; color: #5b3fa0; font: 800 12px Nunito, sans-serif; }
 .cv9-face { width: 84px; height: 84px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .15)); }
 .cv9-card { background: #fffaf2; border-radius: 22px; padding: 16px; box-shadow: 0 4px 0 #eadbc8, 0 8px 18px rgba(120, 90, 60, .08); }
 .cv9-ph { display: flex; align-items: center; gap: 10px; }
