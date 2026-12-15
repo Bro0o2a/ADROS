@@ -6902,3 +6902,6 @@ body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 9600; }
 body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHabits) { opacity: .45; transition: opacity .3s; }
 .fam-dead { color: #b42318; font-weight: 700; font-size: 15px; }
 .lg3-help { margin: 8px 4px 0; text-align: center; }
+.k-carry { font-style: italic; }
+/* 🌙 v317 (QA report): "11:30 PM – 12:30 AM (next day)" wraps on small phones instead of being cut off */
+.k-sub .when { white-space: normal; overflow-wrap: anywhere; }
