@@ -241,6 +241,9 @@ const LG_MODES = {
   code:   ["Parent code", "Another parent gave you a code? Sign up with your own email, then type the code.", "Join the family"]
 };
 function loginMode(mode) {
+  // (🔐 v317 QA report: the phone's saved sign-in never fills New family / Parent code: empty boxes, a new password)
+  if (mode !== "signin" && lgMode !== mode) { $("loginEmail").value = ""; $("loginPass").value = ""; }
+  $("loginEmail").autocomplete = mode === "signin" ? "username" : "off";
   lgMode = mode;
   const [title, hint, btn] = LG_MODES[mode];
   $("lgTitle").textContent = title;
