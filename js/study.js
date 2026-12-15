@@ -2011,10 +2011,17 @@ const notHere = () => `<div class="card"><p class="sc-empty">${cloud.user ? "It 
 // ---------- ▶️ YouTube / 🖨️ printable links (they open in a new tab) ----------
 function aiLinksNode(d) {
   const yt = d.youtube_searches || [], pr = d.printable_searches || [];
-  if (!yt.length && !pr.length) return null;
+  // 📚 v318: safe learning sites (no ads, made for kids) open straight on the topic. Not for Arabic sheets/subjects (English sites).
+  const safeTopics = isArabicWs(d) ? [] : [...new Set((d.topics || [d.topic]).map(t => String(t || "").trim()).filter(Boolean))].slice(0, 2);
+  if (!yt.length && !pr.length && !safeTopics.length) return null;
   if (isKidDevice()) return null;   // (🔒 v259: open web searches (YouTube, Google) only on parents' phones: kids' apps rules)
   const link = (href, text, cls) => h("a", { class: "ai-link " + cls, href, target: "_blank", rel: "noopener noreferrer" }, text);
+  const many = safeTopics.length > 1;
   return h("div", { class: "card bd-card ai-links ai-narrow" },
+    safeTopics.length ? [h("h2", null, "📚 Learn on safe sites"), h("p", { class: "ai-safe-note" }, "Made for kids, no ads."),
+      h("div", { class: "ai-linkrow" }, safeTopics.flatMap(t => [
+        link("https://www.khanacademy.org/search?page_search_query=" + encodeURIComponent(t), "🟢 Khan Academy" + (many ? ": " + t : ""), "safe ka"),
+        link("https://www.bbc.co.uk/bitesize/search?q=" + encodeURIComponent(t), "🔵 BBC Bitesize" + (many ? ": " + t : ""), "safe bbc")]))] : null,
     yt.length ? [h("h2", null, "▶️ Watch on YouTube"), h("div", { class: "ai-linkrow" },
       yt.map(x => link("https://www.youtube.com/results?search_query=" + encodeURIComponent(x.query), "▶️ " + x.label, "yt")))] : null,
     pr.length ? [h("h2", null, "🖨️ Printable resources"), h("div", { class: "ai-linkrow" },
