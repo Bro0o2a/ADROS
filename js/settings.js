@@ -872,6 +872,9 @@ $("scr-family").addEventListener("click", e => {
   if (ds.famemoji) { $("famEmoji").value = ds.famemoji; return; }
   if (ds.famcode) {   // 🔁 v295 (Broo2a bug 16): a new code for a kid who has one: ask first (the old one stops working)
     const k = ds.famcode !== "parent" && userById(ds.famcode);
+    // 🔑 v317 (QA report): a parent code gives full parent access → ask first (never made by one stray tap)
+    if (ds.famcode === "parent") return qePop("👨‍👩‍👧 Add another parent?", "This makes a one-time code that gives <b>full parent access</b> to your family. Only share it with the other parent.",
+      [["🔑 Make the code", () => makeCode("parent"), "primary"], ["Cancel", null]]);
     if (!k || !k.code) return makeCode(ds.famcode);
     return qePop(`🔁 Make a new code for ${safe(k.name)}?`, `The old code <b>${safe(k.code)}</b> stops working for new phones. Phones already signed in stay signed in.`,
       [["🔁 Make a new code", () => makeCode(k.id), "primary"], ["Cancel", null]]);
