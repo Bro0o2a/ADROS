@@ -539,7 +539,7 @@ function slotPickHtml() {
   const whyText = x => x.why === "done" ? "already done that day" : x.why === "twice" ? "already twice that day"
     : x.why === "only" ? `only between ${safe(betweenText(x.a.between))}`
     : x.why === "long" ? `${x.a.duration} min is too long for this free time` : "doesn't fit here";
-  return `<h3 class="qa3-h">Already added</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
+  return `<h3 class="qa3-h">Reuse one of your activities</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
       ? `<button type="button" class="qa3-pick" data-slotpick="${i}">${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.len} min · ${clock(x.at, true)}${x.second ? " · 2nd session" : x.move ? " · moves here" : ""}${x.short ? ` · shorter (${x.a.duration} min doesn't fit)` : ""}${x.busy ? ` · ⚠️ ${safe(x.busy)} is busy then` : ""}</small></span></button>`
       : `<button type="button" class="qa3-pick off" disabled>${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${whyText(x)}</small></span></button>`).join("")}</div>
     <h3 class="qa3-h qa3-or">Or make a new one</h3>`;

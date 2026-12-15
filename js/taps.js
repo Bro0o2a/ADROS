@@ -226,3 +226,33 @@ document.addEventListener("keydown", e => {
 });
 // If the app stays open past midnight, "Today" moves when you come back to it.
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+// ⌨️ N10 (QA): the open pop-up holds the keyboard. When one opens, the cursor moves into it;
+// Tab stays inside it; when it closes, the cursor goes back where it was.
+const FOCUS_SEL = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+let popFocusBack = null;
+function topPop() {
+  const open = [...document.querySelectorAll(".qe-pop, .k-modal:not([hidden])")].filter(m => m.offsetParent !== null || getComputedStyle(m).position === "fixed");
+  return open.sort((a, b) => (Number(getComputedStyle(a).zIndex) || 0) - (Number(getComputedStyle(b).zIndex) || 0)).pop() || null;
+}
+function popFocusables(m) { return [...m.querySelectorAll(FOCUS_SEL)].filter(x => x.offsetParent !== null); }
+new MutationObserver(() => {
+  const m = topPop();
+  if (m && !m.contains(document.activeElement)) {
+    if (!popFocusBack) popFocusBack = document.activeElement;
+    // the pop-up itself gets the cursor (not a text box: that would open the phone keyboard)
+    if (!m.hasAttribute("tabindex")) m.tabIndex = -1;
+    m.focus({ preventScroll: true });
+  } else if (!m && popFocusBack) {
+    const back = popFocusBack; popFocusBack = null;
+    if (back && document.contains(back) && back.focus) back.focus({ preventScroll: true });
+  }
+}).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab") return;
+  const m = topPop(); if (!m) return;
+  const list = popFocusables(m); if (!list.length) { e.preventDefault(); return; }
+  const i = list.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); list[list.length - 1].focus(); }
+  else if (!e.shiftKey && (i < 0 || i === list.length - 1)) { e.preventDefault(); list[0].focus(); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".qe-pop")) qePopClose(); });

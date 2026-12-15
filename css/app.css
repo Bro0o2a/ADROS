@@ -6905,3 +6905,11 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .k-carry { font-style: italic; }
 /* 🌙 v317 (QA report): "11:30 PM – 12:30 AM (next day)" wraps on small phones instead of being cut off */
 .k-sub .when { white-space: normal; overflow-wrap: anywhere; }
+/* ⌨️ N10 (QA): pop-ups hold the cursor without a ring; tiny phones (≤360px): kid menu names keep a gap */
+.k-modal:focus, .qe-pop:focus { outline: none; }
+@media (max-width: 400px) {
+  .kid-bar:has(button:nth-child(7)) { left: 4px !important; right: 4px !important; padding: 6px 2px !important; }
+  .kid-bar:has(button:nth-child(7)) button { padding: 4px 1px !important; overflow: hidden; }
+  .kid-bar:has(button:nth-child(7)) small { font-size: 9px !important; letter-spacing: -.2px; max-width: 100%; }
+}
+@media (max-width: 340px) { .kid-bar:has(button:nth-child(7)) small { font-size: 8.5px !important; } }
