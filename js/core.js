@@ -153,6 +153,9 @@ function bedUsual(person, wd) {
 // 2️⃣ v181: an activity's 2nd session on the same date has its own id "actId~2" in the plan (own ✅ tick, own study session and
 // worksheet); baseActId gives the activity's own id back (for its name, people, length …)
 const baseActId = id => String(id || "").replace(/~2$/, "");
+// 📅 v317 (QA report): an ALL DAY event's plan item → "All day" (never its planning window like 8:00 am–9:00 pm, nor 12:00 am)
+const allDayItem = it => { const a = it && data.fixed.find(f => f.id === baseActId(it.actId)); return !!(a && a.allDay); };
+const itemSpan = it => allDayItem(it) ? "All day" : clockSpan(it.start, it.end);
 const isSecondId = id => /~2$/.test(String(id || ""));
 // 🏫 v180: a fixed activity on one date: null = as usual, { off: true } = didn't happen, { start, end } = other times that day
 const fixedOnOf = (ds, id) => (data && data.fixedOn && data.fixedOn[`${ds}|${id}`]) || null;
