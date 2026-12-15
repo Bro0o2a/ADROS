@@ -598,8 +598,8 @@ function cloudData() {
   const s = cloud.snaps, val = snap => snap && snap.exists() ? snap.data() : {};
   return cleanData(joinData(val(s.plan), val(s.points), habitsNow()));
 }
-function answerSync(choice) {
-  if (choice === "local" && !confirm("Replace the family's cloud data with this device's data?\n\nAll the family's phones will then show this device's data.")) return;
+async function answerSync(choice) {
+  if (choice === "local" && !await askSure("Replace the family's cloud data with this device's data?\n\nAll the family's phones will then show this device's data.")) return;
   $("syncModal").hidden = true;
   if (choice === "local") {
     cloudUploadAll();

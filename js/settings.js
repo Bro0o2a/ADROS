@@ -408,10 +408,10 @@ document.addEventListener("change", e => {
   saveChanges();   // (the week is planned again with the new bedtime)
   if (screen === "home") render();   // (🔔 the Needs you card: the kid's row is done)
 });
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
   if (!e.target.closest("[data-bedclean]") || !isParentId(me)) return;
   const old = sleepActs(), ids = new Set(old.map(([, a]) => a.id));
-  if (!confirm(`Remove ${old.length} old Sleep ${old.length === 1 ? "activity" : "activities"}? The 🌙 bedtimes take their place.`)) return;
+  if (!await askSure(`Remove ${old.length} old Sleep ${old.length === 1 ? "activity" : "activities"}? The 🌙 bedtimes take their place.`)) return;
   // (📅 like 🗑️ Delete: their items on the days that are gone stay as history)
   if (hasPlan()) Object.entries(data.plan.dates).forEach(([ds, day]) => ds <= todayYmd() && day.items.forEach(it => {
     const hit = old.find(([k, a]) => k !== "rt" && a.id === it.actId && (k === "fixed") === !!it.fixed);
@@ -628,9 +628,9 @@ $("hbAdd").onclick = () => {
   changed();
   draftToast(old ? "✓ Changed" : `✓ ${emoji} ${name} added`);
 };
-function deleteHabit(id) {
+async function deleteHabit(id) {
   const h = data.habits.find(x => x.id === id);
-  if (!h || !canEditKidHabits() || !confirm(`Remove the habit “${h.name}”?\n\nPoints already earned with it are kept.`)) return;
+  if (!h || !canEditKidHabits() || !await askSure(`Remove the habit “${h.name}”?\n\nPoints already earned with it are kept.`)) return;
   // (ticked before: kept as "gone", so its points stay counted; never ticked: removed)
   if (Object.keys(data.habitMarks).some(k => k.split("|")[1] === id)) h.gone = true;
   else data.habits = data.habits.filter(x => x.id !== id);
@@ -692,7 +692,7 @@ function removeUser(id, sure) {
   const acts = allActs().filter(a => a.users.includes(id));
   const alone = acts.filter(a => a.users.length === 1).length;
   const msg = `Remove ${u.name}?` + (alone ? `\n\n${alone} ${alone === 1 ? "activity that was only theirs goes" : "activities that were only theirs go"} to ${dadName()}.` : "");
-  if (!sure && !confirm(msg)) return;
+  if (!sure) return void askSure(msg).then(ok => ok && removeUser(id, true));   // (v317: ADROS's own pop-up)
   // Shared activities just lose this person. Activities that were only theirs go to Dad, so nothing is lost.
   acts.forEach(a => {
     a.users = a.users.filter(x => x !== id);
@@ -839,7 +839,7 @@ async function signOutKidPhones(kidId) {
   const u = userById(kidId);
   if (!u || !isParentId(me) || !cloud.user || !cloud.familyId) return;
   if (!navigator.onLine) return toast("🔌 This needs the internet.", 3000);
-  if (!confirm(`Sign out ${u.name}'s phone?\n\n${u.name} will need their code to come back. Their stars and plans stay safe.`)) return;
+  if (!await askSure(`Sign out ${u.name}'s phone?\n\n${u.name} will need their code to come back. Their stars and plans stay safe.`)) return;
   const fb = cloud.fb;
   try {
     const ms = await fb.getDocs(fb.query(fb.collection(cloud.db, "members"), fb.where("familyId", "==", cloud.familyId), fb.where("kidId", "==", kidId)));
@@ -999,7 +999,7 @@ $("importFile").onchange = () => {
   $("importFile").value = ""; // so you can pick the same file again later
   if (!chosen) return;
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     let parsed;
     try { parsed = JSON.parse(reader.result); } catch (e) {
       return toast("⚠ That file isn't a planner backup. Nothing was changed.", 4000);
@@ -1009,7 +1009,7 @@ $("importFile").onchange = () => {
       return toast("⚠ That file isn't a planner backup. Nothing was changed.", 4000);
     }
     const cleaned = cleanData(incoming);
-    const ok = importAlreadyAsked || confirm(`Load this backup?\n\n${cleaned.users.length} people\n${cleaned.fixed.length} fixed activities\n${cleaned.flexible.length} flexible activities\n${cleaned.routines.length} routines\n\nThis replaces the family's data on all devices (the cloud).`);
+    const ok = importAlreadyAsked || await askSure(`Load this backup?\n\n${cleaned.users.length} people\n${cleaned.fixed.length} fixed activities\n${cleaned.flexible.length} flexible activities\n${cleaned.routines.length} routines\n\nThis replaces the family's data on all devices (the cloud).`);
     if (!ok) return;
     data = cleaned;
     finishPlanAfterLoad();
@@ -1033,8 +1033,8 @@ function openBackupBox() {
 }
 function closeBackupBox() { $("backupModal").hidden = true; }
 
-$("clearBtn").onclick = () => {
-  if (!confirm("Delete all activities, people and settings — on ALL the family's devices?\n\nTip: click Cancel and use “Save a copy” first if you might want them back.")) return;
+$("clearBtn").onclick = async () => {
+  if (!await askSure("Delete all activities, people and settings — on ALL the family's devices?\n\nTip: click Cancel and use “Save a copy” first if you might want them back.")) return;
   data = emptyData();
   allFilter = "all";
   cloud.stash = null;
@@ -1064,13 +1064,13 @@ $("errCopy").onclick = async () => {
   catch (e) { toast("Couldn't copy. Take a screenshot instead.", 4000); }
 };
 $("errClear").onclick = async () => {
-  if (!confirm("Clear the list of app problems on every phone?")) return;
+  if (!await askSure("Clear the list of app problems on every phone?")) return;
   await clearAppErrors();
   drawAppErrors();
 };
 
-$("exampleBtn").onclick = () => {
-  if ((data.fixed.length || data.flexible.length || data.routines.length) && !confirm("Replace everything with the example week?\n\nThis changes it on all the family's devices.")) return;
+$("exampleBtn").onclick = async () => {
+  if ((data.fixed.length || data.flexible.length || data.routines.length) && !await askSure("Replace everything with the example week?\n\nThis changes it on all the family's devices.")) return;
   data = emptyData();
   cloud.stash = null;
   allFilter = "all";

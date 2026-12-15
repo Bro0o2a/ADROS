@@ -817,21 +817,21 @@ function drawRoutineList() {
   }).join("") : `<li class="empty">No routines yet. Tap a button above to add one.</li>`;
   if ($("rtCount")) $("rtCount").textContent = `(${data.routines.length})`;
 }
-function deleteRoutine(id) {
+async function deleteRoutine(id) {
   const r = data.routines.find(x => x.id === id);
-  if (!r || !isParentId(me) || !confirm(`Delete the routine “${r.name}”?`)) return;
+  if (!r || !isParentId(me) || !await askSure(`Delete the routine “${r.name}”?`)) return;
   data.routines = data.routines.filter(x => x.id !== id);
   if (editingRoutine === id) closeRoutineForm();
   changed();
 }
 
-function deleteActivity(id, isFixedOne, asked) {
+async function deleteActivity(id, isFixedOne, asked) {
   const list = isFixedOne ? data.fixed : data.flexible;
   const act = list.find(a => a.id === id);
   if (!act || !canEdit(act)) return;
   // 🙋 v231 (Broo2a): a kid asks to delete too (a parent's ✅ Yes deletes it)
-  if (!isParentId(me)) return confirm(`Ask Mum or Dad to delete “${act.name}”?`) ? askParent(isFixedOne ? "fx" : "fl", JSON.parse(JSON.stringify(act)), id, () => {}, true) : undefined;
-  if (!asked && !confirm(`Delete “${act.name}”?`)) return;   // (⚡ the card's Quick edit asked already)
+  if (!isParentId(me)) return await askSure(`Ask Mum or Dad to delete “${act.name}”?`) ? askParent(isFixedOne ? "fx" : "fl", JSON.parse(JSON.stringify(act)), id, () => {}, true) : undefined;
+  if (!asked && !await askSure(`Delete “${act.name}”?`)) return;   // (⚡ the card's Quick edit asked already)
   // 📅 Its items on the days that are gone (and today) stay as history: they remember its name, people and type
   // (today's ones that haven't started and aren't ticked are taken out when the week is planned again, see makePlan)
   if (hasPlan()) Object.entries(data.plan.dates).forEach(([ds, day]) => ds <= todayYmd() && day.items.forEach(it => {
@@ -1398,10 +1398,10 @@ function planNow() {
 }
 // 🔄 Make a new plan (a parent's device): today (from now) up to the end of the plan is planned again.
 // Fixed activities, everything already ticked (or started, or 📌 pinned) and 📌 one-day events stay (see makePlan, mode "fresh").
-function newPlanNow() {
+async function newPlanNow() {
   if (!isParentDevice()) return;
   if (hasDraft()) return toast("💾 Save your changes first, then make a new plan.", 3500);
-  if (!confirm("Re-plan this week from today? Ticks already done stay.")) return;
+  if (!await askSure("Re-plan this week from today? Ticks already done stay.")) return;
   const p = makeAndKeepPlan("fresh");
   writeData();
   render();

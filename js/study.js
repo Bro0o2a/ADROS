@@ -274,12 +274,12 @@ function offCurrHtml(kid, s, f, all) {
     <div class="btnrow"><button class="pill" data-stoffpick="${safe(off.map(t => t.id).join(","))}">☑ Tick them</button></div></div>`;
 }
 // 🗑 v205: a parent deletes school topics (uploaded by mistake). Their worksheets stay; a worksheet doesn't bring the topic back.
-function deleteTopics(ids) {
+async function deleteTopics(ids) {
   if (!isParentId(me)) return;
   const s = schoolFor(schoolKid), list = ids.filter(id => s.curr[id]);
   if (!list.length) return;
   const names = list.map(id => s.curr[id].title);
-  if (!confirm(list.length === 1 ? `Delete the topic “${names[0]}”?\n\nIts worksheets stay.` : `Delete these ${list.length} topics?\n\n${names.join("\n")}\n\nTheir worksheets stay.`)) return;
+  if (!await askSure(list.length === 1 ? `Delete the topic “${names[0]}”?\n\nIts worksheets stay.` : `Delete these ${list.length} topics?\n\n${names.join("\n")}\n\nTheir worksheets stay.`)) return;
   list.forEach(id => { delete s.curr[id]; });
   s.currGone = [...new Set([...(s.currGone || []), ...list])].slice(-300);
   stPick = stPick.filter(id => !list.includes(id));
@@ -365,7 +365,7 @@ async function startSession(key) {
   const made = sessionWsIds(key);
   if (made.length) return openAiDoc("worksheet", made[made.length - 1]);   // (made already: open it)
   if (!topicsOf(s, sid).length) {
-    if (confirm(`📂 Upload a file for ${f.name} first, so I know what you're learning.\n\nUpload now?`)) openUpload(sid);
+    if (await askSure(`📂 Upload a file for ${f.name} first, so I know what you're learning.\n\nUpload now?`)) openUpload(sid);
     return;
   }
   const now = dubaiMinutes(), live = x.date === todayYmd() && x.start <= now && now < x.end, minutes = Math.max(5, live ? x.end - now : x.minutes);
@@ -822,7 +822,7 @@ async function instantWorksheet() {
     if (!r || aw !== box) return;
     const found = aiTxt(r.subject, 30), fid = folderIdFor(s, found), name = fid ? s.subjects[fid].name : found;
     const same = !found || (fid && fid === sess.subjectId) || sameSubject(name, sess.subject);
-    if (!same && !confirm(`⚠️ This looks like ${name}, but now is your ${sess.subject} time. Continue anyway?`)) return closeWork();
+    if (!same && !await askSure(`⚠️ This looks like ${name}, but now is your ${sess.subject} time. Continue anyway?`)) return closeWork();
     subject = same ? sess.subject : name;
     Object.assign(extra, { session: sess.key, minutes: Math.max(5, sess.end - now), ...(same ? {} : { swap: name }) });
     if (!same) addNews([newsItem("school", `🔁 ${kidNameOf(kid)} swapped ${sess.subject} with ${name} (${clock(sess.start, true)}–${clock(sess.end, true)})`, "", kid)]);
@@ -2982,10 +2982,10 @@ function mendAnswerMeta(fid, url) {
 }
 // 🗑 An answer photo may go before the check: the kid (their own worksheet, also on their own device) or a parent. After the check: locked.
 const canRemoveAnswer = (w, f) => !w.check && canChange(f) && (!isKidDevice() || w.kid === kidDeviceId());
-function removeAnswerFile(fid) {
+async function removeAnswerFile(fid) {
   const w = aiDocs.worksheets[schoolDoc], s = schoolFor(schoolKid), f = s.files[fid];
   if (!w || !f || !canRemoveAnswer(w, f)) return;
-  if (!confirm(`Remove “${f.name}”? Then you can take it again.`)) return;
+  if (!await askSure(`Remove “${f.name}”? Then you can take it again.`)) return;
   deleteFileData(fid);
   delete s.files[fid];
   writeData();
@@ -3293,11 +3293,11 @@ function saveWsFix(wsId) {
   render();
   toast("✓ Saved, and the mark too");
 }
-function deleteWorksheet(id) {
+async function deleteWorksheet(id) {
   const w = aiDocs.worksheets[id];
   if (!w) return;
   if (!isDadNow()) return toast(`Ask ${dadName()} 🙂`);
-  if (!confirm(`Delete this worksheet?\n\n“${w.title}”\n\nIt goes out of the lists, but it stays saved: you can bring it back from “All the worksheets”.`)) return;
+  if (!await askSure(`Delete this worksheet?\n\n“${w.title}”\n\nIt goes out of the lists, but it stays saved: you can bring it back from “All the worksheets”.`)) return;
   // 🙈 Never really deleted: kept in the cloud with hidden = true (its answer files keep pointing to it)
   const doc = { ...w, hidden: true };
   aiSave("worksheets", id, doc);
@@ -3362,7 +3362,7 @@ function exSheetNode(x) {
       h("div", { class: "ex-words" }, x.key_words.map(k => h("div", { class: "ex-word" }, h("b", null, k.word), k.meaning ? h("span", null, k.meaning) : null)))) : null,
     x.try_this.length ? h("section", { class: "ex-sec" }, h("h3", null, "🧪 Try this"), h("ul", { class: "ex-try" }, x.try_this.map(t => h("li", null, t)))) : null);
 }
-function exAction(act) {
+async function exAction(act) {
   const id = schoolDoc, x = aiDocs.explanations[id];
   if (!x) return;
   if (act === "print") return printAi(exSheetNode(x));
@@ -3374,7 +3374,7 @@ function exAction(act) {
   if (act === "ws") return openWsOpts(x.kid, x.subject, [x.topic || x.title], 10, x.work);
   if (act === "delete") {
     if (!isDadNow()) return toast(`Ask ${dadName()} 🙂`);
-    if (!confirm(`Delete this explanation?\n\n“${x.title}”`)) return;
+    if (!await askSure(`Delete this explanation?\n\n“${x.title}”`)) return;
     aiDelete("explanations", id);
     leaveAiDoc();
   }

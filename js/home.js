@@ -932,7 +932,7 @@ function cmPost() {
   addNews([{ ...newsItem("cm", news.what, CM_TYPES[d.type][0] + " " + CM_TYPES[d.type][1], me), to: news.to }]);
   toast("📮 Posted on 🏡 Our Community!", 2500);
 }
-function communityTap(ds) {
+async function communityTap(ds) {
   if ("cmwrite" in ds) { cmDraft = { type: null, to: [], stars: 0 }; return render(); }
   if ("cmcancel" in ds) { cmDraft = null; return render(); }
   const keep = () => { if (cmDraft && $("cmText")) cmDraft.text = $("cmText").value; };   // (what's typed stays when a star / kid is tapped)
@@ -976,7 +976,7 @@ function communityTap(ds) {
   }
   if (ds.cmdel) {
     const p = data.points.community[ds.cmdel];
-    if (!p || !(p.by === me || isParentDevice()) || !confirm("Delete this post?")) return;
+    if (!p || !(p.by === me || isParentDevice()) || !await askSure("Delete this post?")) return;
     delete data.points.community[ds.cmdel]; delete data.points.cmDone[ds.cmdel];
     Object.keys(data.points.cmReact).forEach(k => { if (k.split("|")[0] === ds.cmdel) delete data.points.cmReact[k]; });
     return keepNow();
@@ -1034,7 +1034,7 @@ const EXTRA_KEYS = ["extra", "extrakid", "cmwrite", "cmcancel", "cmtype", "cmsta
                     "qsurah", "qword", "qheard",
                     "chore", "chnew", "chedit", "chcancel", "chdel", "chsave"];
 const isExtraTap = ds => Object.keys(ds).some(k => EXTRA_KEYS.includes(k));
-function extraTap(ds, t) {
+async function extraTap(ds, t) {
   const kidOK = kid => kid === me || isParentDevice();
   if (ds.extra) return openExtra(ds.extra);
   if (ds.extrakid) { if (kidLockedOut(ds.extrakid)) return lockedToast(ds.extrakid); extraKid = ds.extrakid; return render(); }
@@ -1053,7 +1053,7 @@ function extraTap(ds, t) {
   if ("chnew" in ds) { extraEdit = { chore: { kids: [], days: [0, 1, 2, 3, 4, 5, 6] } }; return render(); }
   if (ds.chedit) { const ch = choresList().find(x => x.id === ds.chedit); if (ch) extraEdit = { chore: { ...ch } }; return render(); }
   if ("chcancel" in ds) { extraEdit = null; return render(); }
-  if (ds.chdel && isParentDevice()) { if (!confirm("Delete this duty?")) return; data.chores = choresList().filter(x => x.id !== ds.chdel); extraEdit = null; return keepNow(); }
+  if (ds.chdel && isParentDevice()) { if (!await askSure("Delete this duty?")) return; data.chores = choresList().filter(x => x.id !== ds.chdel); extraEdit = null; return keepNow(); }
   if ("chsave" in ds && isParentDevice()) {
     const title = $("chTitle").value.trim().slice(0, 40), kids = [...document.querySelectorAll('input[name="chKid"]:checked')].map(x => x.value);
     const days = [...document.querySelectorAll('input[name="chDay"]:checked')].map(x => Number(x.value));

@@ -243,11 +243,11 @@ function hideSubject(id) {
   keepNow();
   toast(x.hidden ? `🙈 ${x.name} is hidden. Everything in it is kept.` : `👁️ ${x.name} shows again.`, 3000);
 }
-function deleteSubject(id) {
+async function deleteSubject(id) {
   const s = schoolOf(schoolKid), x = s.subjects[id];
   if (!isDadNow() || !x) return;
   if (!subjectHasWork(s, { id, ...x })) return deleteSchoolItem("subject", id);
-  if (!confirm(`“${x.name}” has work in it, so it can't be deleted.\n\nHide it instead? Everything in it is kept.`)) return;
+  if (!await askSure(`“${x.name}” has work in it, so it can't be deleted.\n\nHide it instead? Everything in it is kept.`)) return;
   if (!x.hidden) hideSubject(id);
 }
 // 🎒 My school = the subject tiles ONLY (big, with ★ the level and the %). Everything else is inside each subject.
@@ -625,9 +625,9 @@ async function addSyllabus(files) {
   render();
   toast(`📄 Syllabus saved for ${kidNameOf(kid)}!${all.length > 20000 ? " (It's long: the first part is kept.)" : ""}${problems.length ? " " + problems.join(" ") : ""}`, 4500);
 }
-function removeSyllabus() {
+async function removeSyllabus() {
   const s = schoolFor(schoolKid);
-  if (!s.syllabus || !confirm(`Remove the syllabus “${s.syllabus.name}”?`)) return;
+  if (!s.syllabus || !await askSure(`Remove the syllabus “${s.syllabus.name}”?`)) return;
   s.syllabus = null;
   writeData();
   render();
@@ -1470,7 +1470,7 @@ function saveSchoolForm(what) {
   toast(what === "check" ? "✅ Checked, and saved as a mark" : "✓ Saved");
 }
 
-function deleteSchoolItem(what, id) {
+async function deleteSchoolItem(what, id) {
   if (!schoolKid || isKidDevice()) return;   // (🧒 a kid's device never deletes)
   const s = schoolFor(schoolKid);
   const part = { grade: "grades", task: "tasks", review: "reviews", seesaw: "seesaw", note: "notes", subject: "subjects", file: "files", work: "work", event: "events" }[what];
@@ -1482,7 +1482,7 @@ function deleteSchoolItem(what, id) {
     : what === "subject" ? `subject folder “${item.name}”` : what === "file" ? `file “${item.name}”` : what === "grade" ? "mark"
     : what === "work" ? `school work “${item.title}”` : what === "event" ? `school date “${item.title}”` : what;
   const extra = what === "subject" ? "\n\nIts homework, marks, files and notes are kept." : what === "work" ? "\n\nIts files, worksheets and explanations are kept." : "";
-  if (!confirm(`Delete this ${label}?${extra}`)) return;
+  if (!await askSure(`Delete this ${label}?${extra}`)) return;
   if (what === "seesaw" && item.photo) deletePhoto(id);
   if (what === "file") {
     if (item.kind !== "link") deleteFileData(id);
@@ -1690,12 +1690,12 @@ document.addEventListener("click", e => {
   toast("✓ Done!", 1500);
 });
 // Tap one: its details (Bro2a can delete it from there)
-function showEvent(kid, id) {
+async function showEvent(kid, id) {
   const s = data.school[kid], e = s && s.events[id];
   if (!e) return;
   const text = `📌 ${e.title}\n${shortDate(e.date)} · ${e.time ? clock(toMin(e.time), true) : "All day"} · ${userById(kid).name}${e.note ? "\n" + e.note : ""}`;
   if (!isParentId(me)) return toast(text.replace(/\n/g, " · "), 5000);
-  if (!confirm(`${text}\n\nDelete this school date?`)) return;
+  if (!await askSure(`${text}\n\nDelete this school date?`)) return;
   Object.values(data.school).forEach(o => Object.entries(o.events || {}).forEach(([i, x]) => {   // and its twins (same date on a brother/sister)
     if (x.date === e.date && x.time === e.time && sameEventTitle(x.title, e.title)) delete o.events[i];
   }));
@@ -1857,9 +1857,9 @@ function savePact() {
   keepNow();
   toast(`✓ ${pactType(a)[1]} ${a.title} is on the family calendar`, 3000);
 }
-function deletePact(id) {
+async function deletePact(id) {
   const a = data.parentActs.find(x => x.id === id);
-  if (!a || !isParentId(me) || !confirm(`Delete “${a.title}”?`)) return;
+  if (!a || !isParentId(me) || !await askSure(`Delete “${a.title}”?`)) return;
   data.parentActs = data.parentActs.filter(x => x.id !== id);
   closeCard();
   closePactForm();

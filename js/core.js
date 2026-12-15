@@ -1697,6 +1697,14 @@ function showDuration(min) {
 }
 // Makes text safe to put on the page (so a name like "<b>" can't break things)
 function safe(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+// ❓ v317 (QA report): "Are you sure?" in ADROS's own pop-up (never the phone's grey OK / Cancel box, which some phones,
+// the Android app and test robots handle badly). The first paragraph is the question, the rest the small text. → true / false
+function askSure(msg) {
+  const [head, ...rest] = String(msg).split("\n\n"), m = [head, ...rest].map(t => /^(Delete|Remove|Clear)\b/i.exec(t)).find(Boolean);
+  return new Promise(done => qePop(safe(head).replace(/\n/g, "<br>"), rest.length ? safe(rest.join("\n\n")).replace(/\n/g, "<br>") : "",
+    [[m ? `🗑️ ${m[1][0].toUpperCase() + m[1].slice(1).toLowerCase()}` : "Yes", () => { if (m) toast(/^clear/i.test(m[1]) ? "🧹 Cleared" : "🗑️ Deleted", 1800); done(true); }, m ? "danger-fill" : "primary"],
+     ["Cancel", () => done(false)]]));
+}
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 const $ = id => document.getElementById(id);
 // Today as 0 = Monday … 6 = Sunday (JavaScript counts from Sunday, so we shift it)

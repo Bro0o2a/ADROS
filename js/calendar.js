@@ -72,9 +72,9 @@ function finishOneDay(removed, move) {
   render();
   toast(`📌 ${e.title} is on the calendar${move && ids.size ? `. ${ids.size} ${ids.size === 1 ? "activity was" : "activities were"} moved` : removed.length ? `. ${removed.length} removed for that day` : ""}.`, 3500);
 }
-function deleteOneDay(id) {
+async function deleteOneDay(id) {
   const e = (data.oneDay || []).find(x => x.id === id);
-  if (!e || !isParentDevice() || !confirm(`Delete “${e.title}”?`)) return;
+  if (!e || !isParentDevice() || !await askSure(`Delete “${e.title}”?`)) return;
   data.oneDay = data.oneDay.filter(x => x.id !== id);
   if (hasPlan() && e.skip && data.plan.dates[e.date]) makeAndKeepPlan("fill");   // (what it removed for that day can come back)
   closeCard();
