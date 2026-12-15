@@ -123,6 +123,7 @@ document.addEventListener("click", e => {
   if ("rdlater" in ds) return closeRiddlePop();   // it comes back on the next open
   if ("rdgotit" in ds) return nextRiddlePop();
   // ⭐ Good habits in Settings (Bro2a)
+  if (ds.hbfor) { hbFor = hbFor.includes(ds.hbfor) ? hbFor.filter(x => x !== ds.hbfor) : [...hbFor, ds.hbfor]; return drawHabitList(); }
   if (ds.hbkid) { const [id, kid] = ds.hbkid.split("|"); return toggleHabitKid(id, kid); }
   if (ds.hbup) return moveHabit(ds.hbup, -1);
   if (ds.hbdown) return moveHabit(ds.hbdown, 1);

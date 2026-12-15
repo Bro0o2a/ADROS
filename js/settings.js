@@ -550,10 +550,15 @@ function freeColor() { return Object.keys(PALETTE).find(k => !data.users.some(u 
 // ---------- ⭐ The kids' good habits (Settings → ✏️ Kids' habits: any parent, for every kid; kids only tick them) ----------
 // Changes here are a draft until 💾 Save, like the rest of Settings. 🗑️ Removing one keeps the points already earned with it.
 let editingHabit = null;   // which habit is being changed (null = adding a new one)
+let hbFor = [];   // 🙋 v317 (QA report): the kids a NEW habit is for (none ticked at first; never all kids by itself)
 const HABIT_PTS = [1, 2, 3, 5, 10];
 const canEditKidHabits = () => isParentPhone();
 function drawHabitList() {
   const kids = data.users.filter(u => !isParentId(u.id)), list = data.habits.filter(h => !h.gone);
+  hbFor = hbFor.filter(id => kids.some(k => k.id === id));
+  $("hbForBox").hidden = !!editingHabit;   // (a habit already there: its kids are the chips in its row)
+  $("hbFor").innerHTML = kids.map(k => { const c = colorsOf(k), on = hbFor.includes(k.id);
+    return `<button class="chip ${on ? "on" : "off"}" data-hbfor="${safe(k.id)}" style="--soft:${c.soft};--ink:${c.ink}" aria-pressed="${on}"><span class="e">${safe(k.emoji)}</span>${safe(k.name)}</button>`; }).join("");
   $("hbList").innerHTML = list.length ? list.map((h, i) => `
     <li class="${h.id === editingHabit ? "editing" : ""}"><span class="uemoji">${safe(h.emoji)}</span>
       <span class="what">${safe(h.name)}<small>${h.kind === "prayers" ? `5 ticks: ${PRAYERS.join(", ")}${feat("prayer") ? "" : " · 🔕 hidden: Prayer times is off in Features"}` : h.kind === "water" ? `${WATER_DROPS} drops a day` : `1 tick a day · +${h.points || 1}`}${h.must ? ` · <b style="color:#b45309">⭐ Must-do</b>` : ""}</small>
@@ -599,6 +604,7 @@ function resetHabitForm() {
   $("hbName").value = "";
   $("hbPoints").value = "1";
   $("hbMust").checked = false;
+  hbFor = [];
   $("hbAdd").textContent = "Add habit";
   $("hbCancel").hidden = true;
   $("hbErr").textContent = "";
@@ -611,11 +617,13 @@ $("hbAdd").onclick = () => {
   const points = HABIT_PTS.includes(Number($("hbPoints").value)) ? Number($("hbPoints").value) : 1;
   if (!name) return $("hbErr").textContent = "Please type a habit.";
   const old = data.habits.find(x => x.id === editingHabit), must = $("hbMust").checked;
+  const kidIds = data.users.filter(u => !isParentId(u.id)).map(u => u.id);
+  if (!old && !hbFor.length) return $("hbErr").textContent = "Pick at least one kid.";
   // ⭐ Must-do: remembers the day it was switched on (days before that never lock the score)
   const mustOf = h => must ? (h && h.must) || todayYmd() : null;
   if (old) { const m = mustOf(old); if (m) old.must = m; else delete old.must; }
   if (old) { Object.assign(old, { name, emoji }); if (old.kind === "single") { if (points > 1) old.points = points; else delete old.points; } }
-  else data.habits.push({ id: newId(), name, emoji, kind: "single", off: [], ...(points > 1 ? { points } : {}), ...(must ? { must: todayYmd() } : {}) });
+  else data.habits.push({ id: newId(), name, emoji, kind: "single", off: kidIds.filter(id => !hbFor.includes(id)), ...(points > 1 ? { points } : {}), ...(must ? { must: todayYmd() } : {}) });
   resetHabitForm();
   changed();
   draftToast(old ? "✓ Changed" : `✓ ${emoji} ${name} added`);
