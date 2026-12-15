@@ -1126,7 +1126,7 @@ function drawPoints() {
   $("ptsHistory").innerHTML = h.length ? h.map(w => `<div class="hist-row"><span>${weekLabel(w.week)}</span>
       <b>🌟 ${w.winners.map(x => `${safe(x.emoji)} ${safe(x.name)}`).join(" & ")}${w.fair != null ? ` · ⭐ Score ${w.fair} / ${w.max != null ? w.max : 100}` : ""} · ${plWord(w.points, "point")}</b>${
       w.winners.some(x => x.kinds) ? `<small class="hist-kinds">${w.winners.filter(x => x.kinds).map(x => `${w.winners.length > 1 ? safe(x.name) + ": " : ""}${kindsText(x.kinds)}`).join(" · ")}</small>` : ""}</div>`).join("")
-    : `<p class="empty">No past weeks yet. The first star is chosen next Monday!</p>`;
+    : `<p class="empty">No past weeks yet. The first star is chosen on ${safe(starWhenText())}!</p>`;
 }
 
 // ⭐ points on one day (activity ticks + habits, homework, …): the same ⭐ points as the week, never the 🎯 score
