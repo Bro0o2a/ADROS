@@ -230,9 +230,28 @@ function addCurrSubjects(kid, before) {
   const u = userById(kid), list = u && u.curriculum && u.curriculum !== before ? SUBJECTS_BY_CURRICULUM[curriculumShort(u.curriculum)] : null;
   if (!list) return 0;
   const s = schoolFor(kid);
-  let added = 0;
-  list.filter(n => !CURR_NOT_ADDED.includes(n)).forEach(n => { if (!folderIdFor(s, n)) { ensureFolder(s, n); added++; } });
+  let added = 0; const addedNames = [];
+  list.filter(n => !CURR_NOT_ADDED.includes(n)).forEach(n => { if (!folderIdFor(s, n)) { ensureFolder(s, n); added++; addedNames.push(n); } });
+  // 🔁 N14 (QA): a CHANGE of curriculum → say what was added, and offer to hide the old curriculum's subjects
+  // that the new one doesn't have (hidden = off in 🏫 School settings; their work and marks are kept)
+  const oldList = before ? SUBJECTS_BY_CURRICULUM[curriculumShort(before)] : null;
+  if (oldList) {
+    const keep = new Set(list.map(n => folderIdFor(s, n)).filter(Boolean)), oldIds = new Set(oldList.map(n => folderIdFor(s, n)).filter(Boolean));
+    const gone = subjectList(s).filter(f => oldIds.has(f.id) && !keep.has(f.id));
+    if (addedNames.length || gone.length) setTimeout(() => currChangePop(kid, u.curriculum, addedNames, gone.map(f => f.id)), 350);
+  }
   return added;
+}
+function currChangePop(kid, curr, addedNames, goneIds) {
+  const u = userById(kid), s = schoolFor(kid); if (!u) return;
+  const gone = goneIds.map(id => s.subjects[id]).filter(f => f && !f.hidden);
+  const lines = [addedNames.length ? `➕ Added: ${safe(addedNames.join(", "))}` : "",
+    gone.length ? `Not in ${safe(curr)}: ${safe(gone.map(f => f.name).join(", "))}` : ""].filter(Boolean).join("<br>");
+  const title = `📚 ${safe(u.name)}'s subjects for ${safe(curr)}`;
+  if (!gone.length) return qePop(title, lines, [["OK", null, "primary"]]);
+  qePop(title, lines + "<br><small>Hidden subjects keep their worksheets and marks. Turn them back on any time in 🏫 School settings.</small>", [
+    ["Hide the old ones", () => { gone.forEach(f => { f.hidden = true; }); keepNow(); render(); toast(`🙈 ${gone.length} old ${gone.length === 1 ? "subject" : "subjects"} hidden.`, 3000); }, "primary"],
+    ["Keep them", null]]);
 }
 const CORE_SUBJECTS = ["Math", "English", "Science", "Arabic"];
 const setupPending = u => !isParentId(u.id) && u.setupAsked !== true && !u.school && !u.curriculum && !u.year && !schoolOf(u.id).info.name;
