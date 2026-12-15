@@ -1920,6 +1920,9 @@
              background: #fff; color: var(--text); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
   .ai-link:hover { background: #fffaf0; }
   .ai-link.yt { border-color: #fecaca; background: #fff5f5; }
+  .ai-link.ka { border-color: #bbf7d0; background: #f0fdf4; }
+  .ai-link.bbc { border-color: #bfdbfe; background: #eff6ff; }
+  .ai-safe-note { margin: -4px 0 8px; font-size: 14px; color: var(--muted, #6b7280); }
   /* 📖 The explanation: a friendly reading page with big text */
   .ex-sheet { background: #fff; color: #1f1f1f; border-radius: 22px; box-shadow: var(--shadow); padding: 26px 28px; max-width: 820px;
               margin: 0 auto 18px; font-size: 21px; line-height: 1.55; }
