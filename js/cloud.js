@@ -241,6 +241,9 @@ const LG_MODES = {
   code:   ["Parent code", "Another parent gave you a code? Sign up with your own email, then type the code.", "Join the family"]
 };
 function loginMode(mode) {
+  // (🔐 v317 QA report: the phone's saved sign-in never fills New family / Parent code: empty boxes, a new password)
+  if (mode !== "signin" && lgMode !== mode) { $("loginEmail").value = ""; $("loginPass").value = ""; }
+  $("loginEmail").autocomplete = mode === "signin" ? "username" : "off";
   lgMode = mode;
   const [title, hint, btn] = LG_MODES[mode];
   $("lgTitle").textContent = title;
@@ -336,11 +339,15 @@ async function forgotPassword() {
 // 🧒 Kid: the code → signed in without an email (anonymous), as that kid. This device remembers it.
 $("kidForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const code = typedCode("kidCode"), fb = cloud.fb;
+  const code = typedCode("kidCode");
   if (!isCode(code)) return $("kidErr").textContent = "Your code has 6 letters and numbers. Ask your parent for your code.";
-  if (!fb) return $("kidErr").textContent = "No internet yet. Connect to the internet and try again.";
+  if ($("kidBtn").disabled) return;   // (already checking)
+  // (⏳ v317 QA report "a kid's code needed 2 taps": say so at once, and wait up to 15 s for the cloud part to load instead of failing the 1st tap)
   $("kidBtn").disabled = true;
-  $("kidErr").textContent = "";
+  $("kidErr").textContent = "⏳ Checking your code…";
+  for (let i = 0; i < 30 && !cloud.fb; i++) await new Promise(r => setTimeout(r, 500));
+  const fb = cloud.fb;
+  if (!fb) { $("kidBtn").disabled = false; return $("kidErr").textContent = "No internet. Connect to the internet and try again."; }
   cloud.pending = { kind: "kid", code };
   try { await fb.signInAnonymously(cloud.auth); }
   catch (err) {
@@ -413,7 +420,7 @@ async function cloudSignedIn(user) {
       return;
     } else {
       // Wrong code / no family / not allowed: signed out again, with a friendly message on the right step
-      const msg = err.message === "badcode" ? (wasKid ? "That code isn't right. Check the letters, or ask your parent for your code." : "That parent code isn't right. Ask the other parent for a new one.")
+      const msg = err.message === "badcode" ? (wasKid ? "That code isn't right. Ask your parent to check it: Family members → your name → 👁 Show (or 🔁 New code)." : "That parent code isn't right. Ask the other parent for a new one.")
         : err.message === "nofamily" && wasKid ? "A parent signed this phone out. Type your code to come back."
         : err.message === "nofamily" ? "This account isn't in a family yet. Tap “New family”, or “Parent code”."
         : "The cloud said no to this account." + helpLine();
@@ -598,8 +605,8 @@ function cloudData() {
   const s = cloud.snaps, val = snap => snap && snap.exists() ? snap.data() : {};
   return cleanData(joinData(val(s.plan), val(s.points), habitsNow()));
 }
-function answerSync(choice) {
-  if (choice === "local" && !confirm("Replace the family's cloud data with this device's data?\n\nAll the family's phones will then show this device's data.")) return;
+async function answerSync(choice) {
+  if (choice === "local" && !await askSure("Replace the family's cloud data with this device's data?\n\nAll the family's phones will then show this device's data.")) return;
   $("syncModal").hidden = true;
   if (choice === "local") {
     cloudUploadAll();
@@ -863,10 +870,21 @@ function cloudError(err) {
 }
 
 // ---------- The tiny "☁️ Synced / 📴 Offline" sign ----------
+// ⏳ v317 (QA report: "numbers move on their own"): while the phone's older copy shows and the cloud's fresh one is on its way,
+// Home says "Updating…" and its numbers look faded; offline it says they are the last saved ones. (At most 8 s faded: never stuck.)
+let numsWaitSince = 0;
+function showNumsState(wait, off) {
+  if (wait && !numsWaitSince) { numsWaitSince = Date.now(); setTimeout(showSync, 8100); }
+  if (!wait) numsWaitSince = 0;
+  const fade = wait && Date.now() - numsWaitSince < 8000, note = $("numsNote");
+  document.body.classList.toggle("nums-wait", fade);
+  note.hidden = !fade && !off;
+  note.textContent = off ? "📴 Offline: showing the last saved numbers." : fade ? "⏳ Updating…" : "";
+}
 function showSync() {
   const pill = $("syncPill");
-  if (!cloud.enabled) { pill.hidden = false; pill.textContent = "💾 This device only"; return; }
-  if (cloud.fb && !cloud.user) { pill.hidden = true; return; }   // the login screen is showing
+  if (!cloud.enabled) { showNumsState(false, false); pill.hidden = false; pill.textContent = "💾 This device only"; return; }
+  if (cloud.fb && !cloud.user) { showNumsState(false, false); pill.hidden = true; return; }   // the login screen is showing
   const snaps = Object.values(cloud.snaps);
   // 📴 Offline only when it really is: no internet, or the cloud part didn't load. Still starting, or the phone's saved copy
   // showing while the cloud's fresh copy is on its way: 🔄 Syncing… (v241: it used to say Offline then, online too)
@@ -875,6 +893,7 @@ function showSync() {
   pill.hidden = !offline && !busy;   // (v257: all saved = no sign at all, so it never sits on top of the page; it shows only while syncing or offline)
   pill.textContent = offline ? "📴 Offline" : busy ? "🔄 Syncing…" : "☁️ Synced";
   pill.classList.toggle("off", offline);
+  showNumsState(!offline && (!cloud.fb || !cloud.ready || snaps.some(s => s.metadata.fromCache)), offline);
 }
 window.addEventListener("online", showSync);
 window.addEventListener("offline", showSync);
@@ -1035,6 +1054,8 @@ async function clearAppErrors() {
     if (e.key === "Enter") document.querySelector("[data-lgjoin]").click(); });
   document.addEventListener("paste", e => { const bs = boxes(), i = bs.indexOf(e.target); if (i < 0) return;
     e.preventDefault(); fill(i, (e.clipboardData || window.clipboardData).getData("text")); });
+  document.addEventListener("click", e => { const hb = e.target.closest && e.target.closest("[data-lgcodehelp]"); if (!hb) return;   // (🔑 v317 QA report: real help, not another code box)
+    const box = $("lgCodeHelp"); box.hidden = !box.hidden; hb.setAttribute("aria-expanded", String(!box.hidden)); });
   document.addEventListener("click", e => { if (!(e.target.closest && e.target.closest("[data-lgjoin]"))) return;
     const code = boxes().map(x => x.value).join("");
     loginStep("kid"); $("kidCode").value = code;

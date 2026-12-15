@@ -765,6 +765,7 @@
   .hb-kids { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
   .hb-kids .chip { font-size: 14px; padding: 2px 10px 2px 4px; border-width: 2px; }
   .hb-kids .chip .e { font-size: 16px; }
+  .hb-for { margin-top: 12px; }
   .hb-kids .chip.off { opacity: .45; text-decoration: line-through; }
   .hb-order { display: flex; flex-direction: column; gap: 2px; }
   .hb-order .edit { min-height: 26px; padding: 0 10px; font-size: 13px; }
@@ -3520,7 +3521,7 @@ button.k-dayhours:hover { background: #fff; color: var(--ink, #3b2f2a); }
 .qe-btns { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .qe-btns .pill { flex: 1 1 0; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; }
 .qe-more { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #ecdccb; }
-.qe-pop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: rgba(40, 25, 20, .45); }
+.qe-pop { position: fixed; inset: 0; z-index: 9500;   /* (v317: above every pop-up, it asks "Are you sure?" from inside them too) */ display: grid; place-items: center; padding: 16px; background: rgba(40, 25, 20, .45); }
 .qe-popcard { width: min(360px, 100%); background: #fffaf6; border-radius: 22px; padding: 18px 16px; box-shadow: 0 18px 40px rgba(0, 0, 0, .25); text-align: center; }
 .qe-poptitle { display: block; font-size: 19px; margin-bottom: 6px; }
 .qe-popcard p { margin: 0 0 12px; color: var(--muted, #8a7a70); }
@@ -6856,7 +6857,7 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 .ss8-surebtns .pill { flex: 1; min-height: 46px; }
 .ss8-offkids { margin-bottom: 8px; }
 /* 🛌 v309: messages show on top of pop-ups too (they were hidden behind School settings) */
-body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 95; }
+body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 9600; }
 .ss8-all { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-weight: 700; color: #4a2e1c; font-size: 15px; cursor: pointer; }
 .ss8-all input { width: 20px; height: 20px; accent-color: #7cc27a; margin: 0; }
 /* 🎁 v310 a new family's free worksheets: A the gift card on a parent's home · B the label under Make a worksheet · C the box after the last one */
@@ -6895,3 +6896,21 @@ body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 95; }
 .ss8-kseg button { border: 0; background: #fff; padding: 6px 9px; font: 700 13px inherit; font-family: inherit; color: #7a6656; box-shadow: none; cursor: pointer; min-height: 0; border-radius: 0; }
 .ss8-kseg button.on { background: #e6f5e2; color: #2f6b3a; } .ss8-kseg button.on.stop { background: #fde3dc; color: #a3361f; }
 .ss8-refresh { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 2px solid #e0c9ad; border-radius: 999px; background: #fffaf3; color: #c0703a; font: 700 15px inherit; font-family: inherit; cursor: pointer; box-shadow: none; }
+
+/* ⏳ v317 (QA report): Home while the cloud's fresh copy is on its way: "Updating…" + faded numbers */
+.nums-note { margin: 4px auto 8px; padding: 6px 14px; width: fit-content; border-radius: 999px; background: #fff3e2; color: #6b4a1c; font-weight: 700; font-size: 14px; }
+body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHabits) { opacity: .45; transition: opacity .3s; }
+.fam-dead { color: #b42318; font-weight: 700; font-size: 15px; }
+.lg3-help { margin: 8px 4px 0; text-align: center; }
+.k-carry { font-style: italic; }
+/* 🌙 v317 (QA report): "11:30 PM – 12:30 AM (next day)" wraps on small phones instead of being cut off */
+.k-sub .when { white-space: normal; overflow-wrap: anywhere; }
+/* ⌨️ N10 (QA): pop-ups hold the cursor without a ring; tiny phones (≤360px): kid menu names keep a gap */
+.k-modal:focus, .qe-pop:focus { outline: none; }
+@media (max-width: 400px) {
+  .kid-bar:has(button:nth-child(7)) { left: 4px !important; right: 4px !important; padding: 6px 2px !important; }
+  .kid-bar:has(button:nth-child(7)) button { padding: 4px 1px !important; overflow: hidden; }
+  .kid-bar:has(button:nth-child(7)) small { font-size: 9px !important; letter-spacing: -.2px; max-width: 100%; }
+}
+@media (max-width: 340px) { .kid-bar:has(button:nth-child(7)) small { font-size: 8.5px !important; } }
+.sw-placed { display: block; max-height: 50vh; overflow: auto; text-align: left; line-height: 1.5; }

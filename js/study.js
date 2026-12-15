@@ -32,7 +32,8 @@ function wsHasTopic(w, title) {
 // The topic's % in a checked worksheet (only its own questions, when they're marked by topic)
 function topicPctIn(w, title) {
   const qs = w.questions.filter(q => lowerT(q.topic) === lowerT(title));
-  if (!qs.length || !w.check.questions.length) return wsPct(w);
+  // (📊 v317 QA report: only a total for a worksheet of SEVERAL topics → no % per topic (never the same total made up for each); one topic → the total)
+  if (!qs.length || !w.check.questions.length) return wsTopicTitles(w).length > 1 && !w.check.questions.length ? null : wsPct(w);
   const nums = new Set(qs.map(q => q.number)), max = qs.reduce((n, q) => n + (q.points || 1), 0);
   const got = w.check.questions.filter(q => nums.has(q.number)).reduce((n, q) => n + (q.points || 0), 0);
   return max ? Math.round(Math.min(1, got / max) * 100) : wsPct(w);
@@ -48,7 +49,7 @@ function topicInfo(kid, f, title, links) {
     const lt = L && L.topics ? L.topics[topicKey(t)] : null;
     if (lt && !lts.includes(lt) && (i > 0 || lt.src === "school")) lts.push(lt);
   });
-  const fromWs = list.filter(w => w.check).map(w => ({ date: String(w.check.at || w.date).slice(0, 10), ws: w.id, pct: topicPctIn(w, ln[w.id] || title) }));
+  const fromWs = list.filter(w => w.check).map(w => ({ date: String(w.check.at || w.date).slice(0, 10), ws: w.id, pct: topicPctIn(w, ln[w.id] || title) })).filter(x => x.pct != null);
   const kept = lts.flatMap(lt => lt.results).filter((r, i, all) => !fromWs.some(x => x.ws === r.ws) && !aiDocs.worksheets[r.ws] && all.findIndex(y => y.ws === r.ws && y.date === r.date) === i);
   const results = [...fromWs, ...kept].sort((a, b) => a.date.localeCompare(b.date));
   return { list, results, skills: Object.assign({}, ...lts.map(lt => lt.skills || {}).reverse()) };
@@ -274,12 +275,12 @@ function offCurrHtml(kid, s, f, all) {
     <div class="btnrow"><button class="pill" data-stoffpick="${safe(off.map(t => t.id).join(","))}">☑ Tick them</button></div></div>`;
 }
 // 🗑 v205: a parent deletes school topics (uploaded by mistake). Their worksheets stay; a worksheet doesn't bring the topic back.
-function deleteTopics(ids) {
+async function deleteTopics(ids) {
   if (!isParentId(me)) return;
   const s = schoolFor(schoolKid), list = ids.filter(id => s.curr[id]);
   if (!list.length) return;
   const names = list.map(id => s.curr[id].title);
-  if (!confirm(list.length === 1 ? `Delete the topic “${names[0]}”?\n\nIts worksheets stay.` : `Delete these ${list.length} topics?\n\n${names.join("\n")}\n\nTheir worksheets stay.`)) return;
+  if (!await askSure(list.length === 1 ? `Delete the topic “${names[0]}”?\n\nIts worksheets stay.` : `Delete these ${list.length} topics?\n\n${names.join("\n")}\n\nTheir worksheets stay.`)) return;
   list.forEach(id => { delete s.curr[id]; });
   s.currGone = [...new Set([...(s.currGone || []), ...list])].slice(-300);
   stPick = stPick.filter(id => !list.includes(id));
@@ -365,7 +366,7 @@ async function startSession(key) {
   const made = sessionWsIds(key);
   if (made.length) return openAiDoc("worksheet", made[made.length - 1]);   // (made already: open it)
   if (!topicsOf(s, sid).length) {
-    if (confirm(`📂 Upload a file for ${f.name} first, so I know what you're learning.\n\nUpload now?`)) openUpload(sid);
+    if (await askSure(`📂 Upload a file for ${f.name} first, so I know what you're learning.\n\nUpload now?`)) openUpload(sid);
     return;
   }
   const now = dubaiMinutes(), live = x.date === todayYmd() && x.start <= now && now < x.end, minutes = Math.max(5, live ? x.end - now : x.minutes);
@@ -822,7 +823,7 @@ async function instantWorksheet() {
     if (!r || aw !== box) return;
     const found = aiTxt(r.subject, 30), fid = folderIdFor(s, found), name = fid ? s.subjects[fid].name : found;
     const same = !found || (fid && fid === sess.subjectId) || sameSubject(name, sess.subject);
-    if (!same && !confirm(`⚠️ This looks like ${name}, but now is your ${sess.subject} time. Continue anyway?`)) return closeWork();
+    if (!same && !await askSure(`⚠️ This looks like ${name}, but now is your ${sess.subject} time. Continue anyway?`)) return closeWork();
     subject = same ? sess.subject : name;
     Object.assign(extra, { session: sess.key, minutes: Math.max(5, sess.end - now), ...(same ? {} : { swap: name }) });
     if (!same) addNews([newsItem("school", `🔁 ${kidNameOf(kid)} swapped ${sess.subject} with ${name} (${clock(sess.start, true)}–${clock(sess.end, true)})`, "", kid)]);
@@ -2100,6 +2101,7 @@ async function makePdf(node, fileName, opts = {}) {
     $("toast").hidden = true;
     if (opts.ask) pdfReadyBar(file); else await sharePdf(file);
   } catch (e) {
+    noteAppError("PDF: " + String(e && e.message || e).slice(0, 160), e && e.stack);   // (📄 v317 QA report: the real reason, in ⚙️ App problems)
     toast("😕 Couldn't make the PDF. Please try again (the first time it needs the internet).", 5000);
   } finally {
     stage.remove();
@@ -2621,7 +2623,9 @@ let wsMist = { id: null, i: 0, done: false, show: false }, wsAllAns = false;
 function mistakesNode(w, c) {
   const wrong = c.questions.filter(q => !q.correct);
   if (wsMist.id !== schoolDoc) { wsMist = { id: schoolDoc, i: 0, done: false, show: true }; wsAllAns = false; }
-  if (!wrong.length) return h("p", { class: "ai-note mist-none" }, "🌟 No mistakes! Every answer is right.");
+  // (✍️ v317 QA report: a mark typed by hand has no answers to list · 🟡 all "right" but some with part marks: never "No mistakes" below full marks)
+  if (!c.questions.length) return h("p", { class: "ai-note mist-none" }, "✍️ Marked by hand, so there's no list of mistakes.");
+  if (!wrong.length) return h("p", { class: "ai-note mist-none" }, c.score >= c.max_score ? "🌟 No mistakes! Every answer is right." : "🟡 Some answers got part marks.");
   // (v255 Broo2a: the mistakes show straight away, one by one, like before; Done folds them away)
   if (!wsMist.show) return h("div", { class: "btnrow" }, h("button", { data: { wsact: "mistagain" } }, `❌ See the mistakes again (${wrong.length})`));
   const i = Math.min(wsMist.i, wrong.length - 1), q = wrong[i], wq = w.questions.find(x => x.number === q.number) || {}, rtl = isArabicWs(w);
@@ -2687,14 +2691,14 @@ function wsResTopNode(w, c, pct) {
   const u = userById(w.kid), name = kidNameOf(w.kid), wrong = c.questions.filter(q => !q.correct).length;
   const mood = pct >= 80 ? "proud" : pct >= 50 ? "happy" : "think", src = charPic(u, mood);   // (🎭 v241 Broo2a: 80%+ proud · 50-79 happy · under 50 think)
   const say = !c.questions.length ? (pct >= 85 ? "Brilliant work!" : pct >= 60 ? "Good work! Keep going." : "Let's practise this together.")
-    : !wrong ? "Every answer is right!" : wrong === 1 ? "One little fix and it is perfect." : pct >= 60 ? `${wrong} little fixes and it is perfect.` : "Let's fix them together, one by one.";
+    : !wrong ? (c.score >= c.max_score ? "Every answer is right!" : "Some answers got part marks. Nearly perfect!") : wrong === 1 ? "One little fix and it is perfect." : pct >= 60 ? `${wrong} little fixes and it is perfect.` : "Let's fix them together, one by one.";
   const col = pct >= 70 ? "#6cc070" : pct >= 40 ? "#f2b84b" : "#ee8a7d";
   // (🎨 v281 Broo2a's design: ONE card: the ring, "Checked!" big with the %, the kid's round face on the right; a kid also gets the buddy's line)
   const face = charPic(u, "happy") || src, tone = pct >= 70 ? "ok" : pct >= 40 ? "mid" : "low";
   return [isParentDevice() ? null : h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
       h("p", null, `${num(c.score)} of ${num(c.max_score)}, ${name}! ${say}`)),
     h("div", { class: "ws-ring3 wr9-top wr9-" + tone }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
-      h("div", { class: "wr9-txt" }, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!wrong ? "No mistakes at all." : isParentDevice() ? "" : "Your mistakes are below."}`)),
+      h("div", { class: "wr9-txt" }, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!c.questions.length ? "✍️ Marked by hand, so there's no list of mistakes." : !wrong ? (c.score >= c.max_score ? "No mistakes at all." : "Some answers got part marks.") : isParentDevice() ? "" : "Your mistakes are below."}`)),
       face ? h("span", { class: "wr9-face" }, h("img", { src: face, alt: "" })) : h("span", { class: "wr9-face" }, (u && u.emoji) || "🙂"))];
 }
 // 🙋 v260 (Broo2a): on the question itself, for the kid AND the parents: who was asked to check it and when, then who checked it
@@ -2982,10 +2986,10 @@ function mendAnswerMeta(fid, url) {
 }
 // 🗑 An answer photo may go before the check: the kid (their own worksheet, also on their own device) or a parent. After the check: locked.
 const canRemoveAnswer = (w, f) => !w.check && canChange(f) && (!isKidDevice() || w.kid === kidDeviceId());
-function removeAnswerFile(fid) {
+async function removeAnswerFile(fid) {
   const w = aiDocs.worksheets[schoolDoc], s = schoolFor(schoolKid), f = s.files[fid];
   if (!w || !f || !canRemoveAnswer(w, f)) return;
-  if (!confirm(`Remove “${f.name}”? Then you can take it again.`)) return;
+  if (!await askSure(`Remove “${f.name}”? Then you can take it again.`)) return;
   deleteFileData(fid);
   delete s.files[fid];
   writeData();
@@ -2999,7 +3003,7 @@ async function checkWorksheet(wsId) {
   try { await checkWorksheetNow(wsId); }
   catch (err) {
     console.error("Check:", err);
-    aiFail = { key: "check|" + wsId, text: "⚠️ Something went wrong while checking: " + String(err && err.message || err).slice(0, 160), at: Date.now() };
+    aiFail = { key: "check|" + wsId, text: isKidDevice() ? "😴 The checking didn't work. Ask your parent." : "⚠️ Something went wrong while checking. Please try again later.", at: Date.now() };   // (v317: the detail is in ⚙️ App problems via console.error)
     schoolFresh = true; render();
   }
 }
@@ -3222,6 +3226,11 @@ async function checkWorksheetNow(wsId) {
                                        ...(q.skill ? { skill: q.skill } : {}), ...(q.difficulty ? { difficulty: q.difficulty } : {}),
                                        ...(q.picture ? { picture: q.picture.alt || q.picture.title || q.picture.type } : {}) })), files }, "check|" + wsId);
   if (!r) { schoolFresh = true; return render(); }   // (⚠️ the reason shows under the button)
+  // 📷 v317 (QA report): the photo isn't this worksheet → no mark, no 0%, no stars: ask for a new photo
+  if (r.wrong_paper === true) {
+    const say = "📷 This photo doesn't look like this worksheet. Please take a new photo of the right worksheet.";
+    aiFail = { key: "check|" + wsId, text: say, at: Date.now() }; schoolFresh = true; render(); return toast(say, 6000);
+  }
   const c = cleanCheck({ ...r, at: todayYmd() }, wsTotal(w));
   if (c) { wsSureRight(w, c); wsOrderMarks(w, c); wsBoxMarks(w, c); wsSameTotal(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
   if (!c) { aiFail = { key: "check|" + wsId, text: "🤖 The check came back empty. Please try again.", at: Date.now() }; schoolFresh = true; render(); return toast("🤖 The check came back empty. Please try again.", 4000); }
@@ -3288,11 +3297,11 @@ function saveWsFix(wsId) {
   render();
   toast("✓ Saved, and the mark too");
 }
-function deleteWorksheet(id) {
+async function deleteWorksheet(id) {
   const w = aiDocs.worksheets[id];
   if (!w) return;
   if (!isDadNow()) return toast(`Ask ${dadName()} 🙂`);
-  if (!confirm(`Delete this worksheet?\n\n“${w.title}”\n\nIt goes out of the lists, but it stays saved: you can bring it back from “All the worksheets”.`)) return;
+  if (!await askSure(`Delete this worksheet?\n\n“${w.title}”\n\nIt goes out of the lists, but it stays saved: you can bring it back from “All the worksheets”.`)) return;
   // 🙈 Never really deleted: kept in the cloud with hidden = true (its answer files keep pointing to it)
   const doc = { ...w, hidden: true };
   aiSave("worksheets", id, doc);
@@ -3357,7 +3366,7 @@ function exSheetNode(x) {
       h("div", { class: "ex-words" }, x.key_words.map(k => h("div", { class: "ex-word" }, h("b", null, k.word), k.meaning ? h("span", null, k.meaning) : null)))) : null,
     x.try_this.length ? h("section", { class: "ex-sec" }, h("h3", null, "🧪 Try this"), h("ul", { class: "ex-try" }, x.try_this.map(t => h("li", null, t)))) : null);
 }
-function exAction(act) {
+async function exAction(act) {
   const id = schoolDoc, x = aiDocs.explanations[id];
   if (!x) return;
   if (act === "print") return printAi(exSheetNode(x));
@@ -3369,7 +3378,7 @@ function exAction(act) {
   if (act === "ws") return openWsOpts(x.kid, x.subject, [x.topic || x.title], 10, x.work);
   if (act === "delete") {
     if (!isDadNow()) return toast(`Ask ${dadName()} 🙂`);
-    if (!confirm(`Delete this explanation?\n\n“${x.title}”`)) return;
+    if (!await askSure(`Delete this explanation?\n\n“${x.title}”`)) return;
     aiDelete("explanations", id);
     leaveAiDoc();
   }

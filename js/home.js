@@ -123,14 +123,14 @@ function drawKidHome(u) {
   const tile3 = (cls, attr, icon, title, sub2) => `<button class="kt3 ${cls}" ${attr}><span class="kt3-ic">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   const d0 = todayYmd(), bedM = bedUsual(u.id, todayIndex());
   const row = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id;
-    return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.start >= 0 ? clockSpan(x.start, x.end) : "Any time"}</small></span>${
+    return `<button class="kd3-row ${ok ? "done" : ""}" data-kidcal>${actIcon3d(x.name, x.type, "kd3-ic")}<span class="kd3-t"><b>${safe(x.name)}</b><small>${x.allDay ? "All day" : x.start >= 0 ? clockSpan(x.start, x.end) : "Any time"}</small></span>${
       ok ? `<span class="kd3-ok" aria-label="Done">✓</span>` : isNext && x.start >= 0 ? `<span class="kd3-at">${clock(x.start, true).toUpperCase()}</span>` : `<span class="kd3-todo"></span>`}</button>`; };
   // 🌈 v239 (Broo2a's kid-home design, 28 Nov): hero (standing me · date pill · Hi Name! · today's line · 🔥 days · ★ +N this week · ✨ Lv) ·
   //   MY SCORE + TODAY cards · My day list · 2 tiles (School · Calendar; v301 Broo2a: My Stars = the Points button). ⭐ points and 🎯 score stay apart (two different numbers).
   const streak = dayStreak(u.id), pts = pointsByUser()[u.id] || 0, scored = scoredUsers().some(x => x.id === u.id);
   const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
-    const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start, true).toUpperCase()}` : len ? clockSpan(x.start, x.end) : clock(x.start, true).toUpperCase()) : isNext && !ok ? "Next up · any time" : "Any time";
+    const when = x.allDay ? (isNext && !ok ? "Next up · all day" : "All day") : x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start, true).toUpperCase()}` : len ? clockSpan(x.start, x.end) : clock(x.start, true).toUpperCase()) : isNext && !ok ? "Next up · any time" : "Any time";
     return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span>${(() => { const lk = !ok && tickTimeLock(d0, x.start) != null;   // (🔒 v305 Broo2a: before its start it looks locked, not tappable)
       return `<span class="kh6-box ${ok ? "ok" : ""}${lk ? " lock" : ""}" data-check="${d0}|${safe(x.id)}|${safe(u.id)}" role="checkbox" aria-checked="${ok}" aria-label="${ok ? "Done" : lk ? `Locked until ${clock(x.start, true)}` : "Tap when done"}">${ok ? ico3d("c-check", "kh6-ck") : lk ? "🔒" : ""}</span>`; })()}</button>`; };
   const tile6 = (cls, attr, icon, title, sub2) => `<button class="kh6-tile ${cls}" ${attr}><span class="kh6-ti">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
@@ -248,8 +248,8 @@ function needsItems() {
         html: `<div class="card"><p>🔚 <b>${safe(a.name)}</b> (${safe(namesOf(a.users))}) ended on ${d1(l)}. Add it again for next week?</p>
           <div class="btnrow"><button class="primary" data-evagain="${k}|${safe(a.id)}">➕ Add next week</button><button data-evevery="${k}|${safe(a.id)}">↻ Every week</button></div></div>` }); });
     const soon = evs.filter(([k, a]) => k === "fx" && a.dates.length <= 3 && a.dates.includes(tm));
-    soon.forEach(([, a]) => out.push({ key: "evsoon-" + a.id, text: `📅 ${a.name} (${namesOf(a.users)}) is tomorrow at ${clock(toMin(a.start), true)}`,
-      html: `<div class="card"><p>📅 <b>${safe(a.name)}</b> (${safe(namesOf(a.users))}) is tomorrow, ${d1(tm)}, ${clock(toMin(a.start), true)}–${clock(toMin(a.end), true)}.</p>
+    soon.forEach(([, a]) => out.push({ key: "evsoon-" + a.id, text: `📅 ${a.name} (${namesOf(a.users)}) is tomorrow${a.allDay ? " (all day)" : ` at ${clock(toMin(a.start), true)}`}`,
+      html: `<div class="card"><p>📅 <b>${safe(a.name)}</b> (${safe(namesOf(a.users))}) is tomorrow, ${d1(tm)}, ${a.allDay ? "all day" : `${clock(toMin(a.start), true)}–${clock(toMin(a.end), true)}`}.</p>
         <div class="btnrow"><button data-go="mine">📅 See the calendar</button></div></div>` }));
     const nofit = hasPlan() ? missedSessions() : [];   // (✨ ADROS suggests the fixes: one longer session, twice that day …)
     if (nofit.length) out.push({ key: "nofit", text: nofit.length === 1 ? `✨ ${nofit[0].act.name} (${namesOf(nofit[0].act.users)}) didn't fit. ADROS has ideas` : `✨ ${nofit.length} events didn't fit this week`,
@@ -413,7 +413,7 @@ function familySaysHtml(meId) {
 document.addEventListener("click", e => {
   const ed = e.target.closest && e.target.closest("[data-sayedit]"), sv = e.target.closest && e.target.closest("[data-saysave]"), cl = e.target.closest && e.target.closest("[data-sayclear]");
   if (ed && ed.dataset.sayedit === me) { sayEditing = me; render(); const i = $("sayInput"); if (i) { i.focus(); i.select(); } return; }
-  if (sv && sv.dataset.saysave === me) { const i = $("sayInput"); sayEditing = null; setSay(me, i ? i.value : ""); toast("💬 Your family can see it now", 2000); return; }
+  if (sv && sv.dataset.saysave === me) { const i = $("sayInput"), t = i ? i.value.trim() : ""; sayEditing = null; setSay(me, t); toast(t ? "💬 Your family can see it now" : "🧹 Your line is cleared.", 2000); return; }   // (v317 QA report: empty = cleared)
   if (cl && canClearSay(cl.dataset.sayclear)) { e.stopPropagation(); sayEditing = null; setSay(cl.dataset.sayclear, ""); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "sayInput") { e.preventDefault(); sayEditing = null; setSay(me, e.target.value); }
@@ -549,7 +549,7 @@ function kidTodayHtml(k) {
     ${all.length ? all.map(x => { const on = isDone(d, x.id, k.id), lock = !on && tickTimeLock(d, x.start) != null;
       return `<div class="td-row ${on ? "done" : ""}"><button class="k-check td-check ${on ? "on" : ""} ${lock ? "time-lock" : ""}" data-check="${d}|${safe(x.id)}|${safe(k.id)}" style="--c:${c.color}"
         aria-pressed="${on}" aria-label="${safe(`${on ? "Done" : lock ? `Locked until ${clock(x.start, true)}` : "Tap when done"}: ${x.name}`)}">${on ? "✓" : lock ? HB9_LOCK : ""}</button>
-        <span class="td-what"><b>${safe(x.name)}</b><small>${x.start >= 0 ? `${clockSpan(x.start, x.end)}` : "All day"}</small></span></div>`; }).join("")
+        <span class="td-what"><b>${safe(x.name)}</b><small>${x.allDay ? "All day" : x.start >= 0 ? `${clockSpan(x.start, x.end)}` : "All day"}</small></span></div>`; }).join("")
       : `<p class="sc-empty">Nothing today. 🎈</p>`}
     <div class="td-more"><button class="linkbtn" data-viewcal="${safe(k.id)}"><span aria-hidden="true">📅</span> The week (tick earlier days) ›</button></div></div>
     <div class="kt9-nums"><div class="kt9-g"><span aria-hidden="true">✅</span><b>${done}</b><small>done</small></div><div class="kt9-y"><span aria-hidden="true">⏳</span><b>${left}</b><small>to go</small></div><div class="kt9-b"><span aria-hidden="true">📅</span><b>${all.length}</b><small>today</small></div></div>`;
@@ -712,7 +712,7 @@ function kidSectionHtml(k, sec) {
         <div class="btnrow"><button class="pill" data-viewcal="${safe(k.id)}">📅 The week</button></div></div>${dutyRowsCardHtml([k], `✅ Did ${safe(k.name)} do the duties on time today?`)}`,
     // (🎨 v281 Broo2a's design, picture 20: the kid's face says how the week goes, 4 coloured boxes, a blue Open button)
     school: () => `<div class="kt9-say awl9-say"><span class="wr9-face">${charPic(k, "happy") ? `<img src="${charPic(k, "happy")}" alt="">` : safe(k.emoji)}</span><p><b>${x.sheets + x.files >= 5 ? "Busy school week!" : x.sheets + x.files ? "Good start this week!" : "A quiet school week so far."}</b></p></div>
-      <div class="card rp-card ks9"><h2><span aria-hidden="true">🎒</span> School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
+      <div class="card rp-card ks9"><h2><span aria-hidden="true">🎒</span> School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", x.sheets ? `average of ${x.sheets} checked ${x.sheets === 1 ? "worksheet" : "worksheets"}` : "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
         <div class="btnrow"><button class="primary ks9-open" data-school="${safe(k.id)}"><span aria-hidden="true">🎒</span> Open ${safe(k.name)}'s School</button></div></div>`,
     work: () => kidWork9Html(k, items, mine),
     moods: () => `${feat("diary") ? `<div class="card"><h2>📔 Moods this week</h2><div class="me-moods">${st.moods.map(x => `<span><b>${x.face || "·"}</b><small>${x.day}</small></span>`).join("")}</div>
@@ -818,7 +818,7 @@ function moreTilesHtml() {
 // 📋 Today: my next activities (not done yet, up to 5) with big ✅ ticks; "See all" opens 📅 Calendar
 function todayItems(who) {
   const date = todayYmd();
-  return [...(hasPlan() ? planDay(date).items.filter(it => it.users.includes(who)).map(it => ({ id: it.actId, name: it.name, start: it.start, end: it.end })) : []),
+  return [...(hasPlan() ? planDay(date).items.filter(it => it.users.includes(who)).map(it => ({ id: it.actId, name: it.name, start: it.start, end: it.end, ...(allDayItem(it) ? { allDay: true } : {}) })) : []),
           ...(data.parentActs || []).filter(a => a.by === who && a.type !== "travel" && pactStartOn(a, date))
             .map(a => ({ id: a.id, name: `${pactType(a)[1]} ${a.title}`, start: a.from ? toMin(a.from) : -1, end: a.to ? toMin(a.to) : 1440 }))]
     .sort((a, b) => a.start - b.start);
@@ -932,7 +932,7 @@ function cmPost() {
   addNews([{ ...newsItem("cm", news.what, CM_TYPES[d.type][0] + " " + CM_TYPES[d.type][1], me), to: news.to }]);
   toast("📮 Posted on 🏡 Our Community!", 2500);
 }
-function communityTap(ds) {
+async function communityTap(ds) {
   if ("cmwrite" in ds) { cmDraft = { type: null, to: [], stars: 0 }; return render(); }
   if ("cmcancel" in ds) { cmDraft = null; return render(); }
   const keep = () => { if (cmDraft && $("cmText")) cmDraft.text = $("cmText").value; };   // (what's typed stays when a star / kid is tapped)
@@ -976,7 +976,7 @@ function communityTap(ds) {
   }
   if (ds.cmdel) {
     const p = data.points.community[ds.cmdel];
-    if (!p || !(p.by === me || isParentDevice()) || !confirm("Delete this post?")) return;
+    if (!p || !(p.by === me || isParentDevice()) || !await askSure("Delete this post?")) return;
     delete data.points.community[ds.cmdel]; delete data.points.cmDone[ds.cmdel];
     Object.keys(data.points.cmReact).forEach(k => { if (k.split("|")[0] === ds.cmdel) delete data.points.cmReact[k]; });
     return keepNow();
@@ -1034,7 +1034,7 @@ const EXTRA_KEYS = ["extra", "extrakid", "cmwrite", "cmcancel", "cmtype", "cmsta
                     "qsurah", "qword", "qheard",
                     "chore", "chnew", "chedit", "chcancel", "chdel", "chsave"];
 const isExtraTap = ds => Object.keys(ds).some(k => EXTRA_KEYS.includes(k));
-function extraTap(ds, t) {
+async function extraTap(ds, t) {
   const kidOK = kid => kid === me || isParentDevice();
   if (ds.extra) return openExtra(ds.extra);
   if (ds.extrakid) { if (kidLockedOut(ds.extrakid)) return lockedToast(ds.extrakid); extraKid = ds.extrakid; return render(); }
@@ -1053,7 +1053,7 @@ function extraTap(ds, t) {
   if ("chnew" in ds) { extraEdit = { chore: { kids: [], days: [0, 1, 2, 3, 4, 5, 6] } }; return render(); }
   if (ds.chedit) { const ch = choresList().find(x => x.id === ds.chedit); if (ch) extraEdit = { chore: { ...ch } }; return render(); }
   if ("chcancel" in ds) { extraEdit = null; return render(); }
-  if (ds.chdel && isParentDevice()) { if (!confirm("Delete this duty?")) return; data.chores = choresList().filter(x => x.id !== ds.chdel); extraEdit = null; return keepNow(); }
+  if (ds.chdel && isParentDevice()) { if (!await askSure("Delete this duty?")) return; data.chores = choresList().filter(x => x.id !== ds.chdel); extraEdit = null; return keepNow(); }
   if ("chsave" in ds && isParentDevice()) {
     const title = $("chTitle").value.trim().slice(0, 40), kids = [...document.querySelectorAll('input[name="chKid"]:checked')].map(x => x.value);
     const days = [...document.querySelectorAll('input[name="chDay"]:checked')].map(x => Number(x.value));

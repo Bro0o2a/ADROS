@@ -20,7 +20,8 @@ const stars5 = lv => lv ? "★".repeat(lv) + "☆".repeat(Math.max(0, 3 - lv)) :
 // 🏫 v231: the marks a parent typed in School → 📊 Marks (quiz, exam, homework …) between two dates (to = not included).
 // Only shown in the reports: the 🎯 weekly score doesn't use them.
 function typedMarksIn(kid, from, to, subject) {
-  return Object.values(schoolOf(kid).grades).filter(g => g && g.max > 0 && isYmd(g.date) && g.date >= from && g.date < to && (!subject || sameSubject(g.subject, subject)));
+  // (📊 v317 QA report: a checked worksheet's own mark is kept here too, for 📈 My marks: never counted again as a 🏫 school mark)
+  return Object.values(schoolOf(kid).grades).filter(g => g && g.max > 0 && g.type !== "worksheet" && isYmd(g.date) && g.date >= from && g.date < to && (!subject || sameSubject(g.subject, subject)));
 }
 const typedMarksText = list => list.length ? `${avgOf(list)}% (${list.length} ${list.length === 1 ? "mark" : "marks"})` : "–";
 function reportData(kid, r) {
@@ -66,7 +67,7 @@ function reportCardsHtml(kid, forPdf) {
     <div class="card rp-card"><h2>📚 Study per subject</h2>${sc ? `<p class="rp-free">📚 Sessions: ${sc.sp ? sc.sp.study + "%" : "–"} · 📝 Worksheet marks: ${sc.wsCount ? sc.marks + "%" : "–"} · 🏫 School marks: ${typedMarksText(x.typed)}${
       sc.free.count ? ` <small>(${sc.free.count} ${sc.free.count === 1 ? "worksheet" : "worksheets"}, ${sc.free.points} points)</small>` : ""}</p>` : ""}${studyTableHtml(kid, null)}</div>
     <div class="card rp-card"><h2>🎒 Topics</h2>${topicsSummaryHtml(kid)}</div>
-    <div class="card rp-card"><h2>🧠 Learning profile</h2>${learnReportHtml(kid)}</div><div class="card rp-card"><h2>🎒 School</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
+    <div class="card rp-card"><h2>🧠 Learning profile</h2>${learnReportHtml(kid)}</div><div class="card rp-card"><h2>🎒 School</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", x.sheets ? `average of ${x.sheets} checked ${x.sheets === 1 ? "worksheet" : "worksheets"}` : "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
       ${x.subjects.length ? `<ul class="rp-subs">${x.subjects.map(f => `<li>${forPdf ? `<div class="rp-sub">` : `<button class="rp-sub" data-rpsub="${safe(f.id)}">`}
         <span class="rp-subname">${safe(f.emoji)} ${safe(f.name)}</span><span class="rp-stars" aria-label="${f.level ? `Level ${f.level} of 3` : "No level yet"}">${stars5(f.level) || "–"}</span>
         ${f.typed ? `<small>🏫 School marks: <b>${f.typed.avg}%</b> (${f.typed.n})</small>` : ""}${f.avg != null ? `<small>📝 Worksheets: <b>${f.avg}%</b></small>` : ""}

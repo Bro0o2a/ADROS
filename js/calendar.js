@@ -72,9 +72,9 @@ function finishOneDay(removed, move) {
   render();
   toast(`📌 ${e.title} is on the calendar${move && ids.size ? `. ${ids.size} ${ids.size === 1 ? "activity was" : "activities were"} moved` : removed.length ? `. ${removed.length} removed for that day` : ""}.`, 3500);
 }
-function deleteOneDay(id) {
+async function deleteOneDay(id) {
   const e = (data.oneDay || []).find(x => x.id === id);
-  if (!e || !isParentDevice() || !confirm(`Delete “${e.title}”?`)) return;
+  if (!e || !isParentDevice() || !await askSure(`Delete “${e.title}”?`)) return;
   data.oneDay = data.oneDay.filter(x => x.id !== id);
   if (hasPlan() && e.skip && data.plan.dates[e.date]) makeAndKeepPlan("fill");   // (what it removed for that day can come back)
   closeCard();
@@ -344,6 +344,10 @@ function weekHtml(days, opts) {
           title="${safe(s.name)} · ${clock(s.start, true)}–${clock(s.end, true)}"><span class="r-nm">${actIcon3d(s.name, "routine", "r-ic")}${safe(s.name)}</span>${
           !opts.only && !isEveryone(s.users) ? `<span class="r-who">${namesTag(s.users)}</span>` : ""}</div>` });
     });
+    // 🌙 v317 (QA report): last night's activity that goes past midnight → a thin line at the top: "Movie night (from Thu) until 12:30 am"
+    // (the same activity, only shown: no tick, no score; the night before keeps its card)
+    const carry = planDay(addDaysYmd(ds, -1)).items.filter(it => it.end > 1440 && !it.allDay && (!opts.only || it.people.includes(opts.only)));
+    carry.forEach(it => parts.push({ start: 0, end: 1, strip: true, keep: true, html: `<div class="k-routine k-carry">🌙 <span class="r-nm">${safe(it.name)} (from ${SHORT[weekdayOf(addDaysYmd(ds, -1))]}) until ${clock(it.end - 1440, true)}</span></div>` }));
     // 📌 School dates with a time: a strip at that time (all-day ones are under the day name). Never planned around.
     eventsOn(ds, opts.only || null).filter(e => e.time).forEach(e =>
       parts.push({ start: toMin(e.time), end: toMin(e.time) + 30, strip: true, html: eventHtml(e, opts.only || null) }));
@@ -353,7 +357,7 @@ function weekHtml(days, opts) {
     // 📌 One-day events (only that person's on their own calendar; never a tick)
     const odays = oneDayOn(ds).filter(e => !opts.only || e.who.includes(opts.only));
     odays.forEach(e => parts.push({ start: toMin(e.from), end: toMin(e.to), html: oneDayCardHtml(e, ds, opts) }));
-    if (!merged.length && !pacts.length && !odays.length) parts.push({ free: true, start: -1, html: `<div class="k-free">${past ? "Nothing planned" : "Free day! 🎉"}</div>` });
+    if (!merged.length && !pacts.length && !odays.length && !carry.length) parts.push({ free: true, start: -1, html: `<div class="k-free">${past ? "Nothing planned" : "Free day! 🎉"}</div>` });
     // 🎈 v182 (Broo2a): an empty gap of 45 minutes or more on one person's calendar (today from now, and the days ahead):
     //  a "Free time" strip → 🎈 ideas, and for a parent ➕ add an activity there
     if (opts.only && !opts.drag && !opts.readOnly && ds >= today) freeGaps(ds, opts.only, day, pacts, odays).forEach(([gs, ge]) =>
@@ -446,7 +450,7 @@ function weekHtml(days, opts) {
                  style="--soft:${info.soft};--ink:${info.ink};--line-c:${info.line}">
         ${mark}${pin}<span class="k-checks">${checks}${done ? `<span class="k-donetag">Done!</span>` : ""}</span>
         <span class="who">${sameBtn}${actIcon3d(b.name, b.type)}<span class="t-full">${b.fixed || b.users.length > 1 ? nm : info.titleHtml}</span><span class="t-short">${shortHtml}</span></span>
-        <span class="k-sub">${b.second ? `<span class="k-2nd" title="The 2nd session today">2nd</span> ` : ""}<span class="when">${(() => { const run = b.acts && b.acts[0] && multiDayRun(b.acts[0].actId, ds); return run ? (run.k > 1 ? `Day ${run.k} of ${run.n} · ${run.text.split(" · ")[0]}` : `All day · ${run.text}`) : clockSpan(b.start, b.end); })()}</span>${info.dots ? " " + dotsHtml(info.dots) : ""}${whatHtml
+        <span class="k-sub">${b.second ? `<span class="k-2nd" title="The 2nd session today">2nd</span> ` : ""}<span class="when">${(() => { const run = b.acts && b.acts[0] && multiDayRun(b.acts[0].actId, ds); return run ? (run.k > 1 ? `Day ${run.k} of ${run.n} · ${run.text.split(" · ")[0]}` : `All day · ${run.text}`) : b.acts && b.acts[0] && allDayItem(b.acts[0]) ? "All day" : clockSpan(b.start, b.end); })()}</span>${info.dots ? " " + dotsHtml(info.dots) : ""}${whatHtml
           ? ` <span class="what">${whatHtml}</span>` : ""}</span>${sessHtml ? `<span class="k-sessrow">${sessHtml}</span>` : ""}${praysIn(b).map(p => prayLineHtml(p, true)).join("")}</div>` });
     });
     // 🕗 Only that day's time (Day starts at … Day ends at): anything wholly before or after it isn't drawn
@@ -535,7 +539,7 @@ function slotPickHtml() {
   const whyText = x => x.why === "done" ? "already done that day" : x.why === "twice" ? "already twice that day"
     : x.why === "only" ? `only between ${safe(betweenText(x.a.between))}`
     : x.why === "long" ? `${x.a.duration} min is too long for this free time` : "doesn't fit here";
-  return `<h3 class="qa3-h">Already added</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
+  return `<h3 class="qa3-h">Reuse one of your activities</h3><div class="qa3-picks">${list.map((x, i) => x.at != null
       ? `<button type="button" class="qa3-pick" data-slotpick="${i}">${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${x.len} min · ${clock(x.at, true)}${x.second ? " · 2nd session" : x.move ? " · moves here" : ""}${x.short ? ` · shorter (${x.a.duration} min doesn't fit)` : ""}${x.busy ? ` · ⚠️ ${safe(x.busy)} is busy then` : ""}</small></span></button>`
       : `<button type="button" class="qa3-pick off" disabled>${actIcon3d(x.a.name, actTypeOf(x.a), "qa3-pic")}<span><b>${safe(x.a.name)}</b><small>${whyText(x)}</small></span></button>`).join("")}</div>
     <h3 class="qa3-h qa3-or">Or make a new one</h3>`;
@@ -810,7 +814,7 @@ function openCard(b) {
     <div class="kc3-buddy">${(m => charPic(bud, m) ? `<img src="${charPic(bud, m)}" alt="">` : "")(b.users.includes(bud.id) && !isParentId(bud.id) ? actFaceMood(b, bud.id) : "jump")}<p>${safe(sayTxt)}</p></div>
     <div class="kc3-card">
       <div class="kc3-head"><span class="kc3-ic">${b.fixed ? `<span class="e">${safe(b.emoji)}</span>` : actIcon3d(b.name, b.type, "k-bigic")}</span>
-        <span class="kc3-t"><b>${subj ? `${safe(subj.emoji)} ` : ""}${safe(what)}</b><small>${safe(dayLong(b.day))} · ${safe(clockSpan(b.start, b.end))}</small></span>
+        <span class="kc3-t"><b>${subj ? `${safe(subj.emoji)} ` : ""}${safe(what)}</b><small>${safe(dayLong(b.day))} · ${safe(b.acts && b.acts[0] && allDayItem(b.acts[0]) ? "All day" : clockSpan(b.start, b.end))}</small></span>
         ${canMove ? `<button class="k-edit kc2-pen" data-kedit="move|${safe(b.day)}|${safe(actId)}" aria-label="Change the day or time">✏️</button>` : ""}</div>
       <div class="kc3-chips">${chips.map(c => `<span>${safe(c)}</span>`).join("")}</div>
       <div class="kc3-ppl"><span class="kc3-faces">${ppl.map(u => { const m = actFaceMood(b, u.id); return charPic(u, m) ? `<img src="${charPic(u, m)}" alt="">` : `<i>${safe(u.emoji)}</i>`; }).join("")}</span><b>${safe(namesOf(b.users))}</b></div>
@@ -937,10 +941,14 @@ document.addEventListener("click", e => {
   }
   // 🗑️ v213 (Broo2a): a pop-up in the middle of the screen
   if (d.qedel) {
-    const name = act.name;
+    const name = act.name, delAll = () => { deleteActivity(base, kind === "fixed", true); closeCard(); if (saveChanges()) toast(`🗑️ “${name}” deleted.`, 2500); };
+    // 🗑️ N17 (QA): the buttons fit the event: one date = just Delete; a few dates = All N dates; every week; study = Every time
+    const nd = Array.isArray(act.dates) ? act.dates.length : 0;
+    if (nd === 1) return qePop(`🗑️ Delete “${safe(name)}”?`, "", [["🗑️ Delete", delAll, "danger-fill"], ["Cancel", null]]);
+    const allLabel = kind !== "fixed" ? "🗑️ Every time" : nd > 1 ? `🗑️ All ${nd} dates` : "🗑️ Every week";
     return qePop(`🗑️ Delete “${safe(name)}”?`, "", [
       [`📅 Only ${safe(onDay)}`, () => qeDeleteOne(ds, actId, kind, fixKey, name, onDay)],
-      ["🗑️ Every day", () => { deleteActivity(base, kind === "fixed", true); closeCard(); if (saveChanges()) toast(`🗑️ “${name}” deleted.`, 2500); }, "danger-text"],
+      [allLabel, delAll, "danger-text"],
       ["Cancel", null]]);
   }
   // ⏰ the time on this day only
@@ -1072,7 +1080,7 @@ function drawDayFix() {
       ? dayFix.adds.map((x, i) => { const a = data.flexible.find(f => f.id === x.id); return `<button class="pill small" data-dfadd="${i}">➕ ${safe(a.name)} · ${namesTag(a.users)} · ${clock(x.at, true)}</button>`; }).join("")
       : `<span class="hint">Nothing else fits there. You can still use 🎈 free-time ideas.</span>`}</div>
     <p class="print-hint" style="margin:14px 0 6px">✕ Or take one off ${safe(dayName(ds))}:</p><div class="df-list">${items.length ? items.map(({ it, act }) =>
-      `<div class="df-row"><span>${safe(act.name)} · ${namesTag(act.users)} <small>${clock(it.start, true)}–${clock(it.end, true)}</small></span>${ticked(it.actId) ? `<small>✅ done</small>`
+      `<div class="df-row"><span>${safe(act.name)} · ${namesTag(act.users)} <small>${allDayItem(it) ? "All day" : `${clock(it.start, true)}–${clock(it.end, true)}`}</small></span>${ticked(it.actId) ? `<small>✅ done</small>`
         : `<button class="pill small" data-dfdel="${safe(it.actId)}">✕ Remove</button>`}</div>`).join("") : `<span class="hint">Nothing else that day.</span>`}</div>`;
   $("missHint").hidden = true;
   $("missModal").hidden = false;
@@ -1832,7 +1840,7 @@ function paperItem(it, pageFor, same) {
   if (helperOf(it) && pageFor !== it.helper) notes.push(`with ${helperOf(it).name}`);
   const c = colorsOf(userById(owners[0])).color;
   return `<div class="p-item ${pageFor === "all" ? "striped" : ""}" style="--c:${c}"><span class="p-box"></span>
-    <div><div class="p-time">${clockSpan(it.start, it.end)}</div><div class="p-what">${safe(what)}</div>
+    <div><div class="p-time">${itemSpan(it)}</div><div class="p-what">${safe(what)}</div>
     ${notes.length ? `<div class="p-note">${safe(notes.join(" · "))}</div>` : ""}${pSame(same)}</div></div>`;
 }
 // The table: one column per day, and one row per start time (like the calendar on screen),
@@ -1983,7 +1991,7 @@ function familyPage() {
     const people = namesOf(it.users) + (helperOf(it) ? ` with ${helperOf(it).name}` : "");
     return `<div class="pg-ev" style="${blockColors(it)}">
         <span class="pg-boxes">${it.users.map(() => `<span class="p-box"></span>`).join("")}</span>
-        <div><b>${safe(name)}</b> <span class="pf-meta">${clockSpan(it.start, it.end)} · ${safe(people)}</span>${pSame(same)}</div></div>`;
+        <div><b>${safe(name)}</b> <span class="pf-meta">${itemSpan(it)} · ${safe(people)}</span>${pSame(same)}</div></div>`;
   }, r => `<div class="pg-rt">${safe(r.name)}</div>`);
   return `<section class="p-page pro">
     <div class="pf-top"><div class="p-title">${APP_NAME}</div><div class="p-sub">Week of ${weekRangeLong()}</div></div>

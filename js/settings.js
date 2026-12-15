@@ -408,10 +408,10 @@ document.addEventListener("change", e => {
   saveChanges();   // (the week is planned again with the new bedtime)
   if (screen === "home") render();   // (🔔 the Needs you card: the kid's row is done)
 });
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
   if (!e.target.closest("[data-bedclean]") || !isParentId(me)) return;
   const old = sleepActs(), ids = new Set(old.map(([, a]) => a.id));
-  if (!confirm(`Remove ${old.length} old Sleep ${old.length === 1 ? "activity" : "activities"}? The 🌙 bedtimes take their place.`)) return;
+  if (!await askSure(`Remove ${old.length} old Sleep ${old.length === 1 ? "activity" : "activities"}? The 🌙 bedtimes take their place.`)) return;
   // (📅 like 🗑️ Delete: their items on the days that are gone stay as history)
   if (hasPlan()) Object.entries(data.plan.dates).forEach(([ds, day]) => ds <= todayYmd() && day.items.forEach(it => {
     const hit = old.find(([k, a]) => k !== "rt" && a.id === it.actId && (k === "fixed") === !!it.fixed);
@@ -550,10 +550,15 @@ function freeColor() { return Object.keys(PALETTE).find(k => !data.users.some(u 
 // ---------- ⭐ The kids' good habits (Settings → ✏️ Kids' habits: any parent, for every kid; kids only tick them) ----------
 // Changes here are a draft until 💾 Save, like the rest of Settings. 🗑️ Removing one keeps the points already earned with it.
 let editingHabit = null;   // which habit is being changed (null = adding a new one)
+let hbFor = [];   // 🙋 v317 (QA report): the kids a NEW habit is for (none ticked at first; never all kids by itself)
 const HABIT_PTS = [1, 2, 3, 5, 10];
 const canEditKidHabits = () => isParentPhone();
 function drawHabitList() {
   const kids = data.users.filter(u => !isParentId(u.id)), list = data.habits.filter(h => !h.gone);
+  hbFor = hbFor.filter(id => kids.some(k => k.id === id));
+  $("hbForBox").hidden = !!editingHabit;   // (a habit already there: its kids are the chips in its row)
+  $("hbFor").innerHTML = kids.map(k => { const c = colorsOf(k), on = hbFor.includes(k.id);
+    return `<button class="chip ${on ? "on" : "off"}" data-hbfor="${safe(k.id)}" style="--soft:${c.soft};--ink:${c.ink}" aria-pressed="${on}"><span class="e">${safe(k.emoji)}</span>${safe(k.name)}</button>`; }).join("");
   $("hbList").innerHTML = list.length ? list.map((h, i) => `
     <li class="${h.id === editingHabit ? "editing" : ""}"><span class="uemoji">${safe(h.emoji)}</span>
       <span class="what">${safe(h.name)}<small>${h.kind === "prayers" ? `5 ticks: ${PRAYERS.join(", ")}${feat("prayer") ? "" : " · 🔕 hidden: Prayer times is off in Features"}` : h.kind === "water" ? `${WATER_DROPS} drops a day` : `1 tick a day · +${h.points || 1}`}${h.must ? ` · <b style="color:#b45309">⭐ Must-do</b>` : ""}</small>
@@ -599,6 +604,7 @@ function resetHabitForm() {
   $("hbName").value = "";
   $("hbPoints").value = "1";
   $("hbMust").checked = false;
+  hbFor = [];
   $("hbAdd").textContent = "Add habit";
   $("hbCancel").hidden = true;
   $("hbErr").textContent = "";
@@ -611,18 +617,20 @@ $("hbAdd").onclick = () => {
   const points = HABIT_PTS.includes(Number($("hbPoints").value)) ? Number($("hbPoints").value) : 1;
   if (!name) return $("hbErr").textContent = "Please type a habit.";
   const old = data.habits.find(x => x.id === editingHabit), must = $("hbMust").checked;
+  const kidIds = data.users.filter(u => !isParentId(u.id)).map(u => u.id);
+  if (!old && !hbFor.length) return $("hbErr").textContent = "Pick at least one kid.";
   // ⭐ Must-do: remembers the day it was switched on (days before that never lock the score)
   const mustOf = h => must ? (h && h.must) || todayYmd() : null;
   if (old) { const m = mustOf(old); if (m) old.must = m; else delete old.must; }
   if (old) { Object.assign(old, { name, emoji }); if (old.kind === "single") { if (points > 1) old.points = points; else delete old.points; } }
-  else data.habits.push({ id: newId(), name, emoji, kind: "single", off: [], ...(points > 1 ? { points } : {}), ...(must ? { must: todayYmd() } : {}) });
+  else data.habits.push({ id: newId(), name, emoji, kind: "single", off: kidIds.filter(id => !hbFor.includes(id)), ...(points > 1 ? { points } : {}), ...(must ? { must: todayYmd() } : {}) });
   resetHabitForm();
   changed();
   draftToast(old ? "✓ Changed" : `✓ ${emoji} ${name} added`);
 };
-function deleteHabit(id) {
+async function deleteHabit(id) {
   const h = data.habits.find(x => x.id === id);
-  if (!h || !canEditKidHabits() || !confirm(`Remove the habit “${h.name}”?\n\nPoints already earned with it are kept.`)) return;
+  if (!h || !canEditKidHabits() || !await askSure(`Remove the habit “${h.name}”?\n\nPoints already earned with it are kept.`)) return;
   // (ticked before: kept as "gone", so its points stay counted; never ticked: removed)
   if (Object.keys(data.habitMarks).some(k => k.split("|")[1] === id)) h.gone = true;
   else data.habits = data.habits.filter(x => x.id !== id);
@@ -684,7 +692,7 @@ function removeUser(id, sure) {
   const acts = allActs().filter(a => a.users.includes(id));
   const alone = acts.filter(a => a.users.length === 1).length;
   const msg = `Remove ${u.name}?` + (alone ? `\n\n${alone} ${alone === 1 ? "activity that was only theirs goes" : "activities that were only theirs go"} to ${dadName()}.` : "");
-  if (!sure && !confirm(msg)) return;
+  if (!sure) return void askSure(msg).then(ok => ok && removeUser(id, true));   // (v317: ADROS's own pop-up)
   // Shared activities just lose this person. Activities that were only theirs go to Dad, so nothing is lost.
   acts.forEach(a => {
     a.users = a.users.filter(x => x !== id);
@@ -722,25 +730,38 @@ function drawFamily() {
 }
 // 🎨 v233 (Broo2a's picture): everyone in one list (character, name, a short line, Parent / Kid tag); tap a kid → their code + buttons;
 // the dashed "+ Add a family member" → Add a kid · Add a parent
-let famOpen = null, famAdd = false;
+let famOpen = null, famAdd = false, famCodeShown = null;
+// 🔑 v317 (QA report: "kid code rejected"): the code a parent sees is checked in the cloud (codes/{CODE} for this kid and family).
+// An old copy of the family's data can bring back a code that was already replaced: then it says so, never shows a dead code.
+const codeCheck = {};   // code → "checking" | "ok" | "dead"
+function checkKidCode(u) {
+  if (!u || !u.code || codeCheck[u.code] || !cloud.user || !cloud.fb || !cloud.familyId || !navigator.onLine) return;
+  const code = u.code; codeCheck[code] = "checking";
+  cloud.fb.getDoc(cloud.fb.doc(cloud.db, "codes", code)).then(c => {
+    const d = c.exists() ? c.data() : null;
+    codeCheck[code] = d && d.familyId === cloud.familyId && d.kidId === u.id ? "ok" : "dead";
+    if (codeCheck[code] === "dead") noteAppError("A kid's code on the Family list wasn't in the cloud");   // (never the code itself)
+    if (screen === "family" || screen === "settings") render();
+  }).catch(() => { delete codeCheck[code]; });   // (offline or not allowed: no warning)
+}   // (🔑 v317 QA report: a kid's code is hidden until 👁 Show)
 const NUM_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 function famPeopleHtml(kids, form) {
   const all = [...parentsList(), ...kids], pts = pointsByUser(), star = stars(), fi = fairInfo();
   const lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0], meU = userById(me);
   const pic = x => charPic(x, "happy") ? `<img src="${charPic(x, "happy")}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`;
   const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), plWord(pts[x.id] || 0, "star")].filter(Boolean).join(" · ");
-  const kidMore = u => `<div class="fam3-more">${famEdit === u.id ? form : ""}
-      <div class="fam-code">${u.code ? `🔑 <span class="code-big">${safe(u.code)}</span>` : `<span class="sc-empty">No code yet</span>`}</div>
+  const kidMore = u => { checkKidCode(u); return `<div class="fam3-more">${famEdit === u.id ? form : ""}
+      <div class="fam-code">${u.code && codeCheck[u.code] === "dead" ? `<span class="fam-dead">⚠️ This code doesn't work anymore. Tap 🔁 New code.</span>` : u.code ? `🔑 <span class="code-big">${famCodeShown === u.id ? safe(u.code) : "• • • • • •"}</span> <button class="pill small" data-famreveal="${safe(u.id)}">${famCodeShown === u.id ? "🙈 Hide" : "👁 Show"}</button>` : `<span class="sc-empty">No code yet</span>`}</div>
       <div class="ai-btns">
-        ${u.code ? `<button data-famcopy="${safe(u.id)}">📋 Copy</button><button data-famshare="${safe(u.id)}">📤 Share</button>` : ""}
+        ${u.code && codeCheck[u.code] !== "dead" ? `<button data-famcopy="${safe(u.id)}">📋 Copy</button><button data-famshare="${safe(u.id)}">📤 Share</button>` : ""}
         <button data-famcode="${safe(u.id)}">${u.code ? "🔁 New code" : "🔑 Make code"}</button>
         ${famEdit === u.id ? "" : `<button data-famedit="${safe(u.id)}">✏️ Edit</button>`}
         ${cloud.user ? `<button class="danger-text" data-famsignout="${safe(u.id)}">🚪 Sign out ${safe(u.name)}'s phone</button>` : ""}
         <button class="danger-text" data-famdel="${safe(u.id)}">🗑️ Remove</button>
-        ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`;
+        ${isParentDevice() ? `<button class="danger-fill" data-famreset="${safe(u.id)}">🗑️ Reset study data</button>` : ""}</div></div>`; };
   const rows = all.map(x => { const kid = !isParentId(x.id), open = kid && (famOpen === x.id || famEdit === x.id);
     return `<div class="fam3-item${open ? " open" : ""}"><button class="fam3-row" ${kid ? `data-famopen="${safe(x.id)}" aria-expanded="${open}"` : "disabled"}>
-      <span class="fam3-pic" style="--soft:${colorsOf(x).soft}">${pic(x)}</span><span class="fam3-t"><b>${safe(x.name)}</b><small>${safe(subOf(x))}</small>${kid && x.code ? `<small class="fam3-code">🔑 ${safe(x.code)}</small>` : ""}</span>
+      <span class="fam3-pic" style="--soft:${colorsOf(x).soft}">${pic(x)}</span><span class="fam3-t"><b>${safe(x.name)}</b><small>${safe(subOf(x))}</small></span>
       <span class="fam3-tag ${kid ? "kid" : "par"}">${kid ? "Kid" : "Parent"}</span></button>${open ? kidMore(x) : ""}</div>`; }).join("");
   const n = all.length, say = `${NUM_WORDS[n] || n} of us! Kids join with their own code and pick a buddy.`;
   const addBox = famAdd || famEdit === "new" || famParentCode ? `<div class="card bd-card fam3-add">
@@ -804,7 +825,7 @@ async function makeCode(kidId) {
     await fb.setDoc(fb.doc(cloud.db, "codes", code), { familyId: cloud.familyId, kidId, createdBy: cloud.user.uid, createdAt: new Date().toISOString() });
     if (u) {
       if (u.code) fb.deleteDoc(fb.doc(cloud.db, "codes", u.code)).catch(() => {});
-      u.code = code;
+      u.code = code; codeCheck[code] = "ok";
       keepNow();
     } else { famParentCode = code; render(); }
     toast(`🔑 New code: ${code}`, 3500);
@@ -831,7 +852,7 @@ async function signOutKidPhones(kidId) {
   const u = userById(kidId);
   if (!u || !isParentId(me) || !cloud.user || !cloud.familyId) return;
   if (!navigator.onLine) return toast("🔌 This needs the internet.", 3000);
-  if (!confirm(`Sign out ${u.name}'s phone?\n\n${u.name} will need their code to come back. Their stars and plans stay safe.`)) return;
+  if (!await askSure(`Sign out ${u.name}'s phone?\n\n${u.name} will need their code to come back. Their stars and plans stay safe.`)) return;
   const fb = cloud.fb;
   try {
     const ms = await fb.getDocs(fb.query(fb.collection(cloud.db, "members"), fb.where("familyId", "==", cloud.familyId), fb.where("kidId", "==", kidId)));
@@ -866,16 +887,20 @@ $("scr-family").addEventListener("click", e => {
   const ds = b.dataset;
   if (ds.famedit) { famEdit = ds.famedit; render(); const n = $("famName"); if (n) n.focus(); return; }
   if ("famcancel" in ds) { famEdit = null; famAdd = false; return render(); }
-  if (ds.famopen) { famOpen = famOpen === ds.famopen ? null : ds.famopen; return render(); }
+  if (ds.famopen) { famOpen = famOpen === ds.famopen ? null : ds.famopen; famCodeShown = null; return render(); }
   if ("famaddopen" in ds) { famAdd = true; return render(); }
   if ("famsave" in ds) return saveFamilyKid();
   if (ds.famemoji) { $("famEmoji").value = ds.famemoji; return; }
   if (ds.famcode) {   // 🔁 v295 (Broo2a bug 16): a new code for a kid who has one: ask first (the old one stops working)
     const k = ds.famcode !== "parent" && userById(ds.famcode);
+    // 🔑 v317 (QA report): a parent code gives full parent access → ask first (never made by one stray tap)
+    if (ds.famcode === "parent") return qePop("👨‍👩‍👧 Add another parent?", "This makes a one-time code that gives <b>full parent access</b> to your family. Only share it with the other parent.",
+      [["🔑 Make the code", () => makeCode("parent"), "primary"], ["Cancel", null]]);
     if (!k || !k.code) return makeCode(ds.famcode);
     return qePop(`🔁 Make a new code for ${safe(k.name)}?`, `The old code <b>${safe(k.code)}</b> stops working for new phones. Phones already signed in stay signed in.`,
       [["🔁 Make a new code", () => makeCode(k.id), "primary"], ["Cancel", null]]);
   }
+  if (ds.famreveal) { famCodeShown = famCodeShown === ds.famreveal ? null : ds.famreveal; return render(); }
   if (ds.famcopy) return shareCode(ds.famcopy, "copy");
   if ("famidcopy" in ds) return copyText(cloud.familyId || "").then(ok => toast(ok ? "📋 Family ID copied" : "Couldn't copy. Please write it down.", 2400));
   if (ds.famshare) return shareCode(ds.famshare, "share");
@@ -987,7 +1012,7 @@ $("importFile").onchange = () => {
   $("importFile").value = ""; // so you can pick the same file again later
   if (!chosen) return;
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     let parsed;
     try { parsed = JSON.parse(reader.result); } catch (e) {
       return toast("⚠ That file isn't a planner backup. Nothing was changed.", 4000);
@@ -997,7 +1022,7 @@ $("importFile").onchange = () => {
       return toast("⚠ That file isn't a planner backup. Nothing was changed.", 4000);
     }
     const cleaned = cleanData(incoming);
-    const ok = importAlreadyAsked || confirm(`Load this backup?\n\n${cleaned.users.length} people\n${cleaned.fixed.length} fixed activities\n${cleaned.flexible.length} flexible activities\n${cleaned.routines.length} routines\n\nThis replaces the family's data on all devices (the cloud).`);
+    const ok = importAlreadyAsked || await askSure(`Load this backup?\n\n${cleaned.users.length} people\n${cleaned.fixed.length} fixed activities\n${cleaned.flexible.length} flexible activities\n${cleaned.routines.length} routines\n\nThis replaces the family's data on all devices (the cloud).`);
     if (!ok) return;
     data = cleaned;
     finishPlanAfterLoad();
@@ -1021,8 +1046,8 @@ function openBackupBox() {
 }
 function closeBackupBox() { $("backupModal").hidden = true; }
 
-$("clearBtn").onclick = () => {
-  if (!confirm("Delete all activities, people and settings — on ALL the family's devices?\n\nTip: click Cancel and use “Save a copy” first if you might want them back.")) return;
+$("clearBtn").onclick = async () => {
+  if (!await askSure("Delete all activities, people and settings — on ALL the family's devices?\n\nTip: click Cancel and use “Save a copy” first if you might want them back.")) return;
   data = emptyData();
   allFilter = "all";
   cloud.stash = null;
@@ -1052,13 +1077,13 @@ $("errCopy").onclick = async () => {
   catch (e) { toast("Couldn't copy. Take a screenshot instead.", 4000); }
 };
 $("errClear").onclick = async () => {
-  if (!confirm("Clear the list of app problems on every phone?")) return;
+  if (!await askSure("Clear the list of app problems on every phone?")) return;
   await clearAppErrors();
   drawAppErrors();
 };
 
-$("exampleBtn").onclick = () => {
-  if ((data.fixed.length || data.flexible.length || data.routines.length) && !confirm("Replace everything with the example week?\n\nThis changes it on all the family's devices.")) return;
+$("exampleBtn").onclick = async () => {
+  if ((data.fixed.length || data.flexible.length || data.routines.length) && !await askSure("Replace everything with the example week?\n\nThis changes it on all the family's devices.")) return;
   data = emptyData();
   cloud.stash = null;
   allFilter = "all";
