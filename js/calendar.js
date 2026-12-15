@@ -941,10 +941,14 @@ document.addEventListener("click", e => {
   }
   // 🗑️ v213 (Broo2a): a pop-up in the middle of the screen
   if (d.qedel) {
-    const name = act.name;
+    const name = act.name, delAll = () => { deleteActivity(base, kind === "fixed", true); closeCard(); if (saveChanges()) toast(`🗑️ “${name}” deleted.`, 2500); };
+    // 🗑️ N17 (QA): the buttons fit the event: one date = just Delete; a few dates = All N dates; every week; study = Every time
+    const nd = Array.isArray(act.dates) ? act.dates.length : 0;
+    if (nd === 1) return qePop(`🗑️ Delete “${safe(name)}”?`, "", [["🗑️ Delete", delAll, "danger-fill"], ["Cancel", null]]);
+    const allLabel = kind !== "fixed" ? "🗑️ Every time" : nd > 1 ? `🗑️ All ${nd} dates` : "🗑️ Every week";
     return qePop(`🗑️ Delete “${safe(name)}”?`, "", [
       [`📅 Only ${safe(onDay)}`, () => qeDeleteOne(ds, actId, kind, fixKey, name, onDay)],
-      ["🗑️ Every day", () => { deleteActivity(base, kind === "fixed", true); closeCard(); if (saveChanges()) toast(`🗑️ “${name}” deleted.`, 2500); }, "danger-text"],
+      [allLabel, delAll, "danger-text"],
       ["Cancel", null]]);
   }
   // ⏰ the time on this day only
