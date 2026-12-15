@@ -6896,3 +6896,7 @@ body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 95; }
 .ss8-kseg button { border: 0; background: #fff; padding: 6px 9px; font: 700 13px inherit; font-family: inherit; color: #7a6656; box-shadow: none; cursor: pointer; min-height: 0; border-radius: 0; }
 .ss8-kseg button.on { background: #e6f5e2; color: #2f6b3a; } .ss8-kseg button.on.stop { background: #fde3dc; color: #a3361f; }
 .ss8-refresh { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 2px solid #e0c9ad; border-radius: 999px; background: #fffaf3; color: #c0703a; font: 700 15px inherit; font-family: inherit; cursor: pointer; box-shadow: none; }
+
+/* ⏳ v317 (QA report): Home while the cloud's fresh copy is on its way: "Updating…" + faded numbers */
+.nums-note { margin: 4px auto 8px; padding: 6px 14px; width: fit-content; border-radius: 999px; background: #fff3e2; color: #6b4a1c; font-weight: 700; font-size: 14px; }
+body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHabits) { opacity: .45; transition: opacity .3s; }

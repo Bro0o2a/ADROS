@@ -863,10 +863,21 @@ function cloudError(err) {
 }
 
 // ---------- The tiny "☁️ Synced / 📴 Offline" sign ----------
+// ⏳ v317 (QA report: "numbers move on their own"): while the phone's older copy shows and the cloud's fresh one is on its way,
+// Home says "Updating…" and its numbers look faded; offline it says they are the last saved ones. (At most 8 s faded: never stuck.)
+let numsWaitSince = 0;
+function showNumsState(wait, off) {
+  if (wait && !numsWaitSince) { numsWaitSince = Date.now(); setTimeout(showSync, 8100); }
+  if (!wait) numsWaitSince = 0;
+  const fade = wait && Date.now() - numsWaitSince < 8000, note = $("numsNote");
+  document.body.classList.toggle("nums-wait", fade);
+  note.hidden = !fade && !off;
+  note.textContent = off ? "📴 Offline: showing the last saved numbers." : fade ? "⏳ Updating…" : "";
+}
 function showSync() {
   const pill = $("syncPill");
-  if (!cloud.enabled) { pill.hidden = false; pill.textContent = "💾 This device only"; return; }
-  if (cloud.fb && !cloud.user) { pill.hidden = true; return; }   // the login screen is showing
+  if (!cloud.enabled) { showNumsState(false, false); pill.hidden = false; pill.textContent = "💾 This device only"; return; }
+  if (cloud.fb && !cloud.user) { showNumsState(false, false); pill.hidden = true; return; }   // the login screen is showing
   const snaps = Object.values(cloud.snaps);
   // 📴 Offline only when it really is: no internet, or the cloud part didn't load. Still starting, or the phone's saved copy
   // showing while the cloud's fresh copy is on its way: 🔄 Syncing… (v241: it used to say Offline then, online too)
@@ -875,6 +886,7 @@ function showSync() {
   pill.hidden = !offline && !busy;   // (v257: all saved = no sign at all, so it never sits on top of the page; it shows only while syncing or offline)
   pill.textContent = offline ? "📴 Offline" : busy ? "🔄 Syncing…" : "☁️ Synced";
   pill.classList.toggle("off", offline);
+  showNumsState(!offline && (!cloud.fb || !cloud.ready || snaps.some(s => s.metadata.fromCache)), offline);
 }
 window.addEventListener("online", showSync);
 window.addEventListener("offline", showSync);
