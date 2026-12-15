@@ -32,7 +32,8 @@ function wsHasTopic(w, title) {
 // The topic's % in a checked worksheet (only its own questions, when they're marked by topic)
 function topicPctIn(w, title) {
   const qs = w.questions.filter(q => lowerT(q.topic) === lowerT(title));
-  if (!qs.length || !w.check.questions.length) return wsPct(w);
+  // (📊 v317 QA report: only a total for a worksheet of SEVERAL topics → no % per topic (never the same total made up for each); one topic → the total)
+  if (!qs.length || !w.check.questions.length) return wsTopicTitles(w).length > 1 && !w.check.questions.length ? null : wsPct(w);
   const nums = new Set(qs.map(q => q.number)), max = qs.reduce((n, q) => n + (q.points || 1), 0);
   const got = w.check.questions.filter(q => nums.has(q.number)).reduce((n, q) => n + (q.points || 0), 0);
   return max ? Math.round(Math.min(1, got / max) * 100) : wsPct(w);
@@ -48,7 +49,7 @@ function topicInfo(kid, f, title, links) {
     const lt = L && L.topics ? L.topics[topicKey(t)] : null;
     if (lt && !lts.includes(lt) && (i > 0 || lt.src === "school")) lts.push(lt);
   });
-  const fromWs = list.filter(w => w.check).map(w => ({ date: String(w.check.at || w.date).slice(0, 10), ws: w.id, pct: topicPctIn(w, ln[w.id] || title) }));
+  const fromWs = list.filter(w => w.check).map(w => ({ date: String(w.check.at || w.date).slice(0, 10), ws: w.id, pct: topicPctIn(w, ln[w.id] || title) })).filter(x => x.pct != null);
   const kept = lts.flatMap(lt => lt.results).filter((r, i, all) => !fromWs.some(x => x.ws === r.ws) && !aiDocs.worksheets[r.ws] && all.findIndex(y => y.ws === r.ws && y.date === r.date) === i);
   const results = [...fromWs, ...kept].sort((a, b) => a.date.localeCompare(b.date));
   return { list, results, skills: Object.assign({}, ...lts.map(lt => lt.skills || {}).reverse()) };
