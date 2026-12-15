@@ -325,6 +325,8 @@ const curriculumOf = kid => { const c = userById(kid).curriculum; return !c || c
 // 🏫 The kid's school: from 👤 the profile, else (older data) from 🏫 School info
 const schoolNameOf = kid => userById(kid).school || schoolOf(kid).info.name;
 // Sent with EVERY 🤖 call: the kid's name, 🏫 school, 🎓 year / grade and 📚 curriculum (all read from 👤 the profile, never asked again)
+// 🙅 v317 (QA report: "QA ____ felt very proud" → "Cedar"): a person's name is never the blank or the answer
+const NAME_RULE = " A person's name is never the missing word or the answer: any name in a sentence stays whole.";
 const kidInfo = kid => ({ kidName: kidNameOf(kid), grade: gradeOf(kid), ...(curriculumOf(kid) ? { curriculum: curriculumOf(kid) } : {}),
                           ...(schoolNameOf(kid) ? { school: schoolNameOf(kid) } : {}) });
 // "2026-10-19" → "19 October 2026"
@@ -1173,7 +1175,7 @@ async function newWorksheet(kid, subject, topics, count, mode, key, extra, open 
   if (aiFreeOver()) { aiStopBox("free_over"); return null; }   // 🎁 v310 the free worksheets are used (the server says no anyway)
   // (⏱️ v179: the session's minutes are kept on the worksheet but not sent: the AI would then pick the number of questions itself)
   const sumNote = wsSummaryNote(kid, subject, [...topics, ...(sections || []).map(x => x.topic)]);
-  const r = await callAi("worksheet", { ...kidInfo(kid), subject, topics, count, notes: (MODE_NOTES[mode] ? MODE_NOTES[mode] + "." : "") + ` Exactly ${count} questions.`
+  const r = await callAi("worksheet", { ...kidInfo(kid), subject, topics, count, notes: (MODE_NOTES[mode] ? MODE_NOTES[mode] + "." : "") + ` Exactly ${count} questions.` + NAME_RULE
                                         + wsKidNote(kid, subject, mode) + sumNote + (hint ? " " + String(hint).slice(0, 800) : ""),
                                         mode, profile: profileText(kid, subject), ...schoolSystemOf(kid),
                                         ...(sections && sections.length ? { sections } : {}), ...(instant ? { instant: true, files } : {}),
