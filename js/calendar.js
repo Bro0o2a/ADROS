@@ -347,7 +347,7 @@ function weekHtml(days, opts) {
     // 🌙 v317 (QA report): last night's activity that goes past midnight → a thin line at the top: "Movie night (from Thu) until 12:30 am"
     // (the same activity, only shown: no tick, no score; the night before keeps its card)
     const carry = planDay(addDaysYmd(ds, -1)).items.filter(it => it.end > 1440 && !it.allDay && (!opts.only || it.people.includes(opts.only)));
-    carry.forEach(it => parts.push({ start: 0, end: 1, strip: true, html: `<div class="k-routine k-carry">🌙 <span class="r-nm">${safe(it.name)} (from ${SHORT[weekdayOf(addDaysYmd(ds, -1))]}) until ${clock(it.end - 1440, true)}</span></div>` }));
+    carry.forEach(it => parts.push({ start: 0, end: 1, strip: true, keep: true, html: `<div class="k-routine k-carry">🌙 <span class="r-nm">${safe(it.name)} (from ${SHORT[weekdayOf(addDaysYmd(ds, -1))]}) until ${clock(it.end - 1440, true)}</span></div>` }));
     // 📌 School dates with a time: a strip at that time (all-day ones are under the day name). Never planned around.
     eventsOn(ds, opts.only || null).filter(e => e.time).forEach(e =>
       parts.push({ start: toMin(e.time), end: toMin(e.time) + 30, strip: true, html: eventHtml(e, opts.only || null) }));
