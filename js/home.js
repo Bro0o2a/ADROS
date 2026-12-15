@@ -413,7 +413,7 @@ function familySaysHtml(meId) {
 document.addEventListener("click", e => {
   const ed = e.target.closest && e.target.closest("[data-sayedit]"), sv = e.target.closest && e.target.closest("[data-saysave]"), cl = e.target.closest && e.target.closest("[data-sayclear]");
   if (ed && ed.dataset.sayedit === me) { sayEditing = me; render(); const i = $("sayInput"); if (i) { i.focus(); i.select(); } return; }
-  if (sv && sv.dataset.saysave === me) { const i = $("sayInput"); sayEditing = null; setSay(me, i ? i.value : ""); toast("💬 Your family can see it now", 2000); return; }
+  if (sv && sv.dataset.saysave === me) { const i = $("sayInput"), t = i ? i.value.trim() : ""; sayEditing = null; setSay(me, t); toast(t ? "💬 Your family can see it now" : "🧹 Your line is cleared.", 2000); return; }   // (v317 QA report: empty = cleared)
   if (cl && canClearSay(cl.dataset.sayclear)) { e.stopPropagation(); sayEditing = null; setSay(cl.dataset.sayclear, ""); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "sayInput") { e.preventDefault(); sayEditing = null; setSay(me, e.target.value); }
