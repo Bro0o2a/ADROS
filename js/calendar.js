@@ -133,7 +133,7 @@ function planDay(ds) {
   // 📅 (Broo2a, 8 Dec) a week ahead past the plan (Week view ›, up to 4 weeks): only the 📌 fixed events, look-only;
   //   ✨ study and "ADROS picks the time" events are planned later (Saturday / ✨ Plan the study week)
   const ahead = !saved && hasPlan() && ds > (data.plan.upTo || todayYmd()) ? data.fixed.filter(f => (f.days || []).includes(wd) && actOnDate(f, ds)
-      && !fixedOnOf(ds, f.id) && !(defaultActType(f) === "school" && schoolOffDay(ds)))
+      && !fixedOnOf(ds, f.id) && !offStops(f, ds))
     .map(f => { const [ws, we] = dayWindow(wd); return { actId: f.id, fixed: true, ahead: true, start: f.allDay ? ws : toMin(f.start), end: f.allDay ? we : toMin(f.end) }; }) : [];
   const items = (saved ? saved.items : ahead).map(it => {
     const act = (it.fixed ? data.fixed : data.flexible).find(a => a.id === baseActId(it.actId));
@@ -284,6 +284,11 @@ function blockColors(it) {
   return `--c:${c.color};--soft:${c.soft};--ink:${c.ink}`;
 }
 // The day header for a date: name and date on ONE line, the same for every day, e.g. "Thu 23 Oct" (calendar, View all plan, print)
+// 🎉 v308 (Broo2a): a school day off shows on the calendar (its dates come from the School calendar, the parents' ✏️ dates too)
+function dayOffTagHtml(ds) {
+  const x = schoolBreakOn(ds); if (!x) return "";
+  return `<button type="button" class="k-dayoff" data-schcal title="${safe(`${x.name}: ${calSpan(x)}`)}">🎉 ${safe(x.name)}<small> · no school</small></button>`;
+}
 function dayHead(ds) { const dt = fromYmd(ds); return `${SHORT[weekdayOf(ds)]} ${dt.getDate()} ${MONTHS[dt.getMonth()]}`; }
 // Small colored dots, one per person (for fixed and shared activities)
 function dotsHtml(ids) {
@@ -453,7 +458,7 @@ function weekHtml(days, opts) {
   const bars = travelBars(opts.only || null, dates).map(x => ({ ...x, html: travelBarHtml(x, opts) }));
   // opts.whole = always all the days, without the Day / Week switch (View all plan → "🗓️ Full week")
   return (opts.whole ? "" : navHtml(dates)) + weekRowsHtml(dayParts, d => { const ds = dates[d];
-    return `<div class="k-dayname wd-${weekdayOf(ds)}" ${ds === today ? `title="Today"` : ""}><span class="k-daynum">${fromYmd(ds).getDate()}</span>${ds === today ? "Today · " : ""}${dayHead(ds)}</div>${dayHoursHtml(ds, opts)}${examTagsHtml(ds, opts.only || null)}${countdownHtml(ds, opts.only || null)}${
+    return `<div class="k-dayname wd-${weekdayOf(ds)}" ${ds === today ? `title="Today"` : ""}><span class="k-daynum">${fromYmd(ds).getDate()}</span>${ds === today ? "Today · " : ""}${dayHead(ds)}</div>${dayHoursHtml(ds, opts)}${dayOffTagHtml(ds)}${examTagsHtml(ds, opts.only || null)}${countdownHtml(ds, opts.only || null)}${
       eventsOn(ds, opts.only || null).filter(e => !e.time).map(e => eventHtml(e, opts.only || null)).join("")}${
       pactsOn(ds, opts.only || null).filter(a => a.type !== "travel" && !a.from).map(a => pactDayHtml(a, ds, opts)).join("")}`; }, opts.whole || wholeWeek, bars, dates);
 }
@@ -1622,7 +1627,7 @@ function pathHtml(wdays, who, subj) {
     if (contOnly && d.date !== today) return "";
     const i = shown++;
     const list = itemsOf(d), seen = new Set(), uniq = list.filter(it => !seen.has(it.name) && seen.add(it.name)), wd = weekdayOf(d.date);
-    const card = `<button class="gp-card" data-glopen="${d.date}" style="--t:${GL_TINTS[wd]}"><b class="gp-dn">${SHORT[wd]}</b>${uniq.length
+    const card = `<button class="gp-card" data-glopen="${d.date}" style="--t:${GL_TINTS[wd]}"><b class="gp-dn">${SHORT[wd]}</b>${(x => x ? `<span class="gp-off" title="${safe(x.name)}: no school">🎉 ${safe(x.name)}</span>` : "")(schoolBreakOn(d.date))}${uniq.length
       ? uniq.slice(0, 3).map(it => { const run = multiDayRun(it.actId, d.date);
           // (✈️ an all-day event over several days: its card on the first day of this week only, then a thin "continues" line)
           if (run && run.first < d.date) return `<span class="gp-cont">↳ ${safe(it.name)} continues</span>`;
@@ -1691,7 +1696,7 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
     <div class="gd3-buddy">${pic ? `<img src="${pic}" alt="">` : ""}<p>${safe(say)}</p></div>
     <div class="gd-card gd3"><div class="gd3-head"><div class="gd3-date"><b>${fromYmd(ds).getDate()}</b><small>${safe(mon)}</small></div>
       <div><h2 class="gd-title">${ds === today ? "Today" : ds === addDaysYmd(today, 1) ? "Tomorrow" : safe(DAYS[wd])}</h2><p class="gd-sub">${ds === today || ds === addDaysYmd(today, 1) ? `${safe(DAYS[wd])} · ` : ""}${safe(subTxt)}</p></div></div>
-      ${list || `<div class="gd-none">Nothing planned. Enjoy your free day!</div>`}</div>
+      ${dayOffTagHtml(ds)}${list || `<div class="gd-none">Nothing planned. Enjoy your free day!</div>`}</div>
     ${glDayChips(ds)}${next}`;
   if (!inDay) return out;
   const all = calDates();

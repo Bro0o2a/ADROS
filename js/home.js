@@ -32,7 +32,7 @@ const BUDDY_LINES = { home: ["wave", "Hi {n}!", "Let's make today a great day"],
   me: ["wave", "This is you, {n}!", "You can change your character any time"], diary: ["happy", "How was your day?", "Tell me in a few words"],
   report: ["proud", "Look how you grow!", "Every week a little better"], kidswork: ["think", "Let's see today's work", "Who needs a little help?"],
   add: ["point", "What are we planning?", "Pick a type, who it is for, and when."], settings: ["point", "Make it just right", "Change anything, any time"],
-  family: ["wave", "Together is better", "Everyone in one place"], kid: ["wave", "All about {n}", "Scores, school and today"], extra: ["happy", "Have fun together!", ""],
+  family: ["wave", "Together is better", "Everyone in one place"], kid: ["wave", "All about {n}", "Scores, school and today"], extra: ["happy", "Write something nice, {n}!", ""],
   setup: ["point", "Let's set it up", "Turn on what your family needs"] };
 // 🧒 3 characters at the end of a page: [mood, word] × 3 (me in 3 feelings; on home: me, then my brothers/sisters)
 const STRIP_WORDS = { school: [["reading", "Read"], ["jump", "Learn"], ["proud", "Grow"]], mine: [["point", "Plan"], ["think", "Do"], ["confetti", "Win"]],
@@ -131,7 +131,8 @@ function drawKidHome(u) {
   const stand = faceAvatar(u) ? charPic(u, heroMood) || avatarSrc(u.avatar) : "";   // v239 (Broo2a): just the face, small
   const row6 = x => { const ok = isDone(d0, x.id, u.id), isNext = next && x.id === next.id, len = x.start >= 0 && x.end > x.start ? x.end - x.start : 0;
     const when = x.start >= 0 ? (isNext && !ok ? `Next up · ${clock(x.start, true).toUpperCase()}` : len ? clockSpan(x.start, x.end) : clock(x.start, true).toUpperCase()) : isNext && !ok ? "Next up · any time" : "Any time";
-    return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span><span class="kh6-box ${ok ? "ok" : ""}" data-check="${d0}|${safe(x.id)}|${safe(u.id)}" role="checkbox" aria-checked="${ok}" aria-label="${ok ? "Done" : "Tap when done"}">${ok ? ico3d("c-check", "kh6-ck") : ""}</span></button>`; };
+    return `<button class="kh6-row ${ok ? "done" : ""}" data-kidcal>${clayAct(x.name, x.type)}<span class="kh6-t"><b>${safe(x.name)}</b><small>${when}</small></span>${(() => { const lk = !ok && tickTimeLock(d0, x.start) != null;   // (🔒 v305 Broo2a: before its start it looks locked, not tappable)
+      return `<span class="kh6-box ${ok ? "ok" : ""}${lk ? " lock" : ""}" data-check="${d0}|${safe(x.id)}|${safe(u.id)}" role="checkbox" aria-checked="${ok}" aria-label="${ok ? "Done" : lk ? `Locked until ${clock(x.start, true)}` : "Tap when done"}">${ok ? ico3d("c-check", "kh6-ck") : lk ? "🔒" : ""}</span>`; })()}</button>`; };
   const tile6 = (cls, attr, icon, title, sub2) => `<button class="kh6-tile ${cls}" ${attr}><span class="kh6-ti">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   $("homeBig").innerHTML = `${homeLogoHtml()}<div class="kh6-hero" style="--soft:${c.soft};--c:${c.color}">${SPARKLES}${calTileHtml()}
       ${stand ? `<img class="kh6-pic" src="${stand}" alt="">` : `<button class="kh6-pic k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji)}<small>Choose your character</small></button>`}

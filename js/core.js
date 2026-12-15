@@ -66,7 +66,7 @@ const PRAYER_MIN = 15;                            // the reminder shows during t
 const SAVE_KEY = "weeklyPlanner.v1";             // the name we save our data under in the browser
 const APP_NAME = "ADROS";
 const CONTACT = "help@adrosapp.com";                           // 🔒 Privacy: who to ask (an email, …). Empty = the "Questions?" line is hidden.
-const PRIVACY_UPDATED = "11 December 2026";        // 🔒 Privacy: change this when the text changes
+const PRIVACY_UPDATED = "15 December 2026";        // 🔒 Privacy: change this when the text changes
 const DAD = "dad";                               // Dad's id. Dad can't be removed. (Only the shown name can change.)
 // 👨‍👩‍👧 A parent: the family's first parent (DAD), or another parent (a person with role: "parent", e.g. one who joined with a
 // parent code). Every parent has the same rights; DAD is still the one the week planner means by "needs Dad".
@@ -117,9 +117,10 @@ const SCHOOL_CALS = { uae: { name: "UAE private schools 2026–27 (KHDA)", days:
   ["Eid al-Adha", "2027-05-15", "2027-05-18", true], ["Islamic New Year", "2027-06-06", "2027-06-07", true],
   ["Summer holiday", "2027-07-03", "2027-08-29"]] } };
 const schoolCalCountry = () => { const c = data && data.schoolCal && data.schoolCal.country; return c === "none" ? "" : c && SCHOOL_CALS[c] ? c : "uae"; };
-function schoolCalDays() {   // every day off, by date: { name, from, to, moon, own (its place in data.schoolCal.own) }
+function schoolCalDays() {   // every day off, by date: { name, from, to, moon, own (its place in data.schoolCal.own), fixed (✏️ parents changed the dates) }
   const c = SCHOOL_CALS[schoolCalCountry()], own = (data.schoolCal && data.schoolCal.own) || [];
-  return [...(c ? c.days.map(([name, from, to, moon]) => ({ name, from, to, moon: !!moon })) : []),
+  const fix = (data.schoolCal && data.schoolCal.fix) || {};   // (✏️ v306: the parents' own dates for a country day off, by its name)
+  return [...(c ? c.days.map(([name, from, to, moon]) => fix[name] ? { name, from: fix[name].from, to: fix[name].to, moon: !!moon, fixed: true } : { name, from, to, moon: !!moon }) : []),
     ...own.map((x, i) => ({ ...x, own: i }))].sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
 }
 function schoolOffDay(ymd) {
@@ -127,6 +128,11 @@ function schoolOffDay(ymd) {
   const hit = schoolCalDays().find(x => x.from <= ymd && ymd <= x.to);
   return hit ? hit.name : null;
 }
+// 🎉 v308: the day off a date falls in (weekends inside a break count too), for the calendar's day tag
+const schoolBreakOn = ymd => { const hit = schoolCalDays().find(x => x.from <= ymd && ymd <= x.to); return hit || null; };
+// 🏫 v311 (Broo2a): not on a school day off: School itself, and every event the parents ticked "Stops on school days off"
+//  (a ticked event stops on the weekends inside a break too: the club is closed the whole holiday)
+const offStops = (act, ymd) => !!act && (act.offStop === true ? !!schoolBreakOn(ymd) : defaultActType(act) === "school" && !!schoolOffDay(ymd));
 const schoolOffMode = kid => (data && data.schoolCal && data.schoolCal.mode && data.schoolCal.mode[kid]) || "normal";
 // 🌙 v193: a "Bedtime routine" (or any routine named bed / sleep) counts as bedtime too: nothing for that person after it ends
 const isBedRoutine = r => /\b(bed|sleep)/i.test(String(r && r.name || ""));
@@ -749,7 +755,7 @@ function cleanData(d) {
   // 📅 v267 (Broo2a): "Repeat every week" NOT ticked = only on these dates (this week's days still to come, + next week from Wednesday).
   // None = every week on its weekdays.
   const weekOf = f => { const d = Array.isArray(f.dates) ? [...new Set(f.dates.filter(isMustDate))].sort().slice(0, 60) : [];
-    return { ...(d.length ? { dates: d } : {}), ...(f.allDay === true ? { allDay: true } : {}) }; };   // (📅 v267 All day too)
+    return { ...(d.length ? { dates: d } : {}), ...(f.allDay === true ? { allDay: true } : {}), ...(f.offStop === true ? { offStop: true } : {}) }; };   // (📅 v267 All day too · 🏫 v311 stops on school days off)
   const needsDadOf = (f, users, wasFlexible) => !users.includes(DAD) &&
     (typeof f.needsDad === "boolean" ? f.needsDad : wasFlexible || isLesson(String(f.name)));
   // 🤝 The parent who helps: activity.helper = ANY parent's id ("" = nobody). It's only planned when THAT parent is free too.
@@ -1010,6 +1016,8 @@ function cleanData(d) {
     if (c.country === "none" || SCHOOL_CALS[c.country]) sc.country = c.country;
     if (Array.isArray(c.own)) sc.own = c.own.filter(x => x && isMustDate(x.from) && isMustDate(x.to) && x.from <= x.to).slice(-60)
       .map(x => ({ name: String(x.name || "Day off").slice(0, 40), from: x.from, to: x.to }));
+    if (c.fix && typeof c.fix === "object") { const f = Object.fromEntries(Object.entries(c.fix).filter(([k, x]) => k.length <= 40 && x && isMustDate(x.from) && isMustDate(x.to) && x.from <= x.to).slice(0, 40).map(([k, x]) => [k, { from: x.from, to: x.to }])); if (Object.keys(f).length) sc.fix = f; }   // ✏️ v306
+    if (c.all === true) sc.all = true;   // (🛌 v309 the same days-off choice for the whole family)
     if (c.mode && typeof c.mode === "object") sc.mode = Object.fromEntries(Object.entries(c.mode).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && ["rest", "light", "normal"].includes(v)));
     if (Object.keys(sc).length) clean.schoolCal = sc;
   }

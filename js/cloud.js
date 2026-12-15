@@ -217,13 +217,16 @@ async function startCloud() {
 
 // ---------- The first screen: 👨‍👩‍👧 I'm a parent (sign in / new family / parent code) · 🧒 I'm a kid (a code) ----------
 let lgMode = "signin";
+// 🔒 v305 (Broo2a): while the sign-in page shows, the app behind it is "inert": screen readers and Tab can't reach
+// its buttons (they found "Sign out" there). Only the app's pages: pop-ups the sign-in page opens (🔒 Privacy, Terms) still work.
+function loginInert(on) { document.querySelectorAll("body > section.screen, body > header, #kidBarAll").forEach(el => el.inert = on); }
 function showLogin(message, busy) {
-  $("loginScreen").hidden = false;
+  $("loginScreen").hidden = false; loginInert(true);
   $("loginHint").textContent = message || "Who is using this phone?";
   $("loginBtn").disabled = $("kidBtn").disabled = !!busy;
   showSync();
 }
-function hideLogin() { $("loginScreen").hidden = true; $("loginErr").textContent = $("kidErr").textContent = ""; $("loginPass").value = ""; }
+function hideLogin() { $("loginScreen").hidden = true; loginInert(false); $("loginErr").textContent = $("kidErr").textContent = ""; $("loginPass").value = ""; }
 // step: "choose" | "parent" | "kid"
 function loginStep(step) {
   $("lgChoose").hidden = step !== "choose";

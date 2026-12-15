@@ -69,6 +69,50 @@ function aiUsage() {
 function saveAiUsage(used, limit) {
   try { localStorage.setItem(AI_USAGE_KEY, JSON.stringify({ used, limit, month: dubaiNow().date.slice(0, 7) })); } catch (e) {}
 }
+// 🎁 v310 A NEW family's free start (the AI server counts it, see FREE_WORKSHEETS / FREE_DAYS in the server's wrangler.toml):
+// { ws: worksheets made, wsLimit: how many are free (0 = no count), daysLeft: free days left (null = no day limit), over } on this device.
+// Our own family and the families with a monthly limit get no free start (nothing shows).
+const AI_FREE_KEY = SAVE_KEY + ".aiFree";
+function aiFree() { try { const f = JSON.parse(localStorage.getItem(AI_FREE_KEY)); return f && typeof f === "object" ? f : null; } catch (e) { return null; } }
+function saveAiFree(f) {
+  const was = JSON.stringify(aiFree());
+  try { f && typeof f === "object" ? localStorage.setItem(AI_FREE_KEY, JSON.stringify({ ws: +f.ws || 0, wsLimit: +f.wsLimit || 0, daysLeft: Number.isFinite(f.daysLeft) ? f.daysLeft : null, over: !!f.over }))
+                                   : localStorage.removeItem(AI_FREE_KEY); } catch (e) {}
+  return was !== JSON.stringify(aiFree());   // (true: it changed → redraw)
+}
+const aiFreeOver = () => { const f = aiFree(); return !!(f && f.over); };
+// "7 of 10 free worksheets left" · "5 free days left" · both
+function aiFreeLine(f, short) {
+  const left = f.wsLimit ? Math.max(0, f.wsLimit - f.ws) : null, days = f.daysLeft;
+  if (f.over) return short ? "Free worksheets used" : `You used your ${f.wsLimit && left === 0 ? f.wsLimit + " " : ""}free worksheets`;
+  const ws = left == null ? "" : short ? `${left} free left` : `${left} of ${f.wsLimit} free worksheets left`;
+  const dd = days == null ? "" : `${days} free ${days === 1 ? "day" : "days"} left`;
+  return [ws, dd].filter(Boolean).join(" · ");
+}
+// 🎁 A: the gift card on a parent's home (dots = the free worksheets, the used ones pale)
+function aiFreeCardHtml() {
+  const f = aiFree(); if (!f || !isParentDevice()) return "";
+  const n = Math.min(30, f.wsLimit || 0), used = Math.min(n, f.ws);
+  const dots = n ? `<span class="fr10-dots" aria-hidden="true">${"<i class=\"u\"></i>".repeat(used)}${"<i></i>".repeat(n - used)}</span>` : "";
+  return `<div class="fr10-card${f.over ? " over" : ""}" role="status">${ico3d("c-gift")}<div><b>${safe(aiFreeLine(f))}</b>${dots}
+    <small>${f.over ? "Everything else in ADROS stays free. More AI worksheets are coming soon with ADROS Plus." : `A welcome gift for your family.${f.wsLimit ? " Making + checking a worksheet = 1." : ""}`}</small></div></div>`;
+}
+// 🎁 B: the small label under ✏️ Make a worksheet
+function aiFreePillHtml() { const f = aiFree(); return f ? `<div class="fr10-pillrow"><span class="fr10-pill${f.over ? " over" : ""}">🎁 ${safe(aiFreeLine(f, true))}</span></div>` : ""; }
+// 🎁 Ask the server how much of the free start is used (no AI, nothing counted): when Home or School opens, at most every 5 minutes
+let aiFreeAt = 0;
+async function refreshAiFree() {
+  if (!aiReady() || Date.now() - aiFreeAt < 5 * 60 * 1000) return;
+  aiFreeAt = Date.now();
+  try {
+    const res = await fetch(AI_URL + "/usage", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + await cloud.user.getIdToken() }, body: "{}" });
+    if (!res.ok) return;   // (an older server, or not turned on: leave it)
+    const out = await res.json();
+    if (out && Number.isFinite(out.used) && Number.isFinite(out.limit)) saveAiUsage(out.used, out.limit);
+    if (!saveAiFree(out && out.free)) return;
+    if (screen === "home") drawHome(); else if (screen === "school") drawSchool();
+  } catch (e) {}
+}
 const aiUsageHtml = () => { const u = aiUsage(); return u ? `<p class="ai-usage">🤖 AI this month: <b>${u.used}</b> of ${u.limit}</p>` : ""; };
 // 🧒 What a kid's device may ask 🤖 itself: 📥 read school work · ⚡ instant · 📚 Start session / ➕ More questions (worksheet) · 🤖 explain ·
 // ✅ check answers · ✏️ a subject's topics · 🧩 riddles · 📚 Add to curriculum (🤖 Find the topics). Parents only: 📋 brief, 📰 newsletter, 📏 benchmark.
@@ -80,6 +124,17 @@ const KID_AI = ["analyze", "worksheet", "explain", "check", "topics", "riddles",
 const AI_TIMEOUT = 180 * 1000;   // (the opus model can take over a minute to check photos of a long worksheet)
 let aiStop = null;   // "no_credit" | "limit" once the server said so (this session)
 function aiStopBox(code) {
+  $("aiStopModal").classList.toggle("fr10-box", code === "free_over");
+  $("asTitle").textContent = code === "free_over" ? "" : "🤖 AI helper";
+  if (code === "free_over") {   // 🎁 C (v310): the free worksheets are used: kind words, what stays free, Plus coming soon
+    const f = aiFree() || {}, pic = typeof charPic === "function" ? charPic(userById(me), "proud") : "";
+    $("asText").innerHTML = `${pic ? `<img class="fr10-pic" src="${pic}" alt="">` : ""}<b class="fr10-h">${safe(f.daysLeft === 0 && !f.wsLimit ? "Your free days are over!" : `You used your ${f.wsLimit ? f.wsLimit + " " : ""}free worksheets!`)}</b>
+      <span class="fr10-sm">Great work 🎉 Everything else in ADROS stays free:</span>
+      <span class="fr10-ok"><span>✅ Calendar, events and the week plan</span><span>✅ Habits, stars and the score</span><span>✅ School topics and your old worksheets</span></span>
+      <span class="fr10-sm">More AI worksheets are coming soon with <b>ADROS Plus</b>.</span>`;
+    $("aiStopModal").hidden = false;
+    return $("asOk").focus();
+  }
   $("asText").textContent = isKidDevice() ? "😴 The AI helper is resting. Ask your parent."
     : code === "limit" ? "📅 You used this month's AI helper. Upgrade your subscription for more, or wait for the 1st."
     : "💳 Your AI credit has run out. Please upgrade your subscription to keep using the AI helper.";
@@ -153,11 +208,15 @@ async function callAi(action, body, key, auto = false) {
     try { out = await res.json(); } catch (e) {}
     // 🤖 A family with a monthly limit: the server says how many are used ("🤖 AI this month: 3 of 15")
     if (out && Number.isFinite(out.used) && Number.isFinite(out.limit)) saveAiUsage(out.used, out.limit);
+    if (out && out.free && saveAiFree(out.free) && out.free.over && screen === "school" && !(res.ok && out.result)) drawSchool();   // (🎁 v310 the free start: the grey button)
     if (res.ok && out && out.result && typeof out.result === "object" && !out.error) { aiFail = null; return out.result; }
     // 💳 / 📅 (an older server: 402, or 429 with used ≥ limit)
     const code = out && out.code === "no_credit" || res.status === 402 ? "no_credit"
       : out && (out.code === "limit" || (res.status === 429 && Number.isFinite(out.used) && out.used >= out.limit)) ? "limit" : "";
     if (code) { aiStop = code; if (!auto) aiStopBox(code); return null; }
+    // 🎁 v310 a new family: the free worksheets are used ("free_over": the box C), or a step that isn't in the free start (🧩 riddles: quietly)
+    if (out && out.code === "free_over") { aiFail = { key: key || action, text: "🎁 You used your free AI worksheets.", at: Date.now() }; if (!auto) aiStopBox("free_over"); return null; }
+    if (out && out.code === "free_skip") { if (!auto) toast("🎁 This isn't in the free start yet.", 3500); return null; }
     // The server's own words when it says what to do (not signed in, files too big, try other wording …); otherwise "didn't answer"
     const why = out && out.code !== "ai_error" && res.status >= 400 && res.status < 500 && res.status !== 429 && typeof out.error === "string" && out.error.trim()
       ? "🤖 " + out.error.trim().slice(0, 200) : "⚠️ The AI helper didn't answer. Please try again.";
@@ -1103,6 +1162,7 @@ async function newWorksheet(kid, subject, topics, count, mode, key, extra, open 
   count = keep.session ? SESSION_COUNT : WS_COUNT;   // 🔢 v179: always 15, a study session 20
   // 🤖 A kid's EXTRA worksheets (not in a planned study session): at most data.extraLimit a day (⚙️ Settings: 3–5, the AI costs money)
   if (!keep.session && !["level_check", "placement"].includes(mode) && wsLimitHit(kid, subject)) return null;
+  if (aiFreeOver()) { aiStopBox("free_over"); return null; }   // 🎁 v310 the free worksheets are used (the server says no anyway)
   // (⏱️ v179: the session's minutes are kept on the worksheet but not sent: the AI would then pick the number of questions itself)
   const sumNote = wsSummaryNote(kid, subject, [...topics, ...(sections || []).map(x => x.topic)]);
   const r = await callAi("worksheet", { ...kidInfo(kid), subject, topics, count, notes: (MODE_NOTES[mode] ? MODE_NOTES[mode] + "." : "") + ` Exactly ${count} questions.`

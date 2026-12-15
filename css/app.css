@@ -5664,6 +5664,7 @@ ul.list.aw9-topics > li.aw9-rem { border-left-color: #f5bd55; }
 .aw9 .aw-choose { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .aw9 .aw-ch { padding: 8px 14px; border-radius: 999px; border: 0; background: #fff8ee; color: #6b4f37; font: 800 14px Nunito, sans-serif; box-shadow: 0 2px 0 #eadcc6; min-height: 0; }
 .aw9 .aw-ch.on { background: #f2b84b; color: #4a2f1c; box-shadow: 0 3px 0 #d39a2e; }
+.aw-chsay { display: block; margin-top: 6px; color: #8a6a4a; font: 700 12.5px Nunito, sans-serif; }
 .aw9 .aw-off { color: #c0392b; font-weight: 800; }
 .cc8-most .aw-off, .aw9-no .aw-off { display: inline-block; }
 .aw9 .cc8-most ~ ul .aw-off { padding: 3px 10px; border-radius: 999px; background: #fde0dd; }
@@ -6826,3 +6827,71 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
 /* 🧾 v302 mistake card: key ideas and the why, one short line each */
 .mist-line { display: block; }
 .mist-line + .mist-line { margin-top: 4px; }
+/* ⬅️ v305 (Broo2a): My settings pages: only the top bar's Back (it goes back to the menu, see profile.js) */
+#scr-me button.mp9-back { display: none; }
+/* 🔒 v305 (Broo2a): kid Home tick box before the activity starts: grey with a lock (a tap says when it opens) */
+.kh6-box.lock { background: #f3ede6; box-shadow: inset 0 0 0 2px #e6dccf; font-size: 16px; opacity: .8; }
+/* ✏️ v306 change the dates of a day off */
+.ss8-ed { margin-left: 6px; border: 0; background: #f3e6d6; border-radius: 50%; width: 26px; height: 26px; padding: 0; font-size: 12px; cursor: pointer; box-shadow: none; flex: none; vertical-align: middle; }
+.ss8-ed[aria-expanded="true"] { background: #f6c99a; }
+.ss8-row > b:has(.ss8-ed) { display: flex; align-items: center; justify-content: flex-end; overflow: visible; }
+.ss8-fixed { display: block; font-size: 11px; color: #c0703a; font-weight: 700; }
+.ss8-row.ss8-editing { border-bottom: 0; }
+.ss8-dayedit { background: #fbf1e5; border-radius: 14px; padding: 10px; margin: 2px 0 8px; }
+.ss8-dayedit .ss8-addrow { flex-wrap: wrap; align-items: center; }
+.ss8-gap { flex: 1; }
+.ss8-edname { font-size: 15px; }
+.ss8-del { color: #b33; }
+/* 🎉 v308 school day off on the calendar */
+.k-dayoff { display: block; width: 100%; min-height: 0; margin: 2px 0 4px; padding: 2px 6px; border-radius: 8px; border: 1px solid #bfe3c4; background: #e8f6ea; color: #2f6b3a; font-size: 12px; font-weight: 700; text-align: left; box-shadow: none; cursor: pointer; font-family: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.k-dayoff small { font-weight: 600; opacity: .8; }
+/* 🛌 v309 days-off choice: are you sure? */
+.ss8-sure { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: rgba(40, 25, 20, .45); }
+.ss8-surecard { width: min(340px, 100%); background: #fffaf6; border-radius: 22px; padding: 18px 16px 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, .25); text-align: center; border: 2px solid #f1dfc9; }
+.ss8-sureic { display: block; font-size: 38px; line-height: 1; margin-bottom: 6px; }
+.ss8-surecard > b { display: block; font-family: "Lilita One", Fredoka, Nunito, sans-serif; font-size: 21px; color: #4a2e1c; margin-bottom: 6px; font-weight: 400; }
+.ss8-surecard p { margin: 0 0 6px; color: #6b4e3a; font-size: 15px; line-height: 1.35; }
+.ss8-surecard .ss8-surenote { font-size: 13px; color: #9a7a63; }
+.ss8-surebtns { display: flex; gap: 8px; margin-top: 10px; }
+.ss8-surebtns .pill { flex: 1; min-height: 46px; }
+.ss8-offkids { margin-bottom: 8px; }
+/* 🛌 v309: messages show on top of pop-ups too (they were hidden behind School settings) */
+body:has(.qe-pop) .toast, body:has(.ss8-sure) .toast { z-index: 95; }
+.ss8-all { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-weight: 700; color: #4a2e1c; font-size: 15px; cursor: pointer; }
+.ss8-all input { width: 20px; height: 20px; accent-color: #7cc27a; margin: 0; }
+/* 🎁 v310 a new family's free worksheets: A the gift card on a parent's home · B the label under Make a worksheet · C the box after the last one */
+.fr10-card { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #eeeefc, #fff); border: 2px solid #d6d6f7; border-radius: 20px;
+  padding: 12px 14px; margin: 0 0 14px; box-shadow: var(--shadow); }
+.fr10-card.over { background: linear-gradient(135deg, #fff3dc, #fff); border-color: #f3dcb0; }
+.fr10-card > img, .fr10-card > .i3d { width: 52px; height: 52px; flex: none; object-fit: contain; }
+.fr10-card b { display: block; font-size: 18px; font-weight: 800; line-height: 1.25; }
+.fr10-card small { display: block; font-size: 14px; color: var(--muted); font-weight: 600; line-height: 1.3; }
+.fr10-dots { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 4px; }
+.fr10-dots i { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); display: block; }
+.fr10-dots i.u { background: #e3dcf0; }
+.fr10-pillrow { text-align: center; margin: -4px 0 12px; }
+.fr10-pill { display: inline-block; background: var(--accent-soft); color: var(--accent-dark); border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 15px; }
+.fr10-pill.over { background: var(--warn-bg); color: var(--warn); }
+#schoolBody button.sj7-make.fr10-off { background: #cfcbe0; box-shadow: none; }
+#aiStopModal.fr10-box .k-card { text-align: center; }
+#aiStopModal.fr10-box #asTitle { display: none; }
+#aiStopModal.fr10-box #asText { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text); }
+.fr10-pic { width: 96px; height: 96px; object-fit: contain; }
+.fr10-h { font: 400 22px "Lilita One", sans-serif; line-height: 1.2; }
+.fr10-sm { font-size: 15px; color: var(--muted); font-weight: 600; }
+.fr10-ok { display: flex; flex-direction: column; gap: 3px; text-align: left; font-weight: 700; font-size: 15px; align-self: stretch; }
+/* 🎉 v311 day off on the week path card and the day page */
+.gp-off { display: block; margin: 2px 0 4px; padding: 2px 6px; border-radius: 8px; background: #e8f6ea; border: 1px solid #bfe3c4; color: #2f6b3a; font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gd3 .k-dayoff { margin: 6px 0 8px; font-size: 13px; }
+/* 😴 v312 Rest day: all events or study only + keep/stop list */
+.ss8-restopts { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; }
+.ss8-restopts .pill { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; white-space: normal; }
+.ss8-restopts .pill small { font-size: 12px; font-weight: 600; opacity: .8; }
+.ss8-klist { max-height: 46vh; overflow-y: auto; text-align: left; margin: 6px 0; }
+.ss8-krow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px dashed #eadbc9; }
+.ss8-krow > span:first-child { min-width: 0; } .ss8-krow b { display: block; font-size: 15px; color: #4a2e1c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss8-krow small { display: block; font-size: 12px; color: #9a7a63; }
+.ss8-kseg { display: flex; flex: none; border: 2px solid #e5d4bf; border-radius: 999px; overflow: hidden; }
+.ss8-kseg button { border: 0; background: #fff; padding: 6px 9px; font: 700 13px inherit; font-family: inherit; color: #7a6656; box-shadow: none; cursor: pointer; min-height: 0; border-radius: 0; }
+.ss8-kseg button.on { background: #e6f5e2; color: #2f6b3a; } .ss8-kseg button.on.stop { background: #fde3dc; color: #a3361f; }
+.ss8-refresh { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 2px solid #e0c9ad; border-radius: 999px; background: #fffaf3; color: #c0703a; font: 700 15px inherit; font-family: inherit; cursor: pointer; box-shadow: none; }
