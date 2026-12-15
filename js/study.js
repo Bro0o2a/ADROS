@@ -2999,7 +2999,7 @@ async function checkWorksheet(wsId) {
   try { await checkWorksheetNow(wsId); }
   catch (err) {
     console.error("Check:", err);
-    aiFail = { key: "check|" + wsId, text: "⚠️ Something went wrong while checking: " + String(err && err.message || err).slice(0, 160), at: Date.now() };
+    aiFail = { key: "check|" + wsId, text: isKidDevice() ? "😴 The checking didn't work. Ask your parent." : "⚠️ Something went wrong while checking. Please try again later.", at: Date.now() };   // (v317: the detail is in ⚙️ App problems via console.error)
     schoolFresh = true; render();
   }
 }

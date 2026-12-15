@@ -145,6 +145,11 @@ $("asOk").onclick = () => { $("aiStopModal").hidden = true; };
 $("aiStopModal").addEventListener("click", e => { if (e.target === $("aiStopModal")) $("aiStopModal").hidden = true; });
 // ⚠️ The last AI problem, kept so the page can show it under the button (a toast is easy to miss): { key, text, at }
 let aiFail = null;
+// 🙈 v317 (QA report): what the family sees when the AI fails. Kids: always "resting" (never the server's words);
+// parents: the server's own helpful words (files too big …) or a calm "try again later". Never credit / billing / API words.
+const AI_TECH = /credit|billing|anthropic|api\b|api key|quota|status|error|token|model|server|\d{3}/i;
+const aiFriendly = said => isKidDevice() ? "😴 The AI helper is resting. Ask your parent."
+  : said || "⚠️ The AI helper didn't answer. Please try again later.";
 const aiFailFor = key => aiFail && aiFail.key === key && Date.now() - aiFail.at < 15 * 60 * 1000 ? aiFail.text : "";
 // 🤖 Before the AI helper is used the first time, a parent says OK for the family (the stores ask for this):
 // what goes to Anthropic, that it isn't kept or used to train. Kids' devices can't say OK: they're asked to get a parent.
@@ -218,15 +223,18 @@ async function callAi(action, body, key, auto = false) {
     if (out && out.code === "free_over") { aiFail = { key: key || action, text: "🎁 You used your free AI worksheets.", at: Date.now() }; if (!auto) aiStopBox("free_over"); return null; }
     if (out && out.code === "free_skip") { if (!auto) toast("🎁 This isn't in the free start yet.", 3500); return null; }
     // The server's own words when it says what to do (not signed in, files too big, try other wording …); otherwise "didn't answer"
-    const why = out && out.code !== "ai_error" && res.status >= 400 && res.status < 500 && res.status !== 429 && typeof out.error === "string" && out.error.trim()
-      ? "🤖 " + out.error.trim().slice(0, 200) : "⚠️ The AI helper didn't answer. Please try again.";
+    // 🙈 v317 (QA report): technical words (credit, billing, API …) never reach the family; kids only see "resting". The detail goes to ⚙️ App problems.
+    const said = out && out.code !== "ai_error" && res.status >= 400 && res.status < 500 && res.status !== 429 && typeof out.error === "string" ? out.error.trim() : "";
+    const why = aiFriendly(said && !AI_TECH.test(said) ? "🤖 " + said.slice(0, 200) : "");
     if (!auto) toast(why, 5500);
-    aiFail = { key: key || action, text: `${why} (${res.status}${out && out.error && why.startsWith("⚠️") ? ": " + String(out.error).slice(0, 120) : ""})`, at: Date.now() };
+    noteAppError(`AI ${action} ${res.status}: ${out && out.error ? String(out.error).slice(0, 150) : "no answer"}`);
+    aiFail = { key: key || action, text: why, at: Date.now() };
   } catch (e) {
     const why = e && e.name === "AbortError" ? "⏳ The AI is taking too long. Please try again."
-      : navigator.onLine ? "⚠️ The AI helper didn't answer. Please try again." : "🔌 " + AI_OFF;
+      : navigator.onLine ? aiFriendly("") : "🔌 " + AI_OFF;
     if (!auto) toast(why, 5500);
-    aiFail = { key: key || action, text: why + (e && e.name !== "AbortError" && e.message ? ` (${String(e.message).slice(0, 120)})` : ""), at: Date.now() };
+    if (e && e.name !== "AbortError" && navigator.onLine) noteAppError(`AI ${action}: ${String(e && e.message || e).slice(0, 150)}`);
+    aiFail = { key: key || action, text: why, at: Date.now() };
   } finally {
     clearTimeout(timer);
     aiWait = null;
