@@ -339,11 +339,15 @@ async function forgotPassword() {
 // 🧒 Kid: the code → signed in without an email (anonymous), as that kid. This device remembers it.
 $("kidForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const code = typedCode("kidCode"), fb = cloud.fb;
+  const code = typedCode("kidCode");
   if (!isCode(code)) return $("kidErr").textContent = "Your code has 6 letters and numbers. Ask your parent for your code.";
-  if (!fb) return $("kidErr").textContent = "No internet yet. Connect to the internet and try again.";
+  if ($("kidBtn").disabled) return;   // (already checking)
+  // (⏳ v317 QA report "a kid's code needed 2 taps": say so at once, and wait up to 15 s for the cloud part to load instead of failing the 1st tap)
   $("kidBtn").disabled = true;
-  $("kidErr").textContent = "";
+  $("kidErr").textContent = "⏳ Checking your code…";
+  for (let i = 0; i < 30 && !cloud.fb; i++) await new Promise(r => setTimeout(r, 500));
+  const fb = cloud.fb;
+  if (!fb) { $("kidBtn").disabled = false; return $("kidErr").textContent = "No internet. Connect to the internet and try again."; }
   cloud.pending = { kind: "kid", code };
   try { await fb.signInAnonymously(cloud.auth); }
   catch (err) {
