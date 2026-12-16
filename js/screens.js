@@ -160,6 +160,7 @@ function render() {
   if (screen === "mine") saveCalPrefs();   // remember the day / view / chip on this device
   updateSaveBars();
   drawNews();
+  maybeAskChar();     // 🧒 v320 no character yet → "Choose your character" (a must)
   maybeAskMood();     // 📔 v180: the kids' evening mood + wish reminder
   maybeAskPrayer();   // 🕌 the first time after this update: "Show prayer times on your calendar?"
   ["fxDays", "flDays", "rtDays"].forEach(id => orderDayBoxes($(id)));   // 📅 v291 day boxes start on the family's week start day

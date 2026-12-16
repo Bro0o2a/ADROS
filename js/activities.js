@@ -35,7 +35,7 @@ function drawWho(p, selected) {
   box.innerHTML = data.users.map(u => {
     const c = colorsOf(u);
     return `<label><input type="checkbox" value="${safe(u.id)}" ${selected.includes(u.id) ? "checked" : ""}>
-      <span class="chip" style="--soft:${c.soft};--ink:${c.ink}">${charPic(u, "happy") ? `<img class="who3-pic" src="${charPic(u, "happy")}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}${safe(u.name)}</span></label>`;
+      <span class="chip" style="--soft:${c.soft};--ink:${c.ink}">${charPic(u, "happy") ? `<img class="who3-pic" src="${charPic(u, "happy")}" alt="">` : `<span class="e">${faceHtml(u)}</span>`}${safe(u.name)}</span></label>`;
   }).join("");
   if ($(p + "DadLine")) drawStudy(p);   // (routines have no 🤝 helper)
 }
@@ -89,7 +89,7 @@ function drawStudy(p, keep) {
   $(p + "DadLine").hidden = study ? !need : !list.length;
   $(p + "HelperLabel").textContent = need ? "🤝 Who helps?" : "🤝 A parent helps?";
   $(p + "Helper").innerHTML = `<option value="">${need ? "— Choose —" : "No"}</option>`
-    + list.map(u => `<option value="${safe(u.id)}" ${u.id === cur.helper ? "selected" : ""}>${safe(u.emoji)} ${safe(u.name)}</option>`).join("");
+    + list.map(u => `<option value="${safe(u.id)}" ${u.id === cur.helper ? "selected" : ""}>${safe(u.name)}</option>`).join("");
 }
 // What to save: { helper, (study:) subjectId, studyMode } or { err }
 function pickedHelp(p) {
@@ -257,7 +257,7 @@ function wizardHtml() {
     ${qa.kind ? `<label class="wz-lbl" for="qaName">Name</label><input type="text" id="qaName" maxlength="40" placeholder="${study ? "e.g. Maths practice" : "e.g. Swimming, Dentist"}" value="${safe(qa.name)}">` : ""}
     ${step(3, "Who")}
     ${parent ? `<div class="qa3-who">${data.users.map(u => { const on = qa.who.includes(u.id), pic = charPic(u, "happy");
-      return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${safe(u.emoji)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : `<p class="hint">You</p>`}
+      return `<button type="button" class="qa3-face${on ? " on" : ""}" data-qawho="${safe(u.id)}" aria-pressed="${on}"><span class="qa3-ring">${pic ? `<img src="${pic}" alt="">` : `<span class="e">${faceHtml(u)}</span>`}</span><small>${safe(u.name)}</small></button>`; }).join("")}</div>` : `<p class="hint">You</p>`}
     ${study && helpers.length ? `<div class="wz-help"><div class="wz-seg">${chip("data-qahow", "sole", qa.how === "sole", `${ico3d("h-happy", "wz-pic")}Alone`)}${chip("data-qahow", "assisted", qa.how === "assisted", `${ico3d("h-help", "wz-pic")}With assistance`)}</div>
       ${qa.how === "assisted" ? `<div class="wz-chips">${helpers.map(u => chip("data-qahelper", safe(u.id), qa.helper === u.id, `${faceHtml(u)} ${safe(u.name)}`)).join("")}</div>
       <small class="wz-note">The parent must be free at this time too.</small>` : ""}</div>` : ""}
@@ -420,7 +420,7 @@ document.addEventListener("click", e => {
 function addRowHtml(f, kind, editing, what) {
   const [, te, tw] = actTypeInfo(actTypeOf(f));   // (⭐ its type, e.g. "📚 Study")
   const sub = actTypeOf(f) === "study" && actSubjectsText(f);   // (📚 its subjects, or "All my subjects")
-  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${safe(emojisOf(f.users))} · ${f.allDay && f.dates ? "📌 fixed" : what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.allDay ? " · all day" : ""}${f.dates ? ` · ${actEnded(f) ? "✔️ ended" : `📅 only ${datesRangeText(f.dates.filter(ds => ds >= todayYmd()))}`}` : ""}</small></span>`;
+  const can = canEdit(f), inner = `<span class="what">${te} ${safe(f.name)}<small>${te} ${tw}${sub ? ` · ${safe(sub)}` : ""} · ${facesOf(f.users)} · ${f.allDay && f.dates ? "📌 fixed" : what}${helperOf(f) ? ` · ${safe(withText(f))}` : ""}${f.allDay ? " · all day" : ""}${f.dates ? ` · ${actEnded(f) ? "✔️ ended" : `📅 only ${datesRangeText(f.dates.filter(ds => ds >= todayYmd()))}`}` : ""}</small></span>`;
   return `<li class="${editing ? "editing" : ""}">${can ? `<button class="add-row" data-edit-${kind}="${f.id}" aria-label="Edit ${safe(f.name)}">${inner}<span class="add-go" aria-hidden="true">✏️</span></button>`
     : `<div class="add-row look">${inner}<span class="tag">👀 shared</span></div>`}</li>`;
 }
@@ -446,7 +446,7 @@ function drawPickList(listId, selfId, selected) {
   const others = allActs().filter(a => a.id !== selfId && !(listId === "flOverlapList" && isFixed(a) && isSchoolName(a.name)));
   box.innerHTML = others.length
     ? others.map(a => `<label class="checkline"><input type="checkbox" value="${a.id}" ${selected.includes(a.id) ? "checked" : ""}>
-        ${safe(emojisOf(a.users))} ${safe(a.name)}${isFixed(a) ? ` <span class="tag">fixed</span>` : ""}</label>`).join("")
+        ${facesOf(a.users)} ${safe(a.name)}${isFixed(a) ? ` <span class="tag">fixed</span>` : ""}</label>`).join("")
     : `<div class="empty">Add another activity first, then you can pick it here.</div>`;
   pickCount(listId);
 }
@@ -813,7 +813,7 @@ function drawRoutineList() {
   $("rtList").innerHTML = list.length ? list.map(r => {
     const s = toMin(r.start);
     return `<li class="${r.id === editingRoutine ? "editing" : ""}"><button class="add-row" data-edit-rt="${r.id}" aria-label="Edit ${safe(r.name)}">
-      <span class="what">${safe(r.emoji)} ${safe(r.name)}<small>${isEveryone(r.users) ? "Everyone" : safe(emojisOf(r.users))} · ${daysText(r.days)} · ${showSpan(s, s + r.duration)}</small></span>
+      <span class="what">${safe(r.emoji)} ${safe(r.name)}<small>${isEveryone(r.users) ? "Everyone" : facesOf(r.users)} · ${daysText(r.days)} · ${showSpan(s, s + r.duration)}</small></span>
       <span class="add-go" aria-hidden="true">✏️</span></button></li>`;
   }).join("") : `<li class="empty">No routines yet. Tap a button above to add one.</li>`;
   if ($("rtCount")) $("rtCount").textContent = `(${data.routines.length})`;

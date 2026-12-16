@@ -294,7 +294,7 @@ function ownRiddlePopHtml(n, r) {
   const others = kidsList().filter(u => u.id !== who);   // (🧩 helpers: the other kids; parents don't get riddles any more)
   const tools = `<div class="rd-tools">${s.hint ? "" : `<button data-rdhint>💡 Hint</button>`}${s.ask || !others.length ? "" : `<button data-rdask>🆘 Ask for help</button>`}</div>
     ${riddleAsk && !s.ask ? `<div class="rd-ask"><b>Who can help?</b><div class="rd-who">${others.map(u => `<button class="chip" data-rdhelpask="${safe(u.id)}"
-      style="--soft:${colorsOf(u).soft};--ink:${colorsOf(u).ink}"><span class="e">${safe(u.emoji)}</span>${safe(u.name)}</button>`).join("")}</div></div>` : ""}`;
+      style="--soft:${colorsOf(u).soft};--ink:${colorsOf(u).ink}"><span class="e">${faceHtml(u)}</span>${safe(u.name)}</button>`).join("")}</div></div>` : ""}`;
   return `${top}${riddleOptionsHtml(r, "rdpick", { show: false, wrong: s.wrong, lock: false })}
     ${s.hint ? `<p class="rd-hint">💡 ${safe(r.hint)}</p>` : ""}${note}${tools}
     <button class="linkbtn rd-later" data-rdlater>Later</button>`;
@@ -395,7 +395,7 @@ function riddleBoardHtml() {
     const marks = mine.map((r, n) => riddleRight(u.id, undefined, n) ? "✅" : riddleDone(u.id, undefined, n) ? "❌" : "⏳").join("");
     const helped = mine.map((r, n) => { const s = riddleState(u.id, undefined, n), hp = riddleHelp(u.id, undefined, n);
       return hp && exists(hp.helper) ? `🤝 ${hp.right ? "helped by" : "asked"} ${userById(hp.helper).name}` : s.ask && exists(s.ask) ? `🆘 asked ${userById(s.ask).name}` : ""; }).filter(Boolean);
-    return `<li><span class="rd-b-who">${safe(u.emoji)} ${safe(u.name)}</span><span class="rd-b-mark">${marks}</span>
+    return `<li><span class="rd-b-who">${faceHtml(u)} ${safe(u.name)}</span><span class="rd-b-mark">${marks}</span>
       ${[...new Set(helped)].map(t => `<small>${safe(t)}</small>`).join("")}${parent ? mine.map(r => `<small class="rd-b-q">${safe(r.question)}</small>`).join("") : ""}</li>`;
   }).join("");
   return `<div class="card rd-board"><h2>🧩 Family riddle board <small>· just for fun 🎈</small></h2>
@@ -445,7 +445,7 @@ function drawDiary() {
   // 👨‍👩‍👧 A parent: chips to look at a kid's days
   const kids = isParentViewer() ? kidsList() : [];
   const chips = kids.length ? `<div class="chips dy-who">${[userById(me), ...kids].map(x => { const c = colorsOf(x); return `<button class="chip ${x.id === who ? "on" : ""}"
-    data-dywho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}">${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${x.id === me ? "Me" : safe(x.name)}</button>`; }).join("")}</div>` : "";
+    data-dywho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}">${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${faceHtml(x)}</span>`}${x.id === me ? "Me" : safe(x.name)}</button>`; }).join("")}</div>` : "";
   // 📅 the last 14 days, with the mood on each
   // (📅 v257: last week + this week, 7 a row, starting on the app's week day (Saturday); days still to come are greyed)
   const wk0 = addDaysYmd(pointsWeekOf(new Date()), -7);
@@ -488,7 +488,7 @@ document.addEventListener("change", e => { if (e.target && e.target.id === "dyPr
 // saved → see you tomorrow; no character = the mood picked (not the emoji). Redrawn when a face is tapped (taps.js).
 function diarySayHtml(e, mood) {
   const u = userById(me), pic = charPic(u, mood ? "proud" : "wave") || charPic(u, "happy");
-  const saved = e && e.mood && (!diaryMood || diaryMood === e.mood), face = pic ? `<img src="${pic}" alt="">` : mood ? moodClay(mood) || moodFace(mood) : safe(u.emoji);
+  const saved = e && e.mood && (!diaryMood || diaryMood === e.mood), face = pic ? `<img src="${pic}" alt="">` : mood ? moodClay(mood) || moodFace(mood) : letterFace(u);
   return `<p class="dy9-say"><span class="cy9-face">${face}</span><span>${saved ? "Saved! See you tomorrow." : mood ? "Thank you for telling me!" : "How do you feel? Tap a face."}</span></p>`;
 }
 function diaryFormHtml(e) {
@@ -540,7 +540,7 @@ function dutyRowsCardHtml(kids, title) {
   if (!isParentViewer() || dubaiNow().hour < DUTY_HOUR || !kids.length) return "";
   return `<div class="card du-card"><h2>${title}</h2>${kids.map(k => {
     const x = dutyOf(k.id), c = colorsOf(k);
-    return `<div class="du-row" style="--soft:${c.soft};--ink:${c.ink}"><span class="du-kid">${safe(k.emoji)} ${safe(k.name)}</span>${x
+    return `<div class="du-row" style="--soft:${c.soft};--ink:${c.ink}"><span class="du-kid">${faceHtml(k)} ${safe(k.name)}</span>${x
       ? `<span class="du-done">${DUTY[x.v][0]} ${DUTY[x.v][1]}${DUTY[x.v][2] ? ` · +${DUTY[x.v][2]} ⭐` : ""}<small>${x.by !== me && exists(x.by) ? ` (${safe(userById(x.by).name)})` : ""}</small></span>`
       : `<span class="du-btns">${Object.entries(DUTY).map(([v, [e, label, pts]]) => `<button data-duty="${safe(k.id)}|${v}">${e} ${label}${pts ? ` <small>+${pts}</small>` : ""}</button>`).join("")}</span>`}</div>`;
   }).join("")}</div>`;
@@ -608,7 +608,7 @@ function wishesListHtml(only) {
   return `<div class="card wi-list"><h2>💌 Kids' wishes</h2><ul class="list">${list.flatMap(([key, w]) => {
     const kid = key.split("|")[1], u = userById(kid);
     return [["me", "💭", "for me"], ["sib", "🤝", `for ${siblingsText(kid) || "the others"}`], ["wk", "🎉", "at the weekend"]].filter(([k]) => w[k]).map(([k, e, forWho]) => `<li>
-      <span class="what"><b>${safe(u.emoji)} ${safe(u.name)}</b> ${e} <small>${safe(forWho)} · ${weekLabel(key.slice(0, 10))}</small><br>${safe(w[k])}</span>
+      <span class="what"><b>${faceHtml(u)} ${safe(u.name)}</b> ${e} <small>${safe(forWho)} · ${weekLabel(key.slice(0, 10))}</small><br>${safe(w[k])}</span>
       ${w.done && w.done[k] ? `<span class="wi-done">❤️ Done</span>` : `<button data-wishdid="${safe(key)}|${k}">❤️ We did it!</button>`}</li>`);
   }).join("")}</ul></div>`;
 }

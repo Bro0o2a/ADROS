@@ -506,9 +506,9 @@ function defaultUsers() {
 }
 // 🧪 The example week's pretend kids (⚙️ Settings → Load the example week)
 const EXAMPLE_KIDS = [
-  { id: "ex-kid1", name: "Omar", emoji: "🚀", color: "green" },
-  { id: "ex-kid2", name: "Sara", emoji: "🦄", color: "pink" },
-  { id: "ex-kid3", name: "Adam", emoji: "🦊", color: "orange" }
+  { id: "ex-kid1", name: "Omar", emoji: "🚀", color: "green", avatar: "c02" },   // (🧒 v320: everyone has a character)
+  { id: "ex-kid2", name: "Sara", emoji: "🦄", color: "pink", avatar: "c01" },
+  { id: "ex-kid3", name: "Adam", emoji: "🦊", color: "orange", avatar: "c04" }
 ];
 
 // Common school subjects and their emoji. The subject is found from the activity's name.
@@ -1763,11 +1763,10 @@ function weekLabel(week) { return "Week of " + fromYmd(week).toLocaleDateString(
 function userById(id) { return data.users.find(u => u.id === id) || { id, name: "?", emoji: "🙂", color: "purple" }; }
 function colorsOf(user) { return PALETTE[user.color] || PALETTE.purple; }
 function dadName() { return userById(DAD).name; }
-function whoText(id) { const u = userById(id); return `${u.emoji} ${u.name}`; }
+function whoText(id) { return userById(id).name; }   // (🧒 v320 Broo2a: a person is never an emoji: text = the name only)
 function usersText(ids) { return ids.map(whoText).join(", "); }
-function emojisOf(ids) { return ids.map(id => userById(id).emoji).join(""); }
-// 👤 A person's face on the screen (HTML): a parent's photo (picked in 👤 My profile) or, without one, their emoji.
-// (Text-only places — toasts, PDFs, screen-reader labels — keep the emoji.) Kids: their emoji (their ✨ Spark stays as it is).
+function emojisOf(ids) { return namesOf(ids); }   // (🧒 v320: text places say the names; on the screen use facesOf)
+// 👤 A person's face on the screen (HTML): see faceHtml below (v320: their character; text places say the name, never an emoji).
 // 🧸 v158: the 3D avatars (icons/avatars/<id>.jpg), picked in 👤 My profile. Kids see boys + girls, parents see all.
 // 🧒 v227 ADROS CHARACTERS (Broo2a's pictures): each child picks ONE character (+ a skin colour) and sees it on every page,
 //   with the feeling that fits: icons/chars/<id>/<mood>.webp. Ids: c01..c13 (lighter skin), c01d..c11d (darker skin), mum, dad.
@@ -1800,9 +1799,10 @@ function avatarSrc(id, mood = "happy") {
     return `icons/chars/${id}/${["happy", "proud", "sad", "think"].includes(mood) ? mood : TEEN_MOOD[mood] || "happy"}.webp`;
   }
   if (mood === "stand") { if (CHAR_STAND.includes(id)) return `icons/chars/${id}/stand.webp`; mood = "full"; }   // (🧍 v233 standing, drawn so far for 10 lighter kids)
-  if (mood === "full" && /d$/.test(id)) mood = "star";
+  const dark = /^c\d{2}d$/.test(id);   // (a darker-skin kid; v320: not "dad", whose name also ends in d)
+  if (mood === "full" && dark) mood = "star";
   if (mood !== "full" && !CHAR_MOODS.includes(mood)) mood = "happy";
-  if (/d$/.test(id) && CHAR_NEW_MOODS.includes(mood) && !(CHAR_NEW_DARK[id] || []).includes(mood)) mood = MOOD_BACKUP[mood];   // (not drawn yet)
+  if (dark && CHAR_NEW_MOODS.includes(mood) && !(CHAR_NEW_DARK[id] || []).includes(mood)) mood = MOOD_BACKUP[mood];   // (not drawn yet)
   if ((id === "mum" || id === "dad") && !["happy", "thumbs", "full", ...CHAR_NEW_MOODS].includes(mood)) mood = mood === "star" ? "full" : (MOOD_BACKUP[mood] === "thumbs" ? "thumbs" : "happy");
   return `icons/chars/${id}/${mood}.webp`;   // (🫧 v233: cut out, no ground behind them: they float free)
 }
@@ -1810,11 +1810,20 @@ function avatarSrc(id, mood = "happy") {
 const charPic = (u, mood) => u && isCharId(u.avatar) ? avatarSrc(u.avatar, mood) : "";
 // 🧸 v241 (Broo2a's design): kid picker = the kid's character standing on their name pill; the chosen kid waves
 // (v257: the whole standing body, so it is never cut off behind the pill)
-const kidPickPic = (u, on) => charPic(u) ? `<img class="kp3-char kp3-stand" src="${charPic(u, "stand")}" alt="">` : `<span class="kp3-char kp3-emo">${safe(u.emoji)}</span>`;
+const kidPickPic = (u, on) => charPic(u) ? `<img class="kp3-char kp3-stand" src="${charPic(u, "stand")}" alt="">` : `<span class="kp3-char kp3-emo">${letterFace(u)}</span>`;
 const faceAvatar = u => u && AVATAR_IDS.includes(u.avatar) ? u.avatar : "";
 const facePhoto = u => u && isParentId(u.id) && typeof u.photo === "string" && u.photo.startsWith("data:image/jpeg;base64,") ? u.photo : "";
-const faceHtml = u => facePhoto(u) ? `<img class="face-img" src="${u.photo}" alt="${safe(u.name)}">`
-  : faceAvatar(u) ? `<img class="face-img face-av" src="${avatarSrc(u.avatar)}" alt="${safe(u.name)}">` : safe((u && u.emoji) || "🙂");
+// 🧒 v320 (Broo2a: everyone ALWAYS shows their character, with a feeling, never an emoji or symbol):
+//   faceHtml(u, mood) = their character in that feeling · (older) a parent's photo / old picture · no picture yet = a soft circle
+//   with the first letter of the name (only until they pick: picking is a must, see needCharPick in profile.js)
+const hasChar = u => !!(u && isCharId(u.avatar));
+const letterOf = u => ((u && u.name) || "?").trim().charAt(0).toUpperCase() || "?";   // (the same as text, for h() DOM pictures)
+const letterFace = u => `<span class="face-img face-letter" style="--c:${u ? colorsOf(u).color : "#c9b49a"}">${safe(((u && u.name) || "?").trim().charAt(0).toUpperCase() || "?")}</span>`;
+const faceHtml = (u, mood = "happy") => hasChar(u) ? `<img class="face-img face-av face-char" src="${avatarSrc(u.avatar, mood)}" alt="${safe(u.name)}">`
+  : facePhoto(u) ? `<img class="face-img" src="${u.photo}" alt="${safe(u.name)}">`
+  : faceAvatar(u) ? `<img class="face-img face-av" src="${avatarSrc(u.avatar)}" alt="${safe(u.name)}">` : letterFace(u);
+// several people's small faces in a row (on the screen; text places use namesOf)
+const facesOf = (ids, mood = "happy") => `<span class="faces-row">${(ids || []).map(id => faceHtml(userById(id), mood)).join("")}</span>`;
 // 🏷️ v180 (Broo2a: the faces change, names don't): "Taha, Bana" · "All kids" · "Everyone" (short names when there are many)
 function namesTag(ids) {
   const list = (ids || []).filter(exists); if (!list.length) return "";
@@ -1834,7 +1843,7 @@ function peopleOf(act) { return act.helper && !act.users.includes(act.helper) ? 
 // 🤝 The helping parent of an activity (or a plan item), or null
 const helperOf = act => act && act.helper && !act.users.includes(act.helper) ? userById(act.helper) || null : null;
 // "🤝 with 🦸‍♂️ Bro2a"
-const withText = act => { const h = helperOf(act); return h ? `🤝 with ${h.emoji} ${h.name}` : ""; };
+const withText = act => { const h = helperOf(act); return h ? `🤝 with ${h.name}` : ""; };
 const withHtml = act => { const h = helperOf(act); return h ? `🤝 with ${safe(h.name)}` : ""; };   // (🏷️ v180: the name only, no face)   // (the same, with a parent's photo)
 // How an activity looks from one person's side: "Gym", or "Math with Bana" when Dad only joins to help.
 function actFor(act, person) { return act.users.includes(person) ? act.name : `${act.name} with ${namesOf(act.users)}`; }

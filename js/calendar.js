@@ -36,7 +36,7 @@ function drawOneDay() {
   }
   $("odBody").innerHTML = `
     <label class="small" for="odName">Title</label><input type="text" id="odName" maxlength="40" value="${safe(od.title)}" placeholder="Dentist, birthday party…">
-    <label class="small">Who</label><div class="daypick" id="odWho">${data.users.map(u => `<label><input type="checkbox" value="${safe(u.id)}" ${od.who.includes(u.id) ? "checked" : ""}><span>${safe(u.emoji)} ${safe(u.name)}</span></label>`).join("")}</div>
+    <label class="small">Who</label><div class="daypick" id="odWho">${data.users.map(u => `<label><input type="checkbox" value="${safe(u.id)}" ${od.who.includes(u.id) ? "checked" : ""}><span>${faceHtml(u)} ${safe(u.name)}</span></label>`).join("")}</div>
     <label class="small" for="odDate">Date</label><input type="date" id="odDate" value="${safe(od.date)}">
     <div class="row"><div><label class="small" for="odFrom">Start time</label><input type="time" id="odFrom" value="${safe(od.from)}"></div>
       <div><label class="small" for="odTo">End time</label><input type="time" id="odTo" value="${safe(od.to)}"></div></div>
@@ -400,10 +400,10 @@ function weekHtml(days, opts) {
         // 🔒 A kid's device: someone else's tick is only a picture (look-only, no button). 📅 Past days: look-only
         // (except 👨‍👩‍👧 a parent's device on an earlier day of this week: see parentPastTick)
         if (kidLockedOut(a.user) || b.gone || (past && !parentPast)) return `<span class="k-check ${on ? "on" : ""}" role="img" style="--c:${colorsOf(owner).color}"
-                  aria-label="${safe(`${on ? "Done" : "Not done"}: ${owner.name}, ${b.name}`)}">${on ? "✓" : b.acts.length > 1 ? `<span class="e">${safe(owner.emoji)}</span>` : ""}</span>`;
+                  aria-label="${safe(`${on ? "Done" : "Not done"}: ${owner.name}, ${b.name}`)}">${on ? "✓" : b.acts.length > 1 ? `<span class="e">${faceHtml(owner, past ? "sad" : "happy")}</span>` : ""}</span>`;   // (🧒 v320: missed = sad)
         return `<button class="k-check ${on ? "on" : ""}" data-check="${ds}|${safe(a.actId)}|${safe(a.user)}" ${allowed ? "" : "disabled"}
                   style="--c:${colorsOf(owner).color}" aria-pressed="${on}" aria-label="${safe(label)}" title="${safe(label)}">
-                  ${on ? "✓" : b.acts.length > 1 ? `<span class="e">${safe(owner.emoji)}</span>` : ""}</button>`;
+                  ${on ? "✓" : b.acts.length > 1 ? `<span class="e">${faceHtml(owner)}</span>` : ""}</button>`;
       }).join("");
       // Bro2a can drag flexible activities (not fixed ones). A moved one has a 📌 (Bro2a taps it to unpin).
       // Edit mode (Bro2a): flexible activities get a ✥ handle and a dashed border and can be moved;
@@ -429,7 +429,7 @@ function weekHtml(days, opts) {
       const whatHtml = [info.dots ? "" : safe(`${subject ? subject.name : b.name}`), helping ? "🤝 helping" : b.helper ? withHtml(b) : ""].filter(Boolean).join(" · ");
       // 📚 A study session: its result ("✅ 85%", "⏳ 👩 Mum rates it"), or 📖 "📚 Start session" (today only, not while moving cards)
       const sess = b.type === "study" && !opts.drag ? b.acts.map(a => sessOf(a.user).find(x => x.date === ds && x.actId === a.actId)).filter(Boolean) : [];
-      const sessHtml = sess.map(x => { const tag = sessionTagText(x), who = sess.length > 1 ? userById(x.person).emoji + " " : "";
+      const sessHtml = sess.map(x => { const tag = sessionTagText(x), who = sess.length > 1 ? userById(x.person).name + ": " : "";
         const can = !opts.readOnly && x.mode === "sole" && ds === today && (x.person === me || isParentId(me)) && !kidLockedOut(x.person);
         // 📚 Everything about a session is HERE, and only once its time has come (v154): before the start: "🔒 Opens at 4:15 PM";
         // from the start: "Which subject today?" (several subjects allowed) → the pick starts the session, else 📚 Start session;
@@ -817,7 +817,7 @@ function openCard(b) {
         <span class="kc3-t"><b>${subj ? `${safe(subj.emoji)} ` : ""}${safe(what)}</b><small>${safe(dayLong(b.day))} · ${safe(b.acts && b.acts[0] && allDayItem(b.acts[0]) ? "All day" : clockSpan(b.start, b.end))}</small></span>
         ${canMove ? `<button class="k-edit kc2-pen" data-kedit="move|${safe(b.day)}|${safe(actId)}" aria-label="Change the day or time">✏️</button>` : ""}</div>
       <div class="kc3-chips">${chips.map(c => `<span>${safe(c)}</span>`).join("")}</div>
-      <div class="kc3-ppl"><span class="kc3-faces">${ppl.map(u => { const m = actFaceMood(b, u.id); return charPic(u, m) ? `<img src="${charPic(u, m)}" alt="">` : `<i>${safe(u.emoji)}</i>`; }).join("")}</span><b>${safe(namesOf(b.users))}</b></div>
+      <div class="kc3-ppl"><span class="kc3-faces">${ppl.map(u => { const m = actFaceMood(b, u.id); return charPic(u, m) ? `<img src="${charPic(u, m)}" alt="">` : `<i>${letterFace(u)}</i>`; }).join("")}</span><b>${safe(namesOf(b.users))}</b></div>
       ${tiles.length > 1 ? `<div class="kc2-tiles">${tiles.slice(1).map(([ic, l, v, wide]) => `<div class="kc2-tile${wide ? " wide" : ""}"><small>${ic} ${l}</small><b>${v}</b></div>`).join("")}</div>` : ""}
     </div>
     ${b.type === "free" ? `<div class="kc2-free">🎈 Free time: pick what to do!<div class="kc2-freebtns">${b.users.map(u => `<button class="pill small" data-freeopen="${safe(u)}">💡 Ideas${b.users.length > 1 ? ` for ${safe(userById(u).name)}` : ""}</button>`).join("")}</div></div>` : ""}
@@ -1644,7 +1644,7 @@ function pathHtml(wdays, who, subj) {
       : `<span class="gp-free">Free day!</span>`}</button>`;
     const isT = d.date === today, pic = isT ? charPic(u, "point") : "";   // (👉 v241 Broo2a: the kid's character points at today)
     const dot = `<button class="gp-dot ${isT ? "today" : ""}" data-glopen="${d.date}" style="${isT ? `--c:${colorsOf(u).color}` : ""}"><b>${fromYmd(d.date).getDate()}</b><small>${SHORT[wd]}</small></button>`;
-    const buddy = !isT ? "" : `<span class="gp-here ${i % 2 ? "" : "flip"}" style="--c:${u ? colorsOf(u).color : "#e07a6a"}">${pic ? `<img class="gp-buddy" src="${pic}" alt="">` : `<span class="gp-buddy-emo" aria-hidden="true">${safe(u ? u.emoji : "🙂")}</span>`}<b class="gp-say">Today!</b></span>`;
+    const buddy = !isT ? "" : `<span class="gp-here ${i % 2 ? "" : "flip"}" style="--c:${u ? colorsOf(u).color : "#e07a6a"}">${pic ? `<img class="gp-buddy" src="${pic}" alt="">` : `<span class="gp-buddy-emo" aria-hidden="true">${u ? letterFace(u) : ""}</span>`}<b class="gp-say">Today!</b></span>`;
     return `<div class="gp-row ${i % 2 ? "r" : "l"}">${i % 2 ? `<div class="gp-side">${buddy}</div>${dot}${card}` : `${card}${dot}<div class="gp-side">${buddy}</div>`}</div>`;
   }).join("");
   return `${glNav(wdays.some(d => d.date === today) ? today : wdays[0].date)}<div class="gp-path">
@@ -1764,7 +1764,7 @@ function subjPickHtml(kid, who) {
   const opt = (k, f) => { const on = k.id === kid && calSubj !== "all" && sameSubject(f.name, calSubj);
     return `<option value="${safe(k.id)}|${safe(f.name)}" ${on ? "selected" : ""}>${safe(f.emoji)} ${safe(f.name)}</option>`; };
   const groups = kids.map(k => { const subs = subjectList(schoolOf(k.id)); if (!subs.length) return "";
-    return many ? `<optgroup label="${safe(k.emoji)} ${safe(k.name)}">${subs.map(f => opt(k, f)).join("")}</optgroup>` : subs.map(f => opt(k, f)).join(""); }).join("");
+    return many ? `<optgroup label="${safe(k.name)}">${subs.map(f => opt(k, f)).join("")}</optgroup>` : subs.map(f => opt(k, f)).join(""); }).join("");
   if (!groups) return "";
   return `<label class="sr-only" for="calSubjPick">Find a subject</label><select id="calSubjPick" class="k-subj ${calSubj !== "all" ? "on" : ""}" data-calsubjpick>
     <option value="all" ${calSubj === "all" ? "selected" : ""}>🔍 Subject</option>${groups}</select>`;
@@ -1883,7 +1883,7 @@ function paperTable(pageFor, item, strip) {
 function paperPage(id) {
   const u = userById(id), c = colorsOf(u);
   return `<section class="p-page" style="--soft:${c.soft};--ink:${c.ink}">
-    <div><div class="p-title">${safe(u.emoji)} ${safe(u.name)}'s Week ⭐ ${weekRange()}</div>
+    <div><div class="p-title">${faceHtml(u)} ${safe(u.name)}'s Week ⭐ ${weekRange()}</div>
       <div class="p-sub">Tick the box ☐ when you finish each activity!</div></div>
     ${paperTable(id)}
     ${habitsTableHtml(id)}
@@ -1898,7 +1898,7 @@ function everyonePage() {
     <div><div class="p-title">👨‍👩‍👧‍👦 Everyone's Week ⭐ ${weekRange()}</div>
       <div class="p-sub">The whole family's plan. Each colour is one person.</div></div>
     ${paperTable("all")}
-    <div class="p-foot"><div class="p-legend">${data.users.map(u => `<span style="--c:${colorsOf(u).color}"><i></i>${safe(u.emoji)} ${safe(u.name)}</span>`).join("")}</div>
+    <div class="p-foot"><div class="p-legend">${data.users.map(u => `<span style="--c:${colorsOf(u).color}"><i></i>${faceHtml(u)} ${safe(u.name)}</span>`).join("")}</div>
       <div class="p-sign">Parent signature:<span class="line"></span></div></div></section>`;
 }
 
@@ -1945,7 +1945,7 @@ function listPage(who) {
       ${items.length ? items.map(it => paperItem(it, who)).join("") : `<div class="p-free">Free day! 🎉</div>`}</div>`;
   });
   return `<section class="p-page" style="--soft:${c.soft};--ink:${c.ink}">
-    <div><div class="p-title">${safe(u.emoji)} ${safe(u.name)}'s activities - Week of ${weekRangeLong()}</div>
+    <div><div class="p-title">${faceHtml(u)} ${safe(u.name)}'s activities - Week of ${weekRangeLong()}</div>
       <div class="p-sub">Tick the box ☐ when you finish each activity!</div></div>
     <div class="pl-cols">${groups.join("")}</div>
     <div class="p-foot"><div class="p-sign">Parent signature:<span class="line"></span></div></div></section>`;

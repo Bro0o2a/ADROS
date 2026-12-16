@@ -126,7 +126,7 @@ function rpSummaryHtml(kid) {
   }
   const top = need.sort((a, b) => b.score - a.score)[0];
   const needCard = top ? (() => { const np = charPic(u, top.sad ? "sad" : "think");
-    return `<button class="rp4-need ${top.sad ? "sad" : ""}" ${top.f.id ? `data-rpsub="${safe(top.f.id)}"` : "disabled"}>${np ? `<img class="rp4-pic" src="${np}" alt="">` : `<span class="rp4-pic rp4-emo">${safe(u.emoji)}</span>`}
+    return `<button class="rp4-need ${top.sad ? "sad" : ""}" ${top.f.id ? `data-rpsub="${safe(top.f.id)}"` : "disabled"}>${np ? `<img class="rp4-pic" src="${np}" alt="">` : `<span class="rp4-pic rp4-emo">${letterFace(u)}</span>`}
       <span class="rp4-t"><b>Needs a look: ${safe(top.f.name)}</b><small>${top.sad ? `${top.n} ${top.n === 1 ? "session" : "sessions"} missed this week.` : `Worksheets average ${top.avg}% this week.`}</small></span></button>`; })() : "";
   const pic = charPic(u, wMood);
   return `<div class="rp3-title rp5-title"><h2>${safe(u.name)}'s report</h2><small>${safe(dayHead(today))}</small></div>
@@ -226,7 +226,7 @@ function fsCardHtml(p) {
   const c = colorsOf(p.u), bar = n => `<div class="fs-bar"><i style="width:${Math.max(0, Math.min(100, n))}%;background:${c.color}"></i></div>`;
   const row = (label, value) => `<div class="fs-row"><span>${label}</span><b>${value}</b></div>`;
   return `<section class="fs-card" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-    <div class="fs-cardtop"><span class="fs-big">${safe(p.u.emoji)}</span><div><h2>${safe(p.u.name)}</h2><small>✨ Spark ${p.face} Lv ${p.L}${p.u.sparkName ? ` · ${safe(p.u.sparkName)}` : ""}</small></div>
+    <div class="fs-cardtop"><span class="fs-big">${faceHtml(p.u)}</span><div><h2>${safe(p.u.name)}</h2><small>✨ Spark ${p.face} Lv ${p.L}${p.u.sparkName ? ` · ${safe(p.u.sparkName)}` : ""}</small></div>
       <div class="fs-score">${p.fair != null ? `<b>${p.fair}</b><small> / ${p.score.max}</small>` : `<b>${p.raw}</b><small> points</small>`}<span>⭐ Score</span></div></div>
     ${p.fair != null ? bar(p.fair) + subBarsHtml(p.score) : ""}
     ${row("✅ Tasks done", p.tasksPct != null ? `${p.tasksPct}% (${p.tasksDone} of ${p.tasksPlanned})` : `${p.tasksDone} done`)}
@@ -242,9 +242,9 @@ function familySummaryNode(which) {
   const wk = fsWeek(which), people = scoredUsers().map(u => fsPerson(u, wk)), fam = APP_NAME.replace(/\s*Plan$/i, "");
   const st = hallStar(wk.from) || (wk.now && !starDecided() && leaders()[0] ? { id: leaders()[0], lead: true } : null);
   const su = st && exists(st.id) ? userById(st.id) : null;
-  const starHtml = su ? `<div class="fs-star"><span class="fs-big">${safe(su.emoji)}</span><div><b>${st.lead ? "🔥 In the lead" : "⭐ Shining Star of the Week"}</b>
+  const starHtml = su ? `<div class="fs-star"><span class="fs-big">${faceHtml(su, "confetti")}</span><div><b>${st.lead ? "🔥 In the lead" : "⭐ Shining Star of the Week"}</b>
       <h2>${safe(su.name)}</h2><small>✨ Spark ${buddyFace(su.id, levelOf(lifetimePoints(su.id)))}${st.gift ? ` · 🎁 Gift: ${safe(st.gift)}` : ""}</small></div></div>`
-    : st ? `<div class="fs-star"><div><b>⭐ Shining Star of the Week</b><h2>${safe(st.name)} ${safe(st.emoji || "")}</h2></div></div>` : `<div class="fs-star"><div><b>⭐ Shining Star of the Week</b><h2>⭐ ?</h2></div></div>`;
+    : st ? `<div class="fs-star"><div><b>⭐ Shining Star of the Week</b><h2>${st.id && exists(st.id) ? faceHtml(userById(st.id), "confetti") + " " : ""}${safe(st.name)}</h2></div></div>` : `<div class="fs-star"><div><b>⭐ Shining Star of the Week</b><h2>⭐ ?</h2></div></div>`;
   const weeks = hallWeeks().filter(w => w <= wk.from).reverse().slice(0, 6);
   const posts = cmPosts().filter(p => (p.at || "").slice(0, 10) >= wk.from && (p.at || "").slice(0, 10) < wk.to)
     .map(p => ({ p, n: Object.keys(data.points.cmReact).filter(k => k.split("|")[0] === p.id).length })).sort((a, b) => b.n - a.n).slice(0, 3);
@@ -258,9 +258,9 @@ function familySummaryNode(which) {
         hasSpark(u.id) ? `<i>${buddyFace(u.id, levelOf(lifetimePoints(u.id)))}</i>` : ""}<small>${safe(u.name)}</small></span>`).join("")}</div></section>
     ${people.map(fsCardHtml).join("")}
     <section class="fs-end"><h2>🏆 Hall of Stars</h2><ul>${weeks.map(w => { const s = hallStar(w), i = hallWeeks().indexOf(w) + 1;
-        return `<li><b>Week ${i}</b> · ${hallWeekRange(w)} · ${s ? `⭐ ${safe(s.name)} ${safe(s.emoji || "")}${s.gift ? ` · 🎁 ${safe(s.gift)}` : ""}` : w === data.points.week ? "⭐ decided on Friday" : "⭐ ?"}</li>`; }).join("")}</ul>
+        return `<li><b>Week ${i}</b> · ${hallWeekRange(w)} · ${s ? `⭐ ${s.id && exists(s.id) ? faceHtml(userById(s.id), "confetti") + " " : ""}${safe(s.name)}${s.gift ? ` · 🎁 ${safe(s.gift)}` : ""}` : w === data.points.week ? "⭐ decided on Friday" : "⭐ ?"}</li>`; }).join("")}</ul>
       ${feat("meeting") ? `<h2>🏡 Our Community</h2>${posts.length ? `<ul>${posts.map(({ p, n }) => { const u = exists(p.by) ? userById(p.by) : null, [e, label] = CM_TYPES[p.type];
-          return `<li>${e} <b>${safe(u ? u.emoji + " " + u.name : "Someone")}</b> · ${label}: ${safe(p.text.length > 120 ? p.text.slice(0, 120) + "…" : p.text)}${n ? ` · ❤️ ${n}` : ""}</li>`; }).join("")}</ul>` : `<p>No posts this week.</p>`}` : ""}
+          return `<li>${e} <b>${u ? faceHtml(u) + " " + safe(u.name) : "Someone"}</b> · ${label}: ${safe(p.text.length > 120 ? p.text.slice(0, 120) + "…" : p.text)}${n ? ` · ❤️ ${n}` : ""}</li>`; }).join("")}</ul>` : `<p>No posts this week.</p>`}` : ""}
       <p class="fs-close">${safe(closing)}</p><div class="fs-deco" aria-hidden="true">⭐ ✨ 💛 ✨ ⭐</div></section>`;
   const head = document.createElement("div");
   head.className = "fs-head";
@@ -377,7 +377,7 @@ function kwCardHtml(k, items) {
   const mood = (mine.find(x => x.cat === "mood") || {}).text, face = mood ? mood.replace("📔 My day: ", "") : "";
   const hasPrayers = habitsFor(k.id).some(h => h.kind === "prayers");
   return `<button class="card kw-card" data-kwdetail="${safe(k.id)}" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-    <span class="kw-name"><span class="e">${safe(k.emoji)}</span><b>${safe(k.name)}</b><small>Details ›</small></span>
+    <span class="kw-name"><span class="e">${faceHtml(k)}</span><b>${safe(k.name)}</b><small>Details ›</small></span>
     <span class="kw-line">📚 <b>School:</b> ${school.length ? school.map(kwShort).join(" · ") : "nothing yet"}</span>
     <span class="kw-line">✅ <b>Activities:</b> ${acts.length ? `${done.length} of ${acts.length} done (${acts.map(x => { const ok = done.includes(x), at = ok && markAt(x.id);
         return `${safe(x.name)} ${ok ? "✅" : "⏳"}${at ? ` <small>${kwTime(at)}</small>` : ""}`; }).join(", ")})` : "none today"}</span>
@@ -398,7 +398,7 @@ function kwSummaryHtml(kids, items) {
     const habits = mine.filter(x => x.cat === "habit").length, prayers = mine.filter(x => x.cat === "prayer").length;
     const hasPrayers = habitsFor(k.id).some(h => h.kind === "prayers");
     return `<button class="kw2-card" data-kwdetail="${safe(k.id)}" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-      <span class="kw2-face">${pic ? `<img src="${pic}" alt="">` : `<span class="kw2-emo">${safe(k.emoji)}</span>`}${mood && moodClay(mood) ? `<span class="kw2-mood">${moodClay(mood)}</span>` : ""}</span>
+      <span class="kw2-face">${pic ? `<img src="${pic}" alt="">` : `<span class="kw2-emo">${letterFace(k)}</span>`}${mood && moodClay(mood) ? `<span class="kw2-mood">${moodClay(mood)}</span>` : ""}</span>
       <span class="kw2-mid"><b>${safe(k.name)}</b><small>${acts.length ? `${done.length} of ${acts.length} done` : "Nothing planned today"}</small>
         <small class="kw2-more">⭐ Habits ${habits}${hasPrayers ? ` · 🕌 ${prayers}/5` : ""}</small></span>
       <span class="kw2-bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="kw2-go" aria-hidden="true">›</span></button>`;
