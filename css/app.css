@@ -3411,23 +3411,6 @@ button.ip-item:hover { background: rgba(255, 255, 255, .7); }
 
 /* 📊 v192 Compare: the official curriculum unit by unit vs the school */
 .st-cmp-row { margin: 0 0 10px; }
-.st-cmp-units { display: grid; gap: 8px; margin: 10px 0; }
-.st-cmp-unit { border: 1px solid var(--line, #e5e1d8); border-radius: 14px; padding: 8px 10px; background: var(--card, #fff); }
-.st-cmp-unit > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
-.st-cmp-unit > summary small { color: var(--muted, #6b6b6b); }
-.st-cmp-unit.other { opacity: .9; }
-.st-cmp-wrap { overflow-x: auto; margin-top: 8px; }
-.st-cmp-t { width: 100%; border-collapse: collapse; font-size: .92em; }
-.st-cmp-t th { text-align: left; font-size: .8em; color: var(--muted, #6b6b6b); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line, #e5e1d8); }
-.st-cmp-t td { padding: 7px 6px; border-bottom: 1px solid var(--line, #eee); vertical-align: middle; }
-.st-cmp-t td:first-child { min-width: 9em; }
-.st-cmp-t td small { color: var(--muted, #6b6b6b); white-space: nowrap; }
-.st-cmp-t tr.on td { background: color-mix(in srgb, var(--accent, #f4b400) 14%, transparent); }
-.st-cmp-t input[type=checkbox] { width: 22px; height: 22px; }
-.st-cmp-sum { background: color-mix(in srgb, var(--danger, #e05a47) 10%, var(--card, #fff)); border: 1px solid color-mix(in srgb, var(--danger, #e05a47) 35%, transparent); border-radius: 14px; padding: 10px 12px; margin: 10px 0; }
-.st-cmp-sum.ok { background: color-mix(in srgb, var(--ok, #2fa36b) 10%, var(--card, #fff)); border-color: color-mix(in srgb, var(--ok, #2fa36b) 35%, transparent); }
-.st-cmp-sum p { margin: 0 0 6px; }
-.st-cmp-sum ul { margin: 0 0 8px 18px; padding: 0; }
 
 /* 📌 v193 Coming up from school · ⏳ countdown · the note on a school date */
 .cu-card h3 { margin: 0 0 6px; }
@@ -6747,35 +6730,30 @@ html:has(.savebar.dirty) { scroll-padding-bottom: 150px; }
   :is(#scr-z, .screen) .bar.bar3.bar-v2 [data-navback] { margin-right: 2px !important; }
 }
 /* 🎨 v301 (Broo2a's picture 10 Dec): subject "Official curriculum vs school" page */
-.cv9 { display: grid; gap: 14px; }
-.cv9-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 4px 0; }
-.cv9-head h2 { margin: 0 !important; font: 700 34px/1.05 Fredoka, Nunito, sans-serif !important; color: #4a2e1c !important; }
-.cv9-head small { display: block; margin-top: 4px; font: 700 15px Nunito, sans-serif; color: #7a6656; }
 .cv9-aitag { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: #efe6ff; color: #5b3fa0; font: 800 12px Nunito, sans-serif; }
-.cv9-face { width: 84px; height: 84px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 5px rgba(90, 60, 30, .15)); }
-.cv9-card { background: #fffaf2; border-radius: 22px; padding: 16px; box-shadow: 0 4px 0 #eadbc8, 0 8px 18px rgba(120, 90, 60, .08); }
-.cv9-ph { display: flex; align-items: center; gap: 10px; }
-.cv9-ph > div { flex: 1; min-width: 0; } .cv9-ph b { display: block; font: 700 19px/1.2 Fredoka, Nunito, sans-serif; color: #4a2e1c; } .cv9-ph small { font: 600 13px Nunito, sans-serif; color: #7a6656; }
-.cv9-ic .cv9-img { width: 40px; height: 40px; object-fit: contain; display: block; }
-.cv9-avg { flex: none; text-align: center; background: #dbe9fb; border-radius: 14px; padding: 7px 12px; }
-.cv9-avg b { font: 800 19px/1 Nunito, sans-serif; color: #24507f; } .cv9-avg small { display: block; font: 700 11px Nunito, sans-serif; color: #3d6595; margin-top: 2px; }
-.cv9-boxes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 12px; }
-.cv9-box { border-radius: 14px; padding: 10px 6px; text-align: center; }
-.cv9-box b { display: block; font: 800 17px/1.1 Nunito, sans-serif; } .cv9-box small { display: block; margin-top: 4px; font: 700 11.5px/1.2 Nunito, sans-serif; }
-.cv9-box.g { background: #e1f2d9; } .cv9-box.g b, .cv9-box.g small { color: #3c6b2f; }
-.cv9-box.y { background: #fdf0c4; } .cv9-box.y b, .cv9-box.y small { color: #7a5a12; }
-.cv9-box.p { background: #fde1dc; } .cv9-box.p b, .cv9-box.p small { color: #9a3f33; }
-.cv9-bar { height: 9px; border-radius: 99px; background: #ece4d8; overflow: hidden; } .cv9-bar i { display: block; height: 100%; border-radius: 99px; background: #5f8a4f; }
-.cv9-note { margin: 8px 0 0; font: 600 13px Nunito, sans-serif; color: #6b5a4a; }
-.cv9-pill { margin: 0 0 10px !important; background: #e1f2d9; border-radius: 14px; padding: 10px 12px; font: 700 18px/1.2 Fredoka, Nunito, sans-serif !important; color: #2f5a24 !important; }
-.cv9-txt { margin: 0 0 10px; font: 600 14px/1.4 Nunito, sans-serif; color: #6b5a4a; }
-.cv9-ticks { display: grid; gap: 7px; }
-.cv9-tick { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid #efe4d6; border-radius: 12px; padding: 9px 12px; cursor: pointer; font: 700 15px Nunito, sans-serif; color: #4a2e1c; }
-.cv9-tick input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #5f8a4f; }
-.cv9-tick.on { background: #eef8ea; border-color: #a9d39a; }
-.cv9-go { display: block; width: 100%; margin-top: 12px; min-height: 50px; border: 0; border-radius: 14px; background: #bcd8f2 !important; color: #24486e !important; font: 700 16px Fredoka, Nunito, sans-serif !important; box-shadow: 0 4px 0 #94b9dc !important; cursor: pointer; }
-.cv9-ok { background: #eef8ea; } .cv9-ok p { margin: 0; font: 600 14px/1.4 Nunito, sans-serif; color: #2f5a24; }
-.cv9-rest { margin: 0 !important; }
+/* 🎨 v321 (Broo2a, 16 Dec): the simple 3-part topics page (kids + parents): to practise · practised · your school vs the curriculum */
+.tc1 { display: grid; gap: 14px; }
+.tc1-say { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 22px; padding: 10px 14px; box-shadow: 0 3px 0 #ecdcc0; }
+.tc1-say img, .tc1-say .face-img { width: 70px; height: 70px; border-radius: 50%; background: #fde0cc; object-fit: cover; flex: none; }
+.tc1-say p { margin: 0; font: 800 15px/1.35 Nunito, sans-serif; color: #4a2c12; }
+.tc1-sec { border-radius: 22px; padding: 12px 12px 4px; }
+.tc1-sec.todo { background: #fde0cc; } .tc1-sec.done { background: #e6f1dc; } .tc1-sec.cmp { background: #e1ecfa; }
+.tc1-sec h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px !important; font: 400 19px/1.2 'Lilita One', Fredoka, sans-serif !important; color: #4a2c12 !important; }
+.tc1-n { margin-left: auto; flex: none; background: #fff; border-radius: 14px; padding: 1px 10px; font: 900 14px Nunito, sans-serif; }
+.tc1-sub { margin: 0 0 8px; font: 700 12.5px/1.35 Nunito, sans-serif; color: #6b5a4a; }
+.tc1-row { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+.tc1-row > b { flex: 1; min-width: 0; font: 800 14.5px/1.3 Nunito, sans-serif; color: #4a2c12; overflow-wrap: anywhere; }
+.tc1-go { flex: none; border: 0; border-radius: 14px; padding: 6px 12px !important; min-height: 0 !important; width: auto !important; background: #ffc93c !important; color: #4a2c12 !important; font: 900 13px Nunito, sans-serif !important; box-shadow: 0 2px 0 #d9a21c !important; cursor: pointer; }
+.tc1-pct { flex: none; border-radius: 12px; padding: 3px 9px; font: 900 14px Nunito, sans-serif; }
+.tc1-pct.g { background: #dff3d2; color: #2f7a1c; } .tc1-pct.o { background: #ffe7c2; color: #a35a00; } .tc1-pct.r { background: #fde0e0; color: #b32d2d; }
+.tc1-tag { flex: none; border-radius: 12px; padding: 3px 9px; font: 900 12px Nunito, sans-serif; white-space: nowrap; }
+.tc1-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.tc1-tag.in { background: #dff3d2; color: #2f7a1c; } .tc1-tag.out { background: #eee; color: #777; }
+.tc1-cur { display: inline-block; margin-bottom: 6px; background: #5aa3e8; color: #fff; border-radius: 12px; padding: 2px 10px; font: 900 12px Nunito, sans-serif; }
+.tc1 .cv9-aitag { margin: 0 0 6px; }
+.tc1-bar { height: 12px; background: #fff; border-radius: 8px; overflow: hidden; margin: 0 0 10px; } .tc1-bar i { display: block; height: 100%; background: #5aa3e8; border-radius: 8px; }
+.tc1-more, .tc1-big { display: block; width: 100%; margin: 0 0 8px; border: 0; border-radius: 14px; padding: 10px; background: #fff !important; color: #2f6fb5 !important; font: 800 14.5px Nunito, sans-serif !important; cursor: pointer; }
+.tc1-big { background: #5aa3e8 !important; color: #fff !important; }
 /* 🎨 v301 (Broo2a's picture 10 Dec): a kid's card on the Points page — face + name, big score + ring, 3 boxes, Show more, white buttons */
 .pt-row.pt9 { display: flex !important; flex-direction: column; gap: 10px; background: #f6efe4 !important; border: 0 !important; border-radius: 24px !important; padding: 12px !important; box-shadow: none !important; }
 .pt9-card { position: relative; background: #fff; border-radius: 20px; padding: 16px; box-shadow: 0 3px 10px rgba(120, 90, 60, .08); }
