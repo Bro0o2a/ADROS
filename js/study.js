@@ -17,7 +17,7 @@ const topicShort = title => { const m = String(title || "").match(/^(.{2,40}?)\s
 const lowerT = t => String(t || "").trim().toLowerCase();
 const meanPct = list => list.length ? Math.round(list.reduce((n, x) => n + x, 0) / list.length) : null;   // (the average of some %)
 const dayMon = d => { const x = fromYmd(String(d).slice(0, 10)); return `${x.getDate()} ${MONTHS[x.getMonth()]}`; };
-let stSub = null, stPick = [], stFilter = "all", stOpen = null, stWs = false, stFiles = false, stMapPick = [], stCmp = false, stCmpPick = [];   // (the subject page · 📊 v192 Compare view + its ticked topics)
+let stSub = null, stPick = [], stFilter = "all", stOpen = null, stWs = false, stFiles = false, stMapPick = [], stCmp = false;   // (the subject page · 📊 Compare view)
 // A subject's school topics, newest first: [{ id, sub, title, note, added, files }]
 function topicsOf(s, sid) {
   return Object.entries(s.curr || {}).filter(([, t]) => t.sub === sid).map(([id, t]) => ({ id, ...t }))
@@ -178,74 +178,54 @@ function compareRows(kid, s, f) {
   units.forEach(u => { const hit = rows.filter(r => !used.has(r.id) && !(hitOf && hitOf.get(r.id) === null && r.sure) && sameTopicTitle(r.title, u.title)); if (!hit.length) return; hit.forEach(r => used.add(r.id)); u.parts.forEach(p => { if (!p.taught) p.unitTaught = true; }); });
   return { units, extra: rows.filter(r => !used.has(r.id)) };
 }
+// 🎨 v321 (Broo2a, 16 Dec): ONE simple page for kids AND parents (the old unit table is gone), 3 parts:
+// 1 school topics with no marked worksheet yet (Practise) · 2 school topics practised (the mark) · 3 your school vs the curriculum (✅ / ➖)
+let cmpAll = false;   // (part 3: all the curriculum topics showing, else the first 8)
 function compareHtml(kid, s, f, parent) {
-  const m = mapOf(s, f.id), who = safe(kidNameOf(kid));
-  if (!m || !m.list.length) return `<div class="card bd-card st-cmp"><h2>📊 Compare</h2>
-    <p class="hint">First we need this year's ${safe(f.name)} topics for ${who}'s year. They come once, then the app compares them with what the school taught.</p>
-    ${parent ? `<div class="btnrow"><button class="primary" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get this year's topics"}</button></div>${mapErrHtml(kid, f.id)}`
-      : `<p class="hint">🙋 Ask Mum or Dad to get it (📖 This year's topics).</p>`}</div>`;
-  const { units, extra } = compareRows(kid, s, f), all = units.flatMap(u => u.parts);
-  stCmpPick = stCmpPick.filter(t => all.some(p => p.title === t));
-  const taught = all.filter(p => p.taught).length, practised = all.filter(p => p.n).length, notYet = all.filter(p => !p.taught && !p.unitTaught).length;
-  // 🤖 v319: a list the AI made is NOT official → say "this year's topics" + a small "🤖 Made by AI" tag (only checked lists say "official")
-  const off = !!m.official, offWord = off ? "official" : "this year's";
-  const noParts = !m.official && m.list.every(u => !(u.parts && u.parts.length));
-  const res = p => p.results.length ? `${statusDot(p.st)} <small>${meanPct(p.results.slice(-3).map(x => x.pct))}%</small>` : p.n ? statusDot(p.st) : `<span class="hint">—</span>`;
-  const row = p => { const on = stCmpPick.includes(p.title);
-    return `<tr class="${on ? "on" : ""}"><td><b>${safe(p.title)}</b></td>
-      <td>${p.taught ? `✅${p.when ? ` <small>${dayMon(p.when)}</small>` : ""}` : p.unitTaught ? `🟠 <small>unit started</small>` : `❌ <small>not yet</small>`}</td>
-      <td>${p.n ? `${p.n} <small>${p.n === 1 ? "sheet" : "sheets"}</small>` : `<small>none</small>`}</td><td>${res(p)}</td>
-      <td><input type="checkbox" data-stcmptick="${safe(encodeURIComponent(p.title))}" ${on ? "checked" : ""} aria-label="Pick ${safe(p.title)}"></td></tr>`; };
-  const pc = (n, of) => of ? Math.round(n / of * 100) : 0;
-  const scoreOf = list => { const r = list.filter(p => p.results.length); return r.length ? meanPct(r.map(p => meanPct(p.results.slice(-3).map(x => x.pct)))) : null; };
-  const unit = (u, i) => { const t = u.parts.filter(p => p.taught).length, pr = u.parts.filter(p => p.n).length, sc = scoreOf(u.parts);
-    return `<details class="st-cmp-unit" ${u.now || u.parts.some(p => stCmpPick.includes(p.title)) ? "open" : ""}><summary><b>Unit ${i + 1}: ${safe(u.title)}</b>
-      <small>${[u.term, `✅ taught ${t} of ${u.parts.length} (${pc(t, u.parts.length)}%)`, `✏️ practised ${pc(pr, u.parts.length)}%`, sc != null ? `🎯 score ${sc}%` : "", u.now ? "📍 the class is here now" : ""].filter(Boolean).map(safe).join(" · ")}</small></summary>
-      <div class="st-cmp-wrap"><table class="st-cmp-t"><thead><tr><th>${off ? "Official topic" : "Topic"}</th><th>School</th><th>Practised</th><th>Result</th><th>Pick</th></tr></thead>
-      <tbody>${u.parts.map(row).join("")}</tbody></table></div></details>`; };
-  // 📢 The summary: the class is past these units (before the "now" unit, else before the last unit the school taught from),
-  // but the school never taught these small topics → "practise them yourself" (+ one button that ticks the first 4)
-  const nowAt = units.findIndex(u => u.now), lastAt = units.reduce((n, u, i) => u.parts.some(p => p.taught) ? i : n, -1);
-  const cut = nowAt >= 0 ? nowAt : lastAt, missed = units.slice(0, Math.max(0, cut)).flatMap(u => u.parts).filter(p => !p.taught && !p.n);
-  const left = cut >= 0 ? units[cut].parts.filter(p => !p.taught && !p.n) : [];
-  // 🎨 v301 (Broo2a's picture 10 Dec): big subject title + the kid's character, a "Curriculum progress" card with 3 colour boxes,
-  // and a green "N topics to practise at home" card with a tick box per topic (ticks = the same picks as the table below)
-  const ku = userById(kid), kpic = ku && charPic(ku, "wave"), avg = scoreOf(all);
-  const box = (cls, n, label) => `<div class="cv9-box ${cls}"><b>${n} · ${pc(n, all.length)}%</b><small>${label}</small></div>`;
-  const tick = p => { const on = stCmpPick.includes(p.title);
-    return `<label class="cv9-tick${on ? " on" : ""}"><input type="checkbox" data-stcmptick="${safe(encodeURIComponent(p.title))}" ${on ? "checked" : ""}><span>${safe(p.title)}</span></label>`; };
-  const summary = missed.length ? `<div class="cv9-card cv9-home"><h3 class="cv9-pill">✏️ ${missed.length} ${missed.length === 1 ? "topic" : "topics"} to practise at home</h3>
-      <p class="cv9-txt">${parent ? `${who}'s school` : "Your school"} hasn't covered ${missed.length === 1 ? "this topic" : `these ${missed.length} topics`} from ${off ? "the official curriculum" : "this year's list"} that the class has already gone past. ${parent ? `${who} needs` : "You need"} to practise ${missed.length === 1 ? "it" : "them"} at home.</p>
-      <div class="cv9-ticks">${missed.map(tick).join("")}</div>
-      <button class="cv9-go" data-stcmpmissed="${safe(missed.slice(0, 4).map(p => encodeURIComponent(p.title)).join("|"))}">✏️ Tick ${missed.length > 4 ? "the first 4" : missed.length === 1 ? "it" : "them"} for a worksheet</button></div>`
-    : all.length && cut >= 0 ? `<div class="cv9-card cv9-ok"><p>👍 <b>So far the school has covered ${offWord} topics</b> of the units the class has finished.${left.length ? ` Still to come in ${safe(units[cut].title)}: ${left.map(p => safe(p.title)).join(", ")}.` : ""}</p></div>` : "";
-  return `<div class="st-cmp cv9"><div class="cv9-head"><div><h2>${safe(f.name)}</h2><small>${off ? "Official curriculum vs school" : "This year's topics vs school"}</small>${off ? "" : `<span class="cv9-aitag">🤖 Made by AI</span>`}</div>${kpic ? `<img class="cv9-face" src="${kpic}" alt="">` : ""}</div>
-    <div class="cv9-card cv9-prog"><div class="cv9-ph"><span class="cv9-ic">${ico3d(subjectIcon3d(f.name), "cv9-img")}</span><div><b>Curriculum progress</b><small>${all.length} ${off ? "official topics" : "topics this year"}</small></div>
-      ${avg != null ? `<span class="cv9-avg"><b>${avg}%</b><small>Average score</small></span>` : ""}</div>
-      <div class="cv9-boxes">${box("g", taught, "Taught at school")}${box("y", practised, "Practised")}${box("p", notYet, "Not yet")}</div>
-      <div class="cv9-bar" role="img" aria-label="${pc(taught, all.length)}% taught at school"><i style="width:${pc(taught, all.length)}%"></i></div>
-      <p class="cv9-note">${pc(taught, all.length)}% of this year's ${safe(f.name)} has been taught at school so far.</p></div>
-    ${summary}<div class="card bd-card cv9-rest">
-    ${noParts && parent ? `<p class="hint">This list only has the big units. <button class="linkbtn" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">🔄 Get the small topics of each unit</button></p>` : ""}
-    <div class="st-cmp-units">${units.map(unit).join("")}</div>
-    ${m.official && parent ? matchOldHtml(kid, f) : ""}${extra.length ? `<details class="st-cmp-unit other"><summary><b>School topics not in ${off ? "the official list" : "this list"}</b> <small>${extra.length}</small></summary>
-      <ul class="st-blist">${extra.map(r => `<li>${statusDot(r.st)} ${safe(r.title)}</li>`).join("")}</ul></details>` : ""}
-    <p class="st-legend">School: ✅ taught · 🟠 unit started · ❌ not yet. Result: ⚪ New · 🟡 Practising · 🔴 Needs work · 🟢 Mastered</p>
-    <div class="btnrow"><button class="primary ${stCmpPick.length ? "" : "off"}" data-stcmpmake="${safe(f.id)}" data-aiwait="stcmpmake" aria-disabled="${!stCmpPick.length}">✏️ Make a worksheet${stCmpPick.length ? ` (${stCmpPick.length})` : ""}</button></div>
-    <p class="hint">Tick up to 4 topics. Topics the school hasn't taught yet start easy, with a short explanation first.</p></div></div>`;
+  const m = mapOf(s, f.id), u = userById(kid), who = safe(kidNameOf(kid));
+  const rows = topicRows(kid, s, f), pctOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
+  const todo = rows.filter(t => !t.info.results.length), done = rows.filter(t => t.info.results.length).sort((a, b) => pctOf(b) - pctOf(a));
+  const say = !rows.length ? (parent ? `No school topics for ${who} yet.` : "No school topics yet.")
+    : `${parent ? `${who} practised` : "You practised"} ${done.length} school ${done.length === 1 ? "topic" : "topics"}!${todo.length ? `<br>${todo.length} ${todo.length === 1 ? "is" : "are"} waiting ${parent ? "" : "for you "}👇` : " 🎉"}`;
+  const pic = charPic(u, todo.length ? "point" : "proud") || charPic(u);
+  const hero = `<div class="tc1-say">${pic ? `<img src="${pic}" alt="">` : letterFace(u)}<p>${say}</p></div>`;
+  const sec = (cls, title, n, sub, body) => `<div class="tc1-sec ${cls}"><h3>${title}<span class="tc1-n">${n}</span></h3>${sub ? `<p class="tc1-sub">${sub}</p>` : ""}${body}</div>`;
+  const row = (t, right) => `<div class="tc1-row"><b>${safe(topicShort(t.title))}</b>${right}</div>`;
+  const part1 = todo.length ? sec("todo", parent ? `${who} didn't practise these yet` : "You didn't practise these yet", todo.length,
+      `${parent ? `${who}'s` : "Your"} school gave these. Try a worksheet!`,
+      todo.map(t => row(t, `<button class="tc1-go" data-stleft="${safe(t.id)}" data-aiwait="stmake">Practise</button>`)).join("")) : "";
+  const pcl = p => p >= 80 ? "g" : p >= 60 ? "o" : "r";
+  const part2 = done.length ? sec("done", parent ? `${who} practised these` : "You practised these", done.length, "The mark on each school topic",
+      done.map(t => { const p = pctOf(t); return row(t, `<span class="tc1-pct ${pcl(p)}">${p}%</span>`); }).join("")) : "";
+  // Part 3: the curriculum (official list, or this year's list the AI made: 🤖 v319 never call that one "official")
+  let part3;
+  if (!m || !m.list.length) part3 = sec("cmp", "Your school vs the curriculum", "", "",
+      `<p class="tc1-sub">First we need this year's ${safe(f.name)} topics for ${who}'s year.</p>${parent ? `<button class="tc1-big" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">${mapErr[kid + "|" + f.id] ? "🔁 Try again" : "📖 Get this year's topics"}</button>${mapErrHtml(kid, f.id)}`
+        : `<p class="tc1-sub">🙋 Ask Mum or Dad to get them.</p>`}`);
+  else {
+    const off = !!m.official, cur = curriculumOf(kid), all = compareRows(kid, s, f).units.flatMap(x => x.parts);
+    const inS = all.filter(p => p.taught).length, pc = all.length ? Math.round(inS / all.length * 100) : 0, shown = cmpAll ? all : all.slice(0, 8);
+    const name = off && cur ? cur : "this year's topics";
+    const noParts = !off && m.list.every(x => !(x.parts && x.parts.length));
+    part3 = sec("cmp", `${parent ? `${who}'s school` : "Your school"} vs ${safe(name)}`, `${inS} of ${all.length}`, "",
+      `${off ? `<span class="tc1-cur">${safe([cur, gradeOf(kid), f.name].filter(Boolean).join(" · "))}</span>` : `<span class="cv9-aitag">🤖 Made by AI</span>`}
+      <p class="tc1-sub">${parent ? `${who}'s school` : "Your school"} gave ${inS} of the ${all.length} ${off ? "official topics" : "topics"} so far</p>
+      <div class="tc1-bar" role="img" aria-label="${pc}% in school"><i style="width:${Math.max(pc, inS ? 3 : 0)}%"></i></div>
+      ${shown.map(p => row(p, p.taught ? `<span class="tc1-tag in">✅ ${parent ? "In school" : "In your school"}</span>`
+        : `<span class="tc1-r"><span class="tc1-tag out">➖ Not yet</span><button class="tc1-go" data-cmppr="${safe(f.id)}|${safe(encodeURIComponent(p.title))}" data-aiwait="cmppr|${safe(p.title)}">Practise</button></span>`)).join("")}
+      ${all.length > 8 ? `<button class="tc1-more" data-cmpall>${cmpAll ? "Show less ‹" : `Show all ${all.length} ›`}</button>` : ""}
+      ${noParts && parent ? `<p class="tc1-sub">This list only has the big units. <button class="linkbtn" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">🔄 Get the small topics of each unit</button></p>` : ""}
+      ${off && parent ? matchOldHtml(kid, f) : ""}`);
+  }
+  return `<div class="tc1">${hero}${part1}${part2}${part3}</div>`;
 }
-async function compareWorksheet(kid, sid) {
-  const s = schoolOf(kid), f = s.subjects[sid] && { id: sid, ...s.subjects[sid] };
+// ✏️ v321 Practise a curriculum topic the school hasn't given yet: it starts easy, with a one-line explanation first
+async function cmpPractise(kid, sid, title) {
+  const f = schoolOf(kid).subjects[sid];
   if (!f) return;
-  if (!stCmpPick.length) return toast("📌 Tick at least one topic first.", 2500);
-  const items = compareRows(kid, s, f).units.flatMap(u => u.parts).filter(p => stCmpPick.includes(p.title));
-  if (!items.length) return;
-  const fresh = items.filter(p => !p.taught && !p.n).map(p => p.title);
-  const sections = items.length > 1 ? items.map(p => ({ topic: p.title, minutes: Math.max(5, Math.round(30 / items.length)), focus: [], kind: KIND_OF[p.st] })) : [];
-  const id = await newWorksheet(kid, f.name, items.map(p => p.title), 10, pickMode(kid, f.name), "stcmpmake",
-    { part: items[0].title, ...(sections.length ? { sections } : {}),
-      ...(fresh.length ? { hint: `Not taught at school yet: ${fresh.join(", ")}. For these, start very easy, explain the idea in one line before the first question, then step up slowly.` } : {}) }, true);
-  if (id) { stCmpPick = []; toast("✨ Your worksheet is ready! 🖨️ Print or 📄 PDF.", 3500); }
+  const id = await newWorksheet(kid, f.name, [title], 10, pickMode(kid, f.name), "cmppr|" + title,
+    { part: title, hint: `Not taught at school yet: ${title}. Start very easy, explain the idea in one line before the first question, then step up slowly.` }, true);
+  if (id) toast("✨ Your worksheet is ready! 🖨️ Print or 📄 PDF.", 3500);
 }
 // 👨‍👩‍👧 A topic's history: each worksheet, its date, score and 🎯 weak points
 function topicHistoryHtml(t) {
@@ -1497,9 +1477,8 @@ document.addEventListener("click", e => {
   if (ds.sessmore) return moreQuestions(ds.sessmore);
   if (ds.sessdone) return sessionDone(ds.sessdone);
   if ("stcmp" in ds) { stCmp = !stCmp; return render(); }
-  if (ds.stcmpmake) return compareWorksheet(schoolKid, ds.stcmpmake);
-  if (ds.stcmpmissed) { stCmpPick = ds.stcmpmissed.split("|").filter(Boolean).map(decodeURIComponent); render();
-    const btn = document.querySelector("#scr-school [data-stcmpmake]"); if (btn) btn.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+  if ("cmpall" in ds) { cmpAll = !cmpAll; return render(); }
+  if (ds.cmppr) { const [sid, t] = ds.cmppr.split("|"); return cmpPractise(schoolKid, sid, decodeURIComponent(t)); }
   if (ds.stmapload) return loadMap(schoolKid, ds.stmapload);
   if ("benchall" in ds) { benchAll = !benchAll; return render(); }
   if (ds.stbench) return benchmark(schoolKid, ds.stbench);
@@ -1509,8 +1488,6 @@ document.addEventListener("click", e => {
   if (ds.stnotdone) { stMapPick = (ds.stnotdonet || "").split("|").filter(Boolean).map(decodeURIComponent); return mapPractice(schoolKid, ds.stnotdone); }
 });
 $("scr-school").addEventListener("change", e => {
-  const ct = e.target.dataset && e.target.dataset.stcmptick;
-  if (ct) { const t = decodeURIComponent(ct); stCmpPick = e.target.checked ? [...new Set([...stCmpPick, t])].slice(0, 4) : stCmpPick.filter(x => x !== t); return render(); }
   const id = e.target.dataset && e.target.dataset.sttick;
   if (!id) return;
   stPick = e.target.checked ? [...new Set([...stPick, id])] : stPick.filter(x => x !== id);
@@ -3441,6 +3418,6 @@ document.addEventListener("click", e => {
   const kid = schoolKid, s = schoolOf(kid);
   if (!s.subjects[b.dataset.cgsub]) return;   // → that subject's 📊 Compare (the old table)
   goSchool("subject", b.dataset.cgsub);
-  stSub = b.dataset.cgsub; stSec = "topics"; stPick = []; stFilter = "all"; stOpen = null; stWs = false; stFiles = false; stMapPick = []; stCmp = true; stCmpPick = [];
+  stSub = b.dataset.cgsub; stSec = "topics"; stPick = []; stFilter = "all"; stOpen = null; stWs = false; stFiles = false; stMapPick = []; stCmp = true;
   render();
 });
