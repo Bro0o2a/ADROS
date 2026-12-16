@@ -548,7 +548,7 @@ function curriculumReviewNodes(s) {
     const u = userById(aw.kid), pic = charPic(u, res.mostlyOff || red ? "think" : "jump");
     const say = res.mostlyOff ? "Take a look at these topics first!" : close || red ? "Pick how each topic goes!" : oth && !ok ? "I found a reminder for you!" : "All matched. Tap Add!";
     out.push(h("p", { class: "aw9-hint" }, res.from ? `Found inside “${res.from}”. Ticked = add it. Untick = don't add it. Then tap Add.` : "Ticked = add it. Untick = don't add it. Then tap Add."),
-      h("div", { class: "bm7-say aw9-say" }, pic ? h("span", { class: "bm7-pic" }, h("img", { src: pic, alt: "" })) : h("span", { class: "sh7-emo" }, u.emoji), h("p", null, say))); }
+      h("div", { class: "bm7-say aw9-say" }, pic ? h("span", { class: "bm7-pic" }, h("img", { src: pic, alt: "" })) : h("span", { class: "sh7-emo" }, letterOf(u)), h("p", null, say))); }
   // ⚠️ v205: topics that are not in the kid's official curriculum (a file of another kid or another year?)
   const offN = res.groups.reduce((n, g) => n + g.topics.filter(t => t.off).length, 0);
   const sibs0 = eventSiblings(aw.kid);
@@ -1135,7 +1135,7 @@ function codeCheckHtml(kid, f) {
         ${guesses(t)}${sel(t, (t.sug || []).length ? "Something else" : "Match it", "big")}
         <div class="mf9-pills">${pill("data-ccextra", t.id, "Keep as extra")}${pill("data-ccdel", t.id, "Delete")}${sibPills(t)}</div></div>`;
   const rest = list.filter(x => !check.includes(x)), shown = ccAll ? [...check, ...rest] : check, u = userById(kid), face = charPic(u, "happy");
-  return `<div class="cc9 mf9"><div class="mf9-head">${face ? `<span class="mf9-face"><img src="${face}" alt=""></span>` : `<span class="mf9-face mf9-emo">${safe(u.emoji)}</span>`}
+  return `<div class="cc9 mf9"><div class="mf9-head">${face ? `<span class="mf9-face"><img src="${face}" alt=""></span>` : `<span class="mf9-face mf9-emo">${letterFace(u)}</span>`}
       <span><h3>Matched for you</h3><p>${check.length ? "Everything is matched by itself. A ! means not sure: tap it to see the match." : `All ${list.length} school topics are matched. 👍`}</p></span></div>
     <div class="mf9-count"><span class="cc9-n">${check.length}</span></div>${matchOldHtml(kid, f)}
     ${shown.map(row).join("")}${rest.length ? `<button class="cc9-more" data-ccall>${ccAll ? "Show less" : `Show all ${list.length} school topics`}</button>` : ""}</div>`;
@@ -1148,7 +1148,7 @@ function curSayHtml(kid, f) {
     : C ? (!C.notYet.length ? `All ${C.total} topics covered! 🎉` : `${numWord(C.covered.length + C.ahead.length)} covered, ${numWord(C.notYet.length).toLowerCase()} still to come!`) : "";
   if (!say) return "";
   const pic = charPic(u, n || nf ? "think" : "proud");
-  return `<div class="bm7-say cm9-say">${pic ? `<span class="bm7-pic"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${safe(say)}</p></div>`;
+  return `<div class="bm7-say cm9-say">${pic ? `<span class="bm7-pic"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${letterFace(u)}</span>`}<p>${safe(say)}</p></div>`;
 }
 function codeFixSave(id, code) {
   const s = schoolFor(schoolKid), t = s.curr[id];
@@ -1446,7 +1446,7 @@ function benchPageHtml(kid, f) {
   const short = [b && b.note ? `<p>${safe(b.note)}</p>` : "",
     late.length ? `<p class="bm7-late">⚠️ ${late.length} should be done by now: ${safe(late.map(t => t.title).join(", "))}</p>` : "",
     !b || !b.note ? `<p class="hint">${parent ? "Tap Benchmark for a short summary from the AI." : "A parent can tap Benchmark for a short summary."}</p>` : ""].join("");
-  return head + `<div class="bm7-say">${pic ? `<span class="bm7-pic"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${safe(say)}</p></div>
+  return head + `<div class="bm7-say">${pic ? `<span class="bm7-pic"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${letterFace(u)}</span>`}<p>${safe(say)}</p></div>
     ${curriculumOf(kid) ? `<p class="bm7-cur">${safe(curriculumOf(kid))}</p>` : ""}
     <div class="bm7-nums"><span class="ok"><b>${covered.length}</b>Covered</span><span class="no"><b>${notYet.length}</b>Not yet</span><span class="ah"><b>${ahead.length}</b>Ahead</span></div>
     <div class="bm7-dots" role="img" aria-label="${covered.length} covered, ${notYet.length} not yet, ${ahead.length} ahead">${[...covered, ...ahead, ...notYet].map(dot).join("")}</div>
@@ -1551,7 +1551,7 @@ function drawNewsletter() {
     : [h("p", { class: "print-hint" }, "Add the newsletter (photo, PDF, PowerPoint or Word). 🤖 finds the school dates and this week's topics."),
        kids.length ? h("div", { class: "chips" }, kids.map(x => { const c = colorsOf(x);
          return h("button", { type: "button", class: "chip" + (x.id === nl.kid ? " on" : ""), style: `--soft:${c.soft};--ink:${c.ink}`,
-                              "aria-pressed": String(x.id === nl.kid), data: { nlkid: x.id } }, h("span", { class: "e" }, x.emoji), x.name); })) : null,
+                              "aria-pressed": String(x.id === nl.kid), data: { nlkid: x.id } }, h("span", { class: "e" }, x.avatar && isCharId(x.avatar) ? h("img", { class: "face-img face-av", src: avatarSrc(x.avatar), alt: "" }) : letterOf(x)), x.name); })) : null,
        h("div", { class: "sc-photo-row", style: "margin:12px 0 4px" }, h("button", { type: "button", class: "pill", data: { nlpick: "" } }, "📷 Add the newsletter"),
          h("span", { class: "ai-size" }, nl.items.length ? `${nl.items.length} ${nl.items.length === 1 ? "file" : "files"}` : "")),
        nl.items.length ? h("ul", { class: "list" }, nl.items.map((x, i) => h("li", null, h("span", { class: "uemoji" }, FILE_EMOJI[x.kind]),
@@ -1841,7 +1841,7 @@ function countdownHtml(date, who) {
   return Object.entries(data.school).filter(([kid]) => exists(kid) && (!who || who === kid || isParentId(who)))
     .flatMap(([kid, s]) => Object.values(s.events || {}).filter(e => isTestEvent(e) && e.date > date && e.date <= addDaysYmd(date, 3)).map(e => ({ kid, ...e })))
     .map(e => { const n = Math.round((fromYmd(e.date) - fromYmd(date)) / 864e5), u = userById(e.kid);
-      return `<div class="k-countdown" title="${safe(`${e.title} (${u.name})`)}">⏳ ${who === e.kid ? "" : safe(u.emoji) + " "}${n === 1 ? `${safe(e.title)} tomorrow` : `${safe(e.title)} in ${n} days`}</div>`; }).join("");
+      return `<div class="k-countdown" title="${safe(`${e.title} (${u.name})`)}">⏳ ${who === e.kid ? "" : faceHtml(u) + " "}${n === 1 ? `${safe(e.title)} tomorrow` : `${safe(e.title)} in ${n} days`}</div>`; }).join("");
 }
 // ✏️ The practice test: the subject in its title (its school topics of the last 3 weeks), CAT4 = the 4 reasoning parts, else the title itself
 async function makeTrial(kid, id) {
@@ -2704,11 +2704,11 @@ function wsResTopNode(w, c, pct) {
   const col = pct >= 70 ? "#6cc070" : pct >= 40 ? "#f2b84b" : "#ee8a7d";
   // (🎨 v281 Broo2a's design: ONE card: the ring, "Checked!" big with the %, the kid's round face on the right; a kid also gets the buddy's line)
   const face = charPic(u, "happy") || src, tone = pct >= 70 ? "ok" : pct >= 40 ? "mid" : "low";
-  return [isParentDevice() ? null : h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, (u && u.emoji) || "🙂"),
+  return [isParentDevice() ? null : h("div", { class: "ws-buddy3" }, src ? h("img", { src, alt: "" }) : h("span", { class: "ws-bud-e" }, letterOf(u)),
       h("p", null, `${num(c.score)} of ${num(c.max_score)}, ${name}! ${say}`)),
     h("div", { class: "ws-ring3 wr9-top wr9-" + tone }, h("div", { class: "ws-ring", style: `--p:${pct};--rc:${col}` }, h("b", null, `${num(c.score)}/${num(c.max_score)}`)),
       h("div", { class: "wr9-txt" }, h("b", null, "Checked!"), h("small", null, `${pct}%. ${!c.questions.length ? "✍️ Marked by hand, so there's no list of mistakes." : !wrong ? (c.score >= c.max_score ? "No mistakes at all." : "Some answers got part marks.") : isParentDevice() ? "" : "Your mistakes are below."}`)),
-      face ? h("span", { class: "wr9-face" }, h("img", { src: face, alt: "" })) : h("span", { class: "wr9-face" }, (u && u.emoji) || "🙂"))];
+      face ? h("span", { class: "wr9-face" }, h("img", { src: face, alt: "" })) : h("span", { class: "wr9-face" }, letterOf(u)))];
 }
 // 🙋 v260 (Broo2a): on the question itself, for the kid AND the parents: who was asked to check it and when, then who checked it
 // "⏳ Waiting for Bro2a to check · asked Fri 4 Dec · 12:06 PM" → "✓ Bro2a checked Q5: right"
@@ -2736,7 +2736,7 @@ function wsAskedNode(w, c) {
   //  then a green ✓ Mark right, the part marks, a pink ✕ Keep it wrong)
   const ku = userById(w.kid), face = charPic(ku, "happy");
   return h("div", { class: "card ws-askbox wa9" },
-    h("div", { class: "wa9-head" }, h("span", { class: "wr9-face wa9-face" }, face ? h("img", { src: face, alt: "" }) : (ku && ku.emoji) || "🙂"),
+    h("div", { class: "wa9-head" }, h("span", { class: "wr9-face wa9-face" }, face ? h("img", { src: face, alt: "" }) : letterOf(ku)),
       h("span", { class: "wa9-hand", "aria-hidden": "true" }, "🤝"),
       h("b", null, parent ? (list.every(askedMe) ? `${kidNameOf(w.kid)} asks you to check` : `${kidNameOf(w.kid)} asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)
         : `You asked ${[...new Set(list.map(askNames))].join(" and ")} to check`)),
@@ -2758,7 +2758,7 @@ function wsNotesTopNode(w) {
   const c = w.check;
   if (!c) return null;
   const notes = [c.overall_note ? wr9Note("blue", "🎉", c.overall_note) : null,
-    c.dadNote ? h("p", { class: "ai-note dad" }, `${userById(DAD).emoji} ${dadName()}: ${c.dadNote}`) : null,
+    c.dadNote ? h("p", { class: "ai-note dad" }, `${dadName()}: ${c.dadNote}`) : null,
     c.strong_points && c.strong_points.length ? wr9Note("green", "⭐", "Strong: " + c.strong_points.join(" · ")) : null,
     c.weak_points && c.weak_points.length ? wr9Note("pink", "💪", "Practise: " + c.weak_points.join(" · ")) : null,
     coachTipOf(w) ? wr9Note("yellow", "🎯", "Coach tip: " + coachTipOf(w)) : null].filter(Boolean);
@@ -2845,7 +2845,7 @@ function askQuestion(wsId, number, to) {
 function askButtonsNode(number) {
   const ps = parentsList();
   return h("div", { class: "btnrow ws-askrow", dir: "ltr" }, h("span", { class: "ws-askq" }, "🙋 Not fair? Ask a parent to check:"),
-    ps.map(u => h("button", { data: { wsqask: `${number}|${u.id}` } }, `${u.emoji || ""} Ask ${u.name}`)),
+    ps.map(u => h("button", { data: { wsqask: `${number}|${u.id}` } }, `Ask ${u.name}`)),
     ps.length > 1 ? h("button", { data: { wsqask: `${number}|all` } }, "👨‍👩‍👧 Ask both") : null);
 }
 const askNames = q => { const ids = q.askTo && q.askTo.length ? q.askTo : parentsList().map(u => u.id);
@@ -3423,7 +3423,7 @@ function schoolGapsHtml(s, isDad, u) {
     best && best !== weak ? `${safe(best.f.name)} is going great 🌟` : scored.length ? "" : `A few worksheets first, then I can tell you more.`].filter(Boolean).join("<br>");
   // (🎨 v281 Broo2a's design, picture 4: the kid's round face + a white bubble; each subject a soft colour card with its picture and a 3D chip)
   const pic = charPic(u, "happy") || charPic(u);
-  const hero = `<div class="awl9-say cg9-say"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(u.emoji)}</span><p class="cg9-bub">${say}</p></div>`;
+  const hero = `<div class="awl9-say cg9-say"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : letterFace(u)}</span><p class="cg9-bub">${say}</p></div>`;
   const card = x => { const [label, cls] = GAP_CHIP[x.st], n = x.needs.length + x.missed.length, ic = subjectIcon3d(x.f.name), col = SUBJ_TILE_COL[ic] || ["#fbefdc", "#e9cfa6"];
     return `<button type="button" class="cg-row cg9-row" style="--aw-bg:${col[0]};--aw-edge:${col[1]}" data-cgsub="${safe(x.f.id)}"><span class="cg-top"><span class="awl9-ic">${ico3d(ic)}</span><b>${safe(x.f.name)}</b><span class="cg-chip ${cls}">${label}</span></span>
       <span class="cg-bar ${cls}"><i style="width:${Math.max(4, x.bar)}%"></i></span>

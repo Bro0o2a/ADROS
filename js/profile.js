@@ -122,18 +122,11 @@ function drawMeSettings(u) {
   let html = "";
   if (page === "menu") {
     html = `${head("star", mine ? "My settings" : `Settings for ${safe(u.name)}`, "Pick one thing to change")}${bub("What do you want to change?")}${mpTilesHtml(u)}`;
-  } else if (page === "name") {
+  } else if (page === "name") {   // (🧒 v320 Broo2a: no emoji or photo here: everyone is their character, picked in "Choose my character")
     const my = mine ? "My" : `${safe(u.name)}'s`;
     html = `${head("palette", "Name and colour", "How you look in the app")}${bub(mine ? "Pick your name and colour!" : `Pick ${safe(u.name)}'s name and colour!`)}
       <div class="card mp9-panel mp9-butter">
         <label class="mp9-l" for="meName">Name</label><input type="text" id="meName" maxlength="30" value="${safe(u.name)}">
-        ${isParentId(u.id) ? `<label class="mp9-l">${my} picture: an emoji or a photo</label>
-          <div class="me-pic"><span class="me-pic-now" id="mePicNow">${mePicHtml(u)}</span>
-            <button type="button" class="pill" data-mephoto>📷 Take or choose a photo</button>
-            <button type="button" class="pill" data-menophoto ${(mePhoto !== null ? mePhoto : facePhoto(u)) ? "" : "hidden"}>😀 Use my emoji instead</button></div>
-          <input type="file" id="mePhotoFile" accept="image/*" hidden>` : ""}
-        <label class="mp9-l">${my} emoji ${faceAvatar(u) ? `<small>(shown when no character is picked)</small>` : ""}</label>
-        <div class="emoji-pick me-emojis">${[...new Set([u.emoji, ...EMOJIS])].map(e => `<button type="button" class="${e === u.emoji ? "on" : ""}" data-meemoji="${e}" aria-label="Use ${e}">${e}</button>`).join("")}</div>
         <label class="mp9-l">${my} colour</label><div class="swatches me-colors">${Object.entries(PALETTE).map(([key, x]) => `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="meColor" value="${key}" ${u.color === key ? "checked" : ""}><span style="background:${x.color}"></span></label>`).join("")}</div>
       </div>${btns}`;
   } else if (page === "birthday") {
@@ -269,7 +262,7 @@ function kidSetupHtml() {
   if (!u) return "";
   ksCurr = u.curriculum || "";
   const left = kidsList().filter(setupPending).length;
-  return `<div class="card sc-form ks-card" id="ksCard" data-kid="${safe(u.id)}"><h2>👋 Let's set up ${safe(u.emoji)} ${safe(u.name)}</h2>
+  return `<div class="card sc-form ks-card" id="ksCard" data-kid="${safe(u.id)}"><h2>👋 Let's set up ${faceHtml(u)} ${safe(u.name)}</h2>
     <p class="hint">One minute${left > 1 ? ` · ${left} kids to go, one at a time` : ""}. It's all saved in ${safe(u.name)}'s 👤 profile (changeable any time).</p>
     <div class="row"><div><label class="small" for="ksName">📝 Name</label><input type="text" id="ksName" maxlength="30" value="${safe(u.name)}"></div>
       <div><label class="small" for="ksBirthday">🎂 Birthday</label><input type="date" id="ksBirthday" value="${safe(u.birthday || "")}"></div></div>
@@ -320,27 +313,73 @@ document.addEventListener("click", e => {
 });
 // Who changes a profile: the person themselves (kids too), or a parent for any kid
 const canEditProfile = id => exists(id) && (id === me || (isParentViewer() && !isParentId(id)));
-// 🧒 v227 Choose your character: the ADROS characters (girls · boys · parents for a parent) + a skin colour switch + "No picture" (= the emoji).
+// 🧒 v227 Choose your character: the ADROS characters (girls · boys · parents for a parent) + a skin colour switch (v320: a must, no emoji).
 //   The one you pick shows on every page, with a different feeling (see charPic in core.js).
 let avTone = null;   // the skin colour shown in the picker ("" lighter · "d" darker); null = from the saved pick
 function avatarPickHtml(u, tone) {
   const cur = faceAvatar(u);
   if (tone == null) tone = avTone != null ? avTone : /^c\d{2}d$/.test(cur) ? "d" : "";
+  // 🧒 v295 (Broo2a bug 31): pictures load straight away (no lazy wait), and with no character yet, none looks picked
+  // (🧒 v320 Broo2a: a character is a MUST: no more "No character, use my emoji")
+  return `<div class="av-pick" id="avPick"><p class="hint av-hint">${cur ? "Pick the one that looks like you! It shows on every page." : "No character yet. Pick the one that looks like you! It shows on every page."}</p>
+    ${charGridHtml(cur, tone, isParentId(u.id), "me")}</div>`;
+}
+// 🧒 v320: the character list (skin colour switch + girls · boys · teens, + mum/dad first for a parent), for every place that picks one.
+//   pre = the start of the buttons' data names: data-<pre>avatar="c01" (a character) and data-<pre>tone="" / "d" (the skin colour)
+function charGridHtml(cur, tone, parent, pre) {
   const kidIds = ids => ids.map(id => tone === "d" && CHAR_DARK.includes(id) ? id + "d" : id);
   const teens = g => TEENS.filter(c => c[2] === g).map(c => c[0]);
-  const groups = [["Girls", kidIds(AVATARS.girls)], ["Boys", kidIds(AVATARS.boys)], ["Teen girls", teens("g")], ["Teen boys", teens("b")], ...(isParentId(u.id) ? [["Parents", AVATARS.parents]] : [])];
-  // 🧒 v295 (Broo2a bug 31): pictures load straight away (no lazy wait), and with no character yet, none looks picked
-  return `<div class="av-pick" id="avPick"><p class="hint av-hint">${cur ? "Pick the one that looks like you! It shows on every page." : "No character yet. Pick the one that looks like you! It shows on every page."}</p>
-    <div class="av-tones" role="group" aria-label="Skin colour"><button type="button" class="pill av-tone ${tone ? "" : "on"}" data-metone=""><i class="av-dot" style="background:#f3c9a6"></i>Lighter</button>
-      <button type="button" class="pill av-tone ${tone ? "on" : ""}" data-metone="d"><i class="av-dot" style="background:#b97b52"></i>Darker</button></div>
+  const groups = [...(parent ? [["Parents", AVATARS.parents]] : []), ["Girls", kidIds(AVATARS.girls)], ["Boys", kidIds(AVATARS.boys)], ["Teen girls", teens("g")], ["Teen boys", teens("b")]];
+  return `<div class="av-tones" role="group" aria-label="Skin colour"><button type="button" class="pill av-tone ${tone ? "" : "on"}" data-${pre}tone=""><i class="av-dot" style="background:#f3c9a6"></i>Lighter</button>
+      <button type="button" class="pill av-tone ${tone ? "on" : ""}" data-${pre}tone="d"><i class="av-dot" style="background:#b97b52"></i>Darker</button></div>
     ${groups.map(([name, ids]) => `<p class="av-group">${name}</p><div class="av-grid">${ids.map(id =>
-      `<button type="button" class="av-opt ${id === cur ? "on" : ""}" data-meavatar="${id}" aria-label="Use this character"><img src="${avatarSrc(id)}" alt="" decoding="async"></button>`).join("")}</div>`).join("")}
-    <div class="btnrow"><button type="button" class="pill av-none ${cur ? "" : "on"}" data-meavatar="">😀 No character, use my emoji</button></div></div>`;
+      `<button type="button" class="av-opt ${id === cur ? "on" : ""}" data-${pre}avatar="${id}" aria-label="Use this character"><img src="${avatarSrc(id)}" alt="" decoding="async"></button>`).join("")}</div>`).join("")}`;
 }
+// the same character in the other skin colour (a picked kid follows the switch; teens and parents stay)
+const charInTone = (id, tone) => { const base = String(id || "").replace(/d$/, ""); return /^c\d{2}d?$/.test(id || "") ? (tone === "d" && CHAR_DARK.includes(base) ? base + "d" : base) : id || ""; };
+// 🧒 v320 (Broo2a: everyone ALWAYS shows their character, from the very start): a character is a MUST.
+//   Whoever uses this device and has none (and, on a parent's device, each kid with none) gets this pop-up, one person
+//   after another. It has no close button: tapping a character saves it (it can be changed later in 👤 Me).
+let charAskWho = null, charAskTone = "";
+function charAskList() {
+  if (!exists(me)) return [];
+  const list = hasChar(userById(me)) ? [] : [me];
+  if (isParentDevice()) data.users.forEach(u => { if (!isParentId(u.id) && !hasChar(u) && !String(u.id).startsWith("ex-")) list.push(u.id); });
+  return list;
+}
+function maybeAskChar() {
+  const box = $("charAsk");
+  if (screen === "start" || (cloud.enabled && !cloud.ready) || hasDraft()) return;
+  if (!$("syncModal").hidden || !$("loginScreen").hidden || document.querySelector(".tour")) return;
+  const list = charAskList();
+  if (!list.length) { box.hidden = true; charAskWho = null; return; }
+  if (!box.hidden && list.includes(charAskWho)) return;
+  charAskWho = list[0]; charAskTone = "";
+  drawCharAsk();
+  box.hidden = false;
+}
+function drawCharAsk() {
+  const u = userById(charAskWho), mine = charAskWho === me;
+  $("charAskTitle").textContent = mine ? `Hi ${u.name}! Choose your character` : `Choose ${u.name}'s character`;
+  $("charAskText").textContent = mine ? "Pick the one that looks like you! It shows on every page, with different feelings."
+    : `${u.name} shows as this buddy on every page. It can be changed later in 👤 Me.`;
+  $("charAskGrid").innerHTML = charGridHtml("", charAskTone, isParentId(u.id), "ca");
+}
+$("charAsk").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if ("catone" in b.dataset) { charAskTone = b.dataset.catone; return drawCharAsk(); }
+  const id = b.dataset.caavatar, u = exists(charAskWho) && userById(charAskWho);
+  if (!u || !isCharId(id)) return;
+  u.avatar = id;
+  $("charAsk").hidden = true; charAskWho = null;
+  toast(`✓ Saved! ${u.id === me ? "Your" : `${u.name}'s`} new buddy`, 2000, colorsOf(u).color, [u.id, "wave"]);
+  keepNow();   // (→ render → the next person with no character, if any)
+});
 // 🖼️ A parent's picture while editing: null = as saved · "" = use the emoji · a new photo (a small JPEG, see takePhoto)
 let mePhoto = null;
 const mePicHtml = u => { const p = mePhoto !== null ? mePhoto : facePhoto(u);
-  return p ? `<img class="face-img me-pic-img" src="${p}" alt="${safe(u.name)}">` : `<span class="me-pic-emoji">${safe(u.emoji)}</span>`; };
+  return p ? `<img class="face-img me-pic-img" src="${p}" alt="${safe(u.name)}">` : `<span class="me-pic-emoji">${faceHtml(u)}</span>`; };
 // 📷 A photo → cut to the middle square, made 160×160 and saved as a small JPEG (smaller still if it's big)
 async function takePhoto(file) {
   if (!file || !/^image\//.test(file.type)) return toast("Please pick a photo.", 2500);
@@ -467,9 +506,9 @@ document.addEventListener("click", e => {
     const u = data.users.find(x => x.id === meWho);
     if (!u || !canEditProfile(u.id)) return;
     const next = AVATAR_IDS.includes(ds.meavatar) ? ds.meavatar : "";
-    if ((u.avatar || "") === next) return;
-    if (next) u.avatar = next; else delete u.avatar;
-    keepNow(); toast(next ? "✓ Saved! Your new buddy" : "✓ Saved: your emoji", 2000);
+    if (!next || (u.avatar || "") === next) return;
+    u.avatar = next;
+    keepNow(); toast("✓ Saved! Your new buddy", 2000);
     const pk = $("mpPick"); if (pk) pk.open = true;
     return;
   }
@@ -479,7 +518,7 @@ document.addEventListener("click", e => {
   if ("metone" in ds) {   // 🎨 the skin colour switch: the same characters, lighter or darker (the picked one follows)
     const u = userById(meWho), on = $("meBody").querySelector("[data-meavatar].on"), picked = on ? on.dataset.meavatar : "";
     avTone = ds.metone;
-    const base = picked.replace(/d$/, ""), next = /^c\d{2}d?$/.test(picked) ? (avTone === "d" && CHAR_DARK.includes(base) ? base + "d" : base) : picked;
+    const next = charInTone(picked, avTone);
     $("avPick").outerHTML = avatarPickHtml({ ...u, avatar: next }, avTone);
     if (next !== picked) { const nb = $("meBody").querySelector(`[data-meavatar="${next}"]`); if (nb) nb.click(); }
     return;
@@ -573,7 +612,7 @@ function updateEncLines() {
     el.classList.toggle("enc-parent", isParentId(me));
     if (!m) return;
     const u = userById(me), pic = charPic(u, "wave");   // (🎨 v257: a warm clay strip with the person's own face)
-    const face = pic ? `<img class="enc-face" src="${pic}" alt="">` : `<span class="enc-face enc-emo">${safe((u && u.emoji) || "🙂")}</span>`;
+    const face = pic ? `<img class="enc-face" src="${pic}" alt="">` : `<span class="enc-face enc-emo">${letterFace(u)}</span>`;
     const html = `<button class="enc-go" data-encgo="${m.go}">${face}<span class="enc-t">${safe(m.text)}</span><span class="enc-chev" aria-hidden="true">›</span></button><button class="enc-x" data-encx aria-label="Hide for today">✕</button>`;
     if (el.innerHTML !== html) el.innerHTML = html;
   });
@@ -803,7 +842,7 @@ function maybeShowStar() {
   // 🎨 v233 (Broo2a's picture): bunting, the big star, the winner on the gold "1" podium, the name, the top 3, a pink Yay!
   const win = stars(w), board = rec.board.filter(x => exists(x.id)).slice(0, Math.max(3, win.length));
   const rows = board.map((x, i) => { const u = userById(x.id);
-    return `<div class="sp3-row${win.includes(x.id) ? " win" : ""}"><span class="sp3-n n${Math.min(i + 1, 4)}">${i + 1}</span><span class="sp3-face">${charPic(u) ? `<img src="${charPic(u, win.includes(x.id) ? "confetti" : "happy")}" alt="">` : safe(u.emoji)}</span><b class="sp3-nm">${safe(u.name)}</b><b class="sp3-s">${x.s}</b></div>`; }).join("");
+    return `<div class="sp3-row${win.includes(x.id) ? " win" : ""}"><span class="sp3-n n${Math.min(i + 1, 4)}">${i + 1}</span><span class="sp3-face">${charPic(u) ? `<img src="${charPic(u, win.includes(x.id) ? "confetti" : "happy")}" alt="">` : letterFace(u)}</span><b class="sp3-nm">${safe(u.name)}</b><b class="sp3-s">${x.s}</b></div>`; }).join("");
   const pics = win.map(id => charPic(userById(id), "stand") || charPic(userById(id), "confetti")).filter(Boolean);
   $("kCard").style.cssText = "--soft:#fef3c7;--ink:#92400e";
   $("kCard").innerHTML = `<div class="sp3-bunting" aria-hidden="true">${["#f2a7c3", "#f2c14e", "#8fcf8a", "#b9a3e8", "#7fc4d6", "#ee8a7d", "#f2c14e"].map(c => `<i style="--b:${c}"></i>`).join("")}</div>
@@ -843,7 +882,7 @@ function maybeShowLevelUp() {
   try { addNews([newsItem("school", `🎉 ${u.name} reached ${up.f.name} Level ${up.lv}!`, `🎉 ${up.f.name} Level ${up.lv}`, me)]); } catch (e) {}
   $("kCard").style.cssText = "--soft:#ecfdf5;--ink:#166534";
   $("kCard").innerHTML = `<div class="lu3-confetti" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 5) * .25}s;--c:${["#f2a7c3", "#f2c14e", "#8fcf8a", "#7fc4d6", "#b9a3e8"][i % 5]}"></i>`).join("")}</div>
-    ${pic ? `<img class="lu3-char" src="${pic}" alt="">` : `<div class="lu3-char lu3-emoji">${safe(u.emoji || "🎉")}</div>`}
+    ${pic ? `<img class="lu3-char" src="${pic}" alt="">` : `<div class="lu3-char lu3-emoji">${letterFace(u)}</div>`}
     <div class="lu3-title">Level up!</div>
     <div class="lu3-badge">${ico3d(subjectIcon3d(up.f.name), "lu3-ic")}<b>${safe(up.f.name)}</b><span>Level ${up.lv}</span></div>
     <div class="lu3-bar" aria-label="Level ${up.lv} of 10">${Array.from({ length: 10 }, (_, i) => `<i class="${i < up.lv ? "on" : ""}"></i>`).join("")}</div>
@@ -1058,11 +1097,11 @@ function hallHtml() {
   const rows = weeks.map((wk, i) => {
     const now = wk === data.points.week, st = hallStar(wk);
     if (st && !(now && !starDecided())) count[st.name] = (count[st.name] || 0) + 1;
-    const who = now && !starDecided() && !data.points.hall[wk] ? `⭐ <small>announced ${safe(starWhenText())}</small>` : st ? `⭐ ${safe(st.name)} ${safe(st.emoji || "")}` : "⭐ ?";
+    const who = now && !starDecided() && !data.points.hall[wk] ? `⭐ <small>announced ${safe(starWhenText())}</small>` : st ? `⭐ ${st.id && exists(st.id) ? faceHtml(userById(st.id), "confetti") + " " : ""}${safe(st.name)}` : "⭐ ?";
     const gift = st && st.gift ? ` · 🎁 Gift: ${safe(st.gift)}` : "";
     const edit = parent && !now ? `<button class="linkbtn hall-edit" data-halledit="${wk}" aria-label="Set the star of week ${i + 1}">✏️ Edit</button>` : "";
     const form = hallEdit === wk ? `<div class="pt-form hall-form"><label class="small" for="hallWho">⭐ The star of Week ${i + 1}</label>
-        <select id="hallWho"><option value="">⭐ ? (not known)</option>${scoredUsers().map(u => `<option value="${safe(u.id)}" ${st && st.id === u.id ? "selected" : ""}>${safe(u.emoji)} ${safe(u.name)}</option>`).join("")}</select>
+        <select id="hallWho"><option value="">⭐ ? (not known)</option>${scoredUsers().map(u => `<option value="${safe(u.id)}" ${st && st.id === u.id ? "selected" : ""}>${safe(u.name)}</option>`).join("")}</select>
         <label class="small" for="hallGift">🎁 Gift (optional)</label><input type="text" id="hallGift" maxlength="40" value="${safe((st && st.gift) || "")}" placeholder="🍦 Ice cream">
         <div class="btnrow"><button class="primary" data-hallsave="${wk}">💾 Save</button><button data-hallcancel>Cancel</button></div></div>` : "";
     return `<li><div class="hall-row"><span class="hall-week"><b>Week ${i + 1}</b> · ${hallWeekRange(wk)}</span><span class="hall-who">${who}${gift}</span>${edit}</div>${form}</li>`;
@@ -1103,7 +1142,7 @@ function drawPoints() {
   // 🎭 v257 (Broo2a): the kid's own character, feeling how the score is going (⭐ star = confetti · 80%+ proud · 50%+ happy · some = think · none yet = wave)
   const ptFeelPic = (u, sc, mx, isStar) => { const r = mx ? sc / mx : 0;
     const pic = charPic(u, isStar ? "confetti" : r >= .8 ? "proud" : r >= .5 ? "happy" : r > 0 ? "think" : "wave");
-    return pic ? `<img class="pt-feel" src="${pic}" alt="">` : safe(u.emoji); };
+    return pic ? `<img class="pt-feel" src="${pic}" alt="">` : letterFace(u); };
   $("ptsList").innerHTML = sorted.map((u, rank) => {   // (a tie: whoever reached it first is higher)
     const c = colorsOf(u), max = plannedCount(u.id) * POINTS_EACH, pct = fair[u.id];
     const kinds = pointKinds(u.id, from, to, acts[u.id]);
@@ -1143,7 +1182,7 @@ function drawPoints() {
   // (👨‍👩‍👧 an older week a parent won stays in the history data, but isn't shown)
   const h = data.points.history.map(w => ({ ...w, winners: w.winners.filter(x => !isParentId(x.id)) })).filter(w => w.winners.length);
   $("ptsHistory").innerHTML = h.length ? h.map(w => `<div class="hist-row"><span>${weekLabel(w.week)}</span>
-      <b>🌟 ${w.winners.map(x => `${safe(x.emoji)} ${safe(x.name)}`).join(" & ")}${w.fair != null ? ` · ⭐ Score ${w.fair} / ${w.max != null ? w.max : 100}` : ""} · ${plWord(w.points, "point")}</b>${
+      <b>🌟 ${w.winners.map(x => `${exists(x.id) ? faceHtml(userById(x.id), "confetti") + " " : ""}${safe(x.name)}`).join(" & ")}${w.fair != null ? ` · ⭐ Score ${w.fair} / ${w.max != null ? w.max : 100}` : ""} · ${plWord(w.points, "point")}</b>${
       w.winners.some(x => x.kinds) ? `<small class="hist-kinds">${w.winners.filter(x => x.kinds).map(x => `${w.winners.length > 1 ? safe(x.name) + ": " : ""}${kindsText(x.kinds)}`).join(" · ")}</small>` : ""}</div>`).join("")
     : `<p class="empty">No past weeks yet. The first star is chosen on ${safe(starWhenText())}!</p>`;
 }
@@ -1166,7 +1205,7 @@ function myStarsHtml(id) {
   const starPic = charPic(star.length ? userById(star[0]) : lead || u, "confetti") || charPic(u, "jump");
   const mc = colorsOf(u);   // 🎨 v298 (Broo2a): the kid page in the kid's own colour, as colourful as the parent's cards
   return `<div class="ms3 ms-col" style="--soft:${mc.soft};--ink:${mc.ink};--c:${mc.color}"><div class="ms-title"><h2>My Stars</h2><small>${safe(u.name)} · points and habits</small></div>
-    <div class="ms-buddy">${charPic(u, now > best ? "proud" : "happy") ? `<img src="${charPic(u, now > best ? "proud" : "happy")}" alt="">` : `<span class="ms-e">${safe(u.emoji)}</span>`}
+    <div class="ms-buddy">${charPic(u, now > best ? "proud" : "happy") ? `<img src="${charPic(u, now > best ? "proud" : "happy")}" alt="">` : `<span class="ms-e">${letterFace(u)}</span>`}
       <p><b>${head}</b><small>Beat yourself, not anyone else</small></p></div>
     <div class="ms-today"><div class="ms-ring" style="--p:${pct}"><b>${now}<small>of ${goal}</small></b></div>
       <div><h3>Today</h3><div class="ms-stars" aria-label="${now} of ${goal} stars">${"★".repeat(on)}<span>${"★".repeat(10 - on)}</span></div><p>${sub}</p></div></div>

@@ -135,7 +135,7 @@ function drawKidHome(u) {
       return `<span class="kh6-box ${ok ? "ok" : ""}${lk ? " lock" : ""}" data-check="${d0}|${safe(x.id)}|${safe(u.id)}" role="checkbox" aria-checked="${ok}" aria-label="${ok ? "Done" : lk ? `Locked until ${clock(x.start, true)}` : "Tap when done"}">${ok ? ico3d("c-check", "kh6-ck") : lk ? "🔒" : ""}</span>`; })()}</button>`; };
   const tile6 = (cls, attr, icon, title, sub2) => `<button class="kh6-tile ${cls}" ${attr}><span class="kh6-ti">${icon}</span><b>${title}</b><small>${sub2}</small></button>`;
   $("homeBig").innerHTML = `${homeLogoHtml()}<div class="kh6-hero" style="--soft:${c.soft};--c:${c.color}">${SPARKLES}${calTileHtml()}
-      ${stand ? `<img class="kh6-pic" src="${stand}" alt="">` : `<button class="kh6-pic k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji)}<small>Choose your character</small></button>`}
+      ${stand ? `<img class="kh6-pic" src="${stand}" alt="">` : `<button class="kh6-pic k-pickchar" data-pickchar aria-label="Choose your character">${letterFace(u)}<small>Choose your character</small></button>`}
       <div class="kh6-mid">
         <h1 class="kh6-hi">Hi <em>${safe(u.name)}!</em></h1><p class="kh6-sub">${safe(head)}</p>
         <div class="kh6-chips">${streak ? `<span class="kh6-chip fire">${ico3d("c-flame", "kh6-ci")}${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}<button class="kh6-chip pts" data-go="points">${ico3d("c-star", "kh6-ci")}+${plWord(pts, "star")} this week</button></div>
@@ -339,7 +339,7 @@ function calTileHtml() {
 const homeLogoHtml = () => `<div class="home-logo"><img src="icons/logo-adros.webp" alt="ADROS"></div>`;
 function homeHeroHtml(u) {
   const pic = charPic(u, "happy") || charPic(u, "wave");   // v239: just the face
-  return homeLogoHtml() + `<div class="ph5-hero ph6">${SPARKLES}${pic ? `<img class="ph6-pic" src="${pic}" alt="">` : `<button class="ph6-pic ph6-emo k-pickchar" data-pickchar aria-label="Choose your character">${safe(u.emoji || "🙂")}</button>`}
+  return homeLogoHtml() + `<div class="ph5-hero ph6">${SPARKLES}${pic ? `<img class="ph6-pic" src="${pic}" alt="">` : `<button class="ph6-pic ph6-emo k-pickchar" data-pickchar aria-label="Choose your character">${letterFace(u)}</button>`}
     <div class="ph5-r">${calTileHtml()}<h1 class="ph5-hi">Hi <em>${safe(u.name)}</em>!</h1><p class="ph5-sub">${kidsList().length ? "The kids are waiting for you" : "Let's set up your family"}</p>
       <div class="ph5-say">${sayBoxHtml(u)}</div></div></div>`;
 }
@@ -356,7 +356,7 @@ function kidRowHtml(k) {
   const line = !items.length ? "Nothing today" : all ? `All ${items.length} done today ✓` : `${done.length} of ${items.length} today${next ? ` · Next: ${nm(next)}${next.start >= 0 ? ` ${clock(next.start, true)}` : ""}` : ""}`;
   return `<div class="kr5-box" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><button class="kr5" data-kidpage="${safe(k.id)}" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}" aria-label="${safe(k.name)}: score ${sc.overall}. ${safe(line)}">${SPARKLES}
     <span class="kr5-pic">${pic ? `<img src="${pic}" alt="">` : `<span class="kr5-face">${faceHtml(k)}</span>`}</span>
-    <span class="kr5-mid"><span class="kr5-name"><b>${safe(k.name)}</b><span class="kr5-emo">${safe(k.emoji || "")}</span>${stars().includes(k.id) ? `<span class="kr5-star">🌟 Star</span>` : ""}</span>
+    <span class="kr5-mid"><span class="kr5-name"><b>${safe(k.name)}</b>${stars().includes(k.id) ? `<span class="kr5-star">🌟 Star</span>` : ""}</span>
       <span class="kr5-bar"><i style="width:${pct}%"></i></span>
       <span class="kr5-info">${dots}<span class="kr5-wk">⭐ +${plWord(pts, "star")} this week</span></span>
       <span class="kr5-foot">${streak ? `<span class="kr5-chip">🔥 ${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}${L ? `<span class="kr5-chip kr5-spark">✨ Lv ${L}</span>` : ""}<small>${safe(line)}</small></span></span>
@@ -543,7 +543,7 @@ function kidTodayHtml(k) {
   const W = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"], w = n => W[n] || String(n);
   const say = !all.length ? "Nothing today!" : !left ? "All done today!" : !done ? `${w(left)[0].toUpperCase() + w(left).slice(1)} to go today!` : `${w(done)[0].toUpperCase() + w(done).slice(1)} done, ${w(left)} to go!`;
   const face = charPic(k, done && !left ? "jump" : "happy") || charPic(k);
-  return `<div class="kt9-say awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(k.emoji)}</span><p><b>${say}</b></p></div>
+  return `<div class="kt9-say awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : letterFace(k)}</span><p><b>${say}</b></p></div>
     <div class="card td-card kt9" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}"><div class="sc-head"><h2>Today</h2>
     <span class="td-count">${done} / ${all.length} ✓</span></div>
     ${all.length ? all.map(x => { const on = isDone(d, x.id, k.id), lock = !on && tickTimeLock(d, x.start) != null;
@@ -678,7 +678,7 @@ function kidWork9Html(k, items, mine) {
   const pic = charPic(k, "happy");
   const box = (cls, ic, n, label) => `<div class="kw9-${cls}"><span aria-hidden="true">${ic}</span><b>${n}</b><small>${label}</small></div>`;
   const split = t => { const m = String(t).match(/^(\S+)\s+(.*)$/u); return m && /\p{Extended_Pictographic}/u.test(m[1]) ? [m[1], m[2]] : ["•", t]; };
-  return `<div class="card kw9"><div class="kw9-name"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : safe(k.emoji)}</span><b>${safe(k.name)}</b></div>
+  return `<div class="card kw9"><div class="kw9-name"><span class="wr9-face">${pic ? `<img src="${pic}" alt="">` : letterFace(k)}</span><b>${safe(k.name)}</b></div>
     <div class="kw9-school"><span aria-hidden="true">📚</span> <b>School:</b> <span>${school.length ? school.map(kwShort).join(" · ") : "nothing yet"}</span></div>
     <div class="kw9-acts"><p><span aria-hidden="true">✅</span> <b>Activities:</b> <span class="kw9-n">${acts.length ? `${done.length} of ${acts.length} done` : "none today"}</span></p>
       ${acts.length ? `<div class="kw9-chips">${acts.map(x => { const ok = done.includes(x), at = ok && markAt(x.id);
@@ -711,7 +711,7 @@ function kidSectionHtml(k, sec) {
     tasks: () => `<div class="card rp-card"><h2>✅ Tasks this week</h2><div class="rp-nums">${x.tasksPct != null ? big(x.tasksPct + "%", `of planned activities done (${x.done} of ${x.planned})`) : big("–", "no planned activities this week")}</div>
         <div class="btnrow"><button class="pill" data-viewcal="${safe(k.id)}">📅 The week</button></div></div>${dutyRowsCardHtml([k], `✅ Did ${safe(k.name)} do the duties on time today?`)}`,
     // (🎨 v281 Broo2a's design, picture 20: the kid's face says how the week goes, 4 coloured boxes, a blue Open button)
-    school: () => `<div class="kt9-say awl9-say"><span class="wr9-face">${charPic(k, "happy") ? `<img src="${charPic(k, "happy")}" alt="">` : safe(k.emoji)}</span><p><b>${x.sheets + x.files >= 5 ? "Busy school week!" : x.sheets + x.files ? "Good start this week!" : "A quiet school week so far."}</b></p></div>
+    school: () => `<div class="kt9-say awl9-say"><span class="wr9-face">${charPic(k, "happy") ? `<img src="${charPic(k, "happy")}" alt="">` : letterFace(k)}</span><p><b>${x.sheets + x.files >= 5 ? "Busy school week!" : x.sheets + x.files ? "Good start this week!" : "A quiet school week so far."}</b></p></div>
       <div class="card rp-card ks9"><h2><span aria-hidden="true">🎒</span> School this week</h2><div class="rp-nums">${big(x.files, "files uploaded")}${big(x.sheets, "worksheets done")}${big(x.avg != null ? x.avg + "%" : "–", x.sheets ? `average of ${x.sheets} checked ${x.sheets === 1 ? "worksheet" : "worksheets"}` : "worksheets average")}${big(x.typed.length ? avgOf(x.typed) + "%" : "–", `school marks${x.typed.length ? ` (${x.typed.length})` : ""}`)}</div>
         <div class="btnrow"><button class="primary ks9-open" data-school="${safe(k.id)}"><span aria-hidden="true">🎒</span> Open ${safe(k.name)}'s School</button></div></div>`,
     work: () => kidWork9Html(k, items, mine),
@@ -794,7 +794,7 @@ function drawKidPage() {
   const face = charPic(k, "happy");
   $("kidBody").innerHTML = `
     <div class="card kp-top" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">
-      <div class="kp-head"><button class="kc-ringbtn" data-sdpop="${safe(k.id)}" aria-label="Score through the day">${scoreRingHtml(sc.overall, c.color, lastWeekScore(k.id))}${ringTrendHtml(k.id)}</button>${face ? `<img class="kp-face" src="${face}" alt="">` : ""}<div><h1>${face ? "" : safe(k.emoji) + " "}${safe(k.name)}${e && moodFace(e.mood) ? ` ${moodFace(e.mood)}` : ""}${kidCardTags(k.id)}</h1>
+      <div class="kp-head"><button class="kc-ringbtn" data-sdpop="${safe(k.id)}" aria-label="Score through the day">${scoreRingHtml(sc.overall, c.color, lastWeekScore(k.id))}${ringTrendHtml(k.id)}</button>${face ? `<img class="kp-face" src="${face}" alt="">` : ""}<div><h1>${face ? "" : faceHtml(k) + " "}${safe(k.name)}${e && moodFace(e.mood) ? ` ${moodFace(e.mood)}` : ""}${kidCardTags(k.id)}</h1>
         <small>${safe(kidTodayLine(k.id))}</small></div></div></div>
     <div class="kp-tiles" style="--c:${c.color};--soft:${c.soft};--ink:${c.ink}">${secs.map(s => `<button class="kp-tile" data-kidsec="${s.id}">
       <span class="e kp-clay" aria-hidden="true">${ico3d(KP_CLAY[s.id] || "c-star")}</span><b>${s.label}</b><small>${safe(kidSecLine(k, s.id))}</small></button>`).join("")}</div>`;
@@ -891,7 +891,7 @@ function communityHtml() {
         <div class="btnrow"><button data-cmcancel>Cancel</button></div></div>`
     : `<div class="card sc-form cm-form"><h2>${CM_TYPES[d.type][0]} ${CM_TYPES[d.type][1]}</h2>
         ${d.type === "review" ? `<label class="small">⭐ Stars</label><div class="cm-stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${d.stars >= n ? "on" : ""}" data-cmstar="${n}" aria-label="${n} stars">⭐</button>`).join("")}</div>` : ""}
-        ${d.type === "please" ? `<label class="small">📣 For <small>(none ticked = all kids)</small></label><div class="cm-kids">${kidsList().map(k => `<button type="button" class="chip ${d.to.includes(k.id) ? "on" : ""}" data-cmkid="${safe(k.id)}" aria-pressed="${d.to.includes(k.id)}"><span class="e">${safe(k.emoji)}</span>${safe(k.name)}</button>`).join("")}</div>` : ""}
+        ${d.type === "please" ? `<label class="small">📣 For <small>(none ticked = all kids)</small></label><div class="cm-kids">${kidsList().map(k => `<button type="button" class="chip ${d.to.includes(k.id) ? "on" : ""}" data-cmkid="${safe(k.id)}" aria-pressed="${d.to.includes(k.id)}"><span class="e">${faceHtml(k)}</span>${safe(k.name)}</button>`).join("")}</div>` : ""}
         <label class="small" for="cmText">✍️ Write it</label><textarea id="cmText" rows="3" maxlength="300" placeholder="${safe(CM_TYPES[d.type][3])}">${safe(d.text || "")}</textarea>
         <div class="err" id="cmErr"></div>
         <div class="btnrow"><button class="primary" data-cmsave>📮 Post</button><button data-cmcancel>Cancel</button></div></div>`;
@@ -1014,14 +1014,14 @@ function choresPageHtml() {
   const form = parent && ed ? `<div class="card sc-form"><h2>${ed.id ? "✏️ Duty" : "➕ New duty"}</h2>
       <div class="row"><div style="flex:0 0 70px"><label class="small" for="chEmoji">Emoji</label><input type="text" id="chEmoji" maxlength="8" value="${safe(ed.emoji || "🧹")}"></div>
         <div><label class="small" for="chTitle">What</label><input type="text" id="chTitle" maxlength="40" value="${safe(ed.title || "")}" placeholder="Set the table"></div></div>
-      <label class="small">Who</label><div class="daypick">${kidsList().map(k => `<label><input type="checkbox" name="chKid" value="${safe(k.id)}" ${(ed.kids || []).includes(k.id) ? "checked" : ""}><span>${safe(k.emoji)} ${safe(k.name)}</span></label>`).join("")}</div>
+      <label class="small">Who</label><div class="daypick">${kidsList().map(k => `<label><input type="checkbox" name="chKid" value="${safe(k.id)}" ${(ed.kids || []).includes(k.id) ? "checked" : ""}><span>${faceHtml(k)} ${safe(k.name)}</span></label>`).join("")}</div>
       <label class="small">Days</label><div class="daypick">${weekOrder().map(i => [SHORT[i], i]).map(([d, i]) => `<label><input type="checkbox" name="chDay" value="${i}" ${(ed.days || [0, 1, 2, 3, 4, 5, 6]).includes(i) ? "checked" : ""}><span>${d}</span></label>`).join("")}</div>
       <label class="checkline"><input type="checkbox" id="chTurns" ${ed.turns ? "checked" : ""}> 🔄 Take turns</label>
       <select id="chEvery" aria-label="Change turns every"><option value="day" ${ed.every !== "week" ? "selected" : ""}>Every day</option><option value="week" ${ed.every === "week" ? "selected" : ""}>Every week</option></select>
       <div class="err" id="chErr"></div>
       <div class="btnrow"><button class="primary" data-chsave>💾 Save</button>${ed.id ? `<button class="danger-text" data-chdel="${safe(ed.id)}">🗑️ Delete</button>` : ""}<button data-chcancel>Cancel</button></div></div>` : "";
   return (parent && !ed ? `<div class="btnrow"><button class="primary" data-chnew>➕ New duty</button></div>` : "") + form
-    + `<div class="card"><h2>Today</h2>${today.map(({ k, list }) => `<h3 class="ph-group">${safe(k.emoji)} ${safe(k.name)}</h3>${list.map(ch => { const on = choreDone(date, ch, k.id); return `<div class="td-row">
+    + `<div class="card"><h2>Today</h2>${today.map(({ k, list }) => `<h3 class="ph-group">${faceHtml(k)} ${safe(k.name)}</h3>${list.map(ch => { const on = choreDone(date, ch, k.id); return `<div class="td-row">
       <button class="k-check td-check ${on ? "on" : ""}" data-chore="${safe(ch.id)}|${safe(k.id)}" style="--c:${colorsOf(k).color}" aria-pressed="${on}" aria-label="${safe(ch.title)}">${on ? "✓" : ""}</button>
       <span class="td-what"><b>${safe(ch.emoji)} ${safe(ch.title)}</b></span></div>`; }).join("")}`).join("") || `<p class="sc-empty">No duties today.</p>`}</div>`
     + (parent ? `<div class="card"><h2>All duties</h2><ul class="list">${choresList().map(ch => `<li><span class="what">${safe(ch.emoji)} ${safe(ch.title)}<small>${ch.kids.filter(exists).map(id => userById(id).emoji).join(" ")}
@@ -1170,7 +1170,7 @@ function drawSetupSubjects() {
   $("setupBody").innerHTML = `<p class="lead">📘 Each kid's school subjects</p>
     <p class="hint">For 📚 Study activities. Change them any time in 👤 Me → School and subjects.</p>
     ${kidsList().map(k => { const list = subjectList(schoolOf(k.id)), have = n => list.some(x => sameSubject(x.name, n));
-      return `<div class="card su-subs"><h2>${safe(k.emoji)} ${safe(k.name)}</h2>
+      return `<div class="card su-subs"><h2>${faceHtml(k)} ${safe(k.name)}</h2>
         <div class="su-have">${list.length ? list.map(x => `<span class="su-sub">${ico3d(subjectIcon3d(x.name), "su-ic")} ${safe(x.name)}<button type="button" class="x" data-susubdel="${safe(k.id)}|${safe(x.id)}" aria-label="Remove ${safe(x.name)}">✕ Remove</button></span>`).join("")
           : `<span class="hint">No subjects yet.</span>`}</div>
         <div class="su-sugg">${SUBJECTS.filter(x => !have(x.name)).map(x => `<button type="button" class="pill" data-susubadd="${safe(k.id)}|${safe(x.name)}">➕ ${ico3d(subjectIcon3d(x.name), "su-ic")} ${safe(x.name)}</button>`).join("")}</div>

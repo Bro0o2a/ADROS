@@ -24,7 +24,7 @@
      This section only controls colors, sizes and spacing.
      ============================================================ -->
 <!-- THE LOOK (all the CSS) is in css/app.css -->
-<link rel="stylesheet" href="css/app.css?v=319">
+<link rel="stylesheet" href="css/app.css?v=320">
 </head>
 <body>
 <!-- ============================================================
@@ -379,10 +379,10 @@
         <!-- (only for ✏️ Edit: new people are added in 👨‍👩‍👧 Family) -->
         <div id="uForm" hidden>
         <div class="row">
-          <div style="flex:0 0 84px"><label class="small">Emoji</label><input type="text" id="uEmoji" maxlength="8" placeholder="🐼"></div>
+          <div hidden><input type="text" id="uEmoji" maxlength="8" aria-hidden="true"></div><!-- (🧒 v320: no emoji for a person; the character is picked in their profile) -->
           <div><label class="small">Name</label><input type="text" id="uName" placeholder="Name"></div>
         </div>
-        <div class="emoji-pick" id="uEmojiPick"></div>
+        <div class="emoji-pick" id="uEmojiPick" hidden></div>
         <label class="small">Colour</label>
         <div class="swatches" id="uColors"></div>
         <div class="btnrow">
@@ -646,6 +646,14 @@
 </div>
 <!-- 📈 v187 score through the day pop-up (home.js openScorePop) -->
 <div class="k-modal" id="sdModal" hidden><div class="k-card sd-popcard" role="dialog" aria-modal="true" aria-label="Score through the day"><div id="sdBody"></div></div></div>
+<!-- 🧒 v320: "Choose your character" (a must: no close button; tapping a character saves it) -->
+<div class="k-modal" id="charAsk" hidden>
+  <div class="k-card char-ask" role="dialog" aria-modal="true" aria-labelledby="charAskTitle">
+    <div class="print-title" id="charAskTitle">Choose your character</div>
+    <p class="print-hint" id="charAskText"></p>
+    <div class="av-pick" id="charAskGrid"></div>
+  </div>
+</div>
 <div class="k-modal" id="moodAsk" hidden>
   <div class="k-card pray-card" role="dialog" aria-modal="true" aria-labelledby="moodAskTitle">
     <div class="leave-emoji mood-pic" id="moodAskPic"></div>
@@ -973,23 +981,23 @@
 <!-- 🕌 adhan: works out the prayer times on the device (sw.js keeps a copy, so it also works offline) -->
 <script src="https://cdn.jsdelivr.net/npm/adhan@4.4.3/lib/bundles/adhan.umd.min.js"></script>
 <!-- THE BRAIN: the app's JavaScript, split by feature in the js/ folder (they load in this order; see CLAUDE.md) -->
-<script src="js/core.js?v=319"></script>
-<script src="js/screens.js?v=319"></script>
-<script src="js/points.js?v=319"></script>
-<script src="js/fun.js?v=319"></script>
-<script src="js/reports.js?v=319"></script>
-<script src="js/profile.js?v=319"></script>
-<script src="js/home.js?v=319"></script>
-<script src="js/activities.js?v=319"></script>
-<script src="js/calendar.js?v=319"></script>
-<script src="js/school.js?v=319"></script>
-<script src="js/ai.js?v=319"></script>
-<script src="js/pictures.js?v=319"></script>
-<script src="js/study.js?v=319"></script>
-<script src="js/settings.js?v=319"></script>
-<script src="js/taps.js?v=319"></script>
-<script src="js/cloud.js?v=319"></script>
-<script src="js/news.js?v=319"></script>
-<script src="js/start.js?v=319"></script>
+<script src="js/core.js?v=320"></script>
+<script src="js/screens.js?v=320"></script>
+<script src="js/points.js?v=320"></script>
+<script src="js/fun.js?v=320"></script>
+<script src="js/reports.js?v=320"></script>
+<script src="js/profile.js?v=320"></script>
+<script src="js/home.js?v=320"></script>
+<script src="js/activities.js?v=320"></script>
+<script src="js/calendar.js?v=320"></script>
+<script src="js/school.js?v=320"></script>
+<script src="js/ai.js?v=320"></script>
+<script src="js/pictures.js?v=320"></script>
+<script src="js/study.js?v=320"></script>
+<script src="js/settings.js?v=320"></script>
+<script src="js/taps.js?v=320"></script>
+<script src="js/cloud.js?v=320"></script>
+<script src="js/news.js?v=320"></script>
+<script src="js/start.js?v=320"></script>
 </body>
 </html>

@@ -137,7 +137,7 @@ function drawSchool() {
   $("schoolKids").innerHTML = isDad ? kids.map(x => {
     const c = colorsOf(x);
     return `<button class="chip ${x.id === schoolKid ? "on" : ""}" data-sckid="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink};--c:${c.color}"
-      ${x.id === schoolKid ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="kp9-face" src="${charPic(x)}" alt="">` : `<span class="kp9-emo">${safe(x.emoji)}</span>`}<span class="kp9-name">${safe(x.name)}</span></button>`;   // (🎨 v274 Broo2a: small tiles in the corner)   // (🌈 v233: their character's face)
+      ${x.id === schoolKid ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="kp9-face" src="${charPic(x)}" alt="">` : `<span class="kp9-emo">${letterFace(x)}</span>`}<span class="kp9-name">${safe(x.name)}</span></button>`;   // (🎨 v274 Broo2a: small tiles in the corner)   // (🌈 v233: their character's face)
   }).join("") : "";
   if (!schoolKid) {
     $("schoolTitle").textContent = "School";
@@ -266,7 +266,7 @@ function schoolHomeHtml(s, isDad) {
   // 🎨 v270 (Broo2a's design): hello card · Next step · 3 small tools · My subjects as clean tiles (red "N to practise" on the corner)
   const u = userById(schoolKid), pic = charPic(u, "wave");
   const weekDone = Object.values(aiDocs.worksheets).filter(w => w.kid === schoolKid && w.check && String(w.check.at || w.date || "").slice(0, 10) >= data.points.week).length;
-  const hello = `<div class="sh7-hero">${pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p><b>Hi ${safe(u.name)}! Ready to learn?</b>
+  const hello = `<div class="sh7-hero">${pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${letterFace(u)}</span>`}<p><b>Hi ${safe(u.name)}! Ready to learn?</b>
     <small>${weekDone ? `${weekDone} ${weekDone === 1 ? "worksheet" : "worksheets"} checked this week. Great work! 🌟` : "Let's do a worksheet today! ✏️"}</small></p></div>`;
   const nx = list.length ? schoolNextStep(s, list) : null;
   const next = nx ? `<button class="sh7-next" data-scgo="subject|${safe(nx.f.id)}"><span><small>NEXT STEP</small><b>${safe(nx.text)}</b></span>${ico3d("k-ws")}</button>` : "";
@@ -355,7 +355,7 @@ function schoolAllWsHtml(s) {
   }).join("");
   const face = charPic(u, "happy");
   return `<div class="awl9"><h2 class="awl9-title">All the worksheets ${safe(u.name)} did</h2>
-    <div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${list.length} ${list.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>
+    <div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : letterFace(u)}</span><p><b>${list.length} ${list.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>
     <div class="chips aw-chips awl9-chips">${chip("all", "All")}${subs.map(([k, name]) => chip(k, `${subPic(name)} ${safe(name)}`)).join("")}${chip("todo", `<span aria-hidden="true">⏳</span> Not checked`)}</div>
     ${list.length ? `<ul class="list aw-list awl9-list">${rows}</ul>` : `<p class="sc-empty">${all.length ? "None here." : "No worksheets yet."}</p>`}
     ${cloud.user ? `<div class="btnrow"><button class="pill small" data-wsolder>📂 Load older worksheets</button></div>` : ""}</div>`;
@@ -814,7 +814,7 @@ function subjectTopHtml(s, f, c, all) {
   const sub = B ? `${B.matched.length} of ${B.off.length} topics done.${B.next3[0] ? ` ${B.next3[0].title} is next.` : ""}`
     : todoL.length ? `${todoL.length} ${todoL.length === 1 ? "worksheet" : "worksheets"} to do.` : "A little every day makes it easy.";
   const pic = charPic(u, lastPct != null && lastPct >= 80 ? "proud" : "think");
-  const buddy = `<div class="sj3-buddy" style="--soft:${c.soft}">${pic ? `<img src="${pic}" alt="">` : `<span class="sj3-e">${safe(u.emoji)}</span>`}<p><b>${safe(head)}</b><small>${safe(sub)}</small></p></div>`;
+  const buddy = `<div class="sj3-buddy" style="--soft:${c.soft}">${pic ? `<img src="${pic}" alt="">` : `<span class="sj3-e">${letterFace(u)}</span>`}<p><b>${safe(head)}</b><small>${safe(sub)}</small></p></div>`;
   const topics = B ? `<div class="sj3-hrow"><h2 class="sj3-h">This year's topics</h2><span class="sj3-n">${B.matched.length} of ${B.off.length}</span></div>
     ${B.nowList.length ? `<div class="sj3-now"><span>📍 In class now</span><b>${safe(B.nowList.map(t => t.title).join(", "))}</b></div>` : ""}
     ${B.next3.length ? `<div class="sj3-next"><span>Coming next</span><b>${safe(B.next3.map(t => t.title).join(" · "))}</b></div>` : ""}
@@ -851,7 +851,7 @@ function subjectSecLine(id, s, f, all, todo) {
 // 4 tiles (My worksheets · My marks with a small chart · My topics · Curriculum match) · parents: small extras · the coach's tip
 function subjectMainHtml(s, f, u, parent, all, todo, secs, edBtns) {
   const fid = safe(f.id), left = wsNotDone(schoolKid, s, f), point = charPic(u, "point");
-  const face = pic => pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${safe(u.emoji)}</span>`;
+  const face = pic => pic ? `<img src="${pic}" alt="">` : `<span class="sh7-emo">${letterFace(u)}</span>`;
   const first = left.length ? `<div class="sj7-first"><div class="sj7-say">${face(point)}<p>Solve these first, ${safe(u.name)}! 💪</p></div>
       ${left.map(w => `<button class="sj7-ws" data-aiopen="worksheet|${safe(w.id)}">${ico3d("k-ws")}<span><b>${safe(w.title)}</b><small>${safe(["Made " + shortDate(w.date), w.questions && w.questions.length ? `${w.questions.length} questions` : ""].filter(Boolean).join(" · "))}</small></span><i>Not done</i></button>`).join("")}</div>`
     : (() => { const weak = topicRows(schoolKid, s, f).filter(t => t.st === "needs")[0];
@@ -922,7 +922,7 @@ function myMarksHtml(s, f, u, parent) {
   const pic = charPic(u, say[1]);
   // (🎨 v281 Broo2a's design, picture 5: the chart in a white box, the kid's round face, coloured 3D number boxes)
   const chart = `<div class="card sj7-card sm9"><div class="sj7-ch"><h2>My progress</h2><small>Last 8 weeks</small></div><div class="sm9-chart">${sparkSvg(wk, tr.col, true) || `<p class="sc-empty">No marks yet.</p>`}</div>
-    <div class="sj7-say">${pic ? `<span class="wr9-face"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${safe(u.emoji)}</span>`}<p>${say[0]}</p></div>
+    <div class="sj7-say">${pic ? `<span class="wr9-face"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${letterFace(u)}</span>`}<p>${say[0]}</p></div>
     <div class="sj7-nums"><span><b>${checked.length}</b>checked</span><span><b>${good.length}/${rows.length}</b>topics mastered</span><span><b>${lv ? `${lv}/10` : "–"}</b>level</span></div></div>`;
   const great = good.length ? `<div class="card sj7-great"><h2>Great at</h2><div class="sj7-chips">${good.slice(0, 6).map(t => `<span>${safe(topicShort(t.title))}</span>`).join("")}${good.length > 6 ? `<span>+${good.length - 6} more</span>` : ""}</div></div>` : "";
   const prac = needs.length ? `<div class="card sj7-prac"><h2>Let's practise</h2>${needs.map(x => `<div class="sj7-bar"><div><b>${safe(topicShort(x.t.title))}</b><i>${x.p}%</i></div><span><em style="width:${Math.max(4, x.p)}%"></em></span></div>`).join("")}</div>` : "";
@@ -974,7 +974,7 @@ function wsGroupedHtml(s, all) {
   // (🎨 v287 Broo2a: in the All worksheets look: the kid's face says how many + the average, each worksheet a soft card in the subject's colour with its picture)
   const u = userById(schoolKid), face = charPic(u, "happy"), subj = all[0].subject || "", col = SUBJ_TILE_COL[subjectIcon3d(subj)] || ["#fbefdc", "#e9cfa6"];
   const done = all.filter(w => w.check), avg = done.length ? Math.round(done.reduce((n, w) => n + wsPct(w), 0) / done.length) : null;
-  const say = `<div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : safe(u.emoji)}</span><p><b>${all.length} ${all.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>`;
+  const say = `<div class="awl9-say"><span class="wr9-face">${face ? `<img src="${face}" alt="">` : letterFace(u)}</span><p><b>${all.length} ${all.length === 1 ? "worksheet" : "worksheets"}</b>${avg != null ? `<small>average ${avg}%</small>` : ""}</p></div>`;
   return say + groups.filter(g => g[2].length).map(([k, title, list]) => `<div class="card wsg wsg-${k} wg9" style="--aw-bg:${col[0]};--aw-edge:${col[1]}"><div class="wsg-head"><h2>${title}</h2><span class="wsg-n">${list.length}</span></div>
     ${aiMount(() => h("ul", { class: "wsg-list" }, list.map(w => wsNiceNode(s, w, k))))}</div>`).join("");
 }
@@ -1282,7 +1282,7 @@ function reportInner(kid) {
   const acts = activityPointsByUser()[kid] || 0, habits = habitPoints(kid, data.points.week, weekEnd()), hw = homeworkPoints(kid, data.points.week, weekEnd());
   const info = [s.info.name, s.info.grade, s.info.teachers && "Teacher: " + s.info.teachers].filter(Boolean).join(" · ");
   return `<div class="bd-report">
-    <div class="rp-top"><div><div class="rp-title">🎒 School report: ${safe(u.emoji)} ${safe(u.name)}</div>
+    <div class="rp-top"><div><div class="rp-title">🎒 School report: ${faceHtml(u)} ${safe(u.name)}</div>
       <div class="rp-sub">${safe(weekLabel(data.points.week))}${info ? " · " + safe(info) : ""}</div></div><div class="rp-date">Made ${shortDate(todayYmd())}</div></div>
     <div class="rp-grid">
       <div class="rp-box"><h3>📊 Average per subject</h3>${subjects.length ? `<table class="rp-table">${subjects.map(x => {
@@ -1637,7 +1637,7 @@ function examsOn(date, who) {
 function examTagsHtml(date, who) {
   return examsOn(date, who).map(t => {
     const u = userById(t.kid), text = `📝 Exam: ${t.subject}${t.title ? " – " + t.title : ""} (${u.name})`;
-    return `<button class="k-exam" data-same="${safe(text)}" title="${safe(text)}">${who ? "" : safe(u.emoji) + " "}📝 ${safe(t.subject)}</button>`;
+    return `<button class="k-exam" data-same="${safe(text)}" title="${safe(text)}">${who ? "" : faceHtml(u) + " "}📝 ${safe(t.subject)}</button>`;
   }).join("");
 }
 
@@ -1666,7 +1666,7 @@ function sameEventTitle(a, b) {
 function eventHtml(e, who) {
   const kids = [...new Set((e.copies || [[e.kid]]).map(([k]) => k))].map(userById), when = e.time ? clock(toMin(e.time), true) : "All day";
   return `<button class="k-event" data-kevent="${safe(e.kid)}|${safe(e.id)}" title="${safe(`📌 ${e.title} · ${when} (${kids.map(u => u.name).join(", ")})`)}">
-    📌 ${who === e.kid ? "" : safe(kids.map(u => u.emoji).join("")) + " "}${e.time ? `<b>${clock(toMin(e.time), true)}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
+    📌 ${who === e.kid ? "" : facesOf(kids.map(u => u.id)) + " "}${e.time ? `<b>${clock(toMin(e.time), true)}</b> ` : ""}${safe(e.title)}${e.note ? `<small class="k-event-note">👉 ${safe(e.note)}</small>` : ""}</button>`;
 }
 // 🔔 v274 SCHOOL REMINDERS (from an upload): shown on the kid's home and in the parents' Needs you; ✓ Done removes it.
 // They go by themselves the day after their date, or 7 days after they came (no date).
@@ -2188,7 +2188,7 @@ function schSetHtml() {
   const d = schSetDraft, sum = wsDaySum(d);
   if (ssView === "cal") return schoolCalHtml(kid);
   const pick = edit && kids.length > 1 ? `<div class="ss8-kids">${kids.map(k => { const pic = charPic(k, "happy");
-    return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${safe(k.emoji || "🙂")}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : "";
+    return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${letterFace(k)}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : "";
   const a = d.about, row = (label, v) => `<div class="ss8-row"><span>${label}</span><b>${v ? safe(v) : `<i class="ss8-wait">waiting for you</i>`}</b></div>`;
   const about = edit && ssAboutOpen ? schoolFieldsHtml("ss", { ...u, ...a })
     : `${row("School", a.school)}${row("Curriculum", a.curriculum && curriculumShort(a.curriculum))}${row(yearLabel(a.curriculum), a.year || gradeOf(kid))}`;   // (🎓 v305: "Grade" for a Grade)
@@ -2241,7 +2241,7 @@ function schoolCalHtml(kid) {
         : `<div class="ss8-addrow"><button type="button" class="ss8-dash" data-ssdayopen>+ Add a day</button><button type="button" class="ss8-dash" data-soon="Reading a school calendar photo">⬆ Upload school calendar</button></div>`) : ""}
       <p class="hint">🌙 = moon dates, may move a day or two. 🏫 = added by you. ✏️ = change the dates. Weekends don't change.</p></section>
     <section class="ss8-card"><p class="ss8-lab">On days off, ${all ? "the whole family" : safe(u ? u.name : "")}…</p>${edit && kidsList().length > 1 ? `<label class="ss8-all"><input type="checkbox" data-ssall ${all ? "checked" : ""}> Same for the whole family</label>` : ""}${edit && !all && kidsList().length > 1 ? `<div class="ss8-kids ss8-offkids">${kidsList().map(k => { const pic = charPic(k, "happy");
-      return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${safe(k.emoji || "🙂")}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : ""}
+      return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${letterFace(k)}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : ""}
       <div class="ss8-opts">${opt("rest", "Rest day", "you choose")}${opt("light", "Light study", "1 session")}${opt("normal", "Studies", "as normal")}</div>
       <p class="hint">${safe(OFF_MODES[mode][2])} There's no School on days off.</p>
       ${edit ? `<button type="button" class="ss8-refresh" data-ssrefresh>🔄 Refresh the calendar</button>` : ""}</section></div>`;
@@ -2325,7 +2325,7 @@ function askRestDay(who, whoName) {
 function askRestKeep(who, whoName) {   // (📚 Study only: each other event, ✓ Keep or ✕ Stop on days off)
   const list = offOthers(who), pick = Object.fromEntries(list.map(([m, a]) => [`${m}:${a.id}`, a.offStop === true]));
   const rows = () => list.map(([m, a]) => { const k = `${m}:${a.id}`, stop = pick[k];
-    return `<div class="ss8-krow"><span><b>${safe(a.name)}</b><small>${safe(emojisOf(a.users))} ${m === "fx" ? safe(clockSpan(toMin(a.start), endMin(a.start, a.end))) : `${a.times}× a week`}</small></span>
+    return `<div class="ss8-krow"><span><b>${safe(a.name)}</b><small>${facesOf(a.users)} ${m === "fx" ? safe(clockSpan(toMin(a.start), endMin(a.start, a.end))) : `${a.times}× a week`}</small></span>
       <span class="ss8-kseg"><button type="button" class="${stop ? "" : "on"}" data-keep="${safe(k)}|0" aria-pressed="${!stop}">✓ Keep</button><button type="button" class="${stop ? "on stop" : ""}" data-keep="${safe(k)}|1" aria-pressed="${stop}">✕ Stop</button></span></div>`; }).join("");
   surePop(`<span class="ss8-sureic">📋</span><b>Keep these on days off?</b>
     <p>Study comes off for <b>${safe(whoName)}</b>. For each other event, tap Keep or Stop.</p>

@@ -178,7 +178,7 @@ function drawFreeTime() {
   $("freeWho").innerHTML = data.users.map(x => {
     const c = colorsOf(x);
     return `<button type="button" class="chip ${x.id === freeWho ? "on" : ""}" data-freewho="${safe(x.id)}" style="--soft:${c.soft};--ink:${c.ink}"
-      ${x.id === freeWho ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`}${safe(x.name)}</button>`;
+      ${x.id === freeWho ? `aria-current="true"` : ""}>${charPic(x) ? `<img class="dy-whopic" src="${charPic(x)}" alt="">` : `<span class="e">${faceHtml(x)}</span>`}${safe(x.name)}</button>`;
   }).join("");
   const days = planDays();   // the saved plan (null = no plan yet)
   // (🎨 v285 Broo2a's theme: a card per day: day pill, "free / planned", big green time LEFT, a time bar (green free, blue planned, striped not free), the planned list)
@@ -209,7 +209,7 @@ function drawFreeTime() {
       <div class="fh9-ticks">${[w0, ...ticks.filter(t => t - w0 >= 90), w1].map(t => `<span style="left:${pc(t).toFixed(2)}%">${hrs(t)}</span>`).join("")}</div>`;
     return `<div class="fh9-day"><div class="fh9-top"><b class="fh9-pill">${SHORT[i]}</b><span class="fh9-mid"><small>${showDuration(total)} free</small><small class="fh9-pl">${!days ? "no plan yet" : acts.length ? `${acts.length} ${acts.length === 1 ? "activity" : "activities"} (${showDuration(used)})` : "nothing planned"}</small></span>
       <span class="fh9-left"><small>LEFT</small><b>${showDuration(left)}</b></span></div>${bar}<p class="fh9-parts">Free: ${parts}</p>
-      ${acts.length ? `<ul class="fh9-acts">${acts.map(it => `<li><span class="fh9-t">${showTime(it.start)}–${showTime(it.end)}</span><b>${safe(it.name)}</b><span class="fh9-who">${it.users.map(id => safe(userById(id).emoji)).join("")}</span></li>`).join("")}</ul>` : ""}</div>`;
+      ${acts.length ? `<ul class="fh9-acts">${acts.map(it => `<li><span class="fh9-t">${showTime(it.start)}–${showTime(it.end)}</span><b>${safe(it.name)}</b><span class="fh9-who">${facesOf(it.users)}</span></li>`).join("")}</ul>` : ""}</div>`;
   }).join("") + (days ? "" : `<p class="hint">No plan yet, so nothing is planned in this free time.</p>`);
 }
 // Tap a person to see their free time and what's planned in it
@@ -489,7 +489,7 @@ $("prDefault").addEventListener("click", () => {
 function maybeAskPrayer() {
   const u = exists(me) && userById(me);
   const ready = !cloud.enabled || cloud.ready;
-  if (!u || !feat("prayer") || typeof u.showPrayer === "boolean" || !ready || screen === "start" || !$("prayAsk").hidden) return;
+  if (!u || !feat("prayer") || typeof u.showPrayer === "boolean" || !ready || screen === "start" || !$("prayAsk").hidden || !$("charAsk").hidden) return;
   if (!u.toured || firstDayHere() || document.querySelector(".tour")) return;   // (🤫 v261: a new person gets it as the tour's last card)
   if (!$("syncModal").hidden || !$("loginScreen").hidden) return;
   $("prayAsk").hidden = false;
@@ -514,7 +514,7 @@ function moodAskNeeds() {
   return diaryOf(me, todayYmd()) ? null : { mood: true };
 }
 function maybeAskMood() {
-  if (!$("moodAsk").hidden || !$("prayAsk").hidden || screen === "start" || screen === "diary" || (cloud.enabled && !cloud.ready)) return;
+  if (!$("moodAsk").hidden || !$("prayAsk").hidden || !$("charAsk").hidden || screen === "start" || screen === "diary" || (cloud.enabled && !cloud.ready)) return;
   if (firstDayHere()) return;   // (🤫 v261: not on a person's first day here)
   if (rdPop || !$("riddleModal").hidden) return;   // (v186: never on top of the 🧩 riddle pop-up: it asks right after it closes)
   if (!$("syncModal").hidden || !$("loginScreen").hidden || document.querySelector(".tour")) return;
@@ -524,7 +524,7 @@ function maybeAskMood() {
   if (next < 0 || Date.now() < next) return;   // (-1 = answered / closed for today)
   // (v186: the kid's own picture, a boy or a girl, chosen in 👤 My profile; no picture yet → their emoji)
   const u = userById(me);
-  $("moodAskPic").innerHTML = faceAvatar(u) ? `<img src="${avatarSrc(u.avatar)}" alt="">` : safe(u.emoji || "🙂");
+  $("moodAskPic").innerHTML = faceHtml(u);
   $("moodAskTitle").textContent = `Hi ${u.name}! How was your day?`;
   $("moodAskText").textContent = "Tap how you feel today. It only takes a second. 😊";
   $("moodAsk").hidden = false;
@@ -558,13 +558,13 @@ function drawHabitList() {
   hbFor = hbFor.filter(id => kids.some(k => k.id === id));
   $("hbForBox").hidden = !!editingHabit;   // (a habit already there: its kids are the chips in its row)
   $("hbFor").innerHTML = kids.map(k => { const c = colorsOf(k), on = hbFor.includes(k.id);
-    return `<button class="chip ${on ? "on" : "off"}" data-hbfor="${safe(k.id)}" style="--soft:${c.soft};--ink:${c.ink}" aria-pressed="${on}"><span class="e">${safe(k.emoji)}</span>${safe(k.name)}</button>`; }).join("");
+    return `<button class="chip ${on ? "on" : "off"}" data-hbfor="${safe(k.id)}" style="--soft:${c.soft};--ink:${c.ink}" aria-pressed="${on}"><span class="e">${faceHtml(k)}</span>${safe(k.name)}</button>`; }).join("");
   $("hbList").innerHTML = list.length ? list.map((h, i) => `
     <li class="${h.id === editingHabit ? "editing" : ""}"><span class="uemoji">${safe(h.emoji)}</span>
       <span class="what">${safe(h.name)}<small>${h.kind === "prayers" ? `5 ticks: ${PRAYERS.join(", ")}${feat("prayer") ? "" : " · 🔕 hidden: Prayer times is off in Features"}` : h.kind === "water" ? `${WATER_DROPS} drops a day` : `1 tick a day · +${h.points || 1}`}${h.must ? ` · <b style="color:#b45309">⭐ Must-do</b>` : ""}</small>
         <span class="hb-kids">${kids.map(k => { const c = colorsOf(k), on = !h.off.includes(k.id);
           return `<button class="chip ${on ? "on" : "off"}" data-hbkid="${safe(h.id)}|${safe(k.id)}" style="--soft:${c.soft};--ink:${c.ink}"
-            aria-pressed="${on}" title="${on ? "On" : "Off"} for ${safe(k.name)}"><span class="e">${safe(k.emoji)}</span>${safe(k.name)}</button>`; }).join("")}</span></span>
+            aria-pressed="${on}" title="${on ? "On" : "Off"} for ${safe(k.name)}"><span class="e">${faceHtml(k)}</span>${safe(k.name)}</button>`; }).join("")}</span></span>
       <span class="hb-order"><button class="edit" data-hbup="${safe(h.id)}" ${i === 0 ? "disabled" : ""} aria-label="Move up">▲ Up</button>
         <button class="edit" data-hbdown="${safe(h.id)}" ${i === list.length - 1 ? "disabled" : ""} aria-label="Move down">▼ Down</button></span>
       <button class="edit" data-hbedit="${safe(h.id)}">Edit</button>
@@ -643,7 +643,7 @@ function drawUsers() {
   $("userList").innerHTML = data.users.map(u => {
     const count = allActs().filter(a => a.users.includes(u.id)).length;
     // (🎨 v285 Broo2a's theme: a white card per person, the emoji in a soft circle of the person's colour, Edit + pink Remove pills)
-    return `<li class="fm9${u.id === editingUser ? " editing" : ""}" style="--fm:${colorsOf(u).soft || "#f3ece2"}"><span class="uemoji">${safe(u.emoji)}</span>
+    return `<li class="fm9${u.id === editingUser ? " editing" : ""}" style="--fm:${colorsOf(u).soft || "#f3ece2"}"><span class="uemoji">${faceHtml(u)}</span>
       <span class="what" style="color:${colorsOf(u).ink}">${safe(u.name)}<small>${count} ${count === 1 ? "activity" : "activities"}</small>${u.id === DAD ? `<em class="fm9-tag">can plan the week</em>` : ""}</span>
       <button class="edit" data-edit-user="${safe(u.id)}">Edit</button>
       ${u.id === DAD ? `<span class="fm9-gap"></span>` : `<button class="x" title="Remove" aria-label="Remove" data-del-user="${safe(u.id)}">× Remove</button>`}</li>`;
@@ -748,7 +748,7 @@ const NUM_WORDS = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "E
 function famPeopleHtml(kids, form) {
   const all = [...parentsList(), ...kids], pts = pointsByUser(), star = stars(), fi = fairInfo();
   const lead = fairOrder(Object.fromEntries(Object.entries(fi).map(([k, x]) => [k, x.fair])))[0], meU = userById(me);
-  const pic = x => charPic(x, "happy") ? `<img src="${charPic(x, "happy")}" alt="">` : `<span class="e">${safe(x.emoji)}</span>`;
+  const pic = x => charPic(x, "happy") ? `<img src="${charPic(x, "happy")}" alt="">` : `<span class="e">${faceHtml(x)}</span>`;
   const subOf = x => isParentId(x.id) ? (x.id === me ? "You · plans the week" : "Parent") : [star.includes(x.id) ? "Star of the week" : lead && lead.id === x.id && fi[x.id].fair > 0 ? "Leading" : [x.school, x.year].filter(Boolean).join(" · "), plWord(pts[x.id] || 0, "star")].filter(Boolean).join(" · ");
   const kidMore = u => { checkKidCode(u); return `<div class="fam3-more">${famEdit === u.id ? form : ""}
       <div class="fam-code">${u.code && codeCheck[u.code] === "dead" ? `<span class="fam-dead">⚠️ This code doesn't work anymore. Tap 🔁 New code.</span>` : u.code ? `🔑 <span class="code-big">${famCodeShown === u.id ? safe(u.code) : "• • • • • •"}</span> <button class="pill small" data-famreveal="${safe(u.id)}">${famCodeShown === u.id ? "🙈 Hide" : "👁 Show"}</button>` : `<span class="sc-empty">No code yet</span>`}</div>
@@ -776,12 +776,16 @@ function famPeopleHtml(kids, form) {
 }
 // 🐼 v295 (Broo2a bug 10): an emoji nobody in the family has yet (the new kid's box starts with it, so what you see is saved; not the parents' 🦸‍♂️ 👩)
 function freeEmoji() { return EMOJIS.slice(2).find(e => !data.users.some(u => u.emoji === e)) || "🐼"; }
+// 🧒 v320 (Broo2a: everyone is their character from the very start): adding a kid = picking their character (a must), no emoji
+let famTone = null;   // the skin colour shown in the list ("" lighter · "d" darker); null = from the kid's character
 function familyFormHtml(u) {
-  const color = u.color || freeColor();
+  const color = u.color || freeColor(), av = isCharId(u.avatar) ? u.avatar : "";
+  if (famTone == null) famTone = /^c\d{2}d$/.test(av) ? "d" : "";
   return `<div class="sc-form fam-form">
-    <div class="row"><div style="flex:0 0 84px"><label class="small" for="famEmoji">Emoji</label><input type="text" id="famEmoji" maxlength="8" value="${safe(u.emoji || freeEmoji())}" placeholder="🐼"></div>
-      <div><label class="small" for="famName">Name</label><input type="text" id="famName" maxlength="30" value="${safe(u.name || "")}" placeholder="Name"></div></div>
-    <div class="emoji-pick">${EMOJIS.map(e => `<button type="button" data-famemoji="${e}" aria-label="Use ${e}">${e}</button>`).join("")}</div>
+    <input type="hidden" id="famEmoji" value="${safe(u.emoji || freeEmoji())}"><input type="hidden" id="famAvatar" value="${safe(av)}">
+    <label class="small" for="famName">Name</label><input type="text" id="famName" maxlength="30" value="${safe(u.name || "")}" placeholder="Name">
+    <label class="small">${u.name ? `${safe(u.name)}'s character` : "Their character"} <small>(the kid shows as this buddy on every page)</small></label>
+    <div class="av-pick fam-chars" id="famChars">${charGridHtml(av, famTone, false, "fam")}</div>
     <label class="small">Colour</label>
     <div class="swatches">${Object.entries(PALETTE).map(([key, c]) => `<label title="${colourName(key)}"><input type="radio" aria-label="${colourName(key)}" name="famColor" value="${key}" ${color === key ? "checked" : ""}>
       <span style="background:${c.color}"></span></label>`).join("")}</div>
@@ -793,20 +797,22 @@ function familyFormHtml(u) {
 async function saveFamilyKid() {
   if (!isParentId(me)) return;
   const name = $("famName").value.trim().slice(0, 30), emoji = $("famEmoji").value.trim().slice(0, 8) || freeEmoji();
-  const color = (document.querySelector('input[name="famColor"]:checked') || {}).value || freeColor();
+  const color = (document.querySelector('input[name="famColor"]:checked') || {}).value || freeColor(), avatar = $("famAvatar").value;
   if (!name) return $("famErr").textContent = "Please type a name.";
+  if (!isCharId(avatar)) return $("famErr").textContent = "Please choose a character.";
   if (data.users.some(u => u.id !== famEdit && u.name.toLowerCase() === name.toLowerCase())) return $("famErr").textContent = "Someone already has that name.";
   const about = $("famSchool") ? schoolFieldsValue("fam") : {};   // (a new kid only: then they're kept in 👤 the profile)
   let u = famEdit !== "new" && data.users.find(x => x.id === famEdit);
   const currBefore = u ? u.curriculum : "";
-  if (u) Object.assign(u, { name, emoji, color }, about);
-  else { u = { id: newId(), name, emoji, color, ...about }; data.users.push(u); liteHabitsFor(u.id); }
+  if (u) Object.assign(u, { name, emoji, color, avatar }, about);
+  else { u = { id: newId(), name, emoji, color, avatar, ...about }; data.users.push(u); liteHabitsFor(u.id); }
+  famTone = null;
   Object.keys(about).forEach(k => { if (!u[k]) delete u[k]; });
   if (!isParentId(u.id)) addCurrSubjects(u.id, currBefore);   // (📚 v231: the curriculum's subjects)
   const isNew = famEdit === "new";
   famEdit = null;
   keepNow();
-  toast(isNew ? `✓ ${emoji} ${name} added!` : "✓ Saved");
+  toast(isNew ? `✓ ${name} added!` : "✓ Saved");
   if (isNew) makeCode(u.id);   // a new kid gets their code right away
 }
 // 🔑 A new code (a kid's, or "parent"): unique, saved in codes/{CODE}; a kid's old code stops working for new phones
@@ -885,12 +891,23 @@ $("scr-family").addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b || !isParentId(me)) return;
   const ds = b.dataset;
-  if (ds.famedit) { famEdit = ds.famedit; render(); const n = $("famName"); if (n) n.focus(); return; }
-  if ("famcancel" in ds) { famEdit = null; famAdd = false; return render(); }
+  if (ds.famedit) { famEdit = ds.famedit; famTone = null; render(); const n = $("famName"); if (n) n.focus(); return; }
+  if ("famcancel" in ds) { famEdit = null; famAdd = false; famTone = null; return render(); }
   if (ds.famopen) { famOpen = famOpen === ds.famopen ? null : ds.famopen; famCodeShown = null; return render(); }
   if ("famaddopen" in ds) { famAdd = true; return render(); }
   if ("famsave" in ds) return saveFamilyKid();
-  if (ds.famemoji) { $("famEmoji").value = ds.famemoji; return; }
+  if (ds.famavatar && isCharId(ds.famavatar)) {   // 🧒 picking the kid's character (saved with ➕ Add / 💾 Save)
+    $("famAvatar").value = ds.famavatar;
+    $("famChars").querySelectorAll("[data-famavatar]").forEach(x => x.classList.toggle("on", x === b));
+    return;
+  }
+  if ("famtone" in ds) {   // 🎨 lighter / darker: the same characters (the picked one follows)
+    famTone = ds.famtone;
+    const next = charInTone($("famAvatar").value, famTone);
+    $("famAvatar").value = next;
+    $("famChars").innerHTML = charGridHtml(next, famTone, false, "fam");
+    return;
+  }
   if (ds.famcode) {   // 🔁 v295 (Broo2a bug 16): a new code for a kid who has one: ask first (the old one stops working)
     const k = ds.famcode !== "parent" && userById(ds.famcode);
     // 🔑 v317 (QA report): a parent code gives full parent access → ask first (never made by one stray tap)
