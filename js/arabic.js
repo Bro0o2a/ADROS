@@ -122,6 +122,7 @@ function arPageHtml(kid, f) {
     if (parent && arLowCount(st, cur.id) >= 3) html += `<div class="card ar-card ar-stuck"><h3>😟 ${safe(name)} is stuck on ${safe(cur.en)}</h3>
         <p class="muted">3 worksheets under ${AR_LOW}%. Explain the lesson together, or skip it for now.</p>
         <button type="button" class="pill" data-arskip="${cur.id}|${safe(f.id)}">⏭️ Skip it for now</button></div>`;
+    html += arJumpHtml(kid, f, st, cur);
   }
   // 📝 the latest Arabic worksheets
   const ws = wsOf(kid, f.name).slice(0, 4);
@@ -132,7 +133,8 @@ function arPageHtml(kid, f) {
       <p class="muted small">Answers without harakat:</p>
       <div class="ar-seg">${[["easy", "🙂 Easy", "full marks, just a reminder"], ["strict", "📏 Strict", "always take marks off"], ["ask", "🤔 Ask me", "each time"]].map(([v, t, d]) =>
         `<button type="button" class="${(st.hr || "ask") === v ? "on" : ""}" data-arhr="${v}|${safe(f.id)}">${t}<small>${d}</small></button>`).join("")}</div>
-      <p class="muted small">Arabic sessions a week:</p><div class="ar-start">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n === arPerWeek(kid, f) ? "on" : ""}" data-arper="${n}|${safe(f.id)}">${n}</button>`).join("")}</div></div>`;
+      <p class="muted small">Arabic sessions a week:</p><div class="ar-start">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n === arPerWeek(kid, f) ? "on" : ""}" data-arper="${n}|${safe(f.id)}">${n}</button>`).join("")}</div>
+      ${arRetestHtml(st, f)}</div>`;
   return html + arLevelsHtml(st, cur);
 }
 const arDoneLine = (st, id) => { const d = (st.done || {})[id] || []; return d.length ? ` · ${d.map(p => p + "%").join(", ")}` : ""; };
@@ -153,7 +155,8 @@ function arLessonHtml(kid, f) {
       <div class="ar-lhead">${arSayBtn("title", true)}<h2 dir="rtl">${safe(l.ar)}</h2></div><p class="muted small">${safe(l.en)}</p>
       <div class="ar-rule" dir="rtl"><span class="ar-k">📖 The rule · الْقَاعِدَةُ</span>${arSayBtn("rule")}<p>${safe(l.rule)}</p></div>
       <div class="ar-ex" dir="rtl">${l.examples.map((e, i) => `<div>${arSayBtn("ex|" + i)}<span>${safe(e)}</span></div>`).join("")}</div>
-      <div class="ar-rem" dir="rtl">💡 ${safe(l.remember)} ${arSayBtn("rem")}</div></div>
+      <div class="ar-rem" dir="rtl">💡 ${safe(l.remember)} ${arSayBtn("rem")}</div>
+      ${isParentDevice() ? `<a class="ar-report" href="${arReportLink(l)}">🚩 ${arBi("Report a mistake in this lesson", "أَبْلِغْ عَنْ خَطَأٍ")}</a>` : ""}</div>
     <button type="button" class="pill ar-big" data-arstep="check">${arBi("Try 3 quick questions →", "جَرِّبْ ٣ أَسْئِلَةٍ سَرِيعَةٍ")}</button>`;
   if (arView.step === "check") {
     const q = l.check[arView.qi], got = arView.picked;
@@ -184,7 +187,7 @@ async function arMakeBase(kid, f, quiet) {
   const id = newId();
   aiSave("worksheets", id, ws);
   const st = arFor(kid, f);
-  st.base = id;
+  st.base = id; st.baseAt = todayYmd();
   writeData();
   if (quiet) { render(); return; }
   toast("🧪 The starting test is ready. Print it, then ⬆ upload the answers.", 4000);
@@ -226,6 +229,14 @@ function arAfterCheck(w, c, wsId) {
     return;
   }
   if (w.ar === "keep") return;
+  if (w.ar === "jump") {   // 🚀 the jump-ahead test: 80 %+ = the rest of that level is skipped
+    if (!st.jump || st.jump.ws !== wsId || st.jump.done) return;
+    st.jump.done = true;
+    if (pct >= AR_PASS) { arLevelOf(st.jump.lv).lessons.forEach(l => { if (!arPassed(st, l.id) && !st.skip.includes(l.id)) st.skip.push(l.id); });
+      toast(`🚀 Jump test passed (${pct}%)! ${kidNameOf(w.kid)} moves on to the next level.`, 4500, "#16a34a"); }
+    else toast(`🚀 Jump test: ${pct}%. Keep going lesson by lesson, that's fine!`, 4500);
+    return;
+  }
   const d = st.done[w.ar] || [], seen = d.length && st.doneWs && st.doneWs[wsId] != null;
   if (!st.doneWs) st.doneWs = {};
   if (seen) d[st.doneWs[wsId]] = pct;   // (checked again: only its %)
@@ -238,7 +249,7 @@ function arAfterCheck(w, c, wsId) {
 
 // ---------- 👆 taps (this part's own listener: only data-ar… buttons) ----------
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arhr],[data-arskip],[data-arper]");
+  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arhr],[data-arskip],[data-arper],[data-arjump],[data-arretest]");
   if (!b || !data) return;
   const kid = schoolKid, s = schoolOf(kid), fidOf = v => String(v).split("|")[1], fOf = fid => s.subjects[fid] ? { id: fid, ...s.subjects[fid] } : null;
   const d = b.dataset;
@@ -255,9 +266,11 @@ document.addEventListener("click", e => {
   if (d.aropen) { arView = null; openAiDoc("worksheet", d.aropen); return; }
   if (d.armake) { const f = fOf(fidOf(d.armake)); if (f) arMakeWorksheet(kid, f, d.armake.split("|")[0]); return; }
   if (d.arbase) { const f = fOf(d.arbase); if (f) arMakeBase(kid, f); return; }
+  if (d.arjump) { const f = fOf(d.arjump); if (f) arMakeJump(kid, f); return; }
   if (!isParentDevice() && !d.arseen) return;   // (the rest: parents only)
   if (d.arseen) { const f = fOf(d.arseen); if (f) { arFor(kid, f).seen = true; writeData(); render(); } return; }
   if (d.arhr) { const f = fOf(fidOf(d.arhr)); if (f) { arFor(kid, f).hr = d.arhr.split("|")[0]; writeData(); render(); } return; }
+  if (d.arretest) { const f = fOf(d.arretest); if (f) { const st = arFor(kid, f); delete st.start; delete st.base; delete st.baseAt; writeData(); render(); } return; }
   if (d.arper) { const f = fOf(fidOf(d.arper)); if (f) { arFor(kid, f).per = Number(d.arper.split("|")[0]); writeData(); toast(`📅 ${d.arper.split("|")[0]} Arabic sessions a week from the next ✨ Plan the study week.`, 3000); render(); } return; }
   if (d.arskip) { const f = fOf(fidOf(d.arskip)), id = d.arskip.split("|")[0]; if (f) { const st = arFor(kid, f); if (!st.skip.includes(id)) st.skip.push(id); writeData(); render(); } return; }
 });
@@ -269,3 +282,45 @@ function arAddedPop() {
 }
 // 📅 v328 Arabic sessions a week (agreed 22 Dec: 2 unless the parent changes it)
 const arPerWeek = (kid, f) => (arRead(kid, f) || {}).per || 2;
+
+// 🚀 v330 JUMP AHEAD (agreed 22 Dec): 2 lessons in this level passed with 90 %+ on the FIRST worksheet → a short test on the rest of the level
+function arJumpReady(st, cur) {
+  const lv = arLevelOf(cur.lv), left = lv.lessons.filter(l => !arPassed(st, l.id));
+  if (left.length < 2) return false;   // (one lesson left: just do it)
+  if (st.jump && st.jump.lv === cur.lv && st.jump.done) return false;   // (one try a level)
+  return lv.lessons.filter(l => ((st.done || {})[l.id] || [])[0] >= 90 && arPassed(st, l.id)).length >= 2;
+}
+function arJumpHtml(kid, f, st, cur) {
+  if (!arJumpReady(st, cur)) return "";
+  const open = st.jump && st.jump.lv === cur.lv && aiDocs.worksheets[st.jump.ws];
+  return `<div class="card ar-card ar-jump"><h3>🚀 ${arBi("Ready to jump ahead?", "هَلْ أَنْتَ مُسْتَعِدٌّ لِلْقَفْزِ؟")}</h3>
+    <p class="muted">${safe(kidNameOf(kid))} got 90%+ first time, twice! A short test on the rest of level ${cur.lv}: ${AR_PASS}% or more skips to level ${Math.min(10, cur.lv + 1)}.</p>
+    ${open ? `<button type="button" class="pill ar-big" data-aropen="${st.jump.ws}">📝 ${arBi("Open the jump test", "افْتَحِ اخْتِبَارَ الْقَفْزِ")}</button>`
+           : `<button type="button" class="pill ar-big" data-arjump="${safe(f.id)}">🚀 ${arBi("Make the jump test", "اصْنَعِ اخْتِبَارَ الْقَفْزِ")}</button>`}</div>`;
+}
+// The jump test: the ready-made quick-check questions (harakat checked) of the lessons left in this level, 2 each
+function arMakeJump(kid, f) {
+  const st = arFor(kid, f), cur = arCurrent(st);
+  if (!cur || !arJumpReady(st, cur)) return;
+  const qs = arLevelOf(cur.lv).lessons.filter(l => !arPassed(st, l.id)).flatMap(l => l.check.slice(0, 2).map(q => ({ ...q, t: l.en })));
+  const ws = cleanWorksheet({ title: `🚀 اخْتِبَارُ الْقَفْزِ: الْمُسْتَوَى ${arNum(cur.lv)}`, intro: "اخْتَرِ الْإِجَابَةَ الصَّحِيحَةَ.",
+    questions: qs.map((q, i) => ({ number: i + 1, kind: "multiple_choice", prompt: q.q, options: q.o, points: 1, answer: q.o[q.a], topic: q.t, difficulty: cur.lv })),
+    lang: "ar", part: "🚀 Jump test" });
+  if (!ws) return;
+  Object.assign(ws, { kid, subject: f.name, topics: [`Arabic level ${cur.lv} jump test`], count: qs.length, date: todayYmd(), by: me, at: new Date().toISOString(), answers: [], ar: "jump" });
+  const id = newId();
+  aiSave("worksheets", id, ws);
+  st.jump = { lv: cur.lv, ws: id };
+  writeData();
+  toast("🚀 The jump test is ready. Print it, then ⬆ upload the answers.", 4000);
+  openAiDoc("worksheet", id);
+}
+// 🧪 v330 Retest after a month (agreed 22 Dec): parents can redo the starting test 30 days after the last one
+function arRetestHtml(st, f) {
+  if (!st.start || !st.baseAt) return "";
+  const days = Math.floor((Date.parse(todayYmd()) - Date.parse(st.baseAt)) / 86400000);
+  return days >= 30 ? `<button type="button" class="pill ar-sec" data-arretest="${safe(f.id)}">🧪 ${arBi("Redo the starting test", "أَعِدِ اخْتِبَارَ تَحْدِيدِ الْمُسْتَوَى")}</button>`
+    : `<p class="muted small">🧪 The starting test can be redone in ${30 - days} day${30 - days === 1 ? "" : "s"}.</p>`;
+}
+// 🚩 v330 Report a mistake (parents): an email to ADROS with the lesson's id and name
+const arReportLink = l => `mailto:help@adrosapp.com?subject=${encodeURIComponent(`Arabic lesson ${l.id} mistake`)}&body=${encodeURIComponent(`Lesson ${l.id}: ${l.en} (${l.ar})\n\nThe mistake:\n`)}`;

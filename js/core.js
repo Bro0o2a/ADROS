@@ -1432,7 +1432,9 @@ function cleanSchool(s) {
       const st = Math.round(Number(a.start)), r = { done, doneWs, skip: (Array.isArray(a.skip) ? a.skip : []).filter(lid).slice(0, 60),
         ...(st >= 1 && st <= 10 ? { start: st } : {}), ...(okKey(String(a.base || "")) ? { base: a.base } : {}),
         ...(["easy", "strict", "ask"].includes(a.hr) ? { hr: a.hr } : {}), ...(a.seen === true ? { seen: true } : {}),
-        ...([1, 2, 3, 4, 5].includes(a.per) ? { per: a.per } : {}) };   // (v328 Arabic sessions a week, 2 when not set)
+        ...([1, 2, 3, 4, 5].includes(a.per) ? { per: a.per } : {}),
+        ...(isDate(a.baseAt) ? { baseAt: a.baseAt } : {}),   // (v330 the starting test's day: redo after 30 days)
+        ...(a.jump && Number.isInteger(a.jump.lv) && a.jump.lv >= 1 && a.jump.lv <= 10 && okKey(String(a.jump.ws || "")) ? { jump: { lv: a.jump.lv, ws: a.jump.ws, ...(a.jump.done === true ? { done: true } : {}) } } : {}) };   // (v328 Arabic sessions a week, 2 when not set)
       return r.start || r.base || r.seen || r.hr || r.per || Object.keys(done).length ? r : null;
     };
     c.learn = list(k.learn, x => {

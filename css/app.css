@@ -6997,3 +6997,6 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .ar-say.big { display: inline-flex; align-items: center; gap: 4px; padding: 4px 14px 4px 8px; }
 .ar-say.big .ar-spk { width: 34px; height: 34px; }
 .ar-chose { margin: 10px 0 0; background: #eef7ff; border-radius: 14px; padding: 6px 12px; font: 600 14px "Baloo 2", sans-serif; color: #2d5d8a; }
+.ar-jump { background: #eaf6ff; }
+.ar-report { display: block; margin-top: 12px; text-align: center; font: 600 14px "Baloo 2", sans-serif; color: #b4533a; text-decoration: none; }
+.ar-report .ar-tr { font-size: 12px; }
