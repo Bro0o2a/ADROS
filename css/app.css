@@ -6981,3 +6981,12 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .ar-well, .ar-oops { border-radius: 14px; padding: 6px 12px; margin: 12px 0 0; font: 600 15px "Baloo 2", sans-serif; }
 .ar-well { background: #e8f4e3; color: #2f6b25; }
 .ar-oops { background: #fff3e0; color: #8a5a12; }
+/* 🇦🇪 v324: round level buttons + round 🔊 buttons (were stretched ovals) */
+.ar-start { gap: 8px; }
+.ar-start button { box-sizing: border-box; width: 42px; height: 42px; min-width: 42px; min-height: 0; flex: 0 0 42px; padding: 0; margin: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; line-height: 1;
+  border: 2px solid #eadfca; background: linear-gradient(#fff, #fbf5ea); box-shadow: 0 3px 0 #e6d9c0; font: 700 16px "Baloo 2", sans-serif; color: #5a4632; }
+.ar-start button.on { background: linear-gradient(#fde69a, #f7d06a); border-color: #e2b84a; box-shadow: 0 3px 0 #d9a93a; color: #3b2a1e; transform: translateY(-1px); }
+.ar-say:not(.big) { box-sizing: border-box; width: 34px; height: 34px; min-width: 34px; min-height: 0; flex: 0 0 34px; padding: 0; margin: 0 4px; aspect-ratio: 1; display: inline-grid; place-items: center; border-radius: 50%;
+  font-size: 16px; line-height: 1; background: linear-gradient(#f1efff, #e2defd); border: 1.5px solid #d4cdfa; box-shadow: 0 2px 0 #cbc3f5; vertical-align: middle; }
+.ar-say.big { min-height: 0; border: 1.5px solid #d4cdfa; box-shadow: 0 2px 0 #cbc3f5; background: linear-gradient(#f1efff, #e2defd); }
+.ar-rule .ar-say { float: left; margin: 0; }
