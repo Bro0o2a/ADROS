@@ -779,6 +779,7 @@ function schoolSubjectHtml(s, isDad, u) {
   const edBtns = isDad && !editing ? `<span class="bd-head-btns">${itemBtns("subject", schoolSubject)}</span>` : "";   // (✏️ 🗑️ parents: under the tiles)
   // ⚙️ School coach off: just the files and the older records (no 🤖 worksheets, %, strong / weak points)
   if (!feat("coach")) return html + edBtns + subjectFilesHtml(s, f, `📁 ${u.name}'s uploaded files`) + subjectOlderHtml(s, f, c, isDad);
+  if (typeof arIsLang === "function" && arIsLang(f.name)) return html + arPageHtml(schoolKid, f) + edBtns;   // 🇦🇪 v323 Arabic is taught by ADROS (arabic.js)
   if (stSub !== f.id) { stSub = f.id; stSec = null; stPick = []; stFilter = "all"; stOpen = null; stWs = false; stFiles = false; stMapPick = []; stCmp = false; }
   html += levelBannerHtml();
   // 🎒 v154: the subject is a short summary + BIG BUTTONS; a tap opens ONLY that part (stSec). "⬅️ All about Math" (or ⬅️ Back) → the buttons.

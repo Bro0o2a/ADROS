@@ -1422,6 +1422,18 @@ function cleanSchool(s) {
       });
       return Object.keys(out).length ? out : null;
     };
+    // 🇦🇪 v323 Arabic with ADROS: { start 1–10, done: { "L4-2": [pct …] }, doneWs: { wsId: index }, skip: [ids], base: wsId, hr, seen }
+    const arIn = a => {
+      if (!a || typeof a !== "object" || Array.isArray(a)) return null;
+      const lid = x => /^L\d{1,2}-\d{1,2}$/.test(String(x || "")), done = {}, doneWs = {};
+      if (a.done && typeof a.done === "object") Object.entries(a.done).slice(0, 80).forEach(([k, v]) => {
+        const l = (Array.isArray(v) ? v : []).map(p => lnum(p, 100)).slice(-6); if (lid(k) && l.length) done[k] = l; });
+      if (a.doneWs && typeof a.doneWs === "object") Object.entries(a.doneWs).slice(-30).forEach(([k, v]) => { if (okKey(k) && Number.isInteger(v) && v >= 0 && v < 6) doneWs[k] = v; });
+      const st = Math.round(Number(a.start)), r = { done, doneWs, skip: (Array.isArray(a.skip) ? a.skip : []).filter(lid).slice(0, 60),
+        ...(st >= 1 && st <= 10 ? { start: st } : {}), ...(okKey(String(a.base || "")) ? { base: a.base } : {}),
+        ...(["easy", "strict", "ask"].includes(a.hr) ? { hr: a.hr } : {}), ...(a.seen === true ? { seen: true } : {}) };
+      return r.start || r.base || r.seen || r.hr || Object.keys(done).length ? r : null;
+    };
     c.learn = list(k.learn, x => {
       const lv = Math.round(Number(x.level)), skills = skillsIn(x.skills);
       const history = (Array.isArray(x.history) ? x.history : []).filter(h => h && isDate(h.date)).slice(-30)
@@ -1438,7 +1450,8 @@ function cleanSchool(s) {
       return { level: lv >= 1 && lv <= 10 ? lv : 5, skills, history, topics, ...(["easy", "hard"].includes(x.pick) ? { pick: x.pick } : {}),
                ...(txt(x.words, 1500) ? { words: txt(x.words, 1500) } : {}),   // (🔑 the parents' key words)
                ...(x.lang === "en" ? { lang: "en" } : {}),   // (🕌 v255 Islamic studies / Quran worksheets in English)
-               ...(stuckIn(x.stuck) ? { stuck: stuckIn(x.stuck) } : {}) };   // (😟 v179: stuck topics: skipped / explained / the AI's help)
+               ...(stuckIn(x.stuck) ? { stuck: stuckIn(x.stuck) } : {}),   // (😟 v179: stuck topics: skipped / explained / the AI's help)
+               ...(arIn(x.ar) ? { ar: arIn(x.ar) } : {}) };   // (🇦🇪 v323 Arabic with ADROS: start level, lesson marks, see arabic.js)
     });
     // 📄 Syllabus and 📋 Brief for parents (newer: older data has none)
     const sy = k.syllabus;

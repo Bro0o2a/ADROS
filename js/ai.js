@@ -417,6 +417,7 @@ function cleanWorksheet(d) {
            ...(aiTxt(d.detected_topic, 80) ? { detected_topic: aiTxt(d.detected_topic, 80) } : {}), ...(aiTxt(d.detected_subject, 30) ? { detected_subject: aiTxt(d.detected_subject, 30) } : {}),
            ...(aiTxt(d.swap, 30) ? { swap: aiTxt(d.swap, 30) } : {}), ...(d.done === true ? { done: true } : {}),
            ...(wsKeyWordsClean(d.key_words).length ? { key_words: wsKeyWordsClean(d.key_words) } : {}), ...(d.kwOff === true ? { kwOff: true } : {}),   // (🔑 v191: the lesson's key words, a hint box on the paper)
+           ...(/^(L\d{1,2}-\d{1,2}|base|keep)$/.test(String(d.ar || "")) ? { ar: d.ar } : {}),   // (🇦🇪 v323 Arabic with ADROS: its lesson id / starting test, see arabic.js)
            ...(["ar", "en"].includes(d.lang) ? { lang: d.lang } : {}) };   // (🇦🇪 written in Arabic: shown right-to-left)
 }
 // The check: { score, max_score, overall_note, questions: [{ number, correct, points, note }], at, aiScore?, dadNote?,
@@ -907,6 +908,7 @@ function learnBody(kid, subject, focus) {
 }
 // After a checked worksheet: skills, level and history (a worksheet checked again only updates its % in the history)
 function learnAfterCheck(w, c, wsId) {
+  if (typeof arAfterCheck === "function" && c && c.max_score > 0) arAfterCheck(w, c, wsId);   // (🇦🇪 v323 Arabic with ADROS: the lesson's marks / start level)
   const L = learnFor(w.kid, w.subject);
   if (!L || !(c.max_score > 0)) return;
   const today = todayYmd(), pct = Math.round(c.score / c.max_score * 100), seen = L.history.find(h => h.ws === wsId);
