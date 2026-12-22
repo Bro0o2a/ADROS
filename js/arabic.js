@@ -100,8 +100,9 @@ function arPageHtml(kid, f) {
       <p class="muted">${kidAge(userById(kid)) < 8 ? "8" : "20"} questions, easy to hard. It finds the level ${safe(name)} starts on. Tick "I don't know yet" instead of guessing.</p>
       ${base ? `<button type="button" class="pill ar-big" data-aropen="${st.base}">📝 ${arBi("Open the starting test", "افْتَحِ الِاخْتِبَارَ")}</button>
                 <p class="muted small">${base.check ? "Checked. The start level is being set…" : "Print it or write in a notebook, then ⬆ upload the answers. The check sets the level."}</p>`
-             : `<button type="button" class="pill ar-big" data-arbase="${safe(f.id)}">🧪 ${arBi("Make the starting test", "اصْنَعِ الِاخْتِبَارَ")}</button>`}
-      ${parent ? `<p class="muted small">Or choose the start level yourself:</p>${arStartPick(f, 0)}` : ""}</div>`;
+             : `<p class="muted">🧪 ${arBi("Making the starting test…", "جَارٍ إِعْدَادُ الِاخْتِبَارِ…")}</p>`}
+    </div>`;
+    if (!st.base && !arAuto[kid + f.id]) { arAuto[kid + f.id] = 1; setTimeout(() => arMakeBase(kid, f, true), 0); }   // (v329 ADROS makes it straight away: the level comes only from this test)
     return html + arLevelsHtml(st, null);
   }
   const cur = arCurrent(st);
@@ -112,6 +113,7 @@ function arPageHtml(kid, f) {
     html += `<div class="card ar-card ar-ladder"><div class="ar-lvl">${arBi(`Level ${cur.lv} · ${safe(lv.en)}`, `الْمُسْتَوَى ${arNum(cur.lv)}: ${lv.ar}`)}
         <small>${arBi(`Level ${cur.lv} of 10 · lesson ${i + 1} of ${lv.lessons.length}`, `الدَّرْسُ ${arNum(i + 1)} مِنْ ${arNum(lv.lessons.length)}`)}</small></div>
       <div class="ar-dots">${lv.lessons.map((l, k) => `<span class="ar-dot ${arPassed(st, l.id) ? "ok" : l.id === cur.id ? "now" : ""}">${arPassed(st, l.id) ? "✓" : l.id === cur.id ? k + 1 : "🔒"}</span>`).join("")}</div></div>
+      ${st.base && !Object.keys(st.done || {}).length ? `<p class="ar-chose">🧪 ${arBi(`ADROS chose level ${cur.lv} from the starting test${cur.lv > 1 ? `: ${safe(name)} already knows the levels before it.` : `, so ${safe(name)} starts from the beginning.`}`, `اخْتَارَ ADROS الْمُسْتَوَى ${arNum(cur.lv)} مِنَ الِاخْتِبَارِ.`)}</p>` : ""}
       ${arMaster(st) ? `<p class="ar-note">🏆 ${arBi("Arabic Master! Levels 9 and 10 are bonus levels.", "بَطَلُ الْعَرَبِيَّةِ! الْمُسْتَوَيَانِ ٩ وَ١٠ إِضَافِيَّانِ.")}</p>` : ""}
       <div class="card ar-card"><p class="muted small">${arBi("Now", "الْآنَ")}</p><h3 class="ar-ttl" dir="rtl">${safe(cur.ar)}</h3><p class="muted">${safe(cur.en)}${arDoneLine(st, cur.id)}</p>
         <button type="button" class="pill ar-big" data-arles="${cur.id}">📖 ${arBi("Open the lesson", "افْتَحِ الدَّرْسَ")}</button>
@@ -130,12 +132,11 @@ function arPageHtml(kid, f) {
       <p class="muted small">Answers without harakat:</p>
       <div class="ar-seg">${[["easy", "🙂 Easy", "full marks, just a reminder"], ["strict", "📏 Strict", "always take marks off"], ["ask", "🤔 Ask me", "each time"]].map(([v, t, d]) =>
         `<button type="button" class="${(st.hr || "ask") === v ? "on" : ""}" data-arhr="${v}|${safe(f.id)}">${t}<small>${d}</small></button>`).join("")}</div>
-      <p class="muted small">Start level:</p>${arStartPick(f, st.start)}
       <p class="muted small">Arabic sessions a week:</p><div class="ar-start">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n === arPerWeek(kid, f) ? "on" : ""}" data-arper="${n}|${safe(f.id)}">${n}</button>`).join("")}</div></div>`;
   return html + arLevelsHtml(st, cur);
 }
 const arDoneLine = (st, id) => { const d = (st.done || {})[id] || []; return d.length ? ` · ${d.map(p => p + "%").join(", ")}` : ""; };
-const arStartPick = (f, now) => `<div class="ar-start">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<button type="button" class="${n === now ? "on" : ""}" data-arstart="${n}|${safe(f.id)}">${n}</button>`).join("")}</div>`;
+const arAuto = {};   // (v329 starting tests already being made, so each is made once)
 // All 10 levels (folded): each lesson ✓ passed / ⭐ known from the start test / ▶ now / 🔒
 function arLevelsHtml(st, cur) {
   return `<details class="card ar-card ar-all"><summary>🪜 ${arBi("All 10 levels", "كُلُّ الْمُسْتَوَيَاتِ")}</summary>${arLadder.levels.map(lv =>
@@ -172,7 +173,7 @@ function arLessonHtml(kid, f) {
 
 // ---------- 📝 worksheets ----------
 // 🧪 The starting test: built here from the fixed questions (no AI), so every kid gets the same checked test
-async function arMakeBase(kid, f) {
+async function arMakeBase(kid, f, quiet) {
   if (!arLadder) return;
   const young = kidAge(userById(kid)) < 8, qs = arLadder.baseline.filter(q => !young || q.lv <= 4);
   const ws = cleanWorksheet({ title: "🧪 اخْتِبَارُ تَحْدِيدِ الْمُسْتَوَى", intro: "أَجِبْ عَنِ الْأَسْئِلَةِ. إِذَا لَمْ تَعْرِفِ الْإِجَابَةَ فَاكْتُبْ: لَا أَعْرِفُ بَعْدُ.",
@@ -185,6 +186,7 @@ async function arMakeBase(kid, f) {
   const st = arFor(kid, f);
   st.base = id;
   writeData();
+  if (quiet) { render(); return; }
   toast("🧪 The starting test is ready. Print it, then ⬆ upload the answers.", 4000);
   openAiDoc("worksheet", id);
 }
@@ -236,7 +238,7 @@ function arAfterCheck(w, c, wsId) {
 
 // ---------- 👆 taps (this part's own listener: only data-ar… buttons) ----------
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arstart],[data-arhr],[data-arskip],[data-arper]");
+  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arhr],[data-arskip],[data-arper]");
   if (!b || !data) return;
   const kid = schoolKid, s = schoolOf(kid), fidOf = v => String(v).split("|")[1], fOf = fid => s.subjects[fid] ? { id: fid, ...s.subjects[fid] } : null;
   const d = b.dataset;
@@ -255,7 +257,6 @@ document.addEventListener("click", e => {
   if (d.arbase) { const f = fOf(d.arbase); if (f) arMakeBase(kid, f); return; }
   if (!isParentDevice() && !d.arseen) return;   // (the rest: parents only)
   if (d.arseen) { const f = fOf(d.arseen); if (f) { arFor(kid, f).seen = true; writeData(); render(); } return; }
-  if (d.arstart) { const f = fOf(fidOf(d.arstart)); if (f) { arFor(kid, f).start = Number(d.arstart.split("|")[0]); writeData(); toast(`🪜 ${kidNameOf(kid)} now starts at level ${d.arstart.split("|")[0]}.`, 3000); render(); } return; }
   if (d.arhr) { const f = fOf(fidOf(d.arhr)); if (f) { arFor(kid, f).hr = d.arhr.split("|")[0]; writeData(); render(); } return; }
   if (d.arper) { const f = fOf(fidOf(d.arper)); if (f) { arFor(kid, f).per = Number(d.arper.split("|")[0]); writeData(); toast(`📅 ${d.arper.split("|")[0]} Arabic sessions a week from the next ✨ Plan the study week.`, 3000); render(); } return; }
   if (d.arskip) { const f = fOf(fidOf(d.arskip)), id = d.arskip.split("|")[0]; if (f) { const st = arFor(kid, f); if (!st.skip.includes(id)) st.skip.push(id); writeData(); render(); } return; }
