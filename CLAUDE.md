@@ -19,6 +19,7 @@ The owner is a programming beginner. Keep answers short and simple. Never deploy
   11. `ai.js` — 🤖 AI help (worksheets, explain, check) — talks to the family-plan-ai server
   11b. `pictures.js` — 🖼️ picture questions: draws a worksheet question's picture (clock, number line, fractions, chart, shapes …)
   12. `study.js` — 📚 study topics, curriculum, sessions, learning profile
+  12b. `arabic.js` — 🇦🇪 Arabic with ADROS: the Arabic ladder (lists/arabic-ladder.json), lesson pages, 🔊, starting test, lesson worksheets
   13. `settings.js` — ⚙️ settings, 👨‍👩‍👧 family setup
   14. `taps.js` — the one click listener for most buttons
   15. `cloud.js` — ☁️ Firebase login + sync

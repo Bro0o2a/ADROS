@@ -6924,3 +6924,79 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .ws-toplogo img { height: 80px; width: auto; display: block; margin: 0 auto 2px; }
 .ws-toplogo b { color: #555; }
 .pdf-stage .ws-brand { display: none; }   /* (the PDF writes it at the bottom of every page) */
+/* 🇦🇪 v323 Arabic with ADROS (arabic.js): ladder, lesson page with 🔊, quick check. Labels: English + Arabic under (.ar-tr) */
+.ar-top { margin: 4px 0 10px; font: 400 22px "Lilita One", "Baloo 2", sans-serif; color: #3b2a1e; line-height: 1.1; }
+.ar-tr { display: block; font: 600 .78em "Noto Naskh Arabic", "Baloo 2", serif; line-height: 1.5; opacity: .85; }
+.ar-card { border-radius: 22px; padding: 14px 16px; margin-bottom: 12px; }
+.ar-card h3 { margin: 0 0 6px; }
+.ar-card .small, .ar-card p.small { font-size: 13px; }
+.ar-big { display: block; width: 100%; margin: 10px 0 4px; font: 600 18px Fredoka, "Baloo 2", sans-serif; background: #fbdc85; color: #3b2a1e; border: none; border-radius: 999px; padding: 10px 14px; box-shadow: 0 4px 0 #e2c15c; text-align: center; line-height: 1.2; }
+.ar-big .ar-tr { font-size: 14px; }
+.ar-sec { display: block; width: 100%; margin: 6px 0 2px; background: #fff; border: 2px solid #e8dcc6; border-radius: 999px; padding: 8px 14px; font: 600 16px "Baloo 2", sans-serif; color: #5a4632; line-height: 1.2; }
+.ar-sec .ar-tr { font-size: 13px; }
+.ar-pop { background: #fff6e0; border: 2px dashed #e9b949; }
+.ar-lvl { font: 700 16px "Baloo 2", sans-serif; color: #2f6b25; }
+.ar-lvl small { display: block; color: #888; font-weight: 600; font-size: 13px; margin-top: 2px; }
+.ar-lvl .ar-tr { text-align: left; }
+.ar-dots { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ar-dot { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 14px "Baloo 2", sans-serif; background: #eee; color: #aaa; }
+.ar-dot.ok { background: #caecc8; color: #2f6b25; }
+.ar-dot.now { background: #fbdc85; color: #3b2a1e; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #e9b949; }
+.ar-ttl { font: 700 26px "Baloo Bhaijaan 2", "Noto Naskh Arabic", sans-serif; margin: 0; }
+.ar-note { text-align: center; font-weight: 700; color: #2f6b25; }
+.ar-ws { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; background: #fffaf0; border: 1.5px solid #f0d08f; border-radius: 14px; padding: 6px 12px; margin: 4px 0; font: 600 16px "Noto Naskh Arabic", "Baloo 2", serif; color: #3b2a1e; }
+.ar-ws b { font-family: "Baloo 2", sans-serif; white-space: nowrap; }
+.ar-seg, .ar-start { display: flex; gap: 6px; flex-wrap: wrap; }
+.ar-seg button { flex: 1 1 90px; background: #fff; border: 2px solid #e8dcc6; border-radius: 14px; padding: 6px; font: 700 14px "Baloo 2", sans-serif; color: #5a4632; }
+.ar-seg button small { display: block; font-weight: 600; font-size: 11px; color: #8a7a66; }
+.ar-start button { width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 2px solid #e8dcc6; font: 700 15px "Baloo 2", sans-serif; color: #5a4632; }
+.ar-seg button.on, .ar-start button.on { background: #fbdc85; border-color: #e2c15c; color: #3b2a1e; }
+.ar-stuck { background: #fdecec; }
+.ar-all summary { font: 700 16px "Baloo 2", sans-serif; cursor: pointer; }
+.ar-lvrow { margin-top: 8px; }
+.ar-lvrow b span { font-family: "Noto Naskh Arabic", serif; font-weight: 600; color: #8a7a66; }
+.ar-lvrow ul { margin: 2px 0 0; padding: 0 18px 0 0; list-style: none; font: 500 15px/1.9 "Noto Naskh Arabic", serif; }
+.ar-back { background: #fff; border: none; border-radius: 999px; padding: 4px 14px; box-shadow: 0 2px 0 #e2d6bf; font: 700 15px "Baloo 2", sans-serif; color: #5a4632; margin-bottom: 10px; text-align: center; line-height: 1.1; }
+.ar-back .ar-tr { font-size: 12px; }
+.ar-lhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ar-lhead h2 { margin: 0; font: 800 28px "Baloo Bhaijaan 2", "Noto Naskh Arabic", sans-serif; color: #3b2a1e; }
+.ar-say { background: #eceafe; color: #4a3fa0; border: none; border-radius: 999px; padding: 2px 9px; font: 700 15px "Baloo 2", sans-serif; vertical-align: middle; line-height: 1.2; }
+.ar-say.big { padding: 4px 12px; text-align: center; }
+.ar-say.big .ar-tr { font-size: 12px; }
+.ar-rule { font: 500 19px/2 "Noto Naskh Arabic", serif; background: #fffaf0; border: 1.5px solid #f0d08f; border-radius: 14px; padding: 6px 12px; margin: 10px 0; }
+.ar-rule p { margin: 0; }
+.ar-k { font: 700 12px "Baloo 2", sans-serif; color: #8a5a12; margin-left: 8px; }
+.ar-ex { display: grid; gap: 6px; font: 600 20px/1.8 "Noto Naskh Arabic", serif; }
+.ar-ex div { display: flex; align-items: center; gap: 8px; background: #f4f7ff; border-radius: 12px; padding: 2px 10px; }
+.ar-rem { background: #e8f4e3; border-radius: 14px; padding: 6px 12px; margin-top: 10px; font: 500 17px/1.9 "Noto Naskh Arabic", serif; }
+.ar-qof { text-align: center; font: 600 14px "Baloo 2", sans-serif; color: #8a7a66; margin: 0; }
+.ar-prog { display: flex; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+.ar-prog i { width: 40px; height: 8px; border-radius: 4px; background: #eee; }
+.ar-prog i.on { background: #81c995; }
+.ar-q { text-align: center; font: 600 22px/1.9 "Noto Naskh Arabic", serif; margin: 6px 0 12px; }
+.ar-ans { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.ar-ans button { font: 600 21px/1.6 "Noto Naskh Arabic", serif; background: #fff; border: 2px solid #e8dcc6; border-radius: 16px; padding: 8px 4px; box-shadow: 0 3px 0 #e8dcc6; color: #1f2133; }
+.ar-ans button.good { background: #caecc8; border-color: #81c995; box-shadow: 0 3px 0 #81c995; }
+.ar-ans button.bad { background: #fde2e2; border-color: #f2a7a7; box-shadow: 0 3px 0 #f2a7a7; }
+.ar-well, .ar-oops { border-radius: 14px; padding: 6px 12px; margin: 12px 0 0; font: 600 15px "Baloo 2", sans-serif; }
+.ar-well { background: #e8f4e3; color: #2f6b25; }
+.ar-oops { background: #fff3e0; color: #8a5a12; }
+/* 🇦🇪 v324: round level buttons + round 🔊 buttons (were stretched ovals) */
+.ar-start { gap: 8px; }
+.ar-start button { box-sizing: border-box; width: 42px; height: 42px; min-width: 42px; min-height: 0; flex: 0 0 42px; padding: 0; margin: 0; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; line-height: 1;
+  border: 2px solid #eadfca; background: linear-gradient(#fff, #fbf5ea); box-shadow: 0 3px 0 #e6d9c0; font: 700 16px "Baloo 2", sans-serif; color: #5a4632; }
+.ar-start button.on { background: linear-gradient(#fde69a, #f7d06a); border-color: #e2b84a; box-shadow: 0 3px 0 #d9a93a; color: #3b2a1e; transform: translateY(-1px); }
+.ar-say:not(.big) { box-sizing: border-box; width: 34px; height: 34px; min-width: 34px; min-height: 0; flex: 0 0 34px; padding: 0; margin: 0 4px; aspect-ratio: 1; display: inline-grid; place-items: center; border-radius: 50%;
+  font-size: 16px; line-height: 1; background: linear-gradient(#f1efff, #e2defd); border: 1.5px solid #d4cdfa; box-shadow: 0 2px 0 #cbc3f5; vertical-align: middle; }
+.ar-say.big { min-height: 0; border: 1.5px solid #d4cdfa; box-shadow: 0 2px 0 #cbc3f5; background: linear-gradient(#f1efff, #e2defd); }
+.ar-rule .ar-say { float: left; margin: 0; }
+/* 🇦🇪 v325: 3D speaker picture (icons/3d/c-speaker.png) instead of the 🔊 emoji */
+.ar-say:not(.big) { width: 40px; height: 40px; min-width: 40px; flex: 0 0 40px; background: transparent; border: none; box-shadow: none; }
+.ar-say .ar-spk { width: 36px; height: 36px; display: block; filter: drop-shadow(0 2px 1px rgba(90,70,50,.18)); transition: transform .12s; }
+.ar-say:active .ar-spk { transform: scale(.9); }
+.ar-say.big { display: inline-flex; align-items: center; gap: 4px; padding: 4px 14px 4px 8px; }
+.ar-say.big .ar-spk { width: 34px; height: 34px; }
+.ar-chose { margin: 10px 0 0; background: #eef7ff; border-radius: 14px; padding: 6px 12px; font: 600 14px "Baloo 2", sans-serif; color: #2d5d8a; }
+.ar-jump { background: #eaf6ff; }
+.ar-report { display: block; margin-top: 12px; text-align: center; font: 600 14px "Baloo 2", sans-serif; color: #b4533a; text-decoration: none; }
+.ar-report .ar-tr { font-size: 12px; }
