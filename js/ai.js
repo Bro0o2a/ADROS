@@ -439,10 +439,14 @@ function cleanCheck(c, fallbackMax) {
                                                                // (👨‍👩‍👧 a parent's fix: "right" | "wrong" | "part" (🟡 some of the points) · 🙋 the kid asked a parent to check it)
                                                                ...(["right", "wrong", "part"].includes(q.fixed) ? { fixed: q.fixed } : {}), ...(q.ask === true ? { ask: true } : {}), ...(typeof q.askAt === "string" && Date.parse(q.askAt) ? { askAt: q.askAt.slice(0, 30) } : {}),
                                                                ...(Array.isArray(q.askTo) ? { askTo: q.askTo.filter(x => okId(String(x || ""))).slice(0, 4) } : {}),
-                                                               ...(okId(String(q.fixedBy || "")) ? { fixedBy: q.fixedBy } : {}) })),
+                                                               ...(okId(String(q.fixedBy || "")) ? { fixedBy: q.fixedBy } : {}),
+                                                               // (🇦🇪 v331 Arabic course: no harakat in the answer · the AI couldn't read it)
+                                                               ...(q.no_harakat === true ? { no_harakat: true } : {}), ...(q.unreadable === true ? { unreadable: true } : {}) })),
                 at: isYmd(c.at) ? c.at : todayYmd() };
   if (c.aiScore != null && Number.isFinite(Number(c.aiScore))) out.aiScore = aiNum(c.aiScore, 0, 1000, 0);
   if (aiTxt(c.dadNote, 400)) out.dadNote = aiTxt(c.dadNote, 400);
+  if (c.hrWait === true) out.hrWait = true;   // (🇦🇪 v331 harakat missing: waits for a parent · "skip" = full marks, "off" = marks taken off)
+  if (["skip", "off"].includes(c.hrDone)) out.hrDone = c.hrDone;
   const skills = x => aiArr(x, 5).map(t => aiTxt(t, 80)).filter(Boolean);
   if (Array.isArray(c.strong_points)) out.strong_points = skills(c.strong_points);
   if (Array.isArray(c.weak_points)) out.weak_points = skills(c.weak_points);
@@ -1182,7 +1186,7 @@ async function newWorksheet(kid, subject, topics, count, mode, key, extra, open 
                                         mode, profile: profileText(kid, subject), ...schoolSystemOf(kid),
                                         ...(sections && sections.length ? { sections } : {}), ...(instant ? { instant: true, files } : {}),
                                         ...(avoid && avoid.length ? { avoid } : {}), ...learnBody(kid, subject, focus),   // (🧠 level, skills, focus)
-                                        ...langBody(kid, subject) }, key);   // (🇦🇪 Arabic / 🌐 translation)
+                                        ...langBody(kid, subject), ...(keep.ar && keep.ar !== "base" ? { ar_course: true } : {}) }, key);   // (🇦🇪 Arabic / 🌐 translation · v331 ADROS Arabic course: full harakat + a 2nd harakat check)
   if (!r) return null;
   const found = aiTxt(r.detected_topic, 80), name = subject || aiTxt(r.detected_subject, 30) || "Other";   // (⚡ the topic in the file)
   const ws = wsExamOrder(cleanWorksheet({ ...r, kid, subject: name, topics: topics.length ? topics : [found || name], count, date: todayYmd(), by: me, ...(langBody(kid, subject).lang ? { lang: langBody(kid, subject).lang } : {}),
