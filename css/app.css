@@ -7000,3 +7000,10 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .ar-jump { background: #eaf6ff; }
 .ar-report { display: block; margin-top: 12px; text-align: center; font: 600 14px "Baloo 2", sans-serif; color: #b4533a; text-decoration: none; }
 .ar-report .ar-tr { font-size: 12px; }
+/* 🇦🇪 v331 harakat missing: parent buttons + kid line */
+.ar-hrpar { background: #fff6e0; }
+.ar-hrkid { background: #fdf0ff; font: 600 16px "Baloo 2", sans-serif; }
+.ar-hrbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ar-hrbtns .pill { flex: 1 1 140px; }
+.ar-hrok { background: #caecc8; }
+.ar-hroff { background: #fde2e2; }

@@ -3218,6 +3218,7 @@ async function checkWorksheetNow(wsId) {
     const i = isChoiceQ(q) ? optFind(q.options, q.answer) : -1;
     return { choices_on_paper: lettered(q), ...(i >= 0 ? { correct_letter: OPT_LETTERS[i] || String(i + 1) } : {}) }; };
   const r = await callAi("check", { ...kidInfo(w.kid), ...(lv ? { level: lv.level } : {}), subject: w.subject, lang: isArabicWs(w) ? "ar" : "en",   // (v255: the notes' language, never guessed)
+    ...(typeof arCheckBody === "function" ? arCheckBody(w) : {}),   // (🇦🇪 v331 ADROS Arabic course: its marking rules + the family's harakat setting)
     title: `${w.title} (the child may answer on an ANSWER SHEET page instead: each question's number with the answer, the letter A, B, C … written in a box for a choice question (older sheets: a circled or filled circle), for matching a small table with the numbers 1, 2, 3 … on top and the letter the child wrote under each number, and for ordering the step letters A, B, C … written in order next to 1st, 2nd, 3rd …. IMPORTANT: the letters in choices_on_paper are EXACTLY the letters printed on the child's paper. For a choice question, the child is right when the letter they wrote or circled equals correct_letter. Never re-letter the choices yourself). ${CHECK_RULES}${wsWordsCheck(w.kid, w.subject)}${isArabicWs(w) ? "" : " LANGUAGE: this worksheet is in ENGLISH, so write overall_note, every question's note and explanation, strong_points, weak_points and coach_tip in simple English, even if some Arabic appears on the paper."}`,
     answerKey: w.questions.map(q => ({ number: q.number, answer: keyOf(q), ...extraOf(q), points: q.points,
                                        ...(isChoiceQ(q) || isOrderQ(q) || q.kind === "matching" ? {} : { marking: wsPartOf(q) === "C" ? MARK_EXPLAIN : MARK_SHORT }),
@@ -3230,7 +3231,7 @@ async function checkWorksheetNow(wsId) {
     aiFail = { key: "check|" + wsId, text: say, at: Date.now() }; schoolFresh = true; render(); return toast(say, 6000);
   }
   const c = cleanCheck({ ...r, at: todayYmd() }, wsTotal(w));
-  if (c) { wsSureRight(w, c); wsOrderMarks(w, c); wsBoxMarks(w, c); wsSameTotal(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
+  if (c) { wsSureRight(w, c); wsOrderMarks(w, c); wsBoxMarks(w, c); wsSameTotal(w, c); if (typeof arHrMark === "function") arHrMark(w, c); }   // (✅ an answer exactly like the key is right · 🔢 the total = the paper's total)
   if (!c) { aiFail = { key: "check|" + wsId, text: "🤖 The check came back empty. Please try again.", at: Date.now() }; schoolFresh = true; render(); return toast("🤖 The check came back empty. Please try again.", 4000); }
   c.aiScore = c.score;
   const now = aiDocs.worksheets[wsId] || w;

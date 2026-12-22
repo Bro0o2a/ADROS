@@ -124,11 +124,12 @@ function arPageHtml(kid, f) {
         <button type="button" class="pill" data-arskip="${cur.id}|${safe(f.id)}">⏭️ Skip it for now</button></div>`;
     html += arJumpHtml(kid, f, st, cur);
   }
+  html += arHrCards(kid, f, parent);
   // 📝 the latest Arabic worksheets
   const ws = wsOf(kid, f.name).slice(0, 4);
   if (ws.length) html += `<div class="card ar-card"><h3>📝 ${arBi("My Arabic worksheets", "أَوْرَاقُ عَمَلِي")}</h3>${ws.map(w => {
-      const id = Object.keys(aiDocs.worksheets).find(k => aiDocs.worksheets[k] === w), pct = w.check && w.check.max_score ? Math.round(w.check.score / w.check.max_score * 100) : null;
-      return `<button type="button" class="ar-ws" data-aropen="${id}"><span dir="rtl">${safe(w.title)}</span><b>${pct == null ? (w.answers && w.answers.length ? "⏳" : "To do") : pct + "%"}</b></button>`; }).join("")}</div>`;
+      const id = w.id, pct = w.check && w.check.max_score ? Math.round(w.check.score / w.check.max_score * 100) : null;
+      return `<button type="button" class="ar-ws" data-aropen="${id}"><span dir="rtl">${safe(w.title)}</span><b>${pct == null ? (w.answers && w.answers.length ? "⏳" : "To do") : w.check.hrWait && !w.check.hrDone ? "⏳ " + pct + "%" : pct + "%"}</b></button>`; }).join("")}</div>`;
   if (parent) html += `<div class="card ar-card"><h3>⚙️ ${arBi("Arabic settings", "إِعْدَادَاتُ الْعَرَبِيَّةِ")}</h3>
       <p class="muted small">Answers without harakat:</p>
       <div class="ar-seg">${[["easy", "🙂 Easy", "full marks, just a reminder"], ["strict", "📏 Strict", "always take marks off"], ["ask", "🤔 Ask me", "each time"]].map(([v, t, d]) =>
@@ -249,7 +250,7 @@ function arAfterCheck(w, c, wsId) {
 
 // ---------- 👆 taps (this part's own listener: only data-ar… buttons) ----------
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arhr],[data-arskip],[data-arper],[data-arjump],[data-arretest]");
+  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arhr],[data-arskip],[data-arper],[data-arjump],[data-arretest],[data-arhrfix]");
   if (!b || !data) return;
   const kid = schoolKid, s = schoolOf(kid), fidOf = v => String(v).split("|")[1], fOf = fid => s.subjects[fid] ? { id: fid, ...s.subjects[fid] } : null;
   const d = b.dataset;
@@ -270,6 +271,7 @@ document.addEventListener("click", e => {
   if (!isParentDevice() && !d.arseen) return;   // (the rest: parents only)
   if (d.arseen) { const f = fOf(d.arseen); if (f) { arFor(kid, f).seen = true; writeData(); render(); } return; }
   if (d.arhr) { const f = fOf(fidOf(d.arhr)); if (f) { arFor(kid, f).hr = d.arhr.split("|")[0]; writeData(); render(); } return; }
+  if (d.arhrfix) { const [how, id] = d.arhrfix.split("|"); arHrFix(id, how); return; }
   if (d.arretest) { const f = fOf(d.arretest); if (f) { const st = arFor(kid, f); delete st.start; delete st.base; delete st.baseAt; writeData(); render(); } return; }
   if (d.arper) { const f = fOf(fidOf(d.arper)); if (f) { arFor(kid, f).per = Number(d.arper.split("|")[0]); writeData(); toast(`📅 ${d.arper.split("|")[0]} Arabic sessions a week from the next ✨ Plan the study week.`, 3000); render(); } return; }
   if (d.arskip) { const f = fOf(fidOf(d.arskip)), id = d.arskip.split("|")[0]; if (f) { const st = arFor(kid, f); if (!st.skip.includes(id)) st.skip.push(id); writeData(); render(); } return; }
@@ -324,3 +326,47 @@ function arRetestHtml(st, f) {
 }
 // 🚩 v330 Report a mistake (parents): an email to ADROS with the lesson's id and name
 const arReportLink = l => `mailto:help@adrosapp.com?subject=${encodeURIComponent(`Arabic lesson ${l.id} mistake`)}&body=${encodeURIComponent(`Lesson ${l.id}: ${l.en} (${l.ar})\n\nThe mistake:\n`)}`;
+
+// ---------- 🇦🇪 v331 MARKING (AI server part 2, agreed 22 Dec) ----------
+// What the check sends: the course's marking rules (ar_course) + the family's harakat setting for this kid
+function arCheckBody(w) {
+  if (!w || !w.ar || w.ar === "base" || w.ar === "jump" || !arIsLang(w.subject)) return {};   // (the starting / jump tests are choice questions)
+  const f = folderOf(schoolOf(w.kid), w.subject);
+  return { ar_course: true, harakat: (f && arRead(w.kid, f).hr) || "ask" };
+}
+// After the check: "ask me" + answers without harakat → the mark waits for a parent
+function arHrMark(w, c) {
+  if (!arCheckBody(w).ar_course || arCheckBody(w).harakat !== "ask") return;
+  if (c.questions.some(q => q.no_harakat)) c.hrWait = true;
+}
+const arHrList = w => ((w.check && w.check.questions) || []).filter(q => q.no_harakat);
+// The cards: parents decide (Skip: full marks / Take marks off) · the kid gets the 😛 line
+function arHrCards(kid, f, parent) {
+  const wait = wsOf(kid, f.name).map(w => [w.id, w])
+    .filter(([id, w]) => id && w.check && w.check.hrWait && !w.check.hrDone).slice(0, 3);
+  if (!wait.length) return "";
+  if (!parent) return `<div class="card ar-card ar-hrkid"><p>😛 ${arBi("You didn't use harakat, so ADROS will decide what to do with your words!", "لَمْ تَكْتُبِ الْحَرَكَاتِ!")}</p>
+      <p class="muted small">Next time, write the harakat on every word ✍️</p></div>`;
+  return wait.map(([id, w]) => { const n = arHrList(w).length;
+    return `<div class="card ar-card ar-hrpar"><h3>✍️ ${safe(kidNameOf(kid))} wrote ${n} answer${n === 1 ? "" : "s"} without harakat</h3>
+      <p class="muted"><span dir="rtl">${safe(w.title)}</span> · questions ${arHrList(w).map(q => q.number).join(", ")}. Give full marks, or take half a mark off each?</p>
+      <div class="ar-hrbtns"><button type="button" class="pill ar-hrok" data-arhrfix="skip|${id}">✅ Skip: full marks</button>
+      <button type="button" class="pill ar-hroff" data-arhrfix="off|${id}">➖ Take marks off</button></div></div>`; }).join("");
+}
+// The parent's answer: "skip" keeps the marks · "off" takes half of each of those questions' points
+function arHrFix(wsId, how) {
+  const w = aiDocs.worksheets[wsId];
+  if (!w || !w.check || !w.check.hrWait || w.check.hrDone || !isParentDevice() || !["skip", "off"].includes(how)) return;
+  const qs = w.check.questions.map(q => ({ ...q }));
+  let score = w.check.score;
+  if (how === "off") qs.filter(q => q.no_harakat).forEach(q => {
+    const wq = w.questions.find(x => x.number === q.number), full = wq ? Number(wq.points) || 0 : 0, pts = Math.max(0, (q.points || 0) - full / 2);
+    score -= (q.points || 0) - pts;
+    Object.assign(q, { points: pts, correct: pts >= full && full > 0, ...(pts > 0 && pts < full ? { fixed: "part" } : pts <= 0 ? { fixed: "wrong" } : {}), fixedBy: me });
+  });
+  const c = { ...w.check, questions: qs, score: Math.max(0, score), hrDone: how };
+  aiSave("worksheets", wsId, { ...w, check: c });
+  if (how === "off") { learnAfterCheck(w, c, wsId); saveWsMark(w.kid, wsId, w, c); sessionFromWs(w, wsId, c); }
+  toast(how === "off" ? `➖ Done. New mark: ${Math.round(c.score / c.max_score * 100)}%` : "✅ Full marks kept.", 3000);
+  render();
+}
