@@ -258,3 +258,9 @@ document.addEventListener("click", e => {
   if (d.arhr) { const f = fOf(fidOf(d.arhr)); if (f) { arFor(kid, f).hr = d.arhr.split("|")[0]; writeData(); render(); } return; }
   if (d.arskip) { const f = fOf(fidOf(d.arskip)), id = d.arskip.split("|")[0]; if (f) { const st = arFor(kid, f); if (!st.skip.includes(id)) st.skip.push(id); writeData(); render(); } return; }
 });
+
+// 🇦🇪 v327 The pop-up the moment a parent adds Arabic (version A, agreed 22 Dec)
+function arAddedPop() {
+  qePop("📖 Arabic is taught by ADROS", "Your child will follow the ADROS Arabic programme, a step-by-step course in grammar and meaning with full harakat. No school materials are needed, so there's nothing to upload.",
+    [[`Got it <span class="ar-tr" dir="rtl">فَهِمْتُ</span>`, null, "primary"]]);
+}

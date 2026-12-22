@@ -1420,8 +1420,9 @@ function saveSchoolForm(what) {
       Object.assign(old, { name, emoji, color });
     } else { fid = "s" + newId(); s.subjects[fid] = { name, emoji, color, order: subjectList(s, true).length }; }
     // ⭐ its level (🧪 "Not sure": a placement test, made after saving)
-    const lv = (document.querySelector('input[name="scsLevel"]:checked') || {}).value;
-    if (lv && setSubjectLevel(schoolKid, fid, lv)) { const kid = schoolKid; setTimeout(() => makePlacementTests(kid, [fid]), 0); }
+    const lv = (document.querySelector('input[name="scsLevel"]:checked') || {}).value, arNew = !schoolEditId && typeof arIsLang === "function" && arIsLang(name);
+    if (arNew) { const f = { id: fid, ...s.subjects[fid] }; arFor(schoolKid, f).seen = true; setTimeout(() => arAddedPop(), 0); }   // 🇦🇪 v327 Arabic: the ADROS pop-up now (its own starting test, no school level)
+    else if (lv && setSubjectLevel(schoolKid, fid, lv)) { const kid = schoolKid; setTimeout(() => makePlacementTests(kid, [fid]), 0); }
   } else if (what === "grade" && isDad) {
     const subject = v("scgSubject"), date = v("scgDate"), score = Number(v("scgScore")), max = Number(v("scgMax"));
     if (!subject) return scErr("Please type the subject.");
