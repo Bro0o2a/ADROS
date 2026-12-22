@@ -130,7 +130,8 @@ function arPageHtml(kid, f) {
       <p class="muted small">Answers without harakat:</p>
       <div class="ar-seg">${[["easy", "🙂 Easy", "full marks, just a reminder"], ["strict", "📏 Strict", "always take marks off"], ["ask", "🤔 Ask me", "each time"]].map(([v, t, d]) =>
         `<button type="button" class="${(st.hr || "ask") === v ? "on" : ""}" data-arhr="${v}|${safe(f.id)}">${t}<small>${d}</small></button>`).join("")}</div>
-      <p class="muted small">Start level:</p>${arStartPick(f, st.start)}</div>`;
+      <p class="muted small">Start level:</p>${arStartPick(f, st.start)}
+      <p class="muted small">Arabic sessions a week:</p><div class="ar-start">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n === arPerWeek(kid, f) ? "on" : ""}" data-arper="${n}|${safe(f.id)}">${n}</button>`).join("")}</div></div>`;
   return html + arLevelsHtml(st, cur);
 }
 const arDoneLine = (st, id) => { const d = (st.done || {})[id] || []; return d.length ? ` · ${d.map(p => p + "%").join(", ")}` : ""; };
@@ -235,7 +236,7 @@ function arAfterCheck(w, c, wsId) {
 
 // ---------- 👆 taps (this part's own listener: only data-ar… buttons) ----------
 document.addEventListener("click", e => {
-  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arstart],[data-arhr],[data-arskip]");
+  const b = e.target.closest("[data-arsay],[data-arles],[data-arstep],[data-arpick],[data-arnext],[data-arback],[data-armake],[data-arbase],[data-aropen],[data-arseen],[data-arstart],[data-arhr],[data-arskip],[data-arper]");
   if (!b || !data) return;
   const kid = schoolKid, s = schoolOf(kid), fidOf = v => String(v).split("|")[1], fOf = fid => s.subjects[fid] ? { id: fid, ...s.subjects[fid] } : null;
   const d = b.dataset;
@@ -256,6 +257,7 @@ document.addEventListener("click", e => {
   if (d.arseen) { const f = fOf(d.arseen); if (f) { arFor(kid, f).seen = true; writeData(); render(); } return; }
   if (d.arstart) { const f = fOf(fidOf(d.arstart)); if (f) { arFor(kid, f).start = Number(d.arstart.split("|")[0]); writeData(); toast(`🪜 ${kidNameOf(kid)} now starts at level ${d.arstart.split("|")[0]}.`, 3000); render(); } return; }
   if (d.arhr) { const f = fOf(fidOf(d.arhr)); if (f) { arFor(kid, f).hr = d.arhr.split("|")[0]; writeData(); render(); } return; }
+  if (d.arper) { const f = fOf(fidOf(d.arper)); if (f) { arFor(kid, f).per = Number(d.arper.split("|")[0]); writeData(); toast(`📅 ${d.arper.split("|")[0]} Arabic sessions a week from the next ✨ Plan the study week.`, 3000); render(); } return; }
   if (d.arskip) { const f = fOf(fidOf(d.arskip)), id = d.arskip.split("|")[0]; if (f) { const st = arFor(kid, f); if (!st.skip.includes(id)) st.skip.push(id); writeData(); render(); } return; }
 });
 
@@ -264,3 +266,5 @@ function arAddedPop() {
   qePop("📖 Arabic is taught by ADROS", "Your child will follow the ADROS Arabic programme, a step-by-step course in grammar and meaning with full harakat. No school materials are needed, so there's nothing to upload.",
     [[`Got it <span class="ar-tr" dir="rtl">فَهِمْتُ</span>`, null, "primary"]]);
 }
+// 📅 v328 Arabic sessions a week (agreed 22 Dec: 2 unless the parent changes it)
+const arPerWeek = (kid, f) => (arRead(kid, f) || {}).per || 2;

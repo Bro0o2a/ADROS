@@ -1431,8 +1431,9 @@ function cleanSchool(s) {
       if (a.doneWs && typeof a.doneWs === "object") Object.entries(a.doneWs).slice(-30).forEach(([k, v]) => { if (okKey(k) && Number.isInteger(v) && v >= 0 && v < 6) doneWs[k] = v; });
       const st = Math.round(Number(a.start)), r = { done, doneWs, skip: (Array.isArray(a.skip) ? a.skip : []).filter(lid).slice(0, 60),
         ...(st >= 1 && st <= 10 ? { start: st } : {}), ...(okKey(String(a.base || "")) ? { base: a.base } : {}),
-        ...(["easy", "strict", "ask"].includes(a.hr) ? { hr: a.hr } : {}), ...(a.seen === true ? { seen: true } : {}) };
-      return r.start || r.base || r.seen || r.hr || Object.keys(done).length ? r : null;
+        ...(["easy", "strict", "ask"].includes(a.hr) ? { hr: a.hr } : {}), ...(a.seen === true ? { seen: true } : {}),
+        ...([1, 2, 3, 4, 5].includes(a.per) ? { per: a.per } : {}) };   // (v328 Arabic sessions a week, 2 when not set)
+      return r.start || r.base || r.seen || r.hr || r.per || Object.keys(done).length ? r : null;
     };
     c.learn = list(k.learn, x => {
       const lv = Math.round(Number(x.level)), skills = skillsIn(x.skills);
