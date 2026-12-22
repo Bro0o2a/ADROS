@@ -6990,3 +6990,9 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
   font-size: 16px; line-height: 1; background: linear-gradient(#f1efff, #e2defd); border: 1.5px solid #d4cdfa; box-shadow: 0 2px 0 #cbc3f5; vertical-align: middle; }
 .ar-say.big { min-height: 0; border: 1.5px solid #d4cdfa; box-shadow: 0 2px 0 #cbc3f5; background: linear-gradient(#f1efff, #e2defd); }
 .ar-rule .ar-say { float: left; margin: 0; }
+/* 🇦🇪 v325: 3D speaker picture (icons/3d/c-speaker.png) instead of the 🔊 emoji */
+.ar-say:not(.big) { width: 40px; height: 40px; min-width: 40px; flex: 0 0 40px; background: transparent; border: none; box-shadow: none; }
+.ar-say .ar-spk { width: 36px; height: 36px; display: block; filter: drop-shadow(0 2px 1px rgba(90,70,50,.18)); transition: transform .12s; }
+.ar-say:active .ar-spk { transform: scale(.9); }
+.ar-say.big { display: inline-flex; align-items: center; gap: 4px; padding: 4px 14px 4px 8px; }
+.ar-say.big .ar-spk { width: 34px; height: 34px; }

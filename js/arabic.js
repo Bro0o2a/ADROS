@@ -67,7 +67,7 @@ function arSay(text) {
   if (v) u.voice = v;
   speechSynthesis.speak(u);
 }
-const arSayBtn = (key, big) => `<button type="button" class="ar-say${big ? " big" : ""}" data-arsay="${key}" aria-label="Listen">🔊${big ? ` ${arBi("Listen", "اسْتَمِعْ")}` : ""}</button>`;
+const arSayBtn = (key, big) => `<button type="button" class="ar-say${big ? " big" : ""}" data-arsay="${key}" aria-label="Listen"><img class="ar-spk" src="icons/3d/c-speaker.png" alt="">${big ? ` ${arBi("Listen", "اسْتَمِعْ")}` : ""}</button>`;
 // The text a 🔊 key stands for: "rule" | "rem" | "ex|2" | "q|1" | "title"
 function arSayText(key) {
   const l = arView && arLessonOf(arView.id);
