@@ -1121,6 +1121,7 @@ function makePlan(mode = "replan") {
     // ✏️ Edited activities show at once, today too (only what nobody ticked yet stays as it was):
     if (day.date >= today && open(day.date) && !ticked) {
       if (!act) return;   // deleted
+      if (!it.fixed && studyOff(act)) return;   // (📚 v332 its subject is turned off)
       if (it.fixed && offStops(act, day.date)) return;   // (🏫 v268 a school day off · v311 or an event that stops then)
       if (!it.fixed && it.start > now && offStudyBlocked(act, { date: day.date, items: [] })) return;   // (🏫 v268 a rest day off)
       // fixed: its weekday taken off, or new times → placed again with the new times (STEP B)
@@ -1197,7 +1198,7 @@ function makePlan(mode = "replan") {
   // Order: activities that can't share time with anything go first (they need empty time, so they're harder),
   // then the longest ones first, because big blocks are the hardest to fit.
   const canShare = a => a.overlapWith.length > 0 ? 1 : 0;
-  const ordered = [...data.flexible].sort((a, b) => (canShare(a) - canShare(b)) || (b.duration - a.duration));
+  const ordered = data.flexible.filter(a => !studyOff(a)).sort((a, b) => (canShare(a) - canShare(b)) || (b.duration - a.duration));
 
   // 📌 Activities Bro2a moved by hand are pinned: put them first, exactly where he put them.
   // The others are planned around them.
@@ -1355,6 +1356,7 @@ function planKey() {
     ...(data.bedAll ? { bedAll: [data.bedAll.wd, data.bedAll.we] } : {}),
     ...(Array.isArray(data.weekendDays) ? { we: data.weekendDays } : {}),
     ...(Array.isArray(data.weekendNights) ? { wn: data.weekendNights } : {}),   // (🌙 v231 the weekend nights the parents picked)
+    ...((off => off.length ? { sf: off } : {})(data.flexible.filter(studyOff).map(f => f.id))),   // (📚 v332 study of a subject turned off)
     rd: restDaysOf(),   // (🛌 v262 the rest days the parents ticked; always here, so older plans (weekends left empty) are planned again)
     ...((off => off.length ? { so: [off, kidsList().map(k => schoolOffMode(k.id))] } : {})(aheadDates().filter(schoolOffDay))),   // (🏫 v268 school days off ahead)
     ...(data.routines.length ? { rt: data.routines.map(r => [r.id, r.days, r.start, r.duration, r.users]) } : {})
@@ -1629,6 +1631,14 @@ function swHowOf(kid, f) {
   return helper ? { how: "assisted", helper } : { how: "sole", helper: "" };
 }
 // ADROS's list for one kid: [{ fid, name, n, why, how, helper }]
+// 📚 v332 (Broo2a): a study event whose subjects are all turned off (or deleted) in 🏫 School settings for its kids:
+// not planned, not offered again ("ended … Add it again?"), no reminder. ("All subjects" study stays.)
+function studyOff(a) {
+  if (!a || defaultActType(a) !== "study") return false;
+  const ids = subjectIdsOf(a).filter(Boolean), kids = (a.users || []).filter(id => !isParentId(id));
+  if (!ids.length || ids.includes(ALL_SUBJECTS) || !kids.length) return false;
+  return kids.every(k => { const s = schoolOf(k); return ids.every(id => !s.subjects[id] || s.subjects[id].hidden); });
+}
 function swPropose(kid, hours) {
   const s = schoolOf(kid), days = swDays(), D = days.length;
   const subs = subjectList(s).map(f0 => ({ id: f0.id, ...f0 }));
@@ -1656,9 +1666,9 @@ function swPropose(kid, hours) {
   }
   return rows;
 }
-function openStudyWeek() {
+function openStudyWeek(onlyKid) {   // (📚 v332 onlyKid: straight after "What does <kid> study?", just that kid)
   if (!isParentId(me)) return;
-  const kids = kidsList();
+  const kids = kidsList().filter(k => !onlyKid || k.id === onlyKid);
   if (!kids.length) return toast("Add a kid first.", 3000);
   const saved = data.studyHours || {};
   sw = { step: "hours", hours: Object.fromEntries(kids.map(k => [k.id, SW_HOURS.includes(saved[k.id]) ? saved[k.id] : 1])), rows: {} };

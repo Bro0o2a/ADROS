@@ -242,7 +242,7 @@ function needsItems() {
   if (isParentId(me)) {
     const t = todayYmd(), tm = addDaysYmd(t, 1), wk = addDaysYmd(t, -7), d1 = ds => `${SHORT[weekdayOf(ds)]} ${fromYmd(ds).getDate()}`;
     const evs = [...data.fixed.map(a => ["fx", a]), ...data.flexible.map(a => ["fl", a])].filter(([, a]) => a.dates && a.dates.length);
-    const ended = evs.filter(([, a]) => { const l = a.dates[a.dates.length - 1]; return l < t && l >= wk; });
+    const ended = evs.filter(([, a]) => !studyOff(a)).filter(([, a]) => { const l = a.dates[a.dates.length - 1]; return l < t && l >= wk; });
     ended.forEach(([k, a]) => { const l = a.dates[a.dates.length - 1];
       out.push({ key: "evend-" + a.id, text: `🔚 ${a.name} (${namesOf(a.users)}) ended on ${d1(l)}`,
         html: `<div class="card"><p>🔚 <b>${safe(a.name)}</b> (${safe(namesOf(a.users))}) ended on ${d1(l)}. Add it again for next week?</p>
