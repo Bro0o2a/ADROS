@@ -216,35 +216,61 @@ const SUBJECTS_BY_CURRICULUM = {
   Pakistani: ["Math", "English", "Urdu", "Science", "Islamic", "Pakistan Studies", "Arabic", "Computing"],
   Philippine: ["Math", "English", "Filipino", "Science", "Social Studies", "Arabic", "Islamic", "Computing"]
 };
-// 📚 v231: a kid's curriculum is picked or changed (Family, 🏫 School settings, 👤 profile …) → its study subjects get a folder in 🎒 School.
-// Only subjects the kid doesn't have yet (a folder a parent hid stays hidden). PE / Art / Music aren't added (not studied at home).
+// 📚 v231: a kid's curriculum is picked or changed (Family, 🏫 School settings, 👤 profile …) → its subjects are offered.
+// 📚 v332 (Broo2a, 24 Dec): nothing is added by itself any more. A pop-up asks "What does <kid> study?" with the
+// curriculum's subjects as tick boxes (the main 4 ticked, the rest off); only the ticked ones get a folder in 🎒 School,
+// then "Plan the study week" opens for that kid. PE / Art / Music aren't offered (not studied at home).
 const CURR_NOT_ADDED = ["PE", "Art", "Music"];
 function addCurrSubjects(kid, before) {
   const u = userById(kid), list = u && u.curriculum && u.curriculum !== before ? SUBJECTS_BY_CURRICULUM[curriculumShort(u.curriculum)] : null;
-  if (!list) return 0;
-  const s = schoolFor(kid);
-  let added = 0; const addedNames = [];
-  list.filter(n => !CURR_NOT_ADDED.includes(n)).forEach(n => { if (!folderIdFor(s, n)) { ensureFolder(s, n); added++; addedNames.push(n); } });
-  // 🔁 N14 (QA): a CHANGE of curriculum → say what was added, and offer to hide the old curriculum's subjects
-  // that the new one doesn't have (hidden = off in 🏫 School settings; their work and marks are kept)
-  const oldList = before ? SUBJECTS_BY_CURRICULUM[curriculumShort(before)] : null;
-  if (oldList) {
-    const keep = new Set(list.map(n => folderIdFor(s, n)).filter(Boolean)), oldIds = new Set(oldList.map(n => folderIdFor(s, n)).filter(Boolean));
-    const gone = subjectList(s).filter(f => oldIds.has(f.id) && !keep.has(f.id));
-    if (addedNames.length || gone.length) setTimeout(() => currChangePop(kid, u.curriculum, addedNames, gone.map(f => f.id)), 350);
-  }
-  return added;
+  if (!list || !isParentDevice()) return 0;
+  setTimeout(() => currPickPop(kid), 350);
+  return 0;
 }
-function currChangePop(kid, curr, addedNames, goneIds) {
-  const u = userById(kid), s = schoolFor(kid); if (!u) return;
-  const gone = goneIds.map(id => s.subjects[id]).filter(f => f && !f.hidden);
-  const lines = [addedNames.length ? `➕ Added: ${safe(addedNames.join(", "))}` : "",
-    gone.length ? `Not in ${safe(curr)}: ${safe(gone.map(f => f.name).join(", "))}` : ""].filter(Boolean).join("<br>");
-  const title = `📚 ${safe(u.name)}'s subjects for ${safe(curr)}`;
-  if (!gone.length) return qePop(title, lines, [["OK", null, "primary"]]);
-  qePop(title, lines + "<br><small>Hidden subjects keep their worksheets and marks. Turn them back on any time in 🏫 School settings.</small>", [
-    ["Hide the old ones", () => { gone.forEach(f => { f.hidden = true; }); keepNow(); render(); toast(`🙈 ${gone.length} old ${gone.length === 1 ? "subject" : "subjects"} hidden.`, 3000); }, "primary"],
-    ["Keep them", null]]);
+let cpPick = null;   // (📚 the "What does <kid> study?" pop-up: { kid, names: [{ n, on, f }] })
+function currPickPop(kid) {
+  const u = userById(kid); if (!u) return;
+  const s = schoolFor(kid), list = (SUBJECTS_BY_CURRICULUM[curriculumShort(u.curriculum)] || [...CORE_SUBJECTS, "Islamic"]).filter(n => !CURR_NOT_ADDED.includes(n));
+  const have = subjectList(s, true);
+  const names = [...have.map(f => ({ n: f.name, on: !f.hidden, f: f.id })),
+    ...list.filter(n => !have.some(f => sameSubject(f.name, n))).map(n => ({ n, on: CORE_SUBJECTS.includes(n) && !have.some(f => !f.hidden), f: "" }))];
+  // (a kid with no subjects yet: the main 4 ticked · a kid who has some: what they have stays as it is, the new ones start off)
+  if (!have.some(f => !f.hidden)) names.forEach(x => { if (CORE_SUBJECTS.some(c => sameSubject(c, x.n))) x.on = true; });
+  cpPick = { kid, names };
+  qePopClose();
+  const el = document.createElement("div");
+  el.className = "qe-pop cp-pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
+  el.innerHTML = `<div class="qe-popcard cp-card"><b class="qe-poptitle cp-title">📚 What does ${safe(u.name)} study?</b>
+    <p class="cp-sub">${safe(curriculumShort(u.curriculum))}${u.year ? ` · ${safe(u.year)}` : ""}. Tick the subjects ${safe(u.name)} takes. Only these go in ${safe(u.name)}'s week.</p>
+    <div class="cp-grid">${names.map((x, i) => `<label class="cp-t"><input type="checkbox" data-cppick="${i}" ${x.on ? "checked" : ""}>
+      <span>${ico3d(subjectIcon3d(x.n), "cp-img")}<b>${safe(x.n)}</b><i aria-hidden="true"></i></span></label>`).join("")}</div>
+    <p class="cp-note">The rest stay off until you tick them. Change them any time in 🏫 School settings.</p>
+    <div class="qe-popbtns"><button type="button" class="pill primary" data-cpgo="plan">Next: study time →</button>
+    <button type="button" class="pill" data-cpgo="save">Save, plan later</button></div></div>`;
+  el.addEventListener("change", e => { const t = e.target.closest("[data-cppick]"); if (t && cpPick) cpPick.names[+t.dataset.cppick].on = t.checked; });
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-cpgo]");
+    if (!b) { if (e.target === el) { cpPick = null; qePopClose(); } return; }
+    const plan = b.dataset.cpgo === "plan";
+    if (!cpPick.names.some(x => x.on)) return toast("Tick at least one subject.", 2500);
+    saveCurrPick(); qePopClose();
+    if (plan && typeof openStudyWeek === "function") openStudyWeek(kid);
+  });
+  document.body.appendChild(el);
+  const first = el.querySelector("input"); if (first) first.focus();
+}
+function saveCurrPick() {
+  const p = cpPick; cpPick = null; if (!p) return;
+  const u = userById(p.kid), s = schoolFor(p.kid);
+  p.names.forEach(x => {
+    const f = x.f && s.subjects[x.f];
+    if (f) { if (x.on) delete f.hidden; else f.hidden = true; }   // (off = hidden: its work and marks are kept)
+    else if (x.on) ensureFolder(s, x.n);
+  });
+  if (hasPlan() && planIsOld()) makeAndKeepPlan();   // (a subject turned off: its study sessions leave the calendar)
+  keepNow();
+  const n = p.names.filter(x => x.on).length;
+  toast(`📚 ${n} ${n === 1 ? "subject" : "subjects"} for ${u ? u.name : ""}.`, 2500);
 }
 const CORE_SUBJECTS = ["Math", "English", "Science", "Arabic"];
 const setupPending = u => !isParentId(u.id) && u.setupAsked !== true && !u.school && !u.curriculum && !u.year && !schoolOf(u.id).info.name;
@@ -444,6 +470,7 @@ function saveMe() {
     mpSubAdd();   // (a name still in the box counts too)
     meSubAdds.forEach((n, i) => { const t = $("msnew-" + i); if (!t || t.checked) ensureFolder(s, n); });   // (a new folder; one with that name already: shown again)
     meSubAdds = [];
+    if (hasPlan() && planIsOld()) makeAndKeepPlan();   // (📚 v332 a subject turned off: its study sessions leave the calendar)
   } else return;
   meEdit = meBackTo; meBackTo = false;
   keepNow();

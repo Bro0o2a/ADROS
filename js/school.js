@@ -2208,7 +2208,7 @@ function schSetHtml() {
   const next = schoolCalDays().find(x => x.to >= todayYmd()), cal = SCHOOL_CALS[schoolCalCountry()];
   return `<div class="ss8">${pick}${edit ? "" : `<p class="me-lock">🔒 Only Mum or Dad can change these.</p>`}
     <section class="ss8-card"><p class="ss8-lab">About school${edit && !ssAboutOpen ? `<button type="button" class="ss8-more" data-ssabout>✏️ Change</button>` : ""}</p>${about}</section>
-    <section class="ss8-card"><p class="ss8-lab">Subjects${edit ? `<span class="ss8-more">swipe ›</span>` : ""}</p>${subjects}</section>
+    <section class="ss8-card"><p class="ss8-lab">Subjects${edit ? `<span class="ss8-tip">tap to turn on / off</span>` : ""}</p>${subjects}</section>
     <section class="ss8-card ss8-cal"><div><p class="ss8-lab">School calendar</p><b>${cal ? safe(cal.name) : "Your own days off"}</b><small>${next ? safe(schoolCalNext(next)) : "No days off coming"}</small></div>
       <button type="button" class="ss8-calbtn" data-schcal>📅 Open</button></section>
     <section class="ss8-card"><p class="ss8-lab">Extra worksheets a day</p>${ws}</section>
@@ -2370,6 +2370,7 @@ function saveSchoolSet() {
   Object.entries(d.show || {}).forEach(([id, on]) => { const f = s.subjects[id]; if (!f) return; if (on) delete f.hidden; else f.hidden = true; });
   (d.add || []).forEach(n => ensureFolder(s, n));
   const added = addCurrSubjects(kid, currBefore);   // (📚 a new curriculum: its subjects)
+  if (hasPlan() && planIsOld()) makeAndKeepPlan();   // (📚 v332 a subject turned off: its study sessions leave the calendar)
   qePopClose(); keepNow(); toast(`🏫 Saved for ${u.name}.${added ? ` 📚 ${added} ${u.curriculum} ${added === 1 ? "subject" : "subjects"} added.` : ""}`, 3500);
 }
 document.addEventListener("change", e => {   // (🛌 v309 ☑ Same for the whole family: every kid gets the choice shown now)

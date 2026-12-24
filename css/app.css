@@ -5351,7 +5351,8 @@ button.mp3-d:disabled { background: none; color: #cbbcae; }
 .ss8-row > span { color: #9a7a63; font-weight: 600; } .ss8-row > b { font-weight: 700; text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ss8-row.past { opacity: .45; }
 .ss8-wait { font-style: normal; font-size: 12px; font-weight: 800; color: #b5532d; background: #fff3e6; border: 1.5px dashed #e3a77f; border-radius: 999px; padding: 0 8px; }
-.ss8-subs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.ss8-subs { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 4px; }   /* (📚 v332 wraps: a mouse can't swipe) */
+.ss8-tip { font-size: 12.5px; color: #9a7a63; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .ss8-sub { flex: none; padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; line-height: 1.2; font-family: inherit; border: 2px solid #e5d4bf; background: #fff; color: #9a7a63; cursor: pointer; box-shadow: none; }
 .ss8-sub.on { background: #e6f5e2; border-color: #7cc27a; color: #2f6b2c; } .ss8-sub.on::before { content: "✓ "; }
 .ss8-sub.ss8-add { border-style: dashed; color: #c0703a; }
@@ -7007,3 +7008,21 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .ar-hrbtns .pill { flex: 1 1 140px; }
 .ar-hrok { background: #caecc8; }
 .ar-hroff { background: #fde2e2; }
+
+/* 📚 v332 (Broo2a): "What does <kid> study?" after picking a curriculum: tick tiles */
+.cp-card { width: min(400px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; text-align: left; }
+.cp-title { font: 400 22px/1.15 "Lilita One", Fredoka, Nunito, sans-serif; color: #6b3a1c; text-align: left; }
+.qe-popcard p.cp-sub { margin: 0 0 10px; font-size: 14.5px; }
+.cp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.cp-t { position: relative; display: block; cursor: pointer; }
+.cp-t input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cp-t span { display: flex; align-items: center; gap: 6px; border: 2px solid #efe3cc; border-radius: 14px; padding: 5px 7px; background: #fff; color: #9a90b5; min-height: 46px; }
+.cp-t b { flex: 1; min-width: 0; font-size: 15px; line-height: 1.1; overflow-wrap: anywhere; }
+.cp-t .cp-img { width: 30px; height: 30px; flex: none; object-fit: contain; opacity: .55; }
+.cp-t i { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 2px solid #d9cdb5; display: grid; place-items: center; font-style: normal; color: #fff; font-size: 14px; }
+.cp-t input:checked + span { border-color: #5b5bd6; background: #eef0ff; color: #2e2a5a; }
+.cp-t input:checked + span .cp-img { opacity: 1; }
+.cp-t input:checked + span i { background: #5b5bd6; border-color: #5b5bd6; }
+.cp-t input:checked + span i::before { content: "✓"; }
+.cp-t input:focus-visible + span { outline: 3px solid #93c5fd; }
+.qe-popcard p.cp-note { font-size: 13px; margin: 10px 2px 12px; }

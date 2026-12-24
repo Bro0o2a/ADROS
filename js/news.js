@@ -415,7 +415,7 @@ function pushReminders() {
                  title: `${a.name} (${who}) is tomorrow${a.allDay || !a.start ? "" : " at " + clock(toMin(a.start), true)}`, body: "Tap to see the calendar." });
     });
     // 🔚 ended: the morning after its last date, 9 AM (only if that's within the last 7 days or the next 14)
-    if (last >= addDaysYmd(t, -7) && last <= addDaysYmd(t, 14)) {
+    if (last >= addDaysYmd(t, -7) && last <= addDaysYmd(t, 14) && !studyOff(a)) {   // (📚 v332 not for a subject turned off)
       const send = at(addDaysYmd(last, 1), 9);
       out.push({ key: `evend-${a.id}-${last}`, at: iso(send), tag: "evend-" + a.id,
                  title: `${a.name} (${who}) ended on ${d1(last)}`, body: "Add it again for next week?" });
