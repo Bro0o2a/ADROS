@@ -1654,7 +1654,7 @@ function swPropose(kid, hours) {
       : st === "needs" ? `Needs work${g && g.avg != null ? ` (${g.avg}%)` : ""}` : st === "growing" ? `Growing${g && g.avg != null ? ` (${g.avg}%)` : ""}`
       : st === "strong" ? "Strong: keep it fresh" : "Not started yet";
     const ar = typeof arIsLang === "function" && arIsLang(f.name) ? Math.min(D, arPerWeek(kid, f)) : 0;   // 🇦🇪 v328 Arabic with ADROS: a set number a week (2 unless the parent changed it)
-    return { fid: f.id, name: f.name, w, n: 0, why: ar ? "🇦🇪 ADROS Arabic lessons" : why, ...(ar ? { ar } : {}), ...swHowOf(kid, f) };
+    return { fid: f.id, name: f.name, w, n: 0, why: ar ? "ADROS Arabic lessons" : why, ...(ar ? { ar } : {}), ...swHowOf(kid, f) };
   }).sort((a, b) => b.w - a.w);
   let left = Math.min(Math.round(hours * 60 / SW_LEN) * D - swAlready(kid, days), rows.length * D);
   rows.forEach(r => { if (left > 0) { r.n = 1; left--; } });                       // every subject at least once
