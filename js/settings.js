@@ -24,7 +24,7 @@ function drawSettings() {
   fillPrayer();
   drawUsers();
   drawHabitList();
-  $("acctInfo").textContent = cloud.user ? `Signed in as ${cloud.user.email}. Everyone's phones share this family's data.`
+  $("acctInfo").textContent = cloud.user ? `Signed in ${hasPassword(cloud.user) || cloud.user.isAnonymous ? "" : "with " + socialName(cloud.user) + " "}as ${cloud.user.email || "a kid"}. Everyone's phones share this family's data.`
     : cloud.enabled ? "Not signed in." : "Opened from a file: the cloud only works from a web address (http://…).";
   $("signOutBtn").hidden = $("delAcctBtn").hidden = true;   // (v257: Sign out + Delete family account are once, at the bottom of Settings)
   $("setNotify").innerHTML = notifyHtml();
@@ -101,8 +101,8 @@ function settingsMenu() {
   const parent = isParentDevice(), only = setSec && SET_GROUPS.find(([g]) => g.toLowerCase() === setSec);
   $("set3Title").textContent = only ? `${only[0]} settings` : "Settings";
   $("set3Sub").textContent = only ? "" : "School, calendar, events, family, account";
-  // 🗑️ Easy to find (Apple 5.1.1 / Google Play): parents with an email login, never on a kid's phone
-  scr.querySelector("[data-delacct]").hidden = !cloud.user || !cloud.user.email || isKidDevice();
+  // 🗑️ Easy to find (Apple 5.1.1 / Google Play): parents with an email, Google or Apple login, never on a kid's phone
+  scr.querySelector("[data-delacct]").hidden = !cloud.user || cloud.user.isAnonymous || isKidDevice();
   $("set3Out").hidden = !!only && only[0] !== "Account";
   SET_GROUPS.forEach(([g, rows], gi) => {
     const box = $("set3G" + gi);

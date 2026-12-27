@@ -236,9 +236,9 @@ function loginStep(step) {
   if (step === "kid") $("kidCode").focus();
 }
 const LG_MODES = {
-  signin: ["Sign in", "Sign in with your parent email.", "Sign in"],
+  signin: ["Sign in", "Sign in with Google, Apple or your parent email.", "Sign in"],
   create: ["New family", "Make a family account. You'll add your kids next.", "Create a family account"],
-  code:   ["Parent code", "Another parent gave you a code? Sign up with your own email, then type the code.", "Join the family"]
+  code:   ["Parent code", "Another parent gave you a code? Type the code, then sign up with Google, Apple or your own email.", "Join the family"]
 };
 function loginMode(mode) {
   // (🔐 v317 QA report: the phone's saved sign-in never fills New family / Parent code: empty boxes, a new password)
@@ -267,7 +267,14 @@ $("loginScreen").addEventListener("click", e => {
   if (b.dataset.lg === "back") return loginStep("choose");
   if (b.dataset.lgmode) return loginMode(b.dataset.lgmode);
   if (b.dataset.lg === "forgot") return forgotPassword();
+  if (b.dataset.lgsocial) return socialSignIn(b.dataset.lgsocial);
 });
+// 📱 Inside the iPhone app (Capacitor) Google and Apple don't open (Google blocks sign-in in an app's web view): email only there for now
+const inIosApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+if (inIosApp()) $("lgSocial").hidden = true;
+// 🍎 Turn to true once Apple is switched on in Firebase (Authentication → Sign-in method → Apple): until then no button that fails
+const APPLE_SIGNIN_ON = false;
+if (!APPLE_SIGNIN_ON) document.querySelector('[data-lgsocial="apple"]').hidden = true;
 // A code as typed → "ABC234" (spaces gone, capitals; O → 0 is not a code letter, so it stays and fails)
 const typedCode = id => $(id).value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 // Friendly words for Firebase's error codes (no developer words: a family sees these)
@@ -281,6 +288,9 @@ function loginError(err) {
   if (code.includes("network-request-failed")) return "No internet. Connect to the internet and try again.";
   if (code.includes("weak-password")) return "The password needs 6 or more letters or numbers.";
   if (code.includes("email-already-in-use")) return "This email already has an account. Tap “Sign in” and use its password.";
+  if (code.includes("popup-blocked")) return "The phone blocked the sign-in window. Please allow pop-ups for ADROS and try again.";
+  if (code.includes("account-exists-with-different-credential")) return "This email already has an ADROS account. Sign in with your email and password.";
+  if (code.includes("user-mismatch")) return "That's a different account. Please choose the account you signed in with.";
   if (code.includes("user-disabled")) return "This account is turned off." + helpLine();
   if (code.includes("operation-not-allowed") || code.includes("unauthorized-domain")) return "Signing in isn't working right now." + helpLine();
   return "Couldn't sign in. Please try again." + (code ? ` (${code})` : "");
@@ -289,16 +299,14 @@ function loginError(err) {
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
   const email = $("loginEmail").value.trim(), pass = $("loginPass").value, fb = cloud.fb, mode = lgMode;
-  const familyName = $("lgFamily").value.trim().slice(0, 40), parentName = $("lgName").value.trim().slice(0, 30), code = typedCode("lgPCode");
+  $("loginErr").classList.remove("ok");
   if (!email || !pass) return $("loginErr").textContent = "Please type the email and the password.";
-  if (mode === "create" && !familyName) return $("loginErr").textContent = "Please type your family name.";
-  if (mode === "code" && !isCode(code)) return $("loginErr").textContent = "Please type the 6-letter parent code.";
-  if (mode !== "signin" && !$("lgAdult").checked) return $("loginErr").textContent = "Please tick the box to say you are the parent and 18 or older.";
-  if (!fb) return $("loginErr").textContent = "No internet yet. Connect to the internet and try again.";
+  const pending = lgPending(mode);
+  if (pending === false) return;
   $("loginBtn").disabled = true;
   $("loginBtn").textContent = "One moment…";
   $("loginErr").textContent = "";
-  cloud.pending = mode === "create" ? { kind: "create", familyName, parentName } : mode === "code" ? { kind: "parentcode", code, parentName } : null;
+  cloud.pending = pending;
   try {
     if (mode === "signin") await fb.signInWithEmailAndPassword(cloud.auth, email, pass);
     else {
@@ -314,6 +322,52 @@ $("loginForm").addEventListener("submit", async e => {
   $("loginBtn").disabled = false;
   $("loginBtn").textContent = LG_MODES[lgMode][2];   // (only the button: loginMode() would also wipe the error message)
 });
+// New family / Parent code: check the boxes, and say what to make after the sign-in. false = something is missing (the message is shown).
+function lgPending(mode) {
+  const familyName = $("lgFamily").value.trim().slice(0, 40), parentName = $("lgName").value.trim().slice(0, 30), code = typedCode("lgPCode");
+  const say = text => { $("loginErr").textContent = text; return false; };
+  if (mode === "create" && !familyName) return say("Please type your family name.");
+  if (mode === "code" && !isCode(code)) return say("Please type the 6-letter parent code.");
+  if (mode !== "signin" && !$("lgAdult").checked) return say("Please tick the box to say you are the parent and 18 or older.");
+  if (!cloud.fb) return say("No internet yet. Connect to the internet and try again.");
+  return mode === "create" ? { kind: "create", familyName, parentName } : mode === "code" ? { kind: "parentcode", code, parentName } : null;
+}
+// 🔑 v333 Google / Apple: a pop-up asks which account, then cloudSignedIn() → resolveMember() takes over (same as email).
+// Sign in with an account that has no family yet → "This account isn't in a family yet" (it never makes a family by itself).
+function socialProvider(kind) {
+  const fb = cloud.fb;
+  if (kind === "apple") { const p = new fb.OAuthProvider("apple.com"); p.addScope("email"); p.addScope("name"); return p; }
+  const p = new fb.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: "select_account" });   // (always asks which Google account: handy on a shared phone)
+  return p;
+}
+// The user closed the pop-up (or tapped twice): no error message
+const socialCancelled = err => /popup-closed-by-user|cancelled-popup-request|user-cancelled/.test((err && err.code) || "");
+let socialBusy = false;
+async function socialSignIn(kind) {
+  if (socialBusy) return;
+  $("loginErr").classList.remove("ok");
+  const pending = lgPending(lgMode);
+  if (pending === false) return;
+  socialBusy = true;
+  $("loginErr").textContent = "";
+  cloud.pending = pending;
+  try { await cloud.fb.signInWithPopup(cloud.auth, socialProvider(kind)); }
+  catch (err) {
+    cloud.pending = null;
+    if (!socialCancelled(err)) $("loginErr").textContent = loginError(err);
+  } finally { socialBusy = false; }
+}
+// 🔐 Signed in with a password? (Google / Apple accounts have none: they confirm with their pop-up instead)
+const hasPassword = user => !!user && !user.isAnonymous &&
+  (user.providerData && user.providerData.length ? user.providerData.some(p => p.providerId === "password") : !!user.email);
+const socialName = user => (user && (user.providerData || []).some(p => p.providerId === "apple.com")) ? "Apple" : "Google";
+// A fresh sign-in before something only a parent may do (🤖 AI OK, 🗑️ delete): the password, or the Google / Apple pop-up
+function reauthParent(pass) {
+  const fb = cloud.fb, user = cloud.user;
+  if (hasPassword(user)) return fb.reauthenticateWithCredential(user, fb.EmailAuthProvider.credential(user.email, pass));
+  return fb.reauthenticateWithPopup(user, socialProvider(socialName(user) === "Apple" ? "apple" : "google"));
+}
 // 📧 "We sent a link" is written in the sign-in card itself: a toast sits BEHIND the sign-in screen, so nobody saw it before v230
 function resetSentNote(email) {
   const el = $("loginErr");
@@ -360,6 +414,8 @@ $("kidForm").addEventListener("submit", async e => {
 // ---------- Who is this account? members/{uid} = { familyId, role: "parent" | "kid", kidId?, code?, name? } ----------
 // Made here the first time: a new family (familyId = the new uid), a kid's code, a 2nd parent's code,
 // or our first family account (it becomes that family's parent). Throws "badcode" / "nofamily" / a Firestore error.
+// The first name Google / Apple gave (email accounts: none)
+const firstNameOf = user => ((user && user.displayName) || "").trim().split(/\s+/)[0].slice(0, 30);
 async function resolveMember(user) {
   const fb = cloud.fb, ref = fb.doc(cloud.db, "members", user.uid), pending = cloud.pending;
   cloud.pending = null;
@@ -382,7 +438,7 @@ async function resolveMember(user) {
   }
   if (!pending) throw new Error("nofamily");
   if (pending.kind === "create") {
-    const m = { familyId: user.uid, role: "parent", name: pending.parentName || "" };
+    const m = { familyId: user.uid, role: "parent", name: pending.parentName || firstNameOf(user) };
     await fb.setDoc(ref, m);
     await fb.setDoc(fb.doc(cloud.db, "families", user.uid), { name: pending.familyName, createdBy: user.uid, createdAt: new Date().toISOString() }, { merge: true });
     cloud.fresh = pending;
@@ -392,7 +448,7 @@ async function resolveMember(user) {
   const codeRef = fb.doc(cloud.db, "codes", pending.code), c = await fb.getDoc(codeRef).catch(() => null);
   const code = c && c.exists() ? c.data() : null, forParent = pending.kind === "parentcode";
   if (!code || !code.familyId || (code.kidId === "parent") !== forParent) throw new Error("badcode");
-  const m = forParent ? { familyId: code.familyId, role: "parent", name: pending.parentName || "", code: pending.code }
+  const m = forParent ? { familyId: code.familyId, role: "parent", name: pending.parentName || firstNameOf(user), code: pending.code }
                       : { familyId: code.familyId, role: "kid", kidId: code.kidId, code: pending.code };
   await fb.setDoc(ref, m);
   if (forParent) fb.deleteDoc(codeRef).catch(() => {});   // a parent code works once
@@ -958,19 +1014,22 @@ $("ssOut").onclick = () => cloud.user ? signOutDevice() : showLogin();
 const FAMILY_COLS = ["state", "files", "worksheets", "explanations", "school"];
 const delMain = () => !!cloud.user && cloud.user.uid === cloud.familyId;
 function openDeleteAccount() {
-  if (!cloud.user || !cloud.user.email || isKidDevice()) return;
+  if (!cloud.user || cloud.user.isAnonymous || isKidDevice()) return;
+  const pw = hasPassword(cloud.user);
+  $("daPass").hidden = $("daPassLbl").hidden = !pw;   // (Google / Apple: their pop-up asks instead of a password)
   $("daHint").textContent = delMain()
     ? "This deletes your WHOLE family account: the calendar, plans, points, stars, school files, photos, worksheets, " +
       "explanations, the kids' codes and every login of the family. All phones are signed out. This can't be undone. " +
       "Tip: tap Backup → Save a copy first."
-    : "This deletes YOUR login only (" + cloud.user.email + "). The family's data stays for the other parent. " +
+    : "This deletes YOUR login only (" + (cloud.user.email || socialName(cloud.user)) + "). The family's data stays for the other parent. " +
       "This can't be undone.";
+  if (!pw) $("daHint").textContent += " After you tap Delete, " + socialName(cloud.user) + " asks you to confirm it's you.";
   $("daPass").value = ""; $("daWord").value = ""; $("daErr").textContent = "";
   $("daDel").disabled = true;
   $("delAcctModal").hidden = false;
-  $("daPass").focus();
+  $(pw ? "daPass" : "daWord").focus();
 }
-const delReady = () => !!$("daPass").value && $("daWord").value.trim().toUpperCase() === "DELETE";
+const delReady = () => (!!$("daPass").value || !hasPassword(cloud.user)) && $("daWord").value.trim().toUpperCase() === "DELETE";
 ["daPass", "daWord"].forEach(id => $(id).addEventListener("input", () => $("daDel").disabled = !delReady()));
 const closeDeleteAccount = () => { $("delAcctModal").hidden = true; $("daPass").value = ""; };
 $("daCancel").onclick = closeDeleteAccount;
@@ -981,8 +1040,8 @@ $("daDel").onclick = async () => {
   if (!navigator.onLine) return $("daErr").textContent = "🔌 Deleting needs the internet.";
   $("daDel").disabled = true; $("daErr").textContent = "One moment…";
   const fb = cloud.fb, user = cloud.user;
-  try { await fb.reauthenticateWithCredential(user, fb.EmailAuthProvider.credential(user.email, $("daPass").value)); }
-  catch (err) { $("daDel").disabled = false; return $("daErr").textContent = /wrong-password|invalid-credential|invalid-login/.test(err.code || "") ? "That password isn't right." : loginError(err); }
+  try { await reauthParent($("daPass").value); }
+  catch (err) { $("daDel").disabled = false; return $("daErr").textContent = socialCancelled(err) ? "" : /wrong-password|invalid-credential|invalid-login/.test(err.code || "") ? "That password isn't right." : loginError(err); }
   try { await deleteAccountNow(); }
   catch (err) {
     console.warn("Delete account:", err);
