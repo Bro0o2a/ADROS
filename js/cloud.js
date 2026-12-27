@@ -273,7 +273,7 @@ $("loginScreen").addEventListener("click", e => {
 const inIosApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 if (inIosApp()) $("lgSocial").hidden = true;
 // 🍎 Turn to true once Apple is switched on in Firebase (Authentication → Sign-in method → Apple): until then no button that fails
-const APPLE_SIGNIN_ON = false;
+const APPLE_SIGNIN_ON = true;
 if (!APPLE_SIGNIN_ON) document.querySelector('[data-lgsocial="apple"]').hidden = true;
 // A code as typed → "ABC234" (spaces gone, capitals; O → 0 is not a code letter, so it stays and fails)
 const typedCode = id => $(id).value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
