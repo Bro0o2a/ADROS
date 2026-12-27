@@ -7038,3 +7038,13 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .lg-or { margin: 6px 4px 4px; }
 .ai-gate input[hidden] { display: none; }
 .login-card .lg-sbtn[hidden] { display: none; }
+
+/* ⏰ v335 start alerts (Settings → Notifications, Needs you card) */
+.al9 { margin-top: 14px; padding: 14px; border-radius: 18px; background: #fffaf2; border: 2px solid #f0e2cf; }
+.al9-h { margin: 0 0 4px; }
+.al9-seg { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; padding: 0; background: none; border-radius: 0; }
+.al9-seg button { padding: 6px 14px; background: #f3e9d6; }
+.al9-seg button.on { background: #fff; outline: 2px solid var(--kc, #e8836b); }
+.al9-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f3e9d6; }
+.al9-row .checkline { flex: 1; margin: 0; }
+.al9-row select { width: 150px; max-width: 45%; font-size: 15px; }

@@ -294,8 +294,57 @@ function notifyHtml() {
     : "Get a message when someone in the family ticks something or changes the plan, and reminders before events. It works even when ADROS is closed.";
   return `<p class="hint">${status}</p>
     ${perm === "default" ? `<button class="primary" data-notifyask>🔔 Allow notifications</button>` : ""}
-    <label class="checkline"><input type="checkbox" data-notifyon ${newsPrefs().on ? "checked" : ""}> Show family news on this device</label>`;
+    <label class="checkline"><input type="checkbox" data-notifyon ${newsPrefs().on ? "checked" : ""}> Show family news on this device</label>
+    ${alertsBoxHtml()}`;
 }
+// ⏰ v335 (Broo2a): start alerts, a few minutes before each person's own session or event (also when ADROS is closed).
+// A parent picks the minutes once (Needs you, or here); every kid gets the same, unless a parent changes that kid.
+const alertMinOf = id => { const al = data.alerts || {}, w = (al.who || {})[id] || {}; return w.off ? 0 : w.min || al.min || 0; };
+const alertChips = (cur, attr) => ALERT_MINS.map(m => `<button type="button" class="${cur === m ? "on" : ""}" ${attr}="${m}">${m} min</button>`).join("");
+function alertsBoxHtml() {
+  const al = data.alerts;
+  if (!exists(me)) return "";
+  if (!isParentId(me)) { const m = alertMinOf(me);
+    return `<p class="hint al9-kid">⏰ ${m ? `ADROS tells you <b>${m} minutes</b> before your sessions start.` : "Start alerts are off for you."} Your parents can change this.</p>`; }
+  const m = al ? al.min : 0;
+  return `<div class="al9"><p class="al9-h"><b>⏰ Start alerts</b></p>
+    <p class="hint">ADROS tells each person on their own phone a few minutes before their session or event starts.</p>
+    <div class="bed-lab">How many minutes before?</div>
+    <div class="seg al9-seg">${alertChips(m, "data-alertmin")}<button type="button" class="${al && !m ? "on" : ""}" data-alertmin="0">Off</button></div>
+    ${m ? `<div class="bed-lab">Each person <small>(the kids get the same as you, unless you change one)</small></div>
+    ${data.users.map(u => { const w = (al.who || {})[u.id] || {};
+      return `<div class="al9-row"><label class="checkline"><input type="checkbox" data-alerton="${safe(u.id)}" ${w.off ? "" : "checked"}> ${safe(u.name)}</label>
+        <select data-alertpmin="${safe(u.id)}" aria-label="Minutes before for ${safe(u.name)}" ${w.off ? "disabled" : ""}><option value="">Same</option>${
+          ALERT_MINS.map(x => `<option value="${x}" ${w.min === x ? "selected" : ""}>${x} min</option>`).join("")}</select></div>`; }).join("")}
+    <label class="checkline"><input type="checkbox" data-alertpar ${al.parents ? "checked" : ""}> Parents also get the kids' alerts</label>
+    <p class="hint">Not for "any time" or "all day" things. A parent's phone makes the list for the next 2 days, so open ADROS on it at least every 2 days.</p>` : ""}</div>`;
+}
+function setAlerts(change) {
+  data.alerts = { min: 0, ...(data.alerts || {}), ...change };
+  keepNow();
+  pushSync();
+}
+// The minutes (Needs you card and Settings). 0 = no start alerts.
+function pickAlertMin(n) {
+  if (!isParentId(me)) return;
+  setAlerts({ min: n });
+  toast(n ? `⏰ Start alerts: ${n} minutes before. The kids get the same.` : "🔕 No start alerts. You can turn them on in ⚙️ Settings → Notifications.", 4000);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-alertmin]");
+  if (b) pickAlertMin(Number(b.dataset.alertmin));
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (!t.matches || !t.matches("[data-alerton], [data-alertpmin], [data-alertpar]") || !isParentId(me) || !data.alerts) return;
+  const who = { ...(data.alerts.who || {}) };
+  if (t.matches("[data-alertpar]")) return setAlerts({ parents: t.checked });
+  const id = t.dataset.alerton || t.dataset.alertpmin, w = { ...(who[id] || {}) };
+  if (t.matches("[data-alerton]")) { if (t.checked) delete w.off; else w.off = true; }
+  else { if (t.value) w.min = Number(t.value); else delete w.min; }
+  if (Object.keys(w).length) who[id] = w; else delete who[id];
+  setAlerts({ who });
+});
 // Asks the browser only when the button is tapped
 async function askNotify() {
   if (!("Notification" in window)) return;
@@ -425,6 +474,30 @@ function pushReminders() {
   const wk = addDaysYmd(t, -weekdayOf(t));
   (hasPlan() ? missedSessions() : []).forEach(x => out.push({ key: `nofit-${x.act.id}-${wk}-${x.missing}`, at: now.toISOString(), tag: "nofit-" + x.act.id,
     title: `${x.act.name} (${namesOf(x.act.users || [])}) didn't fit this week`, body: "ADROS has ideas to fix it." }));
+  // ⏰ v335 start alerts: each person's own timed sessions and events of the next 2 days, to their own phone.
+  //   The server checks every 10 minutes, so each one is planned 5 minutes early: it comes 0-10 minutes before "N min before".
+  const al = data.alerts;
+  if (al && al.min && hasPlan()) {
+    const st = [], until = now.getTime() + 2 * 864e5;
+    [t, addDaysYmd(t, 1), addDaysYmd(t, 2)].forEach(ds => [...planDay(ds).items.filter(it => !it.gone && !allDayItem(it)),
+        ...(data.parentActs || []).filter(a => a.from && a.type !== "travel" && pactStartOn(a, ds))   // (👤 a parent's own things too)
+          .map(a => ({ actId: a.id, name: a.title, start: toMin(a.from), users: [a.by] }))].forEach(it => {
+      if (!(it.start >= 0)) return;
+      const begin = at(ds, 0); begin.setMinutes(it.start);
+      if (begin <= now) return;
+      const when = clock(it.start, true), sendAt = m => new Date(begin.getTime() - (m + 5) * 60000);
+      (it.users || []).filter(exists).forEach(u => {
+        const m = alertMinOf(u), nm = userById(u).name, kid = !isParentId(u);
+        if (!m || isDone(ds, it.actId, u) || sendAt(m) > until) return;
+        st.push({ key: `start-${it.actId}-${ds}-${it.start}-${u}-${m}`, at: iso(sendAt(m)), tag: `start-${it.actId}-${u}`, to: [u],
+                  title: `${it.name} starts at ${when}`, body: kid ? `Get ready, ${nm}. You can do it!` : `Time to get ready, ${nm}.` });
+        if (kid && al.parents) st.push({ key: `startp-${it.actId}-${ds}-${it.start}-${u}-${al.min}`, at: iso(sendAt(al.min)), tag: `startp-${it.actId}-${u}`,
+                  to: parentsList().map(p => p.id), title: `${nm}: ${it.name} starts at ${when}`, body: `${nm}'s session is about to start.` });
+      });
+    }));
+    st.sort((a, b) => a.at.localeCompare(b.at));
+    out.push(...st.slice(0, Math.max(0, 58 - out.length)));   // (the server keeps at most 60 for a family)
+  }
   return out;
 }
 async function pushPlan() {

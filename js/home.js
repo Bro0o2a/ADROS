@@ -207,6 +207,11 @@ function needsItems() {
   if (isParentId(me) && !isKidDevice() && kidsN.length && todayYmd() <= wk0[1] && !swDone()) out.push({ key: "studyweek-" + wk0[0], text: `📚 Plan this week's study for ${kidsN.map(k => k.name).join(", ")}`,
     html: `<div class="card"><p>✨ A new week! Plan this week's study for <b>${safe(kidsN.map(k => k.name).join(", "))}</b>. Pick how long a day, and ADROS shares it between their subjects.</p>
       <div class="btnrow"><button class="primary" data-studyweek>✨ Plan the study week</button><button data-swnot>Not this week</button></div></div>` });
+  // ⏰ v335 (Broo2a): ask a parent once how many minutes before a session or event starts the phones should tell
+  if (isParentId(me) && !isKidDevice() && !data.alerts && data.users.length) out.push({ key: "alerts", text: "⏰ Start alerts: how many minutes before?",
+    html: `<div class="card al9-card"><p>⏰ <b>Start alerts.</b> ADROS can tell each person on their phone before their session or event starts, even when the app is closed. How many minutes before?</p>
+      <p class="hint">The kids get the same time. You can change each person later in ⚙️ Settings → Notifications.</p>
+      <div class="seg al9-seg">${alertChips(0, "data-alertmin")}</div><div class="btnrow"><button data-alertmin="0">No alerts</button></div></div>` });
   // 🙋 a kid asked a parent to check an answer
   const asked = isParentId(me) && !isKidDevice() ? askedWs() : [];
   if (asked.length) out.push({ key: "ask", text: asked.length === 1 ? `🙋 ${kidNameOf(asked[0].w.kid)} asks you to check ${asked[0].nums.map(n => "Q" + n).join(", ")} in ${asked[0].w.subject}` : `🙋 ${asked.length} answers to check`,
