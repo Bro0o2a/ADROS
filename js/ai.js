@@ -155,7 +155,7 @@ const aiFailFor = key => aiFail && aiFail.key === key && Date.now() - aiFail.at 
 // what goes to Anthropic, that it isn't kept or used to train. Kids' devices can't say OK: they're asked to get a parent.
 const aiOkNow = () => !!(data && data.aiOk && data.aiOk.at);
 // 🔐 Parent gate: signed in to the cloud → the parent types their password (a child can't guess it). "This device only" has no password.
-const aiGateNeeded = () => !!(cloud.fb && cloud.user && cloud.user.email);
+const aiGateNeeded = () => !!(cloud.fb && cloud.user && !cloud.user.isAnonymous);
 function askAiOk() {
   const parent = isParentDevice(), gate = parent && aiGateNeeded();
   $("aiGateIn").value = "";
@@ -163,23 +163,27 @@ function askAiOk() {
   $("aiOkText").hidden = false;
   $("aiOkKid").hidden = parent;
   $("aiGate").hidden = !gate;
+  // (🔑 v333 Google / Apple accounts have no ADROS password: their pop-up asks instead)
+  const pw = gate && hasPassword(cloud.user);
+  $("aiGateIn").hidden = !pw;
+  $("aiGateLbl").textContent = !gate || pw ? "🔐 Type your ADROS password to turn it on" : "🔐 Tap “I agree”, then " + socialName(cloud.user) + " asks you to confirm it's you";
   $("aiOkYes").hidden = !parent;
   $("aiOkYes").disabled = false;
   $("aiOkModal").hidden = false;
-  (gate ? $("aiGateIn") : parent ? $("aiOkYes") : $("aiOkNo")).focus();
+  (pw ? $("aiGateIn") : parent ? $("aiOkYes") : $("aiOkNo")).focus();
 }
 $("aiOkYes").onclick = async () => {
   if (!isParentDevice()) return;
   if (aiGateNeeded()) {
     const pass = $("aiGateIn").value;
-    if (!pass) { $("aiGateErr").textContent = "Please type your password."; return $("aiGateIn").focus(); }
+    if (!pass && hasPassword(cloud.user)) { $("aiGateErr").textContent = "Please type your password."; return $("aiGateIn").focus(); }
     if (!navigator.onLine) return $("aiGateErr").textContent = "🔌 This needs the internet.";
     $("aiOkYes").disabled = true; $("aiGateErr").textContent = "One moment…";
-    try { await cloud.fb.reauthenticateWithCredential(cloud.user, cloud.fb.EmailAuthProvider.credential(cloud.user.email, pass)); }
+    try { await reauthParent(pass); }
     catch (err) {
       $("aiOkYes").disabled = false;
-      $("aiGateErr").textContent = /wrong-password|invalid-credential|invalid-login/.test(err.code || "") ? "That password isn't right." : loginError(err);
-      return $("aiGateIn").focus();
+      $("aiGateErr").textContent = socialCancelled(err) ? "" : /wrong-password|invalid-credential|invalid-login/.test(err.code || "") ? "That password isn't right." : loginError(err);
+      return hasPassword(cloud.user) && $("aiGateIn").focus();
     }
     $("aiOkYes").disabled = false; $("aiGateIn").value = ""; $("aiGateErr").textContent = "";
   }
