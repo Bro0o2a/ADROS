@@ -657,6 +657,8 @@ function emptyData() {
 // keeps every valid activity, fixes small problems, and fills in anything missing.
 // It never throws away good data.
 const SAY_MAX = 60;   // 💬 v233 the longest speech line on the home screen
+// ⏰ v335 (Broo2a): start alerts can come this many minutes before a session or event starts
+const ALERT_MINS = [5, 10, 15, 30, 60];
 function cleanData(d) {
   const clean = emptyData();
   if (!d || typeof d !== "object") return clean;
@@ -1027,6 +1029,16 @@ function cleanData(d) {
   if (d.studyHours && typeof d.studyHours === "object" && !Array.isArray(d.studyHours)) clean.studyHours = Object.fromEntries(Object.entries(d.studyHours)
     .filter(([k, h]) => k.length <= 40 && [0.5, 1, 1.5, 2, 3].includes(h)).slice(0, 20));   // ✨ the study week: each kid's study time a day (hours)
   if (Array.isArray(d.restDays) && d.restDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.restDays = [...new Set(d.restDays)].sort();   // 🛌 v262
+  if (d.alerts && typeof d.alerts === "object" && !Array.isArray(d.alerts)) {   // ⏰ v335 start alerts: { min (0 = no alerts), parents?, who: { id: { off?, min? } } }
+    const A = d.alerts, al = { min: ALERT_MINS.includes(A.min) ? A.min : 0 };
+    if (A.parents === true) al.parents = true;
+    if (A.who && typeof A.who === "object" && !Array.isArray(A.who)) {
+      const w = Object.fromEntries(Object.entries(A.who).filter(([k, v]) => k.length <= 60 && v && typeof v === "object").slice(0, 30)
+        .map(([k, v]) => [k, { ...(v.off === true ? { off: true } : {}), ...(ALERT_MINS.includes(v.min) ? { min: v.min } : {}) }]));
+      if (Object.keys(w).length) al.who = w;
+    }
+    clean.alerts = al;
+  }
   if (d.calSetup === true) clean.calSetup = true;   // (📅 v213 the Calendar setup box was saved once)
   if (Number.isInteger(d.calWeekStart) && d.calWeekStart >= 0 && d.calWeekStart <= 6) clean.calWeekStart = d.calWeekStart;
   if (d.fixedOn && typeof d.fixedOn === "object" && !Array.isArray(d.fixedOn))   // 🏫 v180 (only the newest 100)
