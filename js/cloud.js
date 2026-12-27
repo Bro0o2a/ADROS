@@ -272,6 +272,9 @@ $("loginScreen").addEventListener("click", e => {
 // 📱 Inside the iPhone app (Capacitor) Google and Apple don't open (Google blocks sign-in in an app's web view): email only there for now
 const inIosApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 if (inIosApp()) $("lgSocial").hidden = true;
+// 🍎 Turn to true once Apple is switched on in Firebase (Authentication → Sign-in method → Apple): until then no button that fails
+const APPLE_SIGNIN_ON = false;
+if (!APPLE_SIGNIN_ON) document.querySelector('[data-lgsocial="apple"]').hidden = true;
 // A code as typed → "ABC234" (spaces gone, capitals; O → 0 is not a code letter, so it stays and fails)
 const typedCode = id => $(id).value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
 // Friendly words for Firebase's error codes (no developer words: a family sees these)

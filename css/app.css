@@ -7037,3 +7037,4 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .login-card .lg-sbtn svg { flex: none; }
 .lg-or { margin: 6px 4px 4px; }
 .ai-gate input[hidden] { display: none; }
+.login-card .lg-sbtn[hidden] { display: none; }
