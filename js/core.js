@@ -1814,7 +1814,7 @@ const CHARS = [["c01", "Giggle Girl", "g"], ["c02", "Surprised Boy", "b"], ["c03
 //   Maya, Zara, Leo, Omar also have bodies (stand = happy body, full = confetti body, body-<mood>.webp kept for later).
 const TEENS = [["t01", "Maya", "g"], ["t02", "Zara", "g"], ["t03", "Bana", "g"], ["t04", "Leo", "b"], ["t05", "Omar", "b"], ["t06", "Jawad", "b"], ["t07", "Taha", "b"]];
 const TEEN_BODY = ["t01", "t02", "t04", "t05"];
-const TEEN_MOOD = { wave: "happy", point: "happy", wow: "happy", sleepy: "happy", star: "proud", thumbs: "proud", jump: "proud", confetti: "proud", reading: "think", confused: "think", oops: "sad" };
+const TEEN_MOOD = { wave: "happy", point: "happy", wow: "happy", sleepy: "happy", star: "proud", thumbs: "proud", jump: "proud", confetti: "proud", reading: "think", confused: "think" };   // (😛 v339 Broo2a drew Oops for all 7 teens)
 const CHAR_DARK = ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09", "c10", "c11", "c12", "c13"];   // the ones with a darker-skin version too
 // 🎭 v233: 7 more feelings (Broo2a's pictures, 26 Nov): wave (hello) · point (tips) · think (hints, making) · sad (missed) · proud (good work) · jump (all done) · confetti (big win)
 const CHAR_NEW_MOODS = ["wave", "point", "think", "sad", "proud", "jump", "confetti"];
@@ -1831,7 +1831,7 @@ function avatarSrc(id, mood = "happy") {
   if (!isCharId(id)) return `icons/avatars/${id}.jpg`;
   if (/^t\d{2}$/.test(id)) {   // 🧑‍🎓 a teen: the closest face they have; a body only for the 4 with bodies
     if (mood === "stand" || mood === "full") return TEEN_BODY.includes(id) ? `icons/chars/${id}/${mood}.webp` : `icons/chars/${id}/proud.webp`;
-    return `icons/chars/${id}/${["happy", "proud", "sad", "think"].includes(mood) ? mood : TEEN_MOOD[mood] || "happy"}.webp`;
+    return `icons/chars/${id}/${["happy", "proud", "sad", "think", "oops"].includes(mood) ? mood : TEEN_MOOD[mood] || "happy"}.webp`;
   }
   if (mood === "stand") { if (CHAR_STAND.includes(id)) return `icons/chars/${id}/stand.webp`; mood = "full"; }   // (🧍 v233 standing, drawn so far for 10 lighter kids)
   const dark = /^c\d{2}d$/.test(id);   // (a darker-skin kid; v320: not "dad", whose name also ends in d)
