@@ -1006,10 +1006,10 @@ function cleanData(d) {
     Object.entries(d.wsDay).forEach(([k, v]) => {
       if (!v || typeof v !== "object" || !/^[\w-]{1,40}$/.test(k)) return;
       if (v.per && typeof v.per === "object") {
-        const per = {}; let sum = 0;
-        Object.entries(v.per).forEach(([f, n]) => { n = Math.round(Number(n)); if (/^[\w-]{1,40}$/.test(f) && n >= 0 && n <= 5 && sum + n <= 5) { per[f] = n; sum += n; } });
+        const per = {};   // (v336: no total limit any more: the family's AI allowance / subscription is the only limit)
+        Object.entries(v.per).forEach(([f, n]) => { n = Math.round(Number(n)); if (/^[\w-]{1,40}$/.test(f) && n >= 0 && n <= 99) per[f] = n; });
         w[k] = { per };
-      } else if (Number.isInteger(v.n) && v.n >= 1 && v.n <= 5) w[k] = { n: v.n };
+      } else if (Number.isInteger(v.n) && v.n >= 1 && v.n <= 99) w[k] = { n: v.n };
     });
     if (Object.keys(w).length) clean.wsDay = w;
   }

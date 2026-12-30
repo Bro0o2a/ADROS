@@ -2151,29 +2151,26 @@ document.addEventListener("keydown", e => {
 
 // ---------- 🏫 v214 (Broo2a) SCHOOL SETTINGS: one pop-up from the home (parents change, kids only look).
 // Per kid: 🏫 school · 📚 curriculum · 🎓 year · 📝 extra worksheets a day (Total = one number for any subject, or
-// Per subject = − / + each, 5 a day at most in all) · 📊 compare a subject's topics with the official curriculum.
-const WS_DAY_MAX = 5;
+// Per subject = − / + each; v336: no limit here, the family's AI allowance / subscription is the only limit) · 📊 compare a subject's topics with the official curriculum.
 let schSetKid = null, schSetDraft = null;   // (the kid showing · their 📝 worksheets a day being changed)
 // The folder id of a subject name for this kid (null: no folder)
 const wsSubjectId = (kid, name) => { const f = name ? folderOf(schoolOf(kid), name) : null; return f ? f.id : null; };
 // 📝 Today's extra worksheets this kid may make for this subject → { n, fid (only those count), name }
 function wsDayLimit(kid, subject) {
+  // (v336 Broo2a: 1 a day for each subject unless a parent changed it; no total limit)
   const w = (data.wsDay || {})[kid];
-  if (!w) return { n: data.extraLimit || 3, fid: null, name: "" };
-  if (!w.per) return { n: w.n, fid: null, name: "" };
-  const fid = wsSubjectId(kid, subject);
-  if (!fid) return { n: Object.values(w.per).reduce((a, b) => a + b, 0), fid: null, name: "" };   // (a subject with no folder: the day's total)
-  return { n: w.per[fid] || 0, fid, name: schoolOf(kid).subjects[fid].name };
+  if (w && !w.per) return { n: w.n, fid: null, name: "" };
+  const per = (w && w.per) || {}, fid = wsSubjectId(kid, subject);
+  if (!fid) return { n: Math.max(1, subjectList(schoolOf(kid)).reduce((a, f) => a + (per[f.id] ?? 1), 0)), fid: null, name: "" };   // (a subject with no folder: the day's total)
+  return { n: per[fid] ?? 1, fid, name: schoolOf(kid).subjects[fid].name };
 }
 // The draft of a kid's 📝 setting: { per: false, n } or { per: true, list: { folderId: n } }
 function wsDayDraftOf(kid) {
   const w = (data.wsDay || {})[kid], subs = subjectList(schoolOf(kid));
-  if (w && w.per) return { per: true, n: Math.min(WS_DAY_MAX, Object.values(w.per).reduce((a, b) => a + b, 0)) || 3, list: { ...w.per } };
-  const n = w ? w.n : (data.extraLimit || 3), list = {};
-  let left = n; subs.forEach(f => { list[f.id] = left > 0 ? 1 : 0; left--; });   // (Per subject starts as 1 each, until the total is used)
-  return { per: false, n, list };
+  const list = {};
+  subs.forEach(f => { list[f.id] = w && w.per ? (w.per[f.id] ?? 1) : 1; });   // (v336: every subject starts at 1)
+  return { per: !!(w && w.per), n: Object.values(list).reduce((a, b) => a + b, 0), list };
 }
-const wsDaySum = d => Object.values(d.list).reduce((a, b) => a + b, 0);
 let ssAddOpen = false;   // ➕ Add a subject: the list is open
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-ssaddopen]")) return; ssAddOpen = !ssAddOpen; redrawSchoolSet(); });
 // 🏫 v268 (Broo2a): School settings, short: the kids as small characters (the oldest first), About school in 3 rows (✏️ to change),
@@ -2187,7 +2184,7 @@ function schSetHtml() {
   if (!schSetDraft || schSetDraft.kid !== kid) schSetDraft = { kid, ...wsDayDraftOf(kid),
     show: Object.fromEntries(subjectList(schoolOf(kid), true).map(f => [f.id, !f.hidden])), add: [],
     about: { school: u.school || "", curriculum: u.curriculum || "", year: u.year || "" } };
-  const d = schSetDraft, sum = wsDaySum(d);
+  const d = schSetDraft;
   if (ssView === "cal") return schoolCalHtml(kid);
   const pick = edit && kids.length > 1 ? `<div class="ss8-kids">${kids.map(k => { const pic = charPic(k, "happy");
     return `<button type="button" class="ss8-kid ${k.id === kid ? "on" : ""}" data-sskid="${safe(k.id)}" aria-pressed="${k.id === kid}">${pic ? `<img src="${pic}" alt="">` : `<span class="ss8-emo">${letterFace(k)}</span>`}<b>${safe(k.name)}</b></button>`; }).join("")}</div>` : "";
@@ -2203,7 +2200,7 @@ function schSetHtml() {
       <div class="ss-addrow"><input type="text" id="ssNewSub" maxlength="30" placeholder="Or type one: Music, Drama…"><button type="button" class="pill" data-ssaddtyped>Add</button></div></div>`
     : `<div class="ss8-subs">${all.filter(f => !f.hidden).map(f => `<span class="ss8-sub on">${safe(f.name)}</span>`).join("") || `<i class="ss8-wait">None yet</i>`}</div>`;
   const step = (key, n, minus, plus) => `<span class="ss8-step"><button type="button" data-ssstep="${key}|-1" ${minus && edit ? "" : "disabled"} aria-label="One less">−</button><b>${n}</b><button type="button" data-ssstep="${key}|1" ${plus && edit ? "" : "disabled"} aria-label="One more">+</button></span>`;
-  const ws = subs.length ? `<div class="ss8-ws">${subs.map(f => `<div class="ss8-w"><span>${safe(f.name)}</span>${step(f.id, d.list[f.id] || 0, (d.list[f.id] || 0) > 0, sum < WS_DAY_MAX)}</div>`).join("")}</div>
+  const ws = subs.length ? `<div class="ss8-ws">${subs.map(f => `<div class="ss8-w"><span>${safe(f.name)}</span>${step(f.id, d.list[f.id] || 0, (d.list[f.id] || 0) > 0, true)}</div>`).join("")}</div>
       <p class="hint">Planned study sessions don't count.</p>` : `<p class="hint">Subjects come with the first school upload.</p>`;
   const next = schoolCalDays().find(x => x.to >= todayYmd()), cal = SCHOOL_CALS[schoolCalCountry()];
   return `<div class="ss8">${pick}${edit ? "" : `<p class="me-lock">🔒 Only Mum or Dad can change these.</p>`}
@@ -2421,7 +2418,7 @@ document.addEventListener("click", e => {
   if (ds.ssdelday) { ssCalEdit = null; return saveSchoolCal(c => { c.own = (c.own || []).filter((_, i) => i !== Number(ds.ssdelday)); }); }
   if (ds.ssstep) {
     const [k, by] = ds.ssstep.split("|"), add = Number(by);
-    if (add < 0 || wsDaySum(d) < WS_DAY_MAX) d.list[k] = Math.max(0, (d.list[k] || 0) + add);
+    d.list[k] = Math.max(0, (d.list[k] || 0) + add);
     return redrawSchoolSet();
   }
   if (ds.sssub) { d.show[ds.sssub] = !d.show[ds.sssub]; return redrawSchoolSet(); }
