@@ -1028,6 +1028,12 @@ function cleanData(d) {
   }
   if (d.studyHours && typeof d.studyHours === "object" && !Array.isArray(d.studyHours)) clean.studyHours = Object.fromEntries(Object.entries(d.studyHours)
     .filter(([k, h]) => k.length <= 40 && [0.5, 1, 1.5, 2, 3].includes(h)).slice(0, 20));   // ✨ the study week: each kid's study time a day (hours)
+  if (d.subjWatch && typeof d.subjWatch === "object" && !Array.isArray(d.subjWatch)) {   // 📚 v338 { asked, start, closed, sent }: { key: "YYYY-MM-DD" }
+    const sw0 = {}, dayMap = m => m && typeof m === "object" && !Array.isArray(m) ? Object.fromEntries(Object.entries(m)
+      .filter(([k, v]) => k.length <= 130 && /^\d{4}-\d{2}-\d{2}$/.test(String(v))).slice(0, 400)) : {};
+    ["asked", "start", "closed", "sent"].forEach(k => { const m = dayMap(d.subjWatch[k]); if (Object.keys(m).length) sw0[k] = m; });
+    if (Object.keys(sw0).length) clean.subjWatch = sw0;
+  }
   if (Array.isArray(d.restDays) && d.restDays.every(n => Number.isInteger(n) && n >= 0 && n <= 6)) clean.restDays = [...new Set(d.restDays)].sort();   // 🛌 v262
   if (d.alerts && typeof d.alerts === "object" && !Array.isArray(d.alerts)) {   // ⏰ v335 start alerts: { min (0 = no alerts), parents?, who: { id: { off?, min? } } }
     const A = d.alerts, al = { min: ALERT_MINS.includes(A.min) ? A.min : 0 };

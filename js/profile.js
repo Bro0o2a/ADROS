@@ -228,32 +228,39 @@ function addCurrSubjects(kid, before) {
   return 0;
 }
 let cpPick = null;   // (📚 the "What does <kid> study?" pop-up: { kid, names: [{ n, on, f }] })
-function currPickPop(kid) {
+function currPickPop(kid, opts = {}) {   // (📚 v338 opts.quick: the one-time "Quick check" for families from before)
   const u = userById(kid); if (!u) return;
+  const quick = !!opts.quick;
   const s = schoolFor(kid), list = (SUBJECTS_BY_CURRICULUM[curriculumShort(u.curriculum)] || [...CORE_SUBJECTS, "Islamic"]).filter(n => !CURR_NOT_ADDED.includes(n));
   const have = subjectList(s, true);
   const names = [...have.map(f => ({ n: f.name, on: !f.hidden, f: f.id })),
     ...list.filter(n => !have.some(f => sameSubject(f.name, n))).map(n => ({ n, on: CORE_SUBJECTS.includes(n) && !have.some(f => !f.hidden), f: "" }))];
   // (a kid with no subjects yet: the main 4 ticked · a kid who has some: what they have stays as it is, the new ones start off)
   if (!have.some(f => !f.hidden)) names.forEach(x => { if (CORE_SUBJECTS.some(c => sameSubject(c, x.n))) x.on = true; });
-  cpPick = { kid, names };
+  if (quick) {   // (used in the last 4 weeks: ticked · not used: unticked with a tag · nothing used at all yet: all as they are)
+    const cut = addDaysYmd(todayYmd(), -28), used = x => x.f && (skLastDay(kid, { id: x.f, name: x.n }) || "") >= cut;
+    if (names.some(used)) names.forEach(x => { if (x.f && x.on && !used(x)) { x.on = false; x.unused = true; } });
+  }
+  cpPick = { kid, names, quick };
   qePopClose();
   const el = document.createElement("div");
   el.className = "qe-pop cp-pop"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true");
-  el.innerHTML = `<div class="qe-popcard cp-card"><b class="qe-poptitle cp-title">📚 What does ${safe(u.name)} study?</b>
-    <p class="cp-sub">${safe(curriculumShort(u.curriculum))}${u.year ? ` · ${safe(u.year)}` : ""}. Tick the subjects ${safe(u.name)} takes. Only these go in ${safe(u.name)}'s week.</p>
+  el.innerHTML = `<div class="qe-popcard cp-card"><b class="qe-poptitle cp-title">📚 ${quick ? "Quick check: what" : "What"} does ${safe(u.name)} study?</b>
+    <p class="cp-sub">${quick ? `ADROS asks this only once. Untick any subject ${safe(u.name)} doesn't take. Only ticked subjects get planned and reminded.`
+      : `${safe(curriculumShort(u.curriculum))}${u.year ? ` · ${safe(u.year)}` : ""}. Tick the subjects ${safe(u.name)} takes. Only these go in ${safe(u.name)}'s week.`}</p>
     <div class="cp-grid">${names.map((x, i) => `<label class="cp-t"><input type="checkbox" data-cppick="${i}" ${x.on ? "checked" : ""}>
-      <span>${ico3d(subjectIcon3d(x.n), "cp-img")}<b>${safe(x.n)}</b><i aria-hidden="true"></i></span></label>`).join("")}</div>
-    <p class="cp-note">The rest stay off until you tick them. Change them any time in 🏫 School settings.</p>
-    <div class="qe-popbtns"><button type="button" class="pill primary" data-cpgo="plan">Next: study time →</button>
-    <button type="button" class="pill" data-cpgo="save">Save, plan later</button></div></div>`;
+      <span>${ico3d(subjectIcon3d(x.n), "cp-img")}<b>${safe(x.n)}${x.unused ? `<em class="cp-tag">not used in 4 weeks</em>` : ""}</b><i aria-hidden="true"></i></span></label>`).join("")}</div>
+    <p class="cp-note">${quick ? "Turned-off subjects keep their old work. Change any time in 🏫 School settings." : "The rest stay off until you tick them. Change them any time in 🏫 School settings."}</p>
+    <div class="qe-popbtns">${quick ? `<button type="button" class="pill primary" data-cpgo="save">✓ Save</button><button type="button" class="pill" data-cpgo="later">Ask me later</button>`
+      : `<button type="button" class="pill primary" data-cpgo="plan">Next: study time →</button><button type="button" class="pill" data-cpgo="save">Save, plan later</button>`}</div></div>`;
   el.addEventListener("change", e => { const t = e.target.closest("[data-cppick]"); if (t && cpPick) cpPick.names[+t.dataset.cppick].on = t.checked; });
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-cpgo]");
-    if (!b) { if (e.target === el) { cpPick = null; qePopClose(); } return; }
+    if (!b) { if (e.target === el) { if (quick) skAskLater = true; cpPick = null; qePopClose(); } return; }
+    if (b.dataset.cpgo === "later") { skAskLater = true; cpPick = null; return qePopClose(); }   // (📚 v338 asked again next time ADROS opens)
     const plan = b.dataset.cpgo === "plan";
     if (!cpPick.names.some(x => x.on)) return toast("Tick at least one subject.", 2500);
-    saveCurrPick(); qePopClose();
+    qePopClose(); saveCurrPick();
     if (plan && typeof openStudyWeek === "function") openStudyWeek(kid);
   });
   document.body.appendChild(el);
@@ -262,6 +269,7 @@ function currPickPop(kid) {
 function saveCurrPick() {
   const p = cpPick; cpPick = null; if (!p) return;
   const u = userById(p.kid), s = schoolFor(p.kid);
+  const W = skW(); W.asked = { ...(W.asked || {}), [p.kid]: todayYmd() };   // (📚 v338 the Quick check is asked once: this counts)
   p.names.forEach(x => {
     const f = x.f && s.subjects[x.f];
     if (f) { if (x.on) delete f.hidden; else f.hidden = true; }   // (off = hidden: its work and marks are kept)
@@ -1323,7 +1331,8 @@ function drawHome() {
   if (isParentDevice()) {   // 🌈 v233 (Broo2a's picture): a white date card with the ADROS badge · my character waving, big
     $("homeDate").className = "home-date hd3";
     $("homeDate").className = "home-date ph5";   // 🌈 v238 Broo2a's own design: the hero card (date · Hi · my line · ADROS)
-    $("homeDate").innerHTML = homeHeroHtml(u);
+    $("homeDate").innerHTML = homeHeroHtml(u) + skCardsHtml(u.id, kidsList());   // (📚 v338 a subject skipped for 2 weeks)
+    skParentTick();
     if (charPic(u)) $("homeFace").innerHTML = `<img class="hello-char" src="${charPic(u, "wave")}" alt="">` + starBadge(me);
   } else { $("homeDate").className = "home-date kh6-off"; $("homeDate").innerHTML = ""; }   // 🌈 v239 a kid: the date is in the hero card now
   const myPoints = pointsByUser()[me], myFair = scoreText(scoreOf(me));

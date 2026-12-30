@@ -7057,3 +7057,16 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .dy-face { display: inline-flex; align-items: center; justify-content: center; } .dy-face svg { width: 100%; height: 100%; }
 .kh6-ti .dy-face { width: 64px; height: 64px; }
 .pw-wrap { display: contents; }
+
+/* 📚 v338 (Broo2a): a chosen subject skipped for 2 weeks: a glowing card on the home pages (✕ closes it) */
+@keyframes skGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); } 50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); } }
+.sk-alert { position: relative; display: flex; align-items: center; gap: 10px; margin: 10px 0 12px; padding: 10px 42px 10px 10px; border-radius: 18px;
+  background: #fff1ec; border: 2.5px solid #f08a6c; animation: skGlow 1.4s ease-in-out infinite; color: #5b2a14; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .sk-alert { animation: none; } }
+.sk-alert .sk-f { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.sk-alert .sk-mid { min-width: 0; flex: 1; }
+.sk-alert .sk-mid > b { display: block; font: 800 16px/1.2 "Baloo 2", system-ui, sans-serif !important; color: #5b2a14 !important; margin: 0 !important; }
+.sk-alert .sk-mid > small { display: block; font-family: inherit !important; font-size: 13.5px; color: #8a4b30; line-height: 1.25; margin-top: 2px; }
+.sk-alert button.sk-go { display: inline-block; width: auto; min-height: 0; margin-top: 6px; background: #ec8466; color: #fff; border: 0; border-radius: 999px; padding: 4px 12px; font: 800 13.5px/1.2 "Baloo 2", system-ui, sans-serif !important; box-shadow: none; cursor: pointer; }
+.sk-alert button.sk-x { position: absolute; top: 6px; right: 8px; width: 30px; height: 30px; min-height: 0; min-width: 0; padding: 0; border-radius: 50%; border: 0; background: #fbd3c5; color: #7a3418; font-weight: 800; font-size: 15px; box-shadow: none; cursor: pointer; }
+.cp-t b .cp-tag { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: #b5532d; }
