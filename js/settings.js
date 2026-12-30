@@ -62,8 +62,7 @@ const SET_GROUPS = [
     ["@profiles", "c-heart", "#fde3ea", "Family profiles", () => `Each one's info${feat("buddy") ? ", Spark" : ""}${feat("wishes") ? ", wishes" : ""}, week`],
     ["kidHabitsCard", "svg:check", "#dff0d6", "Kids' habits", "The daily ticks for each kid"],
     ["starCard", "svg:star", "#fbf0d4", "Shining Star and extras", () => ["Day, time", feat("coach") && "extra worksheets", feat("diary") && "reminders"].filter(Boolean).join(", ")],
-    ["@community", "c-news", "#fdeacc", "Our Community", "Family notes and requests"],
-    ["@myday", "c-day", "#fdeacc", "My day", "How do you feel today?"]]],
+    ["@community", "c-news", "#fdeacc", "Our Community", "Family notes and requests"]]],   // (📔 v337 Broo2a: My day moved to the home, next to Calendar + School)
   ["Account", [["@plan", "c-gift", "#efe6fb", "Subscription", "Free while ADROS is new"],
     ["@lang", "c-book", "#efe6fb", "Language", "English"],
     ["acctInfo", "svg:sync", "#dff0d6", "Backup and sync", () => cloud.user ? "Everyone's phones share it" : "This device only · turn on sync to share"],

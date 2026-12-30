@@ -256,3 +256,13 @@ document.addEventListener("keydown", e => {
   else if (!e.shiftKey && (i < 0 || i === list.length - 1)) { e.preventDefault(); list[0].focus(); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".qe-pop")) qePopClose(); });
+// 🔑 v337 (Broo2a): the browser's saved-password list popped up on ordinary boxes (an event's Name …).
+//  The 2 password boxes (Delete account, AI parent gate) now sit in their own small forms (pw-wrap), so the other boxes
+//  aren't read as a sign-in form; every box outside the sign-in screens also gets autocomplete="off".
+document.addEventListener("submit", e => { if (e.target.closest && e.target.closest(".pw-wrap")) e.preventDefault(); });
+document.addEventListener("focusin", e => {
+  const el = e.target;
+  if (!el || !el.matches || !el.matches("input:not([type=password]):not([type=email]):not([type=checkbox]):not([type=radio]), textarea")) return;
+  if (el.closest("#loginForm, #kidForm, #scr-start") || el.hasAttribute("autocomplete")) return;
+  el.setAttribute("autocomplete", "off");
+}, true);

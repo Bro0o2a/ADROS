@@ -150,7 +150,7 @@ function drawKidHome(u) {
       ${bedM != null ? `<div class="kh6-bed"><span class="kh6-ic sq-l">${ico3d("c-clock", "kh6-i3")}</span><b>Bedtime</b><span>${clock(bedM, true)}</span></div>` : ""}</div>` : `<div class="kh6-card"><p class="kh6-sub">${safe(sub)}</p></div>`}
     ${(r => r.length ? `<div class="kh6-card rm9-kid"><div class="kh6-h"><b>Reminders</b><small>${r.length}</small></div>${r.map(x => remindRowHtml(x, false)).join("")}</div>` : "")(remindersOf(u.id))}
     <div class="kh6-tiles kh6-two-tiles">${tile6("b", `data-school="${safe(u.id)}"`, ico3d("c-backpack"), "School", "My subjects")}
-      ${tile6("p", "data-kidcal", ico3d("c-calendar"), "Calendar", "This week")}</div>
+      ${tile6("p", "data-kidcal", ico3d("c-calendar"), "Calendar", "This week")}${feat("diary") ? tile6("y", 'data-dyopen=""', myDayIcon(u.id), "My day", "How do I feel?") : ""}</div>
     <div class="kh6-more"><button class="kh6-row" data-kidpanel="habits"><span class="kh6-ic sq-r">${ico3d("c-heart", "kh6-i3")}</span><span class="kh6-t"><b>Good habits</b><small>${hb.all ? `${hb.done} of ${hb.all} done today` : "None today"}</small></span><span class="kh6-go">${ico3d("c-chevron", "kh6-gi")}</span></button></div>
     <div class="kh3-say">${sayBoxHtml(u)}</div>
     ${familySaysHtml(u.id)}
@@ -348,6 +348,8 @@ function homeHeroHtml(u) {
     <div class="ph5-r">${calTileHtml()}<h1 class="ph5-hi">Hi <em>${safe(u.name)}</em>!</h1><p class="ph5-sub">${kidsList().length ? "The kids are waiting for you" : "Let's set up your family"}</p>
       <div class="ph5-say">${sayBoxHtml(u)}</div></div></div>`;
 }
+// 📔 v337 (Broo2a): the My day button's picture = a feelings face (today's mood once it's picked, else happy)
+function myDayIcon(kid) { const e = feat("diary") ? diaryOf(kid, todayYmd()) : null; return `<span class="i3d dy-face">${moodClay(e && MOOD_CLAY[e.mood] ? e.mood : "happy")}</span>`; }
 // One row per kid (Broo2a's design): standing character · name + emoji · today's bar · done / next dots · ⭐ this week · SCORE · 🔥 streak · today's line
 function kidRowHtml(k) {
   const c = kidCardColors()[k.id] || colorsOf(k), sc = scoreOf(k.id), date = todayYmd(), now = dubaiMinutes(), items = todayItems(k.id);
@@ -367,7 +369,8 @@ function kidRowHtml(k) {
       <span class="kr5-foot">${streak ? `<span class="kr5-chip">🔥 ${streak} ${streak === 1 ? "day" : "days"}</span>` : ""}${L ? `<span class="kr5-chip kr5-spark">✨ Lv ${L}</span>` : ""}<small>${safe(line)}</small></span></span>
     <span class="kr5-sc"><small>Score</small><b>${sc.overall}</b></span></button>
     <div class="kr5-acts"><button class="kr5-act" data-viewcal="${safe(k.id)}">${ico3d("c-calendar")}<b>Calendar</b></button>
-      <button class="kr5-act" data-school="${safe(k.id)}">${ico3d("c-school")}<b>School</b></button></div></div>`;   // 🧸 v240 (Broo2a): Calendar + School for every kid
+      <button class="kr5-act" data-school="${safe(k.id)}">${ico3d("c-school")}<b>School</b></button>${feat("diary") ? `
+      <button class="kr5-act" data-dyopen="${safe(k.id)}">${myDayIcon(k.id)}<b>My day</b></button>` : ""}</div></div>`;   // (📔 v337 Broo2a: My day next to Calendar + School)   // 🧸 v240 (Broo2a): Calendar + School for every kid
 }
 // 📊 This week (family activity): ticks done by all the kids each day of this points week
 function homeWeekHtml() {
