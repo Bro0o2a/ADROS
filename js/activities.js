@@ -323,6 +323,8 @@ function qaSave(win, sure) {
   qaRead();
   const p = qa.mode;
   if (!qa.kind) { qa.err = "Pick the event type: Study or Activity."; return drawQuick(); }
+  // ✏️ v342 (calendar report): no name → ask for one (it used to be saved as a mystery "Activity")
+  if (!qa.name.trim()) { qa.err = "✏️ Give it a name, e.g. Swimming or Maths practice."; drawQuick(); const n = $("qaName"); if (n) n.focus(); return; }
   if (!qaFill()) { qa.err = "Pick a type or type a name."; return drawQuick(); }
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
   if (!(qa.repeat ? qa.days : qa.dates).length) { qa.err = "Pick at least one day."; return drawQuick(); }
