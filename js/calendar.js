@@ -133,8 +133,10 @@ function planDay(ds) {
   // 📅 (Broo2a, 8 Dec) a week ahead past the plan (Week view ›, up to 4 weeks): only the 📌 fixed events, look-only;
   //   ✨ study and "ADROS picks the time" events are planned later (Saturday / ✨ Plan the study week)
   const ahead = !saved && hasPlan() && ds > (data.plan.upTo || todayYmd()) ? data.fixed.filter(f => (f.days || []).includes(wd) && actOnDate(f, ds)
-      && !fixedOnOf(ds, f.id) && !offStops(f, ds))
-    .map(f => { const [ws, we] = dayWindow(wd); return { actId: f.id, fixed: true, ahead: true, start: f.allDay ? ws : toMin(f.start), end: f.allDay ? we : toMin(f.end) }; }) : [];
+      && !(fixedOnOf(ds, f.id) || {}).off && !offStops(f, ds))
+    // (✏️ v342 calendar report: a time changed for this date only shows at its NEW time; it used to vanish from the day)
+    .map(f => { const [ws, we] = dayWindow(wd), once = fixedOnOf(ds, f.id), st = once && once.start ? once.start : f.start, en = once && once.end ? once.end : f.end;
+      return { actId: f.id, fixed: true, ahead: true, start: f.allDay ? ws : toMin(st), end: f.allDay ? we : toMin(en) }; }) : [];
   const items = (saved ? saved.items : ahead).map(it => {
     const act = (it.fixed ? data.fixed : data.flexible).find(a => a.id === baseActId(it.actId));
     // (🗂️ a deleted activity kept as history on a day that's gone: drawn from what it remembers, look-only)
