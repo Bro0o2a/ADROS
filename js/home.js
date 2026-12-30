@@ -198,6 +198,10 @@ function needsItems() {
   // 🙋 v231: a kid asks to add or change an activity
   const asks = isParentId(me) ? data.asks || [] : [];
   if (asks.length) out.push({ key: "asks", text: asks.length === 1 ? `🙋 ${kidNameOf(asks[0].by)} asks: ${asks[0].act.name}` : `🙋 ${asks.length} activities the kids ask for`, html: asksCardHtml() });
+  // 🚩 v339 (retest report): a kid tapped "Tell a parent" on a 🏡 Community post → Delete / It's fine
+  const flags = isParentId(me) && feat("meeting") ? cmPosts().filter(p => p.flag) : [];
+  if (flags.length) out.push({ key: "cmflag", text: flags.length === 1 ? `🚩 ${cmWho(flags[0].flag.by)} says a Community post isn't nice` : `🚩 ${flags.length} Community posts the kids flagged`,
+    html: `<div class="card cm-flagcard">${flags.map(cmFlagRowHtml).join("")}</div>` });
   const setup = kidSetupHtml();
   if (setup) out.push({ key: "setup", text: "🧒 Finish a kid's setup", html: setup });
   if (isParentId(me) && (!hasPlan() || planIsOld())) out.push({ key: "plan", text: !hasPlan() ? "🗓️ No plan yet" : "🗓️ Things changed: plan again",
@@ -387,7 +391,7 @@ function homeNeedsHtml() {
   if (needsOpen) return needsLineHtml();
   const hid = needsHidden(), list = needsItems().filter(x => !hid[needsSig(x)]);
   if (!list.length) return "";
-  const needClay = e => ({ ...CLAY_EMOJI, "🏫": "c-school", "📰": "c-news", "📌": "c-day", "🗞️": "c-news", "🧒": "c-starbox", "👦": "c-starbox", "👧": "c-starbox", "📚": "c-book", "🎯": "c-rocket", "💌": "c-gift", "🔥": "c-flame", "🕐": "c-clock", "⏰": "c-clock", "🌙": "c-clock" })[String(e).replace(/\uFE0F$/, "")] || CLAY_EMOJI[e];
+  const needClay = e => ({ ...CLAY_EMOJI, "🏫": "c-school", "📰": "c-news", "📌": "c-day", "🗞️": "c-news", "🧒": "c-starbox", "👦": "c-starbox", "👧": "c-starbox", "📚": "c-book", "🎯": "c-rocket", "💌": "c-gift", "🔥": "c-flame", "🕐": "c-clock", "⏰": "c-clock", "🌙": "c-clock", "🚩": "c-shield" })[String(e).replace(/\uFE0F$/, "")] || CLAY_EMOJI[e];
   const icoCols = ["#8fb0c8", "#f78a63", "#f5bd55", "#7fad9c", "#b39bd6"];
   return `<div class="ph5-card ph5-needs"><div class="ph5-h"><b>${list.length} ${list.length === 1 ? "thing needs" : "things need"} you</b><small>Today</small></div>
     ${list.map((x, i) => { const m = String(x.text).match(/^(\S+)\s+(.*)$/u), emo = m && /\p{Extended_Pictographic}/u.test(m[1]) ? m[1] : "🔔", txt = m && emo === m[1] ? m[2] : x.text;
@@ -918,7 +922,9 @@ function communityHtml() {
       <div class="cm-acts">${CM_REACTS.map(r => { const n = reacts.filter(([, v]) => v === r).length, mine = data.points.cmReact[`${p.id}|${me}`] === r;
           return `<button class="cm-react ${mine ? "on" : ""}" data-cmreact="${safe(p.id)}|${r}" aria-pressed="${mine}">${r}${n ? ` ${n}` : ""}</button>`; }).join("")}
         ${done ? `<span class="cm-done">✅ Done${exists(done.by) ? ` · ${safe(userById(done.by).name)}` : ""}</span>` : canDone ? `<button class="cm-react" data-cmdone="${safe(p.id)}">✅ Done</button>` : ""}
-        ${p.by === me || parent ? `<button class="cm-react danger-text" data-cmdel="${safe(p.id)}">🗑️ Delete</button>` : ""}</div></li>`;
+        ${!parent && p.by !== me ? (p.flag ? `<span class="cm-flagged">🚩 Sent to a parent</span>` : `<button class="cm-react" data-cmflag="${safe(p.id)}">🚩 Tell a parent</button>`) : ""}
+        ${p.by === me || parent ? `<button class="cm-react danger-text" data-cmdel="${safe(p.id)}">🗑️ Delete</button>` : ""}</div>
+      ${parent && p.flag ? `<div class="cm-flagnote">🚩 ${safe(cmWho(p.flag.by))} says this post isn't nice. <button class="cm-react" data-cmok="${safe(p.id)}">👍 It's fine</button></div>` : ""}</li>`;
   }).join("") : "";
   const clear = !d && parent && posts.length ? `<div class="cy9-clear"><p><span aria-hidden="true">🗑️</span> Clear the community</p><div class="cy9-clrow"><button type="button" class="cy9-wipe" data-cmwipe>Delete all posts</button><small>parents only</small></div></div>` : "";
   return `<div class="cy9">${write + (list ? `<ul class="cm-list">${list}</ul>` : `<div class="card"><p class="sc-empty">Nothing yet. Tap + Write to start our board! 🏡</p></div>`)}${clear}</div>`;
@@ -941,6 +947,14 @@ function cmPost() {
   addNews([{ ...newsItem("cm", news.what, CM_TYPES[d.type][0] + " " + CM_TYPES[d.type][1], me), to: news.to }]);
   toast("📮 Posted on 🏡 Our Community!", 2500);
 }
+// 🚩 v339 "Tell a parent": the name of who flagged it · one row in the parent's Needs you
+const cmWho = id => exists(id) ? userById(id).name : "A kid";
+function cmFlagRowHtml(p) {
+  const u = exists(p.by) ? userById(p.by) : null;
+  return `<div class="cm-flagrow"><p><b>${safe(cmWho(p.flag.by))}</b> says this post isn't nice:</p>
+    <p class="cm-flagtext">${u ? faceHtml(u) : ""} <b>${safe(u ? u.name : "Someone")}:</b> ${safe(p.text)}</p>
+    <div class="btnrow"><button class="danger-text" data-cmdel="${safe(p.id)}">🗑️ Delete the post</button><button data-cmok="${safe(p.id)}">👍 It's fine</button></div></div>`;
+}
 async function communityTap(ds) {
   if ("cmwrite" in ds) { cmDraft = { type: null, to: [], stars: 0 }; return render(); }
   if ("cmcancel" in ds) { cmDraft = null; return render(); }
@@ -961,6 +975,23 @@ async function communityTap(ds) {
     data.points.cmDone[ds.cmdone] = { by: me, at: new Date().toISOString() };
     keepNow();
     return toast("✅ Done! Thank you 💛", 2200);
+  }
+  // 🚩 v339 a kid: "Tell a parent" (the post goes to the parents' Needs you + a 🔔) · a parent: "It's fine" (the flag goes away)
+  if (ds.cmflag) {
+    const p = data.points.community[ds.cmflag];
+    if (!p || p.flag || p.by === me || isParentDevice()) return;
+    if (!await askSure("Tell a parent about this post?\n\nMum or Dad will see it and can delete it.")) return;
+    p.flag = { by: me, at: new Date().toISOString() };
+    keepNow();
+    addNews([{ ...newsItem("cm", "🚩 says a Community post isn't nice", "🚩 Tell a parent", me), to: "parents" }]);
+    return toast("🚩 Sent to a parent. Thank you for telling!", 2500);
+  }
+  if (ds.cmok) {
+    const p = data.points.community[ds.cmok];
+    if (!p || !isParentDevice()) return;
+    delete p.flag;
+    keepNow();
+    return toast("👍 OK, the post stays", 2000);
   }
   // 🗑️ v285 parents: delete ALL posts (type DELETE to confirm)
   if ("cmwipe" in ds) {
@@ -1039,7 +1070,7 @@ function choresPageHtml() {
 }
 
 // ---------- The taps on these pages ----------
-const EXTRA_KEYS = ["extra", "extrakid", "cmwrite", "cmcancel", "cmtype", "cmstar", "cmkid", "cmsave", "cmreact", "cmdone", "cmdel", "cmwipe", "cmwipeok", "cmwipeno",
+const EXTRA_KEYS = ["extra", "extrakid", "cmwrite", "cmcancel", "cmtype", "cmstar", "cmkid", "cmsave", "cmreact", "cmdone", "cmdel", "cmflag", "cmok", "cmwipe", "cmwipeok", "cmwipeno",
                     "qsurah", "qword", "qheard",
                     "chore", "chnew", "chedit", "chcancel", "chdel", "chsave"];
 const isExtraTap = ds => Object.keys(ds).some(k => EXTRA_KEYS.includes(k));

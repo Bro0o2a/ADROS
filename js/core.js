@@ -1188,7 +1188,8 @@ function cleanData(d) {
     // 🏡 Our Community (newer: older data has none)
     const okPost = k => /^[A-Za-z0-9_-]{1,40}$/.test(k);
     each(pts.community, (k, v) => { if (okPost(k) && hasOwn(CM_TYPES, v.type) && s(v.text, 300)) clean.points.community[k] = { type: v.type, text: s(v.text, 300), by: s(v.by, 40), at: s(v.at, 40),
-      ...(v.type === "review" && [1, 2, 3, 4, 5].includes(v.stars) ? { stars: v.stars } : {}), ...(Array.isArray(v.to) ? { to: v.to.filter(x => typeof x === "string").slice(0, 20) } : {}) }; });
+      ...(v.type === "review" && [1, 2, 3, 4, 5].includes(v.stars) ? { stars: v.stars } : {}), ...(Array.isArray(v.to) ? { to: v.to.filter(x => typeof x === "string").slice(0, 20) } : {}),
+      ...(obj(v.flag) && s(v.flag.by, 40) ? { flag: { by: s(v.flag.by, 40), at: s(v.flag.at, 40) } } : {}) }; });   // (🚩 v339 a kid told a parent)
     if (obj(pts.cmReact)) Object.entries(pts.cmReact).forEach(([k, v]) => { const [p, who] = k.split("|"); if (okPost(p) && who && CM_REACTS.includes(v)) clean.points.cmReact[k] = v; });
     each(pts.cmDone, (k, v) => { if (okPost(k)) clean.points.cmDone[k] = { by: s(v.by, 40), at: s(v.at, 40) }; });
     each(pts.hall, (k, v) => { if (dayKey(k, 0) && (s(v.id, 40) || s(v.name, 30))) clean.points.hall[k] = { id: s(v.id, 40), name: s(v.name, 30), emoji: s(v.emoji, 8), gift: s(v.gift, 40), by: s(v.by, 10) }; });   // 🏆
