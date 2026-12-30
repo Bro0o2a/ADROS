@@ -1641,7 +1641,7 @@ function pathHtml(wdays, who, subj) {
       ? uniq.slice(0, 3).map(it => { const run = multiDayRun(it.actId, d.date);
           // (✈️ an all-day event over several days: its card on the first day of this week only, then a thin "continues" line)
           if (run && run.first < d.date) return `<span class="gp-cont">↳ ${safe(it.name)} continues</span>`;
-          return `<span class="gp-act${run ? " gp-multi" : ""}">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${run ? `${run.text.split(" · ")[0]}<br>${run.n} days, all day` : clockSpan(it.start, it.end)}</small></span>`; }).join("")
+          return `<span class="gp-act${run ? " gp-multi" : ""}">${actIcon3d(it.name, it.type, "gp-ic")}<span class="gp-nm">${safe(it.name)}</span><small>${run ? `${run.text.split(" · ")[0]}<br>${run.n} days, all day` : itemSpan(it)}</small></span>`; }).join("")
         + (uniq.length > 3 ? `<small class="gp-more">+${uniq.length - 3} more</small>` : "")
       : `<span class="gp-free">Free day!</span>`}</button>`;
     const isT = d.date === today, pic = isT ? charPic(u, "point") : "";   // (👉 v241 Broo2a: the kid's character points at today)
@@ -1699,7 +1699,7 @@ function glDayPage(ds, who, subj, inDay) {   // (inDay: inside the 📆 Day view
   const nextD = addDaysYmd(ds, 1), nl = sumOf(nextD);
   let freeD = null; for (let k = 2; k <= 7 && !freeD; k++) { const c = addDaysYmd(ds, k); if (hasPlan() && data.plan.dates[c] && !sumOf(c).length) freeD = c; }
   const nextRow = (d, l, title) => `<button class="gd-next" data-glopen="${d}">${l.length ? actIcon3d(l[0].name, l[0].type, "gd-nic") : `<span class="gd-nic gd-clock">🕒</span>`}
-      <span><b>${safe(title)}, ${DAYS[weekdayOf(d)]} ${fromYmd(d).getDate()}</b><small>${l.length ? safe(l.slice(0, 2).map(it => `${it.name} · ${multiDayRun(it.actId, d) ? "all day" : clock(it.start, true)}`).join(" · ")) + (l.length > 2 ? ` +${l.length - 2}` : "") : "Free day · plan something fun?"}</small></span><span class="kc-go">›</span></button>`;
+      <span><b>${safe(title)}, ${DAYS[weekdayOf(d)]} ${fromYmd(d).getDate()}</b><small>${l.length ? safe(l.slice(0, 2).map(it => `${it.name} · ${multiDayRun(it.actId, d) || allDayItem(it) ? "all day" : clock(it.start, true)}`).join(" · ")) + (l.length > 2 ? ` +${l.length - 2}` : "") : "Free day · plan something fun?"}</small></span><span class="kc-go">›</span></button>`;
   const next = `<h2 class="gd-nexth">Coming next</h2>${nextRow(nextD, nl, nextD === addDaysYmd(today, 1) ? "Tomorrow" : "Next")}${freeD ? nextRow(freeD, [], "Free day") : ""}`;
   const out = `<div class="gd-top"><button class="pill small" data-glopen="">‹ My week</button>
       <button class="pill small k-planbtn" data-dayplan="${ds}" aria-label="Day plan">📋 Plan</button></div>
