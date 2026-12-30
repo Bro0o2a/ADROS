@@ -7048,3 +7048,9 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .al9-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f3e9d6; }
 .al9-row .checkline { flex: 1; margin: 0; }
 .al9-row select { width: 150px; max-width: 45%; font-size: 15px; }
+/* 📔 v337 (Broo2a): My day sits next to Calendar + School (parent kid box + kid home tiles) */
+.kr5-acts:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+.kh6-tiles.kh6-two-tiles:has(> :nth-child(3)) { grid-template-columns: repeat(3, 1fr); }
+.kr5-acts:has(> :nth-child(3)) .kr5-act b { white-space: nowrap; }
+@media (max-width: 440px) { .kr5-acts:has(> :nth-child(3)) { gap: 6px !important; } .kr5-acts:has(> :nth-child(3)) button.kr5-act { gap: 4px; padding: 8px 6px !important; }
+  .kr5-acts:has(> :nth-child(3)) .kr5-act .i3d { width: 30px; height: 30px; } .kr5-acts:has(> :nth-child(3)) .kr5-act b { font-size: .92em; } }
