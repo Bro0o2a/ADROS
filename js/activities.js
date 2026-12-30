@@ -542,7 +542,8 @@ $("fxAdd").onclick = () => {
   if (overlaps.length) {
     const tip = "Please change the time or the days"
       + (helper ? `, or pick another parent in “🤝”` : "")
-      + (isParentId(me) ? ", or tick it in “Can be done at the same time as”." : ".");
+      // (🧭 v342 calendar report: the "Add your Event" form has no "same time as" box, so don't send people looking for it)
+      + (isParentId(me) && !(qa && qa.kind) ? ", or tick it in “Can be done at the same time as”." : ".");
     // ⭐ v196: or one tap: this one wins (only when you may change all the others)
     const cl = fixedClashes({ days, start, end, overlapWith, users, helper }, editingFixed);
     const canWin = cl.length && cl.every(c => canEdit(c.other));
