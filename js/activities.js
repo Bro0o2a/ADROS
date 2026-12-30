@@ -889,9 +889,10 @@ function dayWindow(i) {
 // The free time of one person on day i: the day minus the fixed activities that keep them busy.
 // A fixed activity you allowed to share time with one of their flexible activities still counts as free.
 function freeFor(i, person, ymd) {
+  // (🏫 v336: on a school day off, School (and events that stop then) don't block: the same as the planner)
   // A kid's fixed activities (like School) always block the kid. Only a parent's can be shared with a lesson they allowed.
   const blocks = f => !isParentId(person) ||!f.overlapWith.some(id => data.flexible.some(x => x.id === id && peopleOf(x).includes(person)));
-  const busy = data.fixed.filter(f => f.days.includes(i) && (ymd ? actOnDate(f, ymd) : !actEnded(f)) && peopleOf(f).includes(person) && blocks(f))
+  const busy = data.fixed.filter(f => f.days.includes(i) && (ymd ? actOnDate(f, ymd) && !offStops(f, ymd) : !actEnded(f)) && peopleOf(f).includes(person) && blocks(f))
     .map(f => [toMin(f.start), endMin(f.start, f.end)]);
   routinesOn(i).filter(r => r.users.includes(person)).forEach(r => busy.push([r.start, r.end]));  // routines aren't free time
   const bed = bedUsual(person, i); if (bed != null) busy.push([bed, 24 * 60]);   // 🌙 after bedtime: no free time
