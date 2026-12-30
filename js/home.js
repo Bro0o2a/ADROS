@@ -242,9 +242,11 @@ function needsItems() {
   const noBed = isParentId(me) && !data.calSetup && kidsList().length ? kidsList() : [];   // (📅 v213 until the Calendar setup box is saved once)
   if (noBed.length) out.push({ key: "calsetup", text: "📅 Set up the calendar: weekend, day start and end, school",
     html: `<div class="card bed-set"><p><b>📅 Calendar setup</b></p><p class="hint">Fill this once. The planner uses it for every week. You can change it later in ⚙️ Settings.</p>${calBoxHtml()}</div>` });
-  // 🏫 v218 (Broo2a): a kid with no school set: school dates from a brother's or sister's newsletter may land on the wrong calendars
+  // (v340 retest report: "Omar, Sara and Adam", not "Omar, Sara, Adam's school")
+const andList = a => a.length < 2 ? (a[0] || "") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+// 🏫 v218 (Broo2a): a kid with no school set: school dates from a brother's or sister's newsletter may land on the wrong calendars
   const noSchool = kidsList().filter(k => !k.school);
-  if (noSchool.length) out.push({ key: "noschool", text: `🏫 Add ${noSchool.map(k => k.name).join(", ")}'s school`,
+  if (noSchool.length) out.push({ key: "noschool", text: noSchool.length === 1 ? `🏫 Add ${noSchool[0].name}'s school` : `🏫 Add a school for ${andList(noSchool.map(k => k.name))}`,
     html: `<div class="card"><p class="hint">${safe(noSchool.map(k => k.name).join(" and "))} ${noSchool.length === 1 ? "has" : "have"} no school set yet. Add it, so school dates from a newsletter go on the right kids' calendars.</p>
       <div class="btnrow"><button class="primary" data-schoolset="${safe(noSchool[0].id)}">🏫 Add ${safe(noSchool[0].name)}'s school</button></div></div>` });
   // 🧭 v267 (Broo2a): events made without "↻ Repeat every week": ended (last 7 days) → add again / every week; a short one tomorrow;

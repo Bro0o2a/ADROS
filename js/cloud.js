@@ -234,6 +234,8 @@ function loginStep(step) {
   $("kidForm").hidden = step !== "kid";
   if (step === "parent") loginMode(lgMode);
   if (step === "kid") $("kidCode").focus();
+  // (🔑 v340 retest report: Back to the start clears the code, so the next person on this phone doesn't see it)
+  if (step === "choose") { document.querySelectorAll(".lg3-box").forEach(x => x.value = ""); $("kidCode").value = ""; $("kidErr").textContent = ""; }
 }
 const LG_MODES = {
   signin: ["Sign in", "Sign in with Google, Apple or your parent email.", "Sign in"],
@@ -327,7 +329,7 @@ function lgPending(mode) {
   const familyName = $("lgFamily").value.trim().slice(0, 40), parentName = $("lgName").value.trim().slice(0, 30), code = typedCode("lgPCode");
   const say = text => { $("loginErr").textContent = text; return false; };
   if (mode === "create" && !familyName) return say("Please type your family name.");
-  if (mode === "code" && !isCode(code)) return say("Please type the 6-letter parent code.");
+  if (mode === "code" && !isCode(code)) return say("Please type the 6-character parent code.");
   if (mode !== "signin" && !$("lgAdult").checked) return say("Please tick the box to say you are the parent and 18 or older.");
   if (!cloud.fb) return say("No internet yet. Connect to the internet and try again.");
   return mode === "create" ? { kind: "create", familyName, parentName } : mode === "code" ? { kind: "parentcode", code, parentName } : null;
@@ -956,13 +958,13 @@ window.addEventListener("offline", showSync);
 
 // ---------- Sign out (Settings, Bro2a only) ----------
 // 🚪 Sign out from this phone (👤 My profile, ☰ More, ⚙️ Settings). The family's data stays in the cloud: nothing is deleted there.
-// A kid comes back with their 6-letter code (it keeps working); a parent with the family email and password.
+// A kid comes back with their 6-character code (it keeps working); a parent with the family email and password.
 $("signOutBtn").onclick = () => signOutDevice();
 // The app's own pop-up (not the phone's grey OK/Cancel box, which some phones and the Android app handle badly)
 function signOutDevice() {
   if (!cloud.user) return toast("This phone isn't signed in to a family.", 3000);
   const waiting = Object.values(cloud.snaps).some(s => s.metadata.hasPendingWrites);
-  $("soHint").textContent = isKidDevice() ? "You can come back with your 6-letter code." : "You'll need the family email and password to come back.";
+  $("soHint").textContent = isKidDevice() ? "You can come back with your 6-character code." : "You'll need the family email and password to come back.";
   $("soWarn").textContent = waiting
     ? "⚠ Some changes haven't reached the cloud yet (no internet?). If you sign out now, they'll be lost."
     : "The family's data stays safe in the cloud.";
@@ -1118,6 +1120,6 @@ async function clearAppErrors() {
   document.addEventListener("click", e => { if (!(e.target.closest && e.target.closest("[data-lgjoin]"))) return;
     const code = boxes().map(x => x.value).join("");
     loginStep("kid"); $("kidCode").value = code;
-    if (code.length === 6) $("kidForm").requestSubmit(); else $("kidErr").textContent = "Type all 6 letters of your code.";
+    if (code.length === 6) $("kidForm").requestSubmit(); else $("kidErr").textContent = "Type all 6 letters and numbers of your code.";
   });
 })();
