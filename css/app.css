@@ -7076,3 +7076,6 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .cm-flagrow + .cm-flagrow { margin-top: 12px; padding-top: 12px; border-top: 2px dashed #eadfcf; }
 .cm-flagtext { padding: 8px 12px; border-radius: 12px; background: #faf6f0; }
 .cm-flagtext .face, .cm-flagtext img { width: 24px; height: 24px; vertical-align: middle; }
+/* v340 "Score this week" on the parent home kid box: 2 short lines */
+.kr5-sc small { text-align: right; max-width: 64px; line-height: 1.25; letter-spacing: .08em; }
+.bm7-what { margin: 6px 2px 10px; font-size: 13px; }

@@ -1429,6 +1429,7 @@ function benchPageHtml(kid, f) {
   return head + `<div class="bm7-say">${pic ? `<span class="bm7-pic"><img src="${pic}" alt=""></span>` : `<span class="sh7-emo">${letterFace(u)}</span>`}<p>${safe(say)}</p></div>
     ${curriculumOf(kid) ? `<p class="bm7-cur">${safe(curriculumOf(kid))}</p>` : ""}
     <div class="bm7-nums"><span class="ok"><b>${covered.length}</b>Covered</span><span class="no"><b>${notYet.length}</b>Not yet</span><span class="ah"><b>${ahead.length}</b>Ahead</span></div>
+    <p class="hint bm7-what">Covered = topics of ${m && m.official ? "the official curriculum" : "this year's list"} that ${safe(u.name)} practised in ADROS. Old marks are still saved.</p>
     <div class="bm7-dots" role="img" aria-label="${covered.length} covered, ${notYet.length} not yet, ${ahead.length} ahead">${[...covered, ...ahead, ...notYet].map(dot).join("")}</div>
     ${parent ? `<div class="bm7-btns"><button class="bm7-b blue" data-stbench="${safe(f.id)}" data-aiwait="bench|${safe(f.id)}">Benchmark</button>
       ${m.official ? "" : `<button class="bm7-b gold" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">Again</button>`}</div>` : ""}
