@@ -217,7 +217,8 @@ function wzEdit(mode, id) {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#qa3 [data-wzcancel], #qa3 [data-wzdel]"); if (!b || !qa || !qa.edit) return;
   const ed = qa.edit;
-  if ("wzdel" in b.dataset) { deleteActivity(ed.id, ed.mode === "fx", false); if ((ed.mode === "fx" ? data.fixed : data.flexible).some(a => a.id === ed.id)) return; }
+  // 🗑️ v342 (calendar report): wait for the "Delete?" answer, then save straight away and close the form (no Save bar needed)
+  if ("wzdel" in b.dataset) return deleteNowSaved(ed.id, ed.mode === "fx").then(gone => { if (gone) { qa = null; resetFixedForm(); resetFlexForm(); drawAddSections(); } });
   qa = null; resetFixedForm(); resetFlexForm(); drawAddSections();
 });
 // 📅 v267 (Broo2a) "Pick dates": a small month calendar (weeks start on the calendar's start day); tap future dates, ‹ › other months
@@ -844,6 +845,14 @@ async function deleteActivity(id, isFixedOne, asked) {
   if (editingFixed === id) resetFixedForm();
   if (editingFlex === id) resetFlexForm();
   changed();
+  return true;
+}
+// 🗑️ v342 (calendar report, 31 Dec): a parent's Delete in Events is kept at once, like Delete in the calendar pop-up
+// (it used to wait for the Save bar, so a deleted event came back after a refresh). → true when it was deleted
+async function deleteNowSaved(id, isFixedOne) {
+  if (!await deleteActivity(id, isFixedOne, false) || !isParentId(me)) return false;   // (🙋 a kid only asked a parent)
+  saveChanges();   // (the "Delete?" box already said 🗑️ Deleted)
+  return true;
 }
 
 // =====================================================================

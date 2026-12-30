@@ -159,8 +159,8 @@ document.addEventListener("click", e => {
   if (ds.editFixed) return startEditFixed(ds.editFixed);
   if (ds.editFlex) return startEditFlex(ds.editFlex);
   // (🗑️ a parent deleting in the activities editor, on purpose: the only way the plan may be emptied in the cloud)
-  if (ds.delFixed) { planWipeOk = isParentDevice(); return deleteActivity(ds.delFixed, true); }
-  if (ds.delFlex) { planWipeOk = isParentDevice(); return deleteActivity(ds.delFlex, false); }
+  if (ds.delFixed) { planWipeOk = isParentDevice(); return deleteNowSaved(ds.delFixed, true); }   // (🗑️ v342: saved at once)
+  if (ds.delFlex) { planWipeOk = isParentDevice(); return deleteNowSaved(ds.delFlex, false); }
   if (ds.rtnew) return openRoutineForm(ds.rtnew === "custom" ? null : ROUTINE_PRESETS[Number(ds.rtnew)], null);
   if (ds.editRt) return openRoutineForm(null, data.routines.find(r => r.id === ds.editRt));
   if (ds.delRt) { planWipeOk = isParentDevice(); return deleteRoutine(ds.delRt); }
