@@ -143,6 +143,7 @@ function drawKidHome(u) {
           <span class="kh6-sp-face" aria-hidden="true">${buddyFace(u.id, L)}</span>
           <span class="kh6-sp-mid"><small>MY SPARK</small><span class="kh6-sp-row"><b>${safe(sparkName(u, true))}</b><em>Lv ${L} · ${pct}% to Lv ${L + 1}</em></span>
             <i><u style="width:${Math.max(4, pct)}%"></u></i><span class="kh6-sp-left">${plWord(Math.max(0, levelStart(L + 1) - p), "point")} to the next level <span aria-hidden="true">›</span></span></span></button>` : ""}</div></div>
+    ${skCardsHtml(u.id, [u])}
     <div class="kh6-two">${scored ? `<button class="kh6-stat sc" data-sdpop="${safe(u.id)}"><small>🎯 My score</small><b>${sc.overall}<span class="kh6-of"> / ${sc.max || 100}</span></b><i><em style="width:${Math.min(100, Math.round(sc.overall / (sc.max || 100) * 100))}%"></em></i></button>` : ""}
       <button class="kh6-stat td" data-kidcal><small>Today</small><b>${doneToday}<span> of ${today.length}</span></b><small class="kh6-unit">${today.length === 1 ? "activity" : "activities"}</small><i><em style="width:${today.length ? Math.round(doneToday / today.length * 100) : 0}%"></em></i></button></div>
     ${comingCardHtml(comingUp(u.id), false)}
@@ -1228,4 +1229,89 @@ document.addEventListener("change", e => {
 document.addEventListener("click", e => {
   if (!e.target.closest || !e.target.closest("[data-kidhome]")) return;
   kidPanel = null; homeMore = false; render(); scrollTo({ top: 0, behavior: "smooth" });
+});
+
+// =====================================================================
+//  📚 v338 (Broo2a, 30 Dec): WATCHING THE CHOSEN SUBJECTS
+//  1) Once per kid, a parent is asked "Quick check: what does <kid> study?" (the subject tick pop-up, profile.js).
+//  2) A chosen subject with no done study session and no worksheet for 2 weeks: a glowing card on the parents' home
+//     and the kid's home (✕ closes it, for that person) + one phone notification to the parents and the kid.
+//     It comes back only after 2 more weeks with nothing. data.subjWatch = { asked, start, closed, sent } (dates).
+// =====================================================================
+const SK_DAYS = 14;
+const skW = () => (data.subjWatch = data.subjWatch || {});
+// The last day this kid did something in this subject: a ticked study session, a worksheet (made or checked), a check in its history
+function skLastDay(kid, f) {
+  let last = "";
+  const up = d => { d = String(d || "").slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d > last) last = d; };
+  try { allWorksheetsOf(kid).forEach(w => { if (sameSubject(w.subject, f.name)) up(w.date); }); } catch (e) {}
+  try { const L = (schoolOf(kid).learn || {})[f.id]; (L && L.history || []).forEach(h => up(h.date)); } catch (e) {}
+  const acts = new Map([...data.flexible, ...data.fixed].filter(a => defaultActType(a) === "study"
+    && (subjectIdsOf(a).includes(f.id) || sameSubject(a.name, f.name))).map(a => [a.id, a]));
+  Object.keys(data.points.marks).forEach(k => { const [d, actId, u] = k.split("|"); if (u === kid && acts.has(baseActId(actId))) up(d); });
+  return last;
+}
+// The subjects this kid skipped for 2 weeks → [{ f, since }] (counted from the day ADROS started watching, at the earliest)
+function skSkipped(kid) {
+  const W = skW(), t = todayYmd(), start = (W.start || {})[kid];
+  if (!start) return [];
+  return subjectList(schoolOf(kid)).map(f => {
+    const since = [skLastDay(kid, f), start].sort().pop();
+    return daysBetween(since, t) >= SK_DAYS ? { f, since } : null;
+  }).filter(Boolean);
+}
+const skDays = (a, b) => Math.round((fromYmd(b) - fromYmd(a)) / 864e5);
+const skCloseKey = (who, kid) => `${who}|${kid}`;
+const skList = names => names.length <= 2 ? names.join(" and ") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+// One card per kid (all their skipped subjects together)
+function skCardsHtml(viewer, kids) {
+  const W = skW(), closed = W.closed || {}, t = todayYmd(), out = [];
+  kids.forEach(k => {
+    const sk = skSkipped(k.id); if (!sk.length) return;
+    const c = closed[skCloseKey(viewer, k.id)];
+    if (c && skDays(c, t) < SK_DAYS) return;   // (closed: back after 2 weeks if still nothing)
+    const kidView = viewer === k.id, names = sk.map(x => x.f.name), f = sk[0].f, all = sk.length === subjectList(schoolOf(k.id)).length && sk.length > 1;
+    const weeks = Math.max(2, Math.floor(Math.min(...sk.map(x => skDays(x.since, t))) / 7));
+    const pic = charPic(k, "oops");   // (Broo2a 30 Dec: "Oops" = missing you; teens show their sad face)
+    const head = kidView ? (sk.length === 1 ? `${f.name} misses you!` : `${skList(names)} miss you!`)
+      : all ? `${k.name} hasn't studied for ${weeks} weeks` : `${k.name} hasn't studied ${skList(names)} for ${weeks} weeks`;
+    const sub = kidView ? `Nothing in ${sk.length === 1 ? f.name : "them"} for ${weeks} weeks. Let's do a short ${f.name} worksheet today.`
+      : `No study session or worksheet in ${all ? "any subject" : sk.length === 1 ? f.name : "these"} for ${weeks} weeks.`;
+    out.push(`<div class="sk-alert" role="status">${pic ? `<img class="sk-f" src="${pic}" alt="">` : ""}<div class="sk-mid">
+      <b>${safe(head)}</b><small>${safe(sub)}</small>
+      <button type="button" class="sk-go" data-skgo="${safe(k.id)}|${safe(f.id)}">${kidView ? `📝 Start ${safe(f.name)}` : "✨ Plan study time"}</button></div>
+      <button type="button" class="sk-x" data-skx="${safe(k.id)}" aria-label="Close">✕</button></div>`);
+  });
+  return out.join("");
+}
+// Runs on a parent's phone when Home is drawn: starts watching new kids, sends each new skipped subject's notification once,
+// and asks the one-time Quick check
+let skAskLater = false, skAskWait = false;
+function skParentTick() {
+  if (!isParentDevice() || !isParentId(me)) return;
+  const W = skW(), t = todayYmd(); let changed = false;
+  W.start = W.start || {}; W.sent = W.sent || {}; W.asked = W.asked || {};
+  kidsList().forEach(k => { if (!W.start[k.id]) { W.start[k.id] = t; changed = true; } });
+  const push = [];
+  kidsList().forEach(k => {   // (one notification per kid, for the subjects not told yet)
+    const fresh = skSkipped(k.id).filter(({ f }) => { const s0 = W.sent[`${k.id}|${f.id}`]; return !s0 || skDays(s0, t) >= SK_DAYS; });
+    if (!fresh.length) return;
+    fresh.forEach(({ f }) => { W.sent[`${k.id}|${f.id}`] = t; }); changed = true;
+    const names = skList(fresh.map(x => x.f.name)), one = fresh.length === 1;
+    push.push({ title: `${k.name} hasn't studied ${names} for 2 weeks`, body: "Tap to plan some study time.", tag: "skip-" + k.id, to: "parents" },
+              { title: `${names} ${one ? "misses" : "miss"} you, ${k.name}!`, body: `Let's do a short ${fresh[0].f.name} worksheet today.`, tag: "skip-" + k.id, to: [k.id] });
+  });
+  if (changed) writeData();
+  if (push.length && typeof pushNow === "function") pushNow(push);
+  const ask = !skAskLater && !document.querySelector(".qe-pop") && kidsList().find(k => !W.asked[k.id] && subjectList(schoolOf(k.id), true).length);
+  if (ask && !skAskWait) { skAskWait = true; setTimeout(() => { skAskWait = false;   // (one at a time: Home can be drawn many times meanwhile)
+    if (screen === "home" && !skAskLater && !(skW().asked || {})[ask.id] && !document.querySelector(".qe-pop, .modal:not([hidden])")) currPickPop(ask.id, { quick: true }); }, 900); }
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-skx], [data-skgo]");
+  if (!b || !exists(me)) return;
+  const [kid, fid] = (b.dataset.skx || b.dataset.skgo).split("|");
+  if (b.dataset.skx) { const W = skW(); W.closed = { ...(W.closed || {}), [skCloseKey(me, kid)]: todayYmd() }; return keepNow(); }
+  if (isParentId(me)) return openStudyWeek(kid);
+  openSchool(kid); goSchool("subject", fid);
 });
