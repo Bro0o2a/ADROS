@@ -1272,7 +1272,7 @@ function skCardsHtml(viewer, kids) {
     if (c && skDays(c, t) < SK_DAYS) return;   // (closed: back after 2 weeks if still nothing)
     const kidView = viewer === k.id, names = sk.map(x => x.f.name), f = sk[0].f, all = sk.length === subjectList(schoolOf(k.id)).length && sk.length > 1;
     const weeks = Math.max(2, Math.floor(Math.min(...sk.map(x => skDays(x.since, t))) / 7));
-    const pic = charPic(k, kidView ? "point" : "sad") || charPic(k, "happy");
+    const pic = charPic(k, "oops");   // (Broo2a 30 Dec: "Oops" = missing you; teens show their sad face)
     const head = kidView ? (sk.length === 1 ? `${f.name} misses you!` : `${skList(names)} miss you!`)
       : all ? `${k.name} hasn't studied for ${weeks} weeks` : `${k.name} hasn't studied ${skList(names)} for ${weeks} weeks`;
     const sub = kidView ? `Nothing in ${sk.length === 1 ? f.name : "them"} for ${weeks} weeks. Let's do a short ${f.name} worksheet today.`
