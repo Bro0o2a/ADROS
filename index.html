@@ -588,7 +588,7 @@
     <div class="print-title" id="daTitle">🗑️ Delete family account</div>
     <p class="print-hint" id="daHint"></p>
     <label class="small" for="daPass" id="daPassLbl">Your password</label>
-    <input type="password" id="daPass" autocomplete="current-password">
+    <form class="pw-wrap" novalidate><input type="password" id="daPass" autocomplete="current-password"></form>
     <label class="small" for="daWord">Type DELETE to confirm</label>
     <input type="text" id="daWord" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <p class="print-hint" id="daErr" role="alert"></p>
@@ -903,7 +903,7 @@
     <p class="print-hint" id="aiOkKid" hidden>👨‍👩‍👧 Ask your parent to turn on the AI helper on their phone.</p>
     <!-- 🔐 Grown-ups only: the parent types their ADROS password (a "parent gate" for kids' apps; only when signed in to the cloud) -->
     <div class="ai-gate" id="aiGate"><label class="small" for="aiGateIn" id="aiGateLbl">🔐 Type your ADROS password to turn it on</label>
-      <input type="password" id="aiGateIn" autocomplete="current-password"><div class="err" id="aiGateErr" role="alert"></div></div>
+      <form class="pw-wrap" novalidate><input type="password" id="aiGateIn" autocomplete="current-password"></form><div class="err" id="aiGateErr" role="alert"></div></div>
     <div class="btnrow"><button class="primary" id="aiOkYes">I agree</button><button id="aiOkNo">Not now</button></div>
   </div>
 </div>

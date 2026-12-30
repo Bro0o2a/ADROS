@@ -7054,3 +7054,6 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .kr5-acts:has(> :nth-child(3)) .kr5-act b { white-space: nowrap; }
 @media (max-width: 440px) { .kr5-acts:has(> :nth-child(3)) { gap: 6px !important; } .kr5-acts:has(> :nth-child(3)) button.kr5-act { gap: 4px; padding: 8px 6px !important; }
   .kr5-acts:has(> :nth-child(3)) .kr5-act .i3d { width: 30px; height: 30px; } .kr5-acts:has(> :nth-child(3)) .kr5-act b { font-size: .92em; } }
+.dy-face { display: inline-flex; align-items: center; justify-content: center; } .dy-face svg { width: 100%; height: 100%; }
+.kh6-ti .dy-face { width: 64px; height: 64px; }
+.pw-wrap { display: contents; }
