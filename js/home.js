@@ -198,7 +198,7 @@ function needsItems() {
   // 🙋 v231: a kid asks to add or change an activity
   const asks = isParentId(me) ? data.asks || [] : [];
   if (asks.length) out.push({ key: "asks", text: asks.length === 1 ? `🙋 ${kidNameOf(asks[0].by)} asks: ${asks[0].act.name}` : `🙋 ${asks.length} activities the kids ask for`, html: asksCardHtml() });
-  // 🚩 v339 (retest report): a kid tapped "Tell a parent" on a 🏡 Community post → Delete / It's fine
+  // 🚩 v340 (retest report): a kid tapped "Tell a parent" on a 🏡 Community post → Delete / It's fine
   const flags = isParentId(me) && feat("meeting") ? cmPosts().filter(p => p.flag) : [];
   if (flags.length) out.push({ key: "cmflag", text: flags.length === 1 ? `🚩 ${cmWho(flags[0].flag.by)} says a Community post isn't nice` : `🚩 ${flags.length} Community posts the kids flagged`,
     html: `<div class="card cm-flagcard">${flags.map(cmFlagRowHtml).join("")}</div>` });
@@ -947,7 +947,7 @@ function cmPost() {
   addNews([{ ...newsItem("cm", news.what, CM_TYPES[d.type][0] + " " + CM_TYPES[d.type][1], me), to: news.to }]);
   toast("📮 Posted on 🏡 Our Community!", 2500);
 }
-// 🚩 v339 "Tell a parent": the name of who flagged it · one row in the parent's Needs you
+// 🚩 v340 "Tell a parent": the name of who flagged it · one row in the parent's Needs you
 const cmWho = id => exists(id) ? userById(id).name : "A kid";
 function cmFlagRowHtml(p) {
   const u = exists(p.by) ? userById(p.by) : null;
@@ -976,7 +976,7 @@ async function communityTap(ds) {
     keepNow();
     return toast("✅ Done! Thank you 💛", 2200);
   }
-  // 🚩 v339 a kid: "Tell a parent" (the post goes to the parents' Needs you + a 🔔) · a parent: "It's fine" (the flag goes away)
+  // 🚩 v340 a kid: "Tell a parent" (the post goes to the parents' Needs you + a 🔔) · a parent: "It's fine" (the flag goes away)
   if (ds.cmflag) {
     const p = data.points.community[ds.cmflag];
     if (!p || p.flag || p.by === me || isParentDevice()) return;
