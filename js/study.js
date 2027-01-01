@@ -145,6 +145,43 @@ function mergeEnglishBits() {
   }
   return changed;
 }
+// 🔀 v343 (Broo2a, point 6): a topic in the WRONG SUBJECT ("Place value with Base 10" under English, from a worksheet made on the wrong
+// page) moves by itself to the subject it plainly belongs to, with its worksheet links. Only clear cases: its last part (after ›) has a
+// plain word of that subject and (for English) no English word; the kid has that subject. Parent phone only, from autoMatchSoon.
+const SUBJ_CLUES = [
+  { to: /^(math|maths|mathematics)$/i, re: /\b(place value|digits?|base 10|partition(ing)?|adding|addition|add \d|subtract(ing|ion)?|multipl(y|ication|ying)|divid(e|ing)|division|fractions?|decimals?|numbers? (line|bonds?)|number facts|times tables?|column method|hundreds|tens and ones|equal groups|arrays?|perimeter|right angles?|2-?d shapes?|3-?d shapes?|pictograms?|bar charts?|tally|money|pounds and pence|o'clock|telling the time|measur(e|ing) (length|mass|capacity)|grams|kilograms|millilitres|centimetres)\b/i },
+  { to: /^(science)$/i, from: /english|math|spelling/i, re: /\b(rocks?|soils?|fossils?|magnets?|magnetic|forces?|friction|skeletons?|muscles?|nutrition|photosynthesis|plants? (grow|need|parts)|pollination|germinat\w*|shadows?|light sources?|reflect(ion|s)?|states of matter|evaporation|condensation|circuits?|electricity|habitats?|food chains?)\b/i },
+  { to: /^(computing|ict|computer science)$/i, re: /\b(computers?|networks?|servers?|switches|routers?|coding|algorithms?|programs?|programming|scratch|internet|e-?safety|online safety)\b/i },
+];
+function wrongSubjectOf(s, fromSid, t) {
+  const from = s.subjects[fromSid], tail = String(t.title || "").split("›").pop();
+  if (!from || t.other) return null;
+  const c = SUBJ_CLUES.find(c => !c.to.test(from.name.trim()) && (!c.from || c.from.test(from.name)) && c.re.test(tail));
+  if (!c || (isEnglishF(from) && enPartOfText(tail))) return null;
+  const to = subjectList(s).find(x => c.to.test(x.name.trim()));
+  return to && to.id !== fromSid ? to : null;
+}
+function moveWrongSubjects() {
+  let changed = false;
+  for (const kid of Object.keys(data.school || {})) {
+    const s = schoolOf(kid);
+    Object.entries(s.curr || {}).forEach(([id, t]) => {
+      const to = s.subjects[t.sub] && wrongSubjectOf(s, t.sub, t);
+      if (!to) return;
+      const fromName = s.subjects[t.sub].name, nid = topicIdOf(to.id, t.title);
+      if (!s.curr[nid]) s.curr[nid] = { ...t, sub: to.id };
+      else s.curr[nid].links = { ...(s.curr[nid].links || {}), ...(t.links || {}) };
+      delete s.curr[nid].code; delete s.curr[nid].sure; delete s.curr[nid].mby;   // (matched again on the right list)
+      delete s.curr[id];
+      // its worksheets: when ALL their topics are in the right subject now, the worksheet moves too (so its marks show there)
+      Object.keys(t.links || {}).forEach(wid => { const w = aiDocs.worksheets[wid];
+        if (w && sameSubject(w.subject, fromName) && wsTopicTitles(w).every(x => { const tail = String(x).split("›").pop(); return SUBJ_CLUES.some(c => c.to.test(to.name.trim()) && c.re.test(tail)); }))
+          aiSave("worksheets", wid, { ...w, subject: to.name }); });
+      changed = true;
+    });
+  }
+  return changed;
+}
 // 🔤 v343 (Broo2a): the school's SPELLING WORDS → ONE spelling worksheet on those words, made at upload, and that's it
 // (spelling topics are never picked again by the study sessions: sessionSections leaves them out)
 async function makeSpellingWs(kid, sid, titles, items) {
@@ -1394,7 +1431,7 @@ function autoMatchSoon() {
   if (kwTimer || matchBusy || !isParentDevice() || hasDraft()) return;
   kwTimer = setTimeout(async () => {
     kwTimer = 0;
-    if (mergeEnglishBits()) { writeData(); render(); }
+    if ([mergeEnglishBits(), moveWrongSubjects()].some(Boolean)) { writeData(); render(); }
     if (aiOkNow() && aiReady() && !aiStop && relistOnce()) writeData();
     if (aiOkNow() && aiReady() && !aiStop) for (const kid of Object.keys(data.school || {})) {
       const s = schoolOf(kid);
