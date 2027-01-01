@@ -839,7 +839,7 @@ const SEC_UP = { profile: ["marks", "My marks"], study: ["marks", "My marks"], f
 function subjectSecLine(id, s, f, all, todo) {
   if (id === "ws") { const wait = all.filter(w => !w.check && w.answers.some(x => s.files[x])).length;
     return all.length ? [todo - wait ? `${todo - wait} to do` : "", wait ? `${wait} waiting` : "", `${all.length - todo} checked`].filter(Boolean).join(" · ") : "None yet"; }
-  if (id === "topics") { const rows = topicRows(schoolKid, s, f), n = k => rows.filter(t => t.st === k).length;
+  if (id === "topics") { const rows = topicRows(schoolKid, s, f).filter(t => !isWsTopic(t)), n = k => rows.filter(t => t.st === k).length;
     return rows.length ? `${rows.length} topics · 🟢 ${n("mastered")} · 🔴 ${n("needs")}` : "None yet"; }
   if (id === "study") return "Planned and done hours";
   if (id === "profile") { const L = learnRead(schoolKid, f.name); return L ? `Level ${L.level}/10` : "Starts with the first check"; }
@@ -2192,7 +2192,7 @@ function schSetHtml() {
   const about = edit && ssAboutOpen ? schoolFieldsHtml("ss", { ...u, ...a })
     : `${row("School", a.school)}${row("Curriculum", a.curriculum && curriculumShort(a.curriculum))}${row(yearLabel(a.curriculum), a.year || gradeOf(kid))}`;   // (🎓 v305: "Grade" for a Grade)
   const all = subjectList(schoolOf(kid), true);
-  const COMMON = ["Math", "English", "Science", "Arabic", "Islamic", "French", "Social Studies", "Humanities", "Computing", "Spelling", "Reading", "History", "Geography"];
+  const COMMON = ["Math", "English", "Science", "Arabic", "Islamic", "French", "Social Studies", "Humanities", "Computing", "History", "Geography"];
   const have = n => all.some(f => sameSubject(f.name, n)) || d.add.some(x => sameSubject(x, n));
   const subjects = edit ? `<div class="ss8-subs">${all.map(f => `<button type="button" class="ss8-sub ${d.show[f.id] ? "on" : ""}" data-sssub="${safe(f.id)}" aria-pressed="${!!d.show[f.id]}">${safe(f.name)}</button>`).join("")}${
       d.add.map((n, i) => `<button type="button" class="ss8-sub on" data-ssunadd="${i}" aria-pressed="true">${safe(n)}</button>`).join("")}<button type="button" class="ss8-sub ss8-add" data-ssaddopen aria-expanded="${ssAddOpen}">+ Add</button></div>

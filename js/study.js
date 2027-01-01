@@ -70,6 +70,138 @@ function topicWeak(info) {
 }
 // Every school topic of a subject with its status (newest first)
 const topicRows = (kid, s, f) => topicsOf(s, f.id).map(t => { const info = topicInfo(kid, f, t.title, t.links); return { ...t, info, st: topicStatus(info) }; });
+// 🏫 v343 (Broo2a, 1 Jan 2027): a topic ADROS took from its own worksheet (src "ws") is PRACTICE, not a school topic:
+// never "taught at school", never in the school topics list; shown apart as "Practised in ADROS worksheets". Its marks still count.
+const isWsTopic = t => t.src === "ws";
+// 🔤 v343 (Broo2a, 1 Jan 2027): ENGLISH IN 4 PARTS: Reading, Writing, Grammar, Spelling. There is no Spelling / Reading subject any more
+// (mergeEnglishBits moves them into English). A topic's part comes from its official unit ("Reading comprehension", "Writing: grammar",
+// "Capitals, punctuation, spelling" …), else from its own words. Speaking and listening goes with Reading.
+const EN_PARTS = [["Reading", "📖"], ["Writing", "✍️"], ["Grammar", "🧩"], ["Spelling", "🔤"]];
+const isEnglishF = f => !!f && /english|إنجليزي|انجليزي/i.test(f.name || "");
+function enPartOfText(x) {
+  const t = lowerT(x || "");
+  if (/spell|phonic|homophone|homonym|word famil|\bsounds?\b|-\w+ words|\bwords? (with|ending|starting)/.test(t)) return "Spelling";
+  if (/grammar|punctuat|vocab|word meaning|word relationship|using language|^language|convention|\b(nouns?|verbs?|adjectives?|adverbs?|adverbials?|pronouns?|tenses?|conjunctions?|prepositions?|clauses?|apostrophes?|commas?|inverted commas|determiners?|prefix(es)?|suffix(es)?|plurals?)\b/.test(t)) return "Grammar";
+  if (/writ|composition|creating texts|author'?s craft|narrative|informative|opinion|argument|persuasive|\bletters?\b|\breport\b|instructions/.test(t)) return "Writing";
+  if (/read|print concept|oral|comprehension|literature|fluency|fiction|\bstor(y|ies)\b|poe(m|try)|speak|listen|discussion|drama|\btalk|spoken|inference|characters?|setting|plot|texts?\b/.test(t)) return "Reading";
+  return "";
+}
+function enPartOf(kid, f, t) {
+  if (t.en) return t.en;   // (it came from the kid's own Spelling / Reading … subject)
+  const hit = curMatchOf(kid, f.id, t.title), u = hit && hit.unit ? enPartOfText(hit.unit) : "";
+  return u || enPartOfText(t.title) || "Other";
+}
+function enPartsHtml(kid, f, list, inner) {
+  const parts = [...EN_PARTS, ["Other", "📎"]].map(([name, icon]) => ({ name, icon, list: list.filter(t => enPartOf(kid, f, t) === name) })).filter(p => p.list.length);
+  return parts.map(p => `<section class="en-part"><h3 class="en-part-h">${p.icon} ${p.name === "Other" ? "Other English" : p.name}<small>${p.list.length} ${p.list.length === 1 ? "topic" : "topics"}</small></h3>
+    <div class="st-units">${inner(p.list)}</div></section>`).join("");
+}
+// 🔤 v343 (Broo2a): ENGLISH WORKSHEETS. Study sessions are MIXED (Reading text + questions, Grammar, one short Writing task; more
+// questions on the weakest part), unless a parent picked a FOCUS on the English page (f.enFocus): then every question is that part.
+const EN_PART_WHAT = { Reading: "a short text at the child's level with questions on it: understanding, finding facts, inference, words in the text",
+  Writing: "short writing tasks: sentences, paragraphs, openings, describing, planning, using good words",
+  Grammar: "grammar and punctuation: word classes, sentences, tenses, conjunctions, punctuation" };
+function enFocusOf(s, sid) { const f = s.subjects[sid]; return f && isEnglishF(f) && EN_PART_WHAT[f.enFocus] ? f.enFocus : ""; }
+function enWsNote(kid, subject) {
+  const s = schoolOf(kid), sid = folderIdFor(s, subject), f = sid ? { id: sid, ...s.subjects[sid] } : null;
+  if (!isEnglishF(f)) return "";
+  const focus = enFocusOf(s, sid);
+  if (focus) return ` ENGLISH FOCUS (the parents chose it): EVERY question is about ${focus} only (${EN_PART_WHAT[focus]}). No other English parts.`;
+  const avg = part => { const r = topicRows(kid, s, f).filter(t => enPartOf(kid, f, t) === part).flatMap(t => t.info.results.slice(-3).map(x => x.pct)); return r.length ? meanPct(r) : 101; };
+  const weak = ["Reading", "Grammar", "Writing"].sort((a, b) => avg(a) - avg(b))[0];
+  return ` ENGLISH MIX: three parts in this order: Reading (a short text at the child's level + questions on it), Grammar, and ONE short Writing task (a few sentences). Give the most questions to ${weak}. No spelling-list questions.`;
+}
+function enPartOfWs(kid, subject) { const s = schoolOf(kid), sid = folderIdFor(s, subject); return sid && isEnglishF(s.subjects[sid]) ? enFocusOf(s, sid) || "Mixed" : ""; }
+const EN_PART_LINE = { Mixed: "Today you practise ALL parts: Reading, Grammar and Writing", Reading: "Today you practise Reading only", Writing: "Today you practise Writing only",
+  Grammar: "Today you practise Grammar only", Spelling: "Today you practise your Spelling words" };
+function enFocusHtml(s, f) {
+  const on = enFocusOf(s, f.id);
+  return `<div class="en-focus"><b>Practise:</b><div class="chips">${[["", "Mixed"], ["Reading", "Reading"], ["Writing", "Writing"], ["Grammar", "Grammar"]].map(([k, label]) =>
+    `<button class="chip ${on === k ? "on" : ""}" data-enfocus="${safe(f.id)}|${k}" aria-pressed="${on === k}">${label}</button>`).join("")}</div>
+    <small>${on ? `Every English worksheet is only ${on} until you choose Mixed again.` : "Each worksheet mixes Reading, Grammar and a short Writing task, with more on the weakest part."}</small></div>`;
+}
+// 🔤 v343 A kid's own Spelling / Reading / Writing / Grammar / Phonics subject → into English (topics, files, work cards, homework,
+// the worksheets on this phone); the old subject is hidden (a parent can show it again). Parent phone only, from autoMatchSoon.
+const EN_BITS_RE = /^(spellings?|spelling words|reading|writing|grammar|phonics|handwriting)$/i;
+const BIT_PART = name => /spell|phonic/i.test(name) ? "Spelling" : /read/i.test(name) ? "Reading" : /grammar/i.test(name) ? "Grammar" : /writ/i.test(name) ? "Writing" : "";
+function mergeEnglishBits() {
+  let changed = false;
+  for (const kid of Object.keys(data.school || {})) {
+    const s = schoolOf(kid), en = subjectList(s).find(isEnglishF);
+    if (!en) continue;
+    subjectList(s).filter(x => EN_BITS_RE.test(String(x.name || "").trim())).forEach(b => {
+      Object.entries(s.curr).forEach(([id, t]) => {
+        if (t.sub !== b.id) return;
+        const nid = topicIdOf(en.id, t.title), old = s.curr[nid];
+        if (old) { old.files = [...new Set([...(old.files || []), ...(t.files || [])])].slice(0, 30); if ((t.added || "") > (old.added || "")) old.added = t.added; }
+        else s.curr[nid] = { ...t, sub: en.id, ...(BIT_PART(b.name) ? { en: BIT_PART(b.name) } : {}) };
+        delete s.curr[id];
+      });
+      [...Object.values(s.files || {}), ...Object.values(s.work || {}), ...Object.values(s.tasks || {})].forEach(x => { if (x && sameSubject(x.subject, b.name)) x.subject = en.name; });
+      wsOf(kid, b.name).forEach(({ id, ...w }) => aiSave("worksheets", id, { ...w, subject: en.name }));
+      s.subjects[b.id].hidden = true;
+      changed = true;
+    });
+  }
+  return changed;
+}
+// 🔀 v343 (Broo2a, point 6): a topic in the WRONG SUBJECT ("Place value with Base 10" under English, from a worksheet made on the wrong
+// page) moves by itself to the subject it plainly belongs to, with its worksheet links. Only clear cases: its last part (after ›) has a
+// plain word of that subject and (for English) no English word; the kid has that subject. Parent phone only, from autoMatchSoon.
+const SUBJ_CLUES = [
+  { to: /^(math|maths|mathematics)$/i, re: /\b(place value|digits?|base 10|partition(ing)?|adding|addition|add \d|subtract(ing|ion)?|multipl(y|ication|ying)|divid(e|ing)|division|fractions?|decimals?|numbers? (line|bonds?)|number facts|times tables?|column method|hundreds|tens and ones|equal groups|arrays?|perimeter|right angles?|2-?d shapes?|3-?d shapes?|pictograms?|bar charts?|tally|money|pounds and pence|o'clock|telling the time|measur(e|ing) (length|mass|capacity)|grams|kilograms|millilitres|centimetres)\b/i },
+  { to: /^(science)$/i, from: /english|math|spelling/i, re: /\b(rocks?|soils?|fossils?|magnets?|magnetic|forces?|friction|skeletons?|muscles?|nutrition|photosynthesis|plants? (grow|need|parts)|pollination|germinat\w*|shadows?|light sources?|reflect(ion|s)?|states of matter|evaporation|condensation|circuits?|electricity|habitats?|food chains?)\b/i },
+  { to: /^(computing|ict|computer science)$/i, re: /\b(computers?|networks?|servers?|switches|routers?|coding|algorithms?|programs?|programming|scratch|internet|e-?safety|online safety)\b/i },
+];
+function wrongSubjectOf(s, fromSid, t) {
+  const from = s.subjects[fromSid], tail = String(t.title || "").split("›").pop();
+  if (!from || t.other) return null;
+  const c = SUBJ_CLUES.find(c => !c.to.test(from.name.trim()) && (!c.from || c.from.test(from.name)) && c.re.test(tail));
+  if (!c || (isEnglishF(from) && enPartOfText(tail))) return null;
+  const to = subjectList(s).find(x => c.to.test(x.name.trim()));
+  return to && to.id !== fromSid ? to : null;
+}
+function moveWrongSubjects() {
+  let changed = false;
+  for (const kid of Object.keys(data.school || {})) {
+    const s = schoolOf(kid);
+    Object.entries(s.curr || {}).forEach(([id, t]) => {
+      const to = s.subjects[t.sub] && wrongSubjectOf(s, t.sub, t);
+      if (!to) return;
+      const fromName = s.subjects[t.sub].name, nid = topicIdOf(to.id, t.title);
+      if (!s.curr[nid]) s.curr[nid] = { ...t, sub: to.id };
+      else s.curr[nid].links = { ...(s.curr[nid].links || {}), ...(t.links || {}) };
+      delete s.curr[nid].code; delete s.curr[nid].sure; delete s.curr[nid].mby;   // (matched again on the right list)
+      delete s.curr[id];
+      // its worksheets: when ALL their topics are in the right subject now, the worksheet moves too (so its marks show there)
+      Object.keys(t.links || {}).forEach(wid => { const w = aiDocs.worksheets[wid];
+        if (w && sameSubject(w.subject, fromName) && wsTopicTitles(w).every(x => { const tail = String(x).split("›").pop(); return SUBJ_CLUES.some(c => c.to.test(to.name.trim()) && c.re.test(tail)); }))
+          aiSave("worksheets", wid, { ...w, subject: to.name }); });
+      changed = true;
+    });
+  }
+  return changed;
+}
+// 🔤 v343 (Broo2a): the school's SPELLING WORDS → ONE spelling worksheet on those words, made at upload, and that's it
+// (spelling topics are never picked again by the study sessions: sessionSections leaves them out)
+async function makeSpellingWs(kid, sid, titles, items) {
+  const s = schoolOf(kid), f = s.subjects[sid];
+  if (!f) return;
+  let files = null;
+  try { files = items.some(x => /^data:image\//.test(x.url || "")) ? await aiFilesFor(items) : null; } catch (e) { files = null; }
+  const hint = `SPELLING: make ONE spelling worksheet on the school's spelling words (${titles.join("; ")}).`
+    + (files ? " The attached file has the words: use exactly those words (every word at least once), in spelling questions: fill the missing letters, pick the right spelling, unscramble, use the word in a sentence." : " Use the words and spelling rule of these topics.");
+  const id = await newWorksheet(kid, f.name, titles.slice(0, 4), 10, pickMode(kid, f.name), "spell|" + sid, { part: "Spelling", enPart: "Spelling", hint, ...(files ? { instant: true, files } : {}) }, false);
+  if (id) toast("🔤 Spelling worksheet ready, on this week's words!", 4500);
+}
+// 📝 v343 (Broo2a): a test / revision / "look back" with NO real topic named ("Revise what we learned in the past two weeks",
+// "End of Unit assessment") is an "Other school item", never counted. A test that names its topic ("Fossils test") still counts.
+const REVIEW_RE = /\b(assessments?|tests?|quiz(zes)?|exams?|revis(e|ing|ion)|review(ing)?|recap|looking back|look back|check-?in|end[- ]of[- ](the )?(unit|term|topic)|unit check|assessment)\b/i;
+const REVIEW_FILL = new Set(["assessment", "assessments", "test", "tests", "quiz", "quizzes", "exam", "exams", "revise", "revising", "revision", "review", "reviewing", "recap",
+  "looking", "look", "back", "check", "checkin", "in", "end", "of", "the", "unit", "term", "topic", "topics", "what", "we", "learned", "learnt", "learning", "from", "past", "last",
+  "two", "2", "three", "3", "week", "weeks", "finishing", "finish", "complete", "completing", "start", "starting", "our", "part", "parts", "and", "a", "an", "on", "for", "to",
+  "this", "that", "your", "you", "have", "has", "show", "so", "far", "lessons", "lesson", "work", "all", "about", "it", "at", "over", "weve", "ve", "s", "everything"]);
+const isReviewOnly = title => REVIEW_RE.test(String(title || "")) && !lowerT(title).replace(/[^a-z0-9\s-]/g, " ").split(/[\s-]+/).filter(w => w && !REVIEW_FILL.has(w)).length;
 
 // ---------- 📚 The topics card: ☐ tick · 🚦 dot · the title (parents: date · worksheets · last score; tap → its history) ----------
 // 📌 v161 LEFT BEHIND: the class moved on to another unit, but these school topics never got a worksheet.
@@ -94,20 +226,21 @@ function leftBehindHtml(kid, s, f, all) {
     <div class="btnrow"><button class="primary" data-stleft="${safe(ids)}" data-aiwait="stmake">✏️ Practise ${lb.list.length > 4 ? "4 of them" : lb.list.length === 1 ? "it" : "them"}</button></div></div>`;
 }
 function topicsCardHtml(s, f, parent) {
-  const all = topicRows(schoolKid, s, f);
-  stPick = stPick.filter(id => all.some(t => t.id === id));
+  const every = topicRows(schoolKid, s, f), all = every.filter(t => !isWsTopic(t)), practice = every.filter(isWsTopic);   // (🏫 v343 school topics · worksheet practice apart)
+  stPick = stPick.filter(id => every.some(t => t.id === id));
   const shown = parent && stFilter !== "all" ? all.filter(t => t.st === stFilter) : all;
   const count = k => all.filter(t => t.st === k).length;
   const rowHtml = t => {
     const on = stPick.includes(t.id), n = t.info.list.length, last = t.info.results[t.info.results.length - 1];
-    const meta = [t.added ? `Added ${dayMon(t.added)}` : "", t.from ? `from “${t.from}”` : "", t.src === "ws" ? WS_TOPIC_TAG : parent && topicOffCurr(s, f.id, t.title) ? "⚠️ not in the curriculum" : "", n ? `${n} ${n === 1 ? "worksheet" : "worksheets"}` : "", last ? `last ${last.pct}%` : ""].filter(Boolean).join(" · ");
+    const meta = [t.added ? `Added ${dayMon(t.added)}` : "", t.from ? `from “${t.from}”` : "", t.src === "ws" ? "" : parent && topicOffCurr(s, f.id, t.title) ? "⚠️ not in the curriculum" : "", n ? `${n} ${n === 1 ? "worksheet" : "worksheets"}` : "", last ? `last ${last.pct}%` : ""].filter(Boolean).join(" · ");
     return `<li class="st-topic ${on ? "on" : ""}"><label class="st-tick"><input type="checkbox" data-sttick="${safe(t.id)}" ${on ? "checked" : ""} aria-label="Pick ${safe(t.title)}"></label>
       ${statusDot(t.st)}${parent ? `<button class="st-name" data-sthist="${safe(t.id)}" aria-expanded="${stOpen === t.id}"><b>${safe(topicShort(t.title))}</b>${meta ? `<small>${safe(meta)}</small>` : ""}</button>`
-        : `<span class="st-name"><b>${safe(topicShort(t.title))}</b>${t.src === "ws" ? `<small>${WS_TOPIC_TAG}</small>` : ""}</span>`}
+        : `<span class="st-name"><b>${safe(topicShort(t.title))}</b></span>`}
       ${parent && stOpen === t.id ? topicHistoryHtml(t) : ""}</li>`;
   }, rows = shown.map(rowHtml).join("");
   // 🌍 v154: with the official list, the topics go under its BIG unit titles (each unit folds open); the rest under "Other topics"
-  const m = mapOf(s, f.id), units = [];
+  const m = mapOf(s, f.id);
+  const unitsFor = shown => { const units = [];
   let unitsHtml = "";
   // 📚 v157 no official list: the topics named "Big topic › small topic" go under their big topic (each folds open)
   if (!(m && m.list.length) && shown.some(t => topicUnitOf(t.title))) {
@@ -133,16 +266,20 @@ function topicsCardHtml(s, f, parent) {
           g.unit ? g.unit.term ? ` · ${safe(g.unit.term)}` : "" : ` · not in ${mapOf(s, f.id) && mapOf(s, f.id).official ? "the official curriculum" : "this year's topics"}`}</small></span></summary>
         <ul class="st-list">${g.list.map(rowHtml).join("")}</ul></details>`; }).join("");
   }
+  return unitsHtml; };
+  // 🔤 v343 (Broo2a): English in 4 parts (Reading, Writing, Grammar, Spelling), each with its units inside
+  const unitsHtml = isEnglishF(f) && shown.length ? enPartsHtml(schoolKid, f, shown, list => unitsFor(list) || `<ul class="st-list">${list.map(rowHtml).join("")}</ul>`) : unitsFor(shown);
   const cmpBtn = `<div class="btnrow st-cmp-row"><button class="pill ${stCmp ? "on" : ""}" data-stcmp aria-pressed="${stCmp}">📊 ${stCmp ? "Back to my topics" : mapOf(s, f.id) && mapOf(s, f.id).official ? "Compare with the official curriculum" : "Compare with this year's topics"}</button></div>`;
   if (stCmp) return cmpBtn + compareHtml(schoolKid, s, f, parent);
-  return `${cmpBtn}${parent ? offCurrHtml(schoolKid, s, f, all) : ""}${leftBehindHtml(schoolKid, s, f, all)}<div class="card bd-card st-card"><h2>📚 ${parent ? "Topics" : "My topics"}</h2>
+  return `${cmpBtn}${parent && isEnglishF(f) ? enFocusHtml(s, f) : ""}${parent ? offCurrHtml(schoolKid, s, f, all) : ""}${leftBehindHtml(schoolKid, s, f, all)}<div class="card bd-card st-card"><h2>📚 ${parent ? "Topics" : "My topics"}</h2>
     ${parent && all.length ? `<div class="chips st-filters">${ST_FILTERS.map(([k, label]) => `<button class="chip ${stFilter === k ? "on" : ""}" data-stfilter="${k}" aria-pressed="${stFilter === k}">${label}${k === "all" ? "" : ` (${count(k)})`}</button>`).join("")}</div>` : ""}
     ${parent && all.length && !(m && m.list.length) && !unitsHtml ? `<p class="hint st-nounits">📖 Tip: open 📖 This year's topics and get the official list: then these are grouped into big units.</p>` : ""}
     ${all.length ? `${unitsHtml ? `<div class="st-units">${unitsHtml}</div>` : `<ul class="st-list">${rows || `<li class="sc-empty">No topics here.</li>`}</ul>`}
       <p class="st-legend">⚪ New · 🟡 Practising · 🔴 Needs work · 🟢 Mastered</p>
       <div class="btnrow"><button class="primary st-make ${stPick.length ? "" : "off"}" data-stmake data-aiwait="stmake" aria-disabled="${!stPick.length}">✏️ Make a worksheet${stPick.length ? ` (${stPick.length})` : ""}</button>${
         parent && stPick.length ? `<button class="danger-text" data-stdelpick>🗑 Delete (${stPick.length})</button>` : ""}</div>`
-      : `<p class="sc-empty">📂 No topics yet. Tap ⬆️ Upload topic and add a school file (a photo or PDF).</p>`}</div>`;
+      : `<p class="sc-empty">📂 No topics yet. Tap ⬆️ Upload topic and add a school file (a photo or PDF).</p>`}</div>${practice.length ? `<details class="card bd-card st-card st-practice"><summary><h2>⚡ Practised in ADROS worksheets <span class="wsg-n">${practice.length}</span></h2></summary>
+    <p class="hint">Topics from ADROS worksheets, not from school. Their marks still count.</p><ul class="st-list">${practice.map(rowHtml).join("")}</ul></details>` : ""}`;
 }
 // ---------- 📊 v192 COMPARE: the official curriculum, unit by unit (its small topics = parts), against what the school
 // taught (the school topics from newsletters and files) and what the kid practised (worksheets) · tick → ✏️ Make a worksheet ----------
@@ -165,25 +302,27 @@ function compareRows(kid, s, f) {
   const units = (m.units || m.list).map(u => {
     const parts = (u.parts && u.parts.length ? u.parts : [u.title]).map(p => {
       const mine = rows.filter(r => hitOf ? (h => !!h && h.title === p && h.unit === u.title)(hitOf.get(r.id)) : partSame(r.title, p, u.parts && u.parts.length ? u.title : "")); mine.forEach(r => used.add(r.id));
+      const school = mine.filter(r => !isWsTopic(r));   // (🏫 v343 only real school topics say "taught")
       const direct = topicInfo(kid, f, p), ws = new Map();
       [...mine.map(r => r.info), direct].forEach(i => i.list.forEach(w => ws.set(w.id, w)));
       const res = new Map(); [...mine.flatMap(r => r.info.results), ...direct.results].forEach(r => res.set(r.ws + "|" + r.date, r));
       const results = [...res.values()].sort((a, b) => a.date.localeCompare(b.date));
       const st = topicStatus({ list: [...ws.values()], results });
-      return { title: p, taught: mine.length > 0, when: mine.map(r => r.added).filter(Boolean).sort()[0] || "", n: ws.size, st, results };
+      return { title: p, taught: school.length > 0, when: school.map(r => r.added).filter(Boolean).sort()[0] || "", n: ws.size, st, results };
     });
     return { title: u.title, term: u.term, now: u.now, parts };
   });
   // (a school topic named like the whole unit: the unit has started, its untaught small topics show 🟡)
-  units.forEach(u => { const hit = rows.filter(r => !used.has(r.id) && !(hitOf && hitOf.get(r.id) === null && r.sure) && sameTopicTitle(r.title, u.title)); if (!hit.length) return; hit.forEach(r => used.add(r.id)); u.parts.forEach(p => { if (!p.taught) p.unitTaught = true; }); });
-  return { units, extra: rows.filter(r => !used.has(r.id)) };
+  units.forEach(u => { const hit = rows.filter(r => !used.has(r.id) && !isWsTopic(r) && !(hitOf && hitOf.get(r.id) === null && r.sure) && sameTopicTitle(r.title, u.title)); if (!hit.length) return; hit.forEach(r => used.add(r.id)); u.parts.forEach(p => { if (!p.taught) p.unitTaught = true; }); });
+  return { units, extra: rows.filter(r => !used.has(r.id) && !isWsTopic(r)) };
 }
 // 🎨 v321 (Broo2a, 16 Dec): ONE simple page for kids AND parents (the old unit table is gone), 3 parts:
 // 1 school topics with no marked worksheet yet (Practise) · 2 school topics practised (the mark) · 3 your school vs the curriculum (✅ / ➖)
 let cmpAll = false;   // (part 3: all the curriculum topics showing, else the first 8)
 function compareHtml(kid, s, f, parent) {
   const m = mapOf(s, f.id), u = userById(kid), who = safe(kidNameOf(kid));
-  const rows = topicRows(kid, s, f), pctOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
+  const every = topicRows(kid, s, f), rows = every.filter(t => !isWsTopic(t) && !t.other && !isReviewOnly(t.title)), pctOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
+  const practice = every.filter(t => isWsTopic(t) && t.info.results.length).sort((a, b) => pctOf(b) - pctOf(a));
   const todo = rows.filter(t => !t.info.results.length), done = rows.filter(t => t.info.results.length).sort((a, b) => pctOf(b) - pctOf(a));
   const say = !rows.length ? (parent ? `No school topics for ${who} yet.` : "No school topics yet.")
     : `${parent ? `${who} practised` : "You practised"} ${done.length} school ${done.length === 1 ? "topic" : "topics"}!${todo.length ? `<br>${todo.length} ${todo.length === 1 ? "is" : "are"} waiting ${parent ? "" : "for you "}👇` : " 🎉"}`;
@@ -197,6 +336,8 @@ function compareHtml(kid, s, f, parent) {
   const pcl = p => p >= 80 ? "g" : p >= 60 ? "o" : "r";
   const part2 = done.length ? sec("done", parent ? `${who} practised these` : "You practised these", done.length, "The mark on each school topic",
       done.map(t => { const p = pctOf(t); return row(t, `<span class="tc1-pct ${pcl(p)}">${p}%</span>`); }).join("")) : "";
+  const part2b = practice.length ? sec("done ws", "Practised in ADROS worksheets", practice.length, "Extra practice from ADROS worksheets (not from school)",
+      practice.map(t => { const p = pctOf(t); return row(t, `<span class="tc1-pct ${pcl(p)}">${p}%</span>`); }).join("")) : "";
   // Part 3: the curriculum (official list, or this year's list the AI made: 🤖 v319 never call that one "official")
   let part3;
   if (!m || !m.list.length) part3 = sec("cmp", "Your school vs the curriculum", "", "",
@@ -217,7 +358,7 @@ function compareHtml(kid, s, f, parent) {
       ${noParts && parent ? `<p class="tc1-sub">This list only has the big units. <button class="linkbtn" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">🔄 Get the small topics of each unit</button></p>` : ""}
       ${off && parent ? matchOldHtml(kid, f) : ""}`);
   }
-  return `<div class="tc1">${hero}${part1}${part2}${part3}</div>`;
+  return `<div class="tc1">${hero}${part1}${part2}${part2b}${part3}</div>`;
 }
 // ✏️ v321 Practise a curriculum topic the school hasn't given yet: it starts easy, with a one-line explanation first
 async function cmpPractise(kid, sid, title) {
@@ -292,7 +433,10 @@ const sessionWsIds = key => Object.entries(aiDocs.worksheets).filter(([, w]) => 
 // (newest first) → 🟡 practising ≈ 20 % → 🟢 a quick review ≈ 7 % (only every 3rd session of the subject). Empty groups share their time.
 // All 🟢: the newest topics + a small 🚀 challenge. Only 1 topic: the whole session on it, mixed difficulty.
 function sessionSections(kid, s, f, minutes) {
-  const all = topicRows(kid, s, f), kept = all.filter(t => !stuckSkipped(kid, f.id, t.title)), rows = kept.length ? kept : all;   // (⏭ not the skipped ones)
+  const every = topicRows(kid, s, f), noSpell = isEnglishF(f) ? every.filter(t => enPartOf(kid, f, t) !== "Spelling") : every;   // (🔤 v343 spelling: one worksheet at upload only)
+  const focus = enFocusOf(s, f.id), inFocus = focus ? noSpell.filter(t => enPartOf(kid, f, t) === focus) : [];
+  if (focus && !inFocus.length) return [{ topic: focus, minutes, focus: [], kind: "practising" }];   // (no school topic in that part yet)
+  const all = focus ? inFocus : noSpell.length ? noSpell : every, kept = all.filter(t => !stuckSkipped(kid, f.id, t.title)), rows = kept.length ? kept : all;   // (⏭ not the skipped ones)
   const avg = t => { const r = t.info.results.slice(-3).map(x => x.pct); return r.length ? meanPct(r) : 100; };
   if (rows.length === 1) return [{ topic: rows[0].title, minutes, focus: topicWeak(rows[0].info), kind: rows[0].st === "needs" ? "needs_work" : "practising" }];
   // (📚 v179: never-practised topics one after the other in the school's order: the oldest first, then their place in the file)
@@ -421,6 +565,13 @@ function drawUpload() {
   $("awBody").replaceChildren(...body.filter(Boolean));
   showAiWait();
 }
+// 📷 v343 (Broo2a, point 7): a file's fingerprint (its contents), and the day the SAME file was already kept for this kid
+// (older files have no fingerprint: the same name AND size counts as the same photo, e.g. IMG_3863.jpg uploaded twice)
+const fileFp = url => hash36(url) + "-" + String(url || "").length.toString(36);
+function sameFileIn(s, r, fp) {
+  const hit = Object.values(s.files || {}).find(x => x.kind !== "link" && (x.fp ? x.fp === fp : x.name === r.name && x.size === r.size && !/^(image|photo|file)\b/i.test(r.name)));
+  return hit ? hit.date || "now" : "";
+}
 // The chosen files: 📚 kept in 📂 Files (the subject's, or the kid's from the School home); ⚡ only read, never kept
 async function addUploadFiles(files) {
   const box = aw;
@@ -429,19 +580,23 @@ async function addUploadFiles(files) {
   box.err = "⏳ Getting the files ready…";
   drawUpload();
   let kept = 0;
+  const twice = [];   // (📷 v343 Broo2a point 7: the same photo uploaded again is skipped)
   for (const file of files) {
     const { r, keep, problem } = await readForAi(file);
     if (problem) problems.push(problem);
     if (!r) continue;
+    const fp = fileFp(r.url), old = box.items.some(x => x.fp === fp) ? "now" : sameFileIn(s, r, fp);
+    if (old) { twice.push(`${r.name}${old === "now" ? "" : ` (${dayMon(old)})`}`); continue; }
     let id = null;
     if (keep && box.kind === "curr") {
       id = newId();
-      s.files[id] = { subject: f ? f.name : "", name: r.name, kind: r.kind, size: r.size, date: todayYmd(), by: me };
+      s.files[id] = { subject: f ? f.name : "", name: r.name, kind: r.kind, size: r.size, date: todayYmd(), by: me, fp };
       storeFileData(id, box.kid, r.url);
       kept++;
     }
-    box.items.push({ id, name: r.name, kind: r.kind, url: r.url, size: r.size });
+    box.items.push({ id, name: r.name, kind: r.kind, url: r.url, size: r.size, fp });
   }
+  if (twice.length) problems.push(`📷 Already uploaded, skipped: ${twice.slice(0, 4).join(", ")}${twice.length > 4 ? ` and ${twice.length - 4} more` : ""}.`);
   if (kept) { writeData(); render(); }
   if (aw !== box) return;
   const total = box.items.reduce((n, x) => n + bytesOf(x.url), 0);
@@ -613,6 +768,12 @@ function addCurriculum() {
       codeOnto(s.curr[id], t);
     } else if (t.same && s.curr[t.same]) { touch(s.curr[t.same], t); codeOnto(s.curr[t.same], t); linked++; }
   }));
+  // 📝 v343 (Broo2a, 1 Jan 2027): a TEST or REVISION from school (a topic like "Revise the last 2 weeks", or a file called "… test")
+  // → the next worksheet = a revision of what the class learned in the last 3 weeks, in the school test's own question style
+  const fromTest = REVIEW_RE.test(box.result.from || ""), items = box.items.slice();
+  const spell = box.result.groups.map(g => ({ sid: g.sid, f: s.subjects[g.sid] })).filter(x => isEnglishF(x.f)).map(x => ({ sid: x.sid,
+    titles: box.result.groups.filter(g => g.sid === x.sid).flatMap(g => g.topics.filter(t => t.on && !isReviewOnly(t.title) && enPartOf(box.kid, x.f, { title: t.title }) === "Spelling").map(t => t.title)) })).filter(x => x.titles.length);
+  const review = box.result.groups.filter(g => g.topics.some(t => t.on && (fromTest || isReviewOnly(t.title)))).map(g => g.sid);
   const sibs = eventSiblings(box.kid);
   box.result.events.filter(e => e.on).forEach(e => { if (putSchoolDate([box.kid, ...(e.all ? sibs : [])], e)) dates++; });
   // 🔔 v274 the ticked reminders → the kid's home + the parents' Needs you
@@ -627,6 +788,20 @@ function addCurriculum() {
   wsOnly.forEach(async w => { const f = s.subjects[w.sid];
     if (f && await newWorksheet(box.kid, f.name, w.titles.slice(0, 4), 10, pickMode(box.kid, f.name), "awws", { part: w.titles[0] }, false))
       toast(`✏️ ${f.name} worksheet ready: ${w.titles.slice(0, 4).join(", ")} (not added to the topics)`, 4500); });
+  review.forEach(sid => makeRevisionWs(box.kid, sid, items));
+  spell.forEach(x => makeSpellingWs(box.kid, x.sid, x.titles, items));
+}
+async function makeRevisionWs(kid, sid, items) {
+  const s = schoolOf(kid), f = s.subjects[sid];
+  if (!f) return;
+  const since = addDaysYmd(todayYmd(), -21);
+  const topics = topicsOf(s, sid).filter(t => !isWsTopic(t) && !t.other && !isReviewOnly(t.title) && t.added && t.added >= since).map(t => t.title).slice(0, 8);
+  let files = null;
+  try { files = items.some(x => /^data:image\//.test(x.url || "")) ? await aiFilesFor(items) : null; } catch (e) { files = null; }
+  const hint = `REVISION: the school just gave a test or a revision. Make a revision worksheet on what the class learned in the last 3 weeks${topics.length ? `: ${topics.join("; ")}` : ""}.`
+    + (files ? " The attached file is the school's own test or revision: write the questions in the SAME question style and kinds (for example fill the gaps, label, true/false), but NEW questions: never copy its questions or answers." : "");
+  const id = await newWorksheet(kid, f.name, topics.length ? topics : [f.name], 10, pickMode(kid, f.name), "revision|" + sid, { part: "Revision", hint, ...(files ? { instant: true, files } : {}) }, false);
+  if (id) toast(`📝 ${f.name} revision worksheet ready${files ? ", in the school's test style" : ""}!`, 4500);
 }
 // ---------- 📚 Every topic a kid practises in ANY worksheet is in that subject's 📚 My topics too ----------
 // (⚡ instant, 📚 study session, ➕ more questions, 🔁 practice, 🚀 challenge …) Each of its topics (the questions' topics, else its part,
@@ -634,7 +809,6 @@ function addCurriculum() {
 // No doubles: the same topic (even worded a little differently, see sameTopicTitle) isn't added again, the existing one is used.
 // 🔗 The worksheet is linked to each topic (links), so its check moves the topic's 🚦 dot and its weak skills show there.
 // (⚡ the instant FILE is still not kept: only the topics. No subject, or a subject that's gone: skipped.)
-const WS_TOPIC_TAG = "⚡ from a worksheet";
 const TOPIC_STOP = new Set(["the", "a", "an", "of", "and", "to", "in", "on", "for", "with", "using", "intro", "introduction", "basics", "&"]);
 // A topic's words, plain: lower case, no accents or punctuation, no little words, simple plurals made singular
 function topicWords(t) {
@@ -914,11 +1088,26 @@ function officialOf(kid, sid) {
   const year = olYearOf(file, gradeOf(kid)), subj = olSubjectOf(f.name, file), key = `${file}|${year}|${subj}`;
   if (!year || !subj) return null;
   if (!olFiles[file]) olLoad(file);   // (the saved copy meanwhile; a newer list replaces it)
-  const units = olFiles[file] ? (((olFiles[file].years || {})[year] || {})[subj] || null) : olSaved[key];
+  const units = olFiles[file] ? olUnitsOf(file, year, subj) : olSaved[key];
   if (units === undefined) return undefined;
   if (!units || !units.length) return null;
   if (olFiles[file] && JSON.stringify(olSaved[key]) !== JSON.stringify(units)) olKeep(key, units);
   return olMapOf(units, key);
+}
+// 🇬🇧 v343 (Broo2a, 1 Jan 2027): England publishes some subjects as ONE block of years, so a kid's school topics are often
+// in the list of the other year(s) of the block. British only: ENGLISH Years 3+4, 5+6, 7+8+9 and SCIENCE Years 7+8+9
+// = the years' lists together (same-named parts joined, a topic already there once is not added again). Math stays per year.
+const OL_BLOCKS = { english: [["Year 3", "Year 4"], ["Year 5", "Year 6"], ["Year 7", "Year 8", "Year 9"]], science: [["Year 7", "Year 8", "Year 9"]] };
+function olUnitsOf(file, year, subj) {
+  const Y = olFiles[file].years || {}, mine = (Y[year] || {})[subj] || null;
+  const block = file === "british" && (OL_BLOCKS[subj] || []).find(b => b.includes(year));
+  if (!block || !mine) return mine;
+  const out = [];
+  block.forEach(y => ((Y[y] || {})[subj] || []).forEach(([u, ts]) => {
+    const unit = out.find(x => x[0] === u) || (out.push([u, []]), out[out.length - 1]);
+    ts.forEach(t => { if (!out.some(x => x[1].some(z => lowerT(z[1]) === lowerT(t[1])))) unit[1].push(t); });
+  }));
+  return out;
 }
 const olMaps = {};
 function olMapOf(units, key) {
@@ -1028,7 +1217,9 @@ function curScore(a, b) {
 // The official topic (from list) a school topic matches best, or null
 function curBestOf(title, list) {
   let best = null, top = 0;
-  (list || []).forEach(t => { const sc = Math.max(curScore(title, t.title), t.full ? curScore(title, t.full) * 0.95 : 0); if (sc > top) { top = sc; best = t; } });   // (📖 v273 + the official text)
+  const mine = new Set(curWords(title));   // (🧭 v343 the long official text only counts when a word is also in the topic's name or unit)
+  (list || []).forEach(t => { const near = curWords(t.title + " " + (t.unit || "")).some(w => mine.has(w));
+    const sc = Math.max(curScore(title, t.title), t.full && near ? curScore(title, t.full) * 0.8 : 0); if (sc > top) { top = sc; best = t; } });   // (📖 v273 + the official text)
   return best;
 }
 // (⚠️ "not in the curriculum" is a warning that invites deleting: it stays LOOSE, any real word in common = in the curriculum)
@@ -1053,7 +1244,7 @@ function setCodeFix(s, title, code) {
   s.codeFix = [...(s.codeFix || []).filter(y => y.w !== w), { w, c: code || "-" }].slice(-300);
 }
 function officialHit(s, m, r) {
-  if (!m || !m.list.length || r.other) return null;
+  if (!m || !m.list.length || r.other || isReviewOnly(r.title)) return null;
   if (m.official) {
     const fix = codeFixOf(s, r.title), code = fix != null ? fix : r.code;
     if (code) return code === "-" ? null : m.list.find(t => t.code === code) || null;
@@ -1075,7 +1266,7 @@ let ccOpen = "", ccAll = false;
 function codeCheckData(kid, f) {
   const s = schoolOf(kid), m = mapOf(s, f.id);
   if (!isParentDevice() || !m || !m.official) return null;
-  const rows = topicsOf(s, f.id).filter(t => t.src !== "ws" && !t.other);
+  const rows = topicsOf(s, f.id).filter(t => t.src !== "ws" && !t.other && !isReviewOnly(t.title));
   if (!rows.length) return null;
   const since = addDaysYmd(todayYmd(), -14);
   const list = rows.map(t => { const hit = officialHit(s, m, t), fixed = codeFixOf(s, t.title) != null;
@@ -1203,16 +1394,18 @@ function kwAgree(title, t) {
 function kwRank(title, list) {
   const A = kwWords(title), H = kwWords(title, true).filter(w => !A.includes(w));
   if (!A.length && !H.length) return [];
-  const val = (w, b) => b.S.has(w) ? 1 : b.U.has(w) ? 0.8 : b.F.has(w) ? 0.7 : 0;
-  return (list || []).map(t => { const b = kwRowOf(t);
+  // 🧭 v343 (Broo2a, 1 Jan 2027: "Sharing equally" went to Tenths because Tenths' long official text says "dividing"):
+  // a word only in the long official text counts less, and a topic needs at least one word in its NAME or its unit
+  const val = (w, b) => b.S.has(w) ? 1 : b.U.has(w) ? 0.8 : b.F.has(w) ? 0.4 : 0;
+  return (list || []).filter(t => { const b = kwRowOf(t); return [...A, ...H].some(w => b.S.has(w) || b.U.has(w)); }).map(t => { const b = kwRowOf(t);
     const got = A.reduce((n, w) => n + val(w, b), 0) + 0.6 * H.reduce((n, w) => n + val(w, b), 0), of = A.length + 0.6 * H.length;
     const back = b.S.size ? A.filter(w => b.S.has(w)).length / b.S.size : 0;
-    return { t, sc: Math.min(1, got / of * 0.85 + back * 0.15), agree: kwAgree(title, t) }; })
+    return { t, sc: Math.min(1, got / of * 0.85 + back * 0.15), agree: kwAgree(title, t) || (A.length > 0 && A.every(w => b.S.has(w))) }; })   // (v343 its own words ARE the topic's name: the heading doesn't matter)
     .filter(x => x.sc >= 0.25).sort((x, y) => (y.sc + (y.agree ? 0.1 : 0)) - (x.sc + (x.agree ? 0.1 : 0)));
 }
 const KW_STRONG = 0.7, KW_GAP = 0.15;
 // (not matched yet and not looked at yet: no code, no parent's pick, not "other"; whatever an older version said about it)
-const needsKw = (s, t) => t.src !== "ws" && !t.other && !t.code && !t.mby && codeFixOf(s, t.title) == null;
+const needsKw = (s, t) => t.src !== "ws" && !t.other && !isReviewOnly(t.title) && !t.code && !t.mby && codeFixOf(s, t.title) == null;
 // The key words on ONE topic t (saved data) of map m: strong + same main word → matched by itself; else its best guesses (after the AI's own guess)
 // 🧭 v289 (Broo2a: "no parent taps, the unit matters more than the exact topic"): UNIT FIRST. The best unit = the one whose
 // topics fit best (same main word only); then the closest topic inside it. Strong + clear → "clear" (quiet, Undo);
@@ -1244,11 +1437,13 @@ function kwMatchKid(kid) {
 // 2. key words on whatever the AI couldn't solve, or on everything when the AI isn't on / didn't answer.
 let kwTimer = 0, matchErr = "";   // (matchErr = why the AI didn't answer last time, shown in Matched for you)
 const matchTried = new Set();   // ("kid|topic id" sent to the AI this session: a failed call doesn't repeat on every render)
-const aiAskable = (s, sid) => topicsOf(s, sid).filter(t => t.src !== "ws" && !t.other && !t.code && codeFixOf(s, t.title) == null && t.mby !== "ai" && t.mby !== "table");
+const aiAskable = (s, sid) => topicsOf(s, sid).filter(t => t.src !== "ws" && !t.other && !isReviewOnly(t.title) && !t.code && codeFixOf(s, t.title) == null && t.mby !== "ai" && t.mby !== "table");
 function autoMatchSoon() {
   if (kwTimer || matchBusy || !isParentDevice() || hasDraft()) return;
   kwTimer = setTimeout(async () => {
     kwTimer = 0;
+    if ([mergeEnglishBits(), moveWrongSubjects()].some(Boolean)) { writeData(); render(); }
+    if (aiOkNow() && aiReady() && !aiStop && relistOnce()) writeData();
     if (aiOkNow() && aiReady() && !aiStop) for (const kid of Object.keys(data.school || {})) {
       const s = schoolOf(kid);
       for (const sid of Object.keys(s.subjects || {})) {
@@ -1299,19 +1494,49 @@ async function matchTopics(kid, sid, ids) {
   return "";
 }
 // 🔄 v288 "Match again" (parents): every topic of this subject that a parent didn't pick goes through the AI + key words again
+// 🔄 v343 older "not in the list" topics that the key words now place (a bigger list, stricter words): one tap, never by itself
+function matchNewCount(kid, f) {
+  const s = schoolOf(kid), m = mapOf(s, f.id);
+  if (!m || !m.official || !isParentDevice()) return 0;
+  return topicsOf(s, f.id).filter(t => !isWsTopic(t) && !t.other && !t.code && t.sure === "none" && codeFixOf(s, t.title) == null
+    && kwRank(t.title, m.list).some(x => x.agree && x.sc >= KW_MIN)).length;
+}
+const matchNewHtml = (kid, f) => { const n = matchBusy ? 0 : matchNewCount(kid, f);
+  return n ? `<div class="mf9-new" role="status"><p>🔄 <b>${n} older ${n === 1 ? "topic" : "topics"}</b> may fit ${safe(kidNameOf(kid))}'s official list now.</p><button class="mf9-again" data-matchagain="${safe(f.id)}">🔄 Match again</button></div>` : ""; };
 const matchOldHtml = (kid, f) => isParentDevice() ? `${matchBusy === kid + "|" + f.id ? `<p class="mf9-busy">🤖 Matching topics…</p>`
   : `<button class="mf9-again" data-matchagain="${safe(f.id)}">🔄 Match again</button>`}` : "";
 function matchAgain(kid, sid) {
-  const s = schoolFor(kid);
   if (!isParentDevice() || matchBusy) return;
+  matchReset(kid, sid);
+  writeData(); render();
+  toast("🔄 Matching again…", 2500);
+}
+// (the topics a parent didn't pick and the upload didn't match clearly: back to "not matched yet", so the AI + key words look again)
+function matchReset(kid, sid) {
+  const s = schoolFor(kid);
   topicsOf(s, sid).forEach(row => { const t = s.curr[row.id];
     if (!t || t.src === "ws" || codeFixOf(s, t.title) != null || (t.code && !t.auto && t.mby === "you")) return;
     if (t.code && !t.auto && t.sure === "clear" && t.mby !== "kw" && t.mby !== "ai" && t.mby !== "table") return;   // (the upload's own clear match stays)
     delete t.code; delete t.sure; delete t.mby; delete t.sug; delete t.auto; delete t.conf;
     matchTried.delete(kid + "|" + row.id); });
   matchErr = "";
-  writeData(); render();
-  toast("🔄 Matching again…", 2500);
+}
+// 🔄 v343 (Broo2a, 1 Jan 2027: "let ADROS do it without the parents pressing"): when a kid's official list CHANGES
+// (another year, curriculum, or a bigger list like British English Years 3+4), that subject is matched again ONCE, by itself.
+// s.listSeen[subject] = the list it was last matched on. Before v343 nothing was saved: a list bigger than the kid's own year = changed.
+const listSig = m => `${m.key}#${m.list.length}`;
+function relistOnce() {
+  let changed = false;
+  Object.keys(data.school || {}).forEach(kid => { const s = schoolOf(kid);
+    Object.keys(s.subjects || {}).forEach(sid => { const m = mapOf(s, sid);
+      if (!m || !m.official || !m.key) return;
+      const seen = (s.listSeen || {})[sid], sig = listSig(m);
+      if (seen === sig) return;
+      const [file, year, subj] = m.key.split("|"), own = olFiles[file] ? (((olFiles[file].years || {})[year] || {})[subj] || []).reduce((n, u) => n + u[1].length, 0) : m.list.length;
+      const s2 = schoolFor(kid);
+      if (seen || own !== m.list.length) matchReset(kid, sid);
+      s2.listSeen = { ...(s2.listSeen || {}), [sid]: sig }; changed = true; }); });
+  return changed;
 }
 // Undo an automatic match (key words or saved answer): back to "not in the list", its match becomes the first best guess
 function kwUndo(id) {
@@ -1350,7 +1575,7 @@ function curBriefData(kid, f) {
   if (!m || !m.list.length) return null;
   const rows = topicRows(kid, s, f), done = r => r.info.results.length > 0;
   const bestOf = new Map(rows.map(r => [r.id, officialHit(s, m, r)]));   // (📖 v274 by CODE when the topic has one)   // (🔧 v217 each school topic counts for ONE official topic, its best match)
-  const off = m.list.map((t, i) => { const mine = rows.filter(r => bestOf.get(r.id) === t), tried = mine.filter(done);
+  const off = m.list.map((t, i) => { const hits = rows.filter(r => bestOf.get(r.id) === t), mine = hits.filter(r => !isWsTopic(r)), tried = hits.filter(done);   // (🏫 v343 worksheet practice counts as practised, not as school)
     const pct = tried.length ? Math.round(tried.reduce((n, r) => n + meanPct(r.info.results.slice(-3).map(x => x.pct)), 0) / tried.length) : null;
     return { ...t, i, mine, practised: tried.length > 0, pct, weak: tried.some(r => r.st === "needs") || (pct != null && pct < 60) }; });
   // Where the class is: the official "now" topics (else: the last topic he has). Before it and not practised = ⚠️ behind; after it = 🔜 later.
@@ -1362,7 +1587,7 @@ function curBriefData(kid, f) {
   // 📍 now in class = the official "now" topics · ⏭️ the next lesson = the first topic after them that isn't practised yet
   const nowList = off.filter(t => t.now), nextUp = off.filter(t => t.i > lastNow && !t.practised).slice(0, 3);
   const next3 = nextUp.length ? nextUp : off.filter(t => !t.practised).slice(0, 3);
-  const extra = rows.filter(r => !bestOf.get(r.id));
+  const extra = rows.filter(r => !bestOf.get(r.id) && !isWsTopic(r));
   const pctAll = Math.round(matched.length / off.length * 100);
   // (v162: one simple screen: the bar, where the class is, what's not done yet + ONE button; the rest folded)
   const notDone = [...behind, ...inSchool, ...nowList.filter(t => !t.practised && !behind.includes(t) && !inSchool.includes(t))];
@@ -1378,7 +1603,7 @@ function curBriefHtml(kid, f) {
   const wrow = (t, sub) => `<div class="cm9-row"><b>${safe(t.title)}</b>${sub ? `<small>${safe(sub)}</small>` : ""}</div>`;
   const fold = (cls, title, list, fn) => list.length ? `<details class="cm9-fold ${cls}"><summary><b>${title}</b><span class="cc9-n">${list.length}</span><i>›</i></summary><div class="cm9-in">${list.map(fn).join("")}</div></details>` : "";
   const cc = codeCheckHtml(kid, f);
-  return `${curSayHtml(kid, f)}<h2 class="cm9-h">Curriculum match</h2>${cc}
+  return `${curSayHtml(kid, f)}<h2 class="cm9-h">Curriculum match</h2>${matchNewHtml(kid, f)}${cc}
     <h2 class="cm9-h">This year's topics</h2>
     <div class="cm9-prog"><div class="cur-bar" role="img" aria-label="${pctAll}% done"><i style="width:${Math.max(pctAll, matched.length ? 4 : 0)}%"></i></div>
       <p><b>${matched.length} of ${off.length}</b> covered (${pctAll}%) · <b>${off.length - matched.length}</b> not yet</p></div>
@@ -1388,7 +1613,7 @@ function curBriefHtml(kid, f) {
     ${toDo.length ? `<button class="cm9-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">Practise these${toDo.length > 1 ? ` (${toDo.length})` : ""}</button>` : ""}
     ${weak.length ? card("weak", "Weak marks", weak, t => wrow(t, `${t.pct}%`)) : ""}
     ${fold("ok", "Covered", matched, t => wrow(t, t.pct != null ? `${t.pct}%` : ""))}
-    ${fold("extra", "Other school items (not counted)", extra, t => wrow(t, t.other ? "No learning content (a reminder, a date …)" : ""))}`;
+    ${fold("extra", "Other school items (not counted)", extra, t => wrow(t, t.other ? "No learning content (a reminder, a date …)" : isReviewOnly(t.title) ? "A test or revision, no topic named" : ""))}`;
 }
 
 // 📏 v270+ ONE place counts the official topics (Benchmark, This year's topics, the tiles all use it, so the numbers always match):
@@ -1461,6 +1686,8 @@ document.addEventListener("click", e => {
   if ("stws" in ds) { stWs = !stWs; schoolFresh = true; return render(); }
   if ("stfiles" in ds) { stFiles = !stFiles; schoolFresh = true; return render(); }
   if (ds.stfilter) { stFilter = ds.stfilter; stOpen = null; return render(); }
+  if (ds.enfocus) { const [sid, part] = ds.enfocus.split("|"), f = schoolOf(schoolKid).subjects[sid];   // (🔤 v343 English focus)
+    if (f) { if (part) f.enFocus = part; else delete f.enFocus; writeData(); render(); toast(part ? `✏️ English worksheets: only ${part} from now on.` : "✏️ English worksheets: mixed again.", 3000); } return; }
   if (ds.sthist) { stOpen = stOpen === ds.sthist ? null : ds.sthist; return render(); }
   if ("stmake" in ds) return makeFromTopics();
   if (ds.stdel) return deleteTopics([ds.stdel]);
@@ -2427,7 +2654,8 @@ const wsBoxHead = (w, sheet) => h("div", { class: "ws-hbox", dir: "ltr" },
   h("div", { class: "ws-hgrid" }, h("span", null, "Name: ", h("u", null, kidNameOf(w.kid))), h("span", null, "Date: ", h("u", null, wsDateText(w.date))),
     sheet ? null : h("span", null, "Time: ", h("u", null, w.minutes ? `${w.minutes} min` : "______")),
     sheet ? null : h("span", null, "Total: ", h("u", null, `____ / ${num(wsTotal(w))}`))),
-  whenText(w.at) ? h("div", { class: "ws-hmade" }, `Made: ${whenText(w.at)}`) : null);   // (🕘 v266 Broo2a: when it was made, small, on the worksheet AND the answer sheet)
+  whenText(w.at) ? h("div", { class: "ws-hmade" }, `Made: ${whenText(w.at)}`) : null,
+  !sheet && EN_PART_LINE[w.enPart] ? h("div", { class: "ws-enpart" }, "🔤 " + EN_PART_LINE[w.enPart]) : null);   // (🔤 v343 Broo2a: what this English sheet practises)   // (🕘 v266 Broo2a: when it was made, small, on the worksheet AND the answer sheet)
 // ✅ How the AI marks written answers (sent with every check): right only when the MEANING is right (any words), wrong = 0, spelling never costs marks (but is shown)
 const CHECK_RULES = "MARKING RULES for written answers (short answer, fill in, explain): be a fair teacher who judges the MEANING, in every subject (science, physics, English, maths, social studies …). An answer is RIGHT when its meaning is correct and answers the question: the child may use their own words, simple sentences, an example, a synonym or a different correct way of saying it. Never ask for the exact words of the key: if a real teacher would give the mark, it is RIGHT. An answer whose idea is wrong, off-topic, missing or only guessed is WRONG with 0 points, even if it uses some words from the key. Do not give points for wrong answers. FULL SENTENCES: if the question asks for one word or part (a pronoun, a noun, a verb, a number, a name …) and the child writes a whole sentence, look INSIDE the sentence: when the right word is there and clearly used as the answer (for example underlined, circled, or the sentence copies the original one with the right word in it), it is RIGHT. Only mark it wrong when the right word is missing, or the child also gives a wrong answer for the same thing. Never mark an answer wrong only because of its form (a sentence instead of one word, capital letters, no full stop). SPELLING: never take marks off for spelling or grammar when the meaning is right (unless the question itself is about spelling), but in the note of that question add 'Spelling: wrong word → right word' for each misspelled science or key word, so the child can learn it. RIGHT IDEA, WRONG WORD: when the child clearly understands and reaches the right answer with the right reason, but uses one wrong subject word for something they plainly understand (for example 'trailing zeros' when they mean the zeros at the start, while the rest of the answer shows they know which digit counts), mark it RIGHT with full points and in the note add 'Word: wrong word → right word' so the child can learn it. A wrong word costs marks ONLY when the question asks for that word itself. EXPLAIN ANSWERS WITH SEVERAL KEY IDEAS (the key lists ideas split by ' · '): a key idea counts when the child's reasoning clearly SHOWS it, even if they do not say it in the key's words (for example 'the zero after the three rounds down, so it stays 0.03' shows the 3 is the first significant figure and the rounding rule). When the child reaches the right conclusion with the right reason, give FULL points. Give part points only when a key idea is truly missing or truly wrong, never for wording. Key ideas that only spell out the same idea (the small sums such as 1 × 5 = 5 and 2 × 5 = 10, or 'the same number on top and bottom') are NOT extra marks to lose: when the child's sentence already says the whole method (for example 'he multiplied both top and bottom by 5'), it is RIGHT with full points. EXAMPLES ARE NOT REQUIRED: a key idea that is only an example or a worked sum of another idea (for example 'Top and bottom cancel, e.g. 2/5 × 5/2 = 10/10 = 1' next to 'they are reciprocals') is never needed, unless the question itself asks for an example or for working. So 'the answer is 1, because they are reciprocals' is RIGHT with full points for 'what do you always get, and why?'. THE RESULT OF THE RULE IS NOT AN EXTRA IDEA: when the child gives the right final answer and the right rule, a key idea that only says what the rule does to the numbers (for example '9 becomes 10' when rounding 95 600 to 100 000) is already shown by their answer. So '100,000, since the digit after the first significant figure is higher than 4, you round up' is RIGHT with full points. ASKED FOR A NUMBER OF THINGS (v299): when the question asks for a number of things ('explain TWO changes', 'give three reasons', 'name 2 ways'), the child gets FULL points for giving that many right ideas, even if the key lists more ideas than the question asks for (for example 'Explain two changes in old age': 'skin gets wrinkly and hair turns grey' = full points). THE WORKING SHOWS IT (v302): when the child's work already shows what the question asks (for example 'check 35 - 12 = 23 by adding and say if 23 is right': '12 + 23 = 35' shows 23 is right), give FULL points even if they did not also write the sentence. A child who checks themselves ('(5?)') is not wrong. Numbers written with commas, spaces or none (100,000 = 100 000 = 100000) are the same. If your note would say the answer is right or 'nearly all there' and you cannot name a real idea that is missing or wrong, give full points. FINAL ANSWER RIGHT: when the child's final answer is right and their method shows the right idea (for example 'find the LCM (12) first, then add', which shows the bottoms must be the same before adding), it is RIGHT with full points, even if one number in the working looks off. A working number that does not fit the child's own next step (for example '4/12 + 5/12 = 14/12', where 14 only works with 9/12) is most likely a handwriting misread (4 and 9, 1 and 7, 5 and 6, 3 and 8 look alike): read it the way that fits the rest of their work and say 'I read this as …' in the note. Equal answers in another correct form are right (7/6 = 1 1/6 = 14/12 simplified). BE CONSISTENT: your mark must agree with your own note. If your note says the child wrote the right answer (for example 'You wrote 40. The biggest number is 40, so the scale must reach 40'), the question is RIGHT with full points. When a question asks for two things that have the SAME answer (the biggest number and the top of the scale are both 40), one answer covers both. LOOK-ALIKE DIGITS IN THE FINAL ANSWER: children's 7 often looks like 1, 9 like 4, 5 like 6, 3 like 8, 0 like 6. If what you read differs from the key by ONE such look-alike digit (for example you read 1/20 and the key is 7/20), look again: when the digit could be the key's digit, read it that way, mark it RIGHT, and say 'I read this as 7/20' in the note so a parent can check. Only mark it wrong when the digit is clearly a different number. WORD BOX QUESTIONS ('Choose from the following words:' then a line of words, parts a) b) c)): the child writes words from that line next to each part. Each part is right when the child's words are that box item (short forms and small spelling slips are fine, e.g. 'berries' for 'Picking berries and nuts'). Solve each part YOURSELF first from the words: if the child's choice clearly fits and the key's does not, the key is wrong and the child is right. If the child's word ALSO truly fits the sentence (same meaning as the key's word, e.g. 'share' for '15 ÷ 3 means we ____ 15 into 3 equal parts' when the key says 'divide'), that part is RIGHT (v299). Give part marks per part. A BROKEN PART (two parts that truly have the same right answer, e.g. 6/9 and 10/15 are both 2/3, or a choice like 'Not 2/3') is never the child's fault: give that part full marks. THE KEY CAN BE WRONG (matching, ordering, choice): before marking, solve each of these questions YOURSELF from the items printed on the paper (left items, right items, choices: the key gives them as 'Column 1 on the paper' / 'Column 2 on the paper' and choices_on_paper, because the answer sheet photo may show only numbers and letters). This works the same in every language, also Arabic (أ ب ج د). ALWAYS start the note of every matching, ordering and choice question with 'My own answer: …' and your own solution worked out from the printed words BEFORE you read the key (for example 'My own answer: 1-C, 2-A, 3-B.' or 'My own answer: B.'), then the rest of the note. A young animal matches its own animal group (a chick is a young bird, never a mammal). If your own solution differs from the key and the child's answer equals your solution, the KEY is wrong: mark the child RIGHT with full points and say in the note 'The answer key was wrong. Your answer is right.' (Example: 1. 5 + 5 + 5, 2. 4 + 4 + 4 + 4, 3. 2 + 2 + 2 + 2 + 2 with A. 5 groups of 2, B. 3 groups of 5, C. 4 groups of 4: the right answer is 1-B, 2-C, 3-A, even if the key says 1-C, 2-A, 3-B.) EXPLANATIONS for wrong maths answers: show the correct steps with the numbers on ONE line, separated by semicolons (for example 2/5 of £1,260 = £504 on games; £1,260 - £504 = £756 left; 1/3 of £756 = £252 on snacks; £756 - £252 = £504 left), and say in one kind sentence which step went wrong. Never say the child 'found the answer in their working' when that number was a different step that only happens to be the same number. SHORT EXPLANATIONS (v302): every explanation is AT MOST 3 short lines, each on its own line: 1) what the child did, 2) what was missing or wrong, 3) the right answer or how to fix it. WHY MARKS WERE LOST (every question that is not full points): the explanation STARTS with the reason in one short kind sentence, 'You lost N mark(s): …', saying exactly what was missing or wrong, then shows the right answer. Example (how many jumps of 4 to reach 24?, the child wrote '24 because I counted in fours'): 'You lost 1 mark: 24 is where Taha lands, but the question asks HOW MANY jumps. Count them: 4, 8, 12, 16, 20, 24 = 6 jumps. Write the full answer with details.' NO RIGHT CHOICE: if no choice printed on the paper is fully right (for example 'which sentence is written correctly?' where every choice misses a capital letter or a full stop), the QUESTION is broken: give the child FULL points and say in the note 'This question had no right choice, sorry! You get the mark.'";
 const MARK_EXPLAIN = "Right only when the meaning is correct (the key ideas, in any words). A wrong idea is wrong: 0 points.";

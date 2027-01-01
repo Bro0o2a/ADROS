@@ -409,7 +409,7 @@ function cleanWorksheet(d) {
            questions, youtube_searches: aiSearches(d.youtube_searches), printable_searches: aiSearches(d.printable_searches),
            answers, status: check ? "Checked ✓" : answers.length ? "Answers uploaded" : "To do", ...(check ? { check } : {}),
            ...(d.hidden === true ? { hidden: true } : {}),   // (🙈 "deleted": kept, only hidden)
-           ...(aiTxt(d.part, 80) ? { part: aiTxt(d.part, 80) } : {}), ...(modeOf(d.purpose) ? { purpose: modeOf(d.purpose) } : {}), ...(["easy", "hard"].includes(d.pick) ? { pick: d.pick } : {}),
+           ...(aiTxt(d.part, 80) ? { part: aiTxt(d.part, 80) } : {}), ...(["Mixed", "Reading", "Writing", "Grammar", "Spelling"].includes(d.enPart) ? { enPart: d.enPart } : {}), ...(modeOf(d.purpose) ? { purpose: modeOf(d.purpose) } : {}), ...(["easy", "hard"].includes(d.pick) ? { pick: d.pick } : {}),
            ...(aiInt(d.lvl, 0, 10, 0) ? { lvl: aiInt(d.lvl, 0, 10, 0) } : {}),   // (🎚️ v179: the level 1–10 it was made at)
            // 📚 made for a study session: its key "date|actId|person", its minutes and the AI's estimate
            ...(/^\d{4}-\d{2}-\d{2}\|[^|]+\|[^|]+$/.test(aiTxt(d.session, 100)) ? { session: aiTxt(d.session, 100) } : {}),
@@ -1179,6 +1179,7 @@ async function newWorksheet(kid, subject, topics, count, mode, key, extra, open 
   //  ⚡ instant + files = only about the file (never kept); avoid = questions already given; focus = the skills to practise.
   //  Those go to the AI only: the rest of extra is saved with the worksheet.)
   const { files, instant, sections, avoid, focus, hint, ...keep } = extra || {};
+  if (keep.session && !keep.enPart) { const ep = enPartOfWs(kid, subject); if (ep) keep.enPart = ep; }   // (🔤 v343 English: what this sheet practises, on its header)
   count = keep.session ? SESSION_COUNT : WS_COUNT;   // 🔢 v179: always 15, a study session 20
   // 🤖 A kid's EXTRA worksheets (not in a planned study session): at most data.extraLimit a day (⚙️ Settings: 3–5, the AI costs money)
   if (!keep.session && !["level_check", "placement"].includes(mode) && wsLimitHit(kid, subject)) return null;
@@ -1186,7 +1187,7 @@ async function newWorksheet(kid, subject, topics, count, mode, key, extra, open 
   // (⏱️ v179: the session's minutes are kept on the worksheet but not sent: the AI would then pick the number of questions itself)
   const sumNote = wsSummaryNote(kid, subject, [...topics, ...(sections || []).map(x => x.topic)]);
   const r = await callAi("worksheet", { ...kidInfo(kid), subject, topics, count, notes: (MODE_NOTES[mode] ? MODE_NOTES[mode] + "." : "") + ` Exactly ${count} questions.` + NAME_RULE
-                                        + wsKidNote(kid, subject, mode) + sumNote + (hint ? " " + String(hint).slice(0, 800) : ""),
+                                        + wsKidNote(kid, subject, mode) + sumNote + (hint ? " " + String(hint).slice(0, 800) : "") + (keep.session ? enWsNote(kid, subject) : ""),   // (🔤 v343 English mix / focus)
                                         mode, profile: profileText(kid, subject), ...schoolSystemOf(kid),
                                         ...(sections && sections.length ? { sections } : {}), ...(instant ? { instant: true, files } : {}),
                                         ...(avoid && avoid.length ? { avoid } : {}), ...learnBody(kid, subject, focus),   // (🧠 level, skills, focus)

@@ -1392,6 +1392,7 @@ function cleanSchool(s) {
       ? list(k.subjects, x => txt(x.name, 30) ? { name: txt(x.name, 30), emoji: txt(x.emoji, 8) || "📘",
                                                    color: hasOwn(PALETTE, x.color) ? x.color : "blue", order: Number(x.order) || 0,
                                                    ...(x.hidden === true ? { hidden: true } : {}),   // (🙈 hidden by a parent: kept, not shown)
+                                                   ...(["Reading", "Writing", "Grammar"].includes(x.enFocus) ? { enFocus: x.enFocus } : {}),   // (🔤 v343 English worksheets: one part only)
                                                    // (🎯 "Worksheets per week" a parent set: 1–7; 0 / none = no goal)
                                                    ...(Number(x.goal) >= 1 && Number(x.goal) <= 7 ? { goal: Math.round(Number(x.goal)) } : {}) } : null)
       : JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
@@ -1400,7 +1401,8 @@ function cleanSchool(s) {
       if (!kind || !isDate(f.date) || (kind === "link" && !url)) return null;
       return { subject: txt(f.subject, 30), name: txt(f.name, 60) || "File", kind, ...(url ? { url } : {}), size: Math.max(0, Number(f.size) || 0), date: f.date,
                ...(okKey(String(f.by || "")) ? { by: f.by } : {}), ...(okKey(String(f.task || "")) ? { task: f.task } : {}),
-               ...(okKey(String(f.work || "")) ? { work: f.work } : {}), ...(okKey(String(f.worksheet || "")) ? { worksheet: f.worksheet } : {}) };
+               ...(okKey(String(f.work || "")) ? { work: f.work } : {}), ...(okKey(String(f.worksheet || "")) ? { worksheet: f.worksheet } : {}),
+               ...(/^[0-9a-z]{1,14}-[0-9a-z]{1,10}$/.test(String(f.fp || "")) ? { fp: f.fp } : {}) };   // (📷 v343 its fingerprint: the same photo isn't kept twice)
     });
     // 📥 School work cards (newer: older data has none)
     c.work = list(k.work, w => !txt(w.title, 80) || !isDate(w.date) ? null
@@ -1534,7 +1536,7 @@ function cleanSchool(s) {
               ...(txt(t.sum, 1200) ? { sum: txt(t.sum, 1200) } : {}), ...(Number(t.ord) >= 0 && t.ord !== null && t.ord !== "" ? { ord: Math.min(999, Math.round(Number(t.ord))) } : {}),
               files: (Array.isArray(t.files) ? t.files : []).filter(x => okKey(String(x || ""))).slice(0, 30), ...(okKey(String(t.by || "")) ? { by: t.by } : {}),
               // (⚡ added from a worksheet; 🔗 the worksheets that practise it: worksheet id → the topic as that worksheet words it)
-              ...(t.src === "ws" ? { src: "ws" } : {}),
+              ...(t.src === "ws" ? { src: "ws" } : {}), ...(["Reading", "Writing", "Grammar", "Spelling"].includes(t.en) ? { en: t.en } : {}),   // (🔤 v343 its English part)
               // (📖 v274 its official code (the kid's list), how sure the AI was, and "other" = not a learning topic (a test, a week label …))
               ...(txt(t.from, 60) ? { from: txt(t.from, 60) } : {}), ...(txt(t.code, 24) ? { code: txt(t.code, 24) } : {}),
                ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
@@ -1549,6 +1551,7 @@ function cleanSchool(s) {
     // 🗑 v205: the school topics a parent deleted (topic ids): a worksheet on it doesn't bring it back into 📚 My topics
     c.currGone = (Array.isArray(k.currGone) ? k.currGone : []).filter(x => okKey(String(x || "")) && !c.curr[x]).slice(-300);
     // 📖 v274 a parent's fixes: [{ w: the school's wording (lower case), c: the official code ("-" = keep as extra) }], so the same words match next time
+    if (k.listSeen && typeof k.listSeen === "object") c.listSeen = Object.fromEntries(Object.entries(k.listSeen).filter(([a, b]) => okKey(a) && typeof b === "string").slice(0, 40).map(([a, b]) => [a, b.slice(0, 80)]));   // 🔄 v343
     if (Array.isArray(k.codeFix)) c.codeFix = k.codeFix.filter(x => x && txt(x.w, 80) && txt(x.c, 24)).slice(-300).map(x => ({ w: txt(x.w, 80).toLowerCase(), c: txt(x.c, 24) }));
     // 🔔 v274 school reminders from an upload ("Bring the trip form on Thursday"): on the kid's home + the parents' Needs you, until ✓ Done,
     //    the day after their date, or 7 days after they came (no date)

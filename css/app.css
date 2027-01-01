@@ -7079,3 +7079,26 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 /* v340 "Score this week" on the parent home kid box: 2 short lines */
 .kr5-sc small { text-align: right; max-width: 64px; line-height: 1.25; letter-spacing: .08em; }
 .bm7-what { margin: 6px 2px 10px; font-size: 13px; }
+/* 🏫 v343 worksheet practice apart from school topics */
+.tc1-sec.done.ws { background: #ede6fa; }
+.st-practice > summary { list-style: none; cursor: pointer; }
+.st-practice > summary::-webkit-details-marker { display: none; }
+.st-practice > summary h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.st-practice > summary h2::after { content: "›"; margin-left: 6px; transition: transform .2s; }
+.st-practice[open] > summary h2::after { transform: rotate(90deg); }
+/* 🔄 v343 older topics may fit now: one-tap Match again */
+.mf9-new { background: #fff6d8; border: 2px dashed #e7c25a; border-radius: 18px; padding: 12px 14px; margin: 0 0 14px; display: flex; flex-direction: column; gap: 8px; }
+.mf9-new p { margin: 0; font-weight: 700; color: #5a4300; }
+.mf9-new .mf9-again { align-self: flex-start; margin: 0; }
+/* 🔤 v343 English in 4 parts (Reading, Writing, Grammar, Spelling) */
+.en-part { margin: 14px 0 4px; }
+.en-part-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-family: "Fredoka", system-ui, sans-serif; font-size: 18px; font-weight: 700; color: #4a3a2a; }
+
+.en-part-h small { margin-left: auto; font-family: inherit; font-size: 13px; font-weight: 600; color: #8a7a6a; }
+.en-part .st-units { margin: 0; }
+.en-focus { background: #fffaf2; border: 1.5px dashed #e3cfb4; border-radius: 18px; padding: 12px 14px; margin: 0 0 14px; }
+.en-focus b { font-family: "Fredoka", system-ui, sans-serif; font-size: 16px; color: #4a3a2a; }
+.en-focus .chips { margin: 8px 0 6px; }
+.en-focus small { display: block; color: #8a7a6a; font-size: 13px; }
+.en-focus .chips { display: flex; flex-wrap: wrap; gap: 6px; } .en-focus .chip { padding: 6px 12px; font-size: 14px; min-height: 0; }
+.ws-enpart { margin-top: 6px; padding: 5px 10px; border: 1.5px solid #c9b48f; border-radius: 10px; background: #fff8e8; font-weight: 700; font-size: 14px; color: #4a3a2a; }
