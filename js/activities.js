@@ -217,7 +217,8 @@ function wzEdit(mode, id) {
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("#qa3 [data-wzcancel], #qa3 [data-wzdel]"); if (!b || !qa || !qa.edit) return;
   const ed = qa.edit;
-  if ("wzdel" in b.dataset) { deleteActivity(ed.id, ed.mode === "fx", false); if ((ed.mode === "fx" ? data.fixed : data.flexible).some(a => a.id === ed.id)) return; }
+  // 🗑️ v342 (calendar report): wait for the "Delete?" answer, then save straight away and close the form (no Save bar needed)
+  if ("wzdel" in b.dataset) return deleteNowSaved(ed.id, ed.mode === "fx").then(gone => { if (gone) { qa = null; resetFixedForm(); resetFlexForm(); drawAddSections(); } });
   qa = null; resetFixedForm(); resetFlexForm(); drawAddSections();
 });
 // 📅 v267 (Broo2a) "Pick dates": a small month calendar (weeks start on the calendar's start day); tap future dates, ‹ › other months
@@ -322,6 +323,8 @@ function qaSave(win, sure) {
   qaRead();
   const p = qa.mode;
   if (!qa.kind) { qa.err = "Pick the event type: Study or Activity."; return drawQuick(); }
+  // ✏️ v342 (calendar report): no name → ask for one (it used to be saved as a mystery "Activity")
+  if (!qa.name.trim()) { qa.err = "✏️ Give it a name, e.g. Swimming or Maths practice."; drawQuick(); const n = $("qaName"); if (n) n.focus(); return; }
   if (!qaFill()) { qa.err = "Pick a type or type a name."; return drawQuick(); }
   if (isParentId(me) && !qa.who.length) { qa.err = "Tap who it is for."; return drawQuick(); }
   if (!(qa.repeat ? qa.days : qa.dates).length) { qa.err = "Pick at least one day."; return drawQuick(); }
@@ -539,7 +542,8 @@ $("fxAdd").onclick = () => {
   if (overlaps.length) {
     const tip = "Please change the time or the days"
       + (helper ? `, or pick another parent in “🤝”` : "")
-      + (isParentId(me) ? ", or tick it in “Can be done at the same time as”." : ".");
+      // (🧭 v342 calendar report: the "Add your Event" form has no "same time as" box, so don't send people looking for it)
+      + (isParentId(me) && !(qa && qa.kind) ? ", or tick it in “Can be done at the same time as”." : ".");
     // ⭐ v196: or one tap: this one wins (only when you may change all the others)
     const cl = fixedClashes({ days, start, end, overlapWith, users, helper }, editingFixed);
     const canWin = cl.length && cl.every(c => canEdit(c.other));
@@ -844,6 +848,14 @@ async function deleteActivity(id, isFixedOne, asked) {
   if (editingFixed === id) resetFixedForm();
   if (editingFlex === id) resetFlexForm();
   changed();
+  return true;
+}
+// 🗑️ v342 (calendar report, 31 Dec): a parent's Delete in Events is kept at once, like Delete in the calendar pop-up
+// (it used to wait for the Save bar, so a deleted event came back after a refresh). → true when it was deleted
+async function deleteNowSaved(id, isFixedOne) {
+  if (!await deleteActivity(id, isFixedOne, false) || !isParentId(me)) return false;   // (🙋 a kid only asked a parent)
+  saveChanges();   // (the "Delete?" box already said 🗑️ Deleted)
+  return true;
 }
 
 // =====================================================================
