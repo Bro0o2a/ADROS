@@ -1401,7 +1401,8 @@ function cleanSchool(s) {
       if (!kind || !isDate(f.date) || (kind === "link" && !url)) return null;
       return { subject: txt(f.subject, 30), name: txt(f.name, 60) || "File", kind, ...(url ? { url } : {}), size: Math.max(0, Number(f.size) || 0), date: f.date,
                ...(okKey(String(f.by || "")) ? { by: f.by } : {}), ...(okKey(String(f.task || "")) ? { task: f.task } : {}),
-               ...(okKey(String(f.work || "")) ? { work: f.work } : {}), ...(okKey(String(f.worksheet || "")) ? { worksheet: f.worksheet } : {}) };
+               ...(okKey(String(f.work || "")) ? { work: f.work } : {}), ...(okKey(String(f.worksheet || "")) ? { worksheet: f.worksheet } : {}),
+               ...(/^[0-9a-z]{1,14}-[0-9a-z]{1,10}$/.test(String(f.fp || "")) ? { fp: f.fp } : {}) };   // (📷 v343 its fingerprint: the same photo isn't kept twice)
     });
     // 📥 School work cards (newer: older data has none)
     c.work = list(k.work, w => !txt(w.title, 80) || !isDate(w.date) ? null

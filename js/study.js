@@ -565,6 +565,13 @@ function drawUpload() {
   $("awBody").replaceChildren(...body.filter(Boolean));
   showAiWait();
 }
+// 📷 v343 (Broo2a, point 7): a file's fingerprint (its contents), and the day the SAME file was already kept for this kid
+// (older files have no fingerprint: the same name AND size counts as the same photo, e.g. IMG_3863.jpg uploaded twice)
+const fileFp = url => hash36(url) + "-" + String(url || "").length.toString(36);
+function sameFileIn(s, r, fp) {
+  const hit = Object.values(s.files || {}).find(x => x.kind !== "link" && (x.fp ? x.fp === fp : x.name === r.name && x.size === r.size && !/^(image|photo|file)\b/i.test(r.name)));
+  return hit ? hit.date || "now" : "";
+}
 // The chosen files: 📚 kept in 📂 Files (the subject's, or the kid's from the School home); ⚡ only read, never kept
 async function addUploadFiles(files) {
   const box = aw;
@@ -573,19 +580,23 @@ async function addUploadFiles(files) {
   box.err = "⏳ Getting the files ready…";
   drawUpload();
   let kept = 0;
+  const twice = [];   // (📷 v343 Broo2a point 7: the same photo uploaded again is skipped)
   for (const file of files) {
     const { r, keep, problem } = await readForAi(file);
     if (problem) problems.push(problem);
     if (!r) continue;
+    const fp = fileFp(r.url), old = box.items.some(x => x.fp === fp) ? "now" : sameFileIn(s, r, fp);
+    if (old) { twice.push(`${r.name}${old === "now" ? "" : ` (${dayMon(old)})`}`); continue; }
     let id = null;
     if (keep && box.kind === "curr") {
       id = newId();
-      s.files[id] = { subject: f ? f.name : "", name: r.name, kind: r.kind, size: r.size, date: todayYmd(), by: me };
+      s.files[id] = { subject: f ? f.name : "", name: r.name, kind: r.kind, size: r.size, date: todayYmd(), by: me, fp };
       storeFileData(id, box.kid, r.url);
       kept++;
     }
-    box.items.push({ id, name: r.name, kind: r.kind, url: r.url, size: r.size });
+    box.items.push({ id, name: r.name, kind: r.kind, url: r.url, size: r.size, fp });
   }
+  if (twice.length) problems.push(`📷 Already uploaded, skipped: ${twice.slice(0, 4).join(", ")}${twice.length > 4 ? ` and ${twice.length - 4} more` : ""}.`);
   if (kept) { writeData(); render(); }
   if (aw !== box) return;
   const total = box.items.reduce((n, x) => n + bytesOf(x.url), 0);
