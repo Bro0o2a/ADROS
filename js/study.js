@@ -1275,6 +1275,7 @@ function autoMatchSoon() {
   if (kwTimer || matchBusy || !isParentDevice() || hasDraft()) return;
   kwTimer = setTimeout(async () => {
     kwTimer = 0;
+    if (aiOkNow() && aiReady() && !aiStop && relistOnce()) writeData();
     if (aiOkNow() && aiReady() && !aiStop) for (const kid of Object.keys(data.school || {})) {
       const s = schoolOf(kid);
       for (const sid of Object.keys(s.subjects || {})) {
@@ -1337,16 +1338,37 @@ const matchNewHtml = (kid, f) => { const n = matchBusy ? 0 : matchNewCount(kid, 
 const matchOldHtml = (kid, f) => isParentDevice() ? `${matchBusy === kid + "|" + f.id ? `<p class="mf9-busy">🤖 Matching topics…</p>`
   : `<button class="mf9-again" data-matchagain="${safe(f.id)}">🔄 Match again</button>`}` : "";
 function matchAgain(kid, sid) {
-  const s = schoolFor(kid);
   if (!isParentDevice() || matchBusy) return;
+  matchReset(kid, sid);
+  writeData(); render();
+  toast("🔄 Matching again…", 2500);
+}
+// (the topics a parent didn't pick and the upload didn't match clearly: back to "not matched yet", so the AI + key words look again)
+function matchReset(kid, sid) {
+  const s = schoolFor(kid);
   topicsOf(s, sid).forEach(row => { const t = s.curr[row.id];
     if (!t || t.src === "ws" || codeFixOf(s, t.title) != null || (t.code && !t.auto && t.mby === "you")) return;
     if (t.code && !t.auto && t.sure === "clear" && t.mby !== "kw" && t.mby !== "ai" && t.mby !== "table") return;   // (the upload's own clear match stays)
     delete t.code; delete t.sure; delete t.mby; delete t.sug; delete t.auto; delete t.conf;
     matchTried.delete(kid + "|" + row.id); });
   matchErr = "";
-  writeData(); render();
-  toast("🔄 Matching again…", 2500);
+}
+// 🔄 v343 (Broo2a, 1 Jan 2027: "let ADROS do it without the parents pressing"): when a kid's official list CHANGES
+// (another year, curriculum, or a bigger list like British English Years 3+4), that subject is matched again ONCE, by itself.
+// s.listSeen[subject] = the list it was last matched on. Before v343 nothing was saved: a list bigger than the kid's own year = changed.
+const listSig = m => `${m.key}#${m.list.length}`;
+function relistOnce() {
+  let changed = false;
+  Object.keys(data.school || {}).forEach(kid => { const s = schoolOf(kid);
+    Object.keys(s.subjects || {}).forEach(sid => { const m = mapOf(s, sid);
+      if (!m || !m.official || !m.key) return;
+      const seen = (s.listSeen || {})[sid], sig = listSig(m);
+      if (seen === sig) return;
+      const [file, year, subj] = m.key.split("|"), own = olFiles[file] ? (((olFiles[file].years || {})[year] || {})[subj] || []).reduce((n, u) => n + u[1].length, 0) : m.list.length;
+      const s2 = schoolFor(kid);
+      if (seen || own !== m.list.length) matchReset(kid, sid);
+      s2.listSeen = { ...(s2.listSeen || {}), [sid]: sig }; changed = true; }); });
+  return changed;
 }
 // Undo an automatic match (key words or saved answer): back to "not in the list", its match becomes the first best guess
 function kwUndo(id) {

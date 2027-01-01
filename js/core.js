@@ -1549,6 +1549,7 @@ function cleanSchool(s) {
     // 🗑 v205: the school topics a parent deleted (topic ids): a worksheet on it doesn't bring it back into 📚 My topics
     c.currGone = (Array.isArray(k.currGone) ? k.currGone : []).filter(x => okKey(String(x || "")) && !c.curr[x]).slice(-300);
     // 📖 v274 a parent's fixes: [{ w: the school's wording (lower case), c: the official code ("-" = keep as extra) }], so the same words match next time
+    if (k.listSeen && typeof k.listSeen === "object") c.listSeen = Object.fromEntries(Object.entries(k.listSeen).filter(([a, b]) => okKey(a) && typeof b === "string").slice(0, 40).map(([a, b]) => [a, b.slice(0, 80)]));   // 🔄 v343
     if (Array.isArray(k.codeFix)) c.codeFix = k.codeFix.filter(x => x && txt(x.w, 80) && txt(x.c, 24)).slice(-300).map(x => ({ w: txt(x.w, 80).toLowerCase(), c: txt(x.c, 24) }));
     // 🔔 v274 school reminders from an upload ("Bring the trip form on Thursday"): on the kid's home + the parents' Needs you, until ✓ Done,
     //    the day after their date, or 7 days after they came (no date)
