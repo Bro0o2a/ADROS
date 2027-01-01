@@ -5,6 +5,8 @@ https://adrosapp.com/ full screen. Normal app changes go live by themselves:
 no new .ipa is needed. Make a new .ipa only when Apple asks, or the name/icon changes.
 
 - `capacitor.config.json` — app id `com.adros.app` (never change it after the first upload), name, the live site address.
+- `GoogleService-Info.plist` — Firebase's settings for the iPhone app (Firebase → Project settings → iOS app com.adros.app). Not a password; the build stops without it.
+- Google / Apple sign-in (v344): the `@capacitor-firebase/authentication` plugin opens the iPhone's own Google / Apple sheet, and the web app signs in to Firebase with that ticket (`nativeCredential` in js/cloud.js). Needs **Sign In with Apple** ticked on the App ID com.adros.app. An iPhone build older than this hides the 2 buttons.
 - `icon-1024.png` — the App Store icon: 1024 × 1024 PNG, square corners, nothing see-through.
 - `make-project.sh` — turns it into an Xcode project. GitHub runs it on a Mac; you don't need a Mac.
 - Build: GitHub → Actions → **iPhone app** → **Run workflow** → type the build number (+1 every upload).

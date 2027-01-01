@@ -271,9 +271,13 @@ $("loginScreen").addEventListener("click", e => {
   if (b.dataset.lg === "forgot") return forgotPassword();
   if (b.dataset.lgsocial) return socialSignIn(b.dataset.lgsocial);
 });
-// 📱 Inside the iPhone app (Capacitor) Google and Apple don't open (Google blocks sign-in in an app's web view): email only there for now
+// 📱 Inside the iPhone app (Capacitor) a web pop-up can't open (and Google blocks sign-in in an app's web view).
+// v344: an iPhone app build with the FirebaseAuthentication plugin opens the REAL iPhone Google / Apple sign-in instead
+// (nativeCredential below). An older build without it: email only (buttons hidden).
 const inIosApp = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-if (inIosApp()) $("lgSocial").hidden = true;
+const hasNativeAuth = () => inIosApp() && typeof window.Capacitor.nativePromise === "function"
+  && (window.Capacitor.PluginHeaders || []).some(h => h && h.name === "FirebaseAuthentication");
+if (inIosApp() && !hasNativeAuth()) $("lgSocial").hidden = true;
 // 🍎 Turn to true once Apple is switched on in Firebase (Authentication → Sign-in method → Apple): until then no button that fails
 const APPLE_SIGNIN_ON = true;
 if (!APPLE_SIGNIN_ON) document.querySelector('[data-lgsocial="apple"]').hidden = true;
@@ -344,7 +348,8 @@ function socialProvider(kind) {
   return p;
 }
 // The user closed the pop-up (or tapped twice): no error message
-const socialCancelled = err => /popup-closed-by-user|cancelled-popup-request|user-cancelled/.test((err && err.code) || "");
+const socialCancelled = err => /popup-closed-by-user|cancelled-popup-request|user-cancelled/.test((err && err.code) || "")
+  || (hasNativeAuth() && /cancel|error 1001\b/i.test((err && err.message) || ""));   // (iPhone sheet closed: "canceled" / Apple error 1001)
 let socialBusy = false;
 async function socialSignIn(kind) {
   if (socialBusy) return;
@@ -354,7 +359,13 @@ async function socialSignIn(kind) {
   socialBusy = true;
   $("loginErr").textContent = "";
   cloud.pending = pending;
-  try { await cloud.fb.signInWithPopup(cloud.auth, socialProvider(kind)); }
+  try {
+    if (hasNativeAuth()) {
+      const got = await nativeCredential(kind);
+      if (got.name && pending && !pending.parentName) pending.parentName = firstNameOf({ displayName: got.name });
+      await cloud.fb.signInWithCredential(cloud.auth, got.cred);
+    } else await cloud.fb.signInWithPopup(cloud.auth, socialProvider(kind));
+  }
   catch (err) {
     cloud.pending = null;
     if (!socialCancelled(err)) $("loginErr").textContent = loginError(err);
@@ -368,7 +379,21 @@ const socialName = user => (user && (user.providerData || []).some(p => p.provid
 function reauthParent(pass) {
   const fb = cloud.fb, user = cloud.user;
   if (hasPassword(user)) return fb.reauthenticateWithCredential(user, fb.EmailAuthProvider.credential(user.email, pass));
-  return fb.reauthenticateWithPopup(user, socialProvider(socialName(user) === "Apple" ? "apple" : "google"));
+  const kind = socialName(user) === "Apple" ? "apple" : "google";
+  if (hasNativeAuth()) return nativeCredential(kind).then(got => fb.reauthenticateWithCredential(user, got.cred));
+  return fb.reauthenticateWithPopup(user, socialProvider(kind));
+}
+// 📱 v344 iPhone app: the iPhone's own Google / Apple sheet (plugin, skipNativeAuth) gives a ticket (id token);
+// Firebase on the page then signs in with it, so everything after is the same as on the website.
+async function nativeCredential(kind) {
+  const fb = cloud.fb;
+  const res = await window.Capacitor.nativePromise("FirebaseAuthentication", kind === "apple" ? "signInWithApple" : "signInWithGoogle",
+    kind === "apple" ? { skipNativeAuth: true, scopes: ["email", "name"] } : { skipNativeAuth: true });
+  const c = res && res.credential;
+  if (!c || !c.idToken) throw { code: "auth/user-cancelled" };
+  const cred = kind === "apple" ? new fb.OAuthProvider("apple.com").credential({ idToken: c.idToken, rawNonce: c.nonce })
+    : fb.GoogleAuthProvider.credential(c.idToken, c.accessToken || null);
+  return { cred, name: res.user && res.user.displayName };
 }
 // 📧 "We sent a link" is written in the sign-in card itself: a toast sits BEHIND the sign-in screen, so nobody saw it before v230
 function resetSentNote(email) {

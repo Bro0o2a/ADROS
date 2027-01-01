@@ -10,5 +10,14 @@
   "ios": {
     "contentInset": "never",
     "scheme": "ADROS"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com",
+        "apple.com"
+      ]
+    }
   }
 }
