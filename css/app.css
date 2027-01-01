@@ -7079,3 +7079,10 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 /* v340 "Score this week" on the parent home kid box: 2 short lines */
 .kr5-sc small { text-align: right; max-width: 64px; line-height: 1.25; letter-spacing: .08em; }
 .bm7-what { margin: 6px 2px 10px; font-size: 13px; }
+/* 🏫 v343 worksheet practice apart from school topics */
+.tc1-sec.done.ws { background: #ede6fa; }
+.st-practice > summary { list-style: none; cursor: pointer; }
+.st-practice > summary::-webkit-details-marker { display: none; }
+.st-practice > summary h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.st-practice > summary h2::after { content: "›"; margin-left: 6px; transition: transform .2s; }
+.st-practice[open] > summary h2::after { transform: rotate(90deg); }

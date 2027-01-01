@@ -839,7 +839,7 @@ const SEC_UP = { profile: ["marks", "My marks"], study: ["marks", "My marks"], f
 function subjectSecLine(id, s, f, all, todo) {
   if (id === "ws") { const wait = all.filter(w => !w.check && w.answers.some(x => s.files[x])).length;
     return all.length ? [todo - wait ? `${todo - wait} to do` : "", wait ? `${wait} waiting` : "", `${all.length - todo} checked`].filter(Boolean).join(" · ") : "None yet"; }
-  if (id === "topics") { const rows = topicRows(schoolKid, s, f), n = k => rows.filter(t => t.st === k).length;
+  if (id === "topics") { const rows = topicRows(schoolKid, s, f).filter(t => !isWsTopic(t)), n = k => rows.filter(t => t.st === k).length;
     return rows.length ? `${rows.length} topics · 🟢 ${n("mastered")} · 🔴 ${n("needs")}` : "None yet"; }
   if (id === "study") return "Planned and done hours";
   if (id === "profile") { const L = learnRead(schoolKid, f.name); return L ? `Level ${L.level}/10` : "Starts with the first check"; }

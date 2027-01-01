@@ -70,6 +70,9 @@ function topicWeak(info) {
 }
 // Every school topic of a subject with its status (newest first)
 const topicRows = (kid, s, f) => topicsOf(s, f.id).map(t => { const info = topicInfo(kid, f, t.title, t.links); return { ...t, info, st: topicStatus(info) }; });
+// 🏫 v343 (Broo2a, 1 Jan 2027): a topic ADROS took from its own worksheet (src "ws") is PRACTICE, not a school topic:
+// never "taught at school", never in the school topics list; shown apart as "Practised in ADROS worksheets". Its marks still count.
+const isWsTopic = t => t.src === "ws";
 
 // ---------- 📚 The topics card: ☐ tick · 🚦 dot · the title (parents: date · worksheets · last score; tap → its history) ----------
 // 📌 v161 LEFT BEHIND: the class moved on to another unit, but these school topics never got a worksheet.
@@ -94,16 +97,16 @@ function leftBehindHtml(kid, s, f, all) {
     <div class="btnrow"><button class="primary" data-stleft="${safe(ids)}" data-aiwait="stmake">✏️ Practise ${lb.list.length > 4 ? "4 of them" : lb.list.length === 1 ? "it" : "them"}</button></div></div>`;
 }
 function topicsCardHtml(s, f, parent) {
-  const all = topicRows(schoolKid, s, f);
-  stPick = stPick.filter(id => all.some(t => t.id === id));
+  const every = topicRows(schoolKid, s, f), all = every.filter(t => !isWsTopic(t)), practice = every.filter(isWsTopic);   // (🏫 v343 school topics · worksheet practice apart)
+  stPick = stPick.filter(id => every.some(t => t.id === id));
   const shown = parent && stFilter !== "all" ? all.filter(t => t.st === stFilter) : all;
   const count = k => all.filter(t => t.st === k).length;
   const rowHtml = t => {
     const on = stPick.includes(t.id), n = t.info.list.length, last = t.info.results[t.info.results.length - 1];
-    const meta = [t.added ? `Added ${dayMon(t.added)}` : "", t.from ? `from “${t.from}”` : "", t.src === "ws" ? WS_TOPIC_TAG : parent && topicOffCurr(s, f.id, t.title) ? "⚠️ not in the curriculum" : "", n ? `${n} ${n === 1 ? "worksheet" : "worksheets"}` : "", last ? `last ${last.pct}%` : ""].filter(Boolean).join(" · ");
+    const meta = [t.added ? `Added ${dayMon(t.added)}` : "", t.from ? `from “${t.from}”` : "", t.src === "ws" ? "" : parent && topicOffCurr(s, f.id, t.title) ? "⚠️ not in the curriculum" : "", n ? `${n} ${n === 1 ? "worksheet" : "worksheets"}` : "", last ? `last ${last.pct}%` : ""].filter(Boolean).join(" · ");
     return `<li class="st-topic ${on ? "on" : ""}"><label class="st-tick"><input type="checkbox" data-sttick="${safe(t.id)}" ${on ? "checked" : ""} aria-label="Pick ${safe(t.title)}"></label>
       ${statusDot(t.st)}${parent ? `<button class="st-name" data-sthist="${safe(t.id)}" aria-expanded="${stOpen === t.id}"><b>${safe(topicShort(t.title))}</b>${meta ? `<small>${safe(meta)}</small>` : ""}</button>`
-        : `<span class="st-name"><b>${safe(topicShort(t.title))}</b>${t.src === "ws" ? `<small>${WS_TOPIC_TAG}</small>` : ""}</span>`}
+        : `<span class="st-name"><b>${safe(topicShort(t.title))}</b></span>`}
       ${parent && stOpen === t.id ? topicHistoryHtml(t) : ""}</li>`;
   }, rows = shown.map(rowHtml).join("");
   // 🌍 v154: with the official list, the topics go under its BIG unit titles (each unit folds open); the rest under "Other topics"
@@ -142,7 +145,8 @@ function topicsCardHtml(s, f, parent) {
       <p class="st-legend">⚪ New · 🟡 Practising · 🔴 Needs work · 🟢 Mastered</p>
       <div class="btnrow"><button class="primary st-make ${stPick.length ? "" : "off"}" data-stmake data-aiwait="stmake" aria-disabled="${!stPick.length}">✏️ Make a worksheet${stPick.length ? ` (${stPick.length})` : ""}</button>${
         parent && stPick.length ? `<button class="danger-text" data-stdelpick>🗑 Delete (${stPick.length})</button>` : ""}</div>`
-      : `<p class="sc-empty">📂 No topics yet. Tap ⬆️ Upload topic and add a school file (a photo or PDF).</p>`}</div>`;
+      : `<p class="sc-empty">📂 No topics yet. Tap ⬆️ Upload topic and add a school file (a photo or PDF).</p>`}</div>${practice.length ? `<details class="card bd-card st-card st-practice"><summary><h2>⚡ Practised in ADROS worksheets <span class="wsg-n">${practice.length}</span></h2></summary>
+    <p class="hint">Topics from ADROS worksheets, not from school. Their marks still count.</p><ul class="st-list">${practice.map(rowHtml).join("")}</ul></details>` : ""}`;
 }
 // ---------- 📊 v192 COMPARE: the official curriculum, unit by unit (its small topics = parts), against what the school
 // taught (the school topics from newsletters and files) and what the kid practised (worksheets) · tick → ✏️ Make a worksheet ----------
@@ -165,25 +169,27 @@ function compareRows(kid, s, f) {
   const units = (m.units || m.list).map(u => {
     const parts = (u.parts && u.parts.length ? u.parts : [u.title]).map(p => {
       const mine = rows.filter(r => hitOf ? (h => !!h && h.title === p && h.unit === u.title)(hitOf.get(r.id)) : partSame(r.title, p, u.parts && u.parts.length ? u.title : "")); mine.forEach(r => used.add(r.id));
+      const school = mine.filter(r => !isWsTopic(r));   // (🏫 v343 only real school topics say "taught")
       const direct = topicInfo(kid, f, p), ws = new Map();
       [...mine.map(r => r.info), direct].forEach(i => i.list.forEach(w => ws.set(w.id, w)));
       const res = new Map(); [...mine.flatMap(r => r.info.results), ...direct.results].forEach(r => res.set(r.ws + "|" + r.date, r));
       const results = [...res.values()].sort((a, b) => a.date.localeCompare(b.date));
       const st = topicStatus({ list: [...ws.values()], results });
-      return { title: p, taught: mine.length > 0, when: mine.map(r => r.added).filter(Boolean).sort()[0] || "", n: ws.size, st, results };
+      return { title: p, taught: school.length > 0, when: school.map(r => r.added).filter(Boolean).sort()[0] || "", n: ws.size, st, results };
     });
     return { title: u.title, term: u.term, now: u.now, parts };
   });
   // (a school topic named like the whole unit: the unit has started, its untaught small topics show 🟡)
-  units.forEach(u => { const hit = rows.filter(r => !used.has(r.id) && !(hitOf && hitOf.get(r.id) === null && r.sure) && sameTopicTitle(r.title, u.title)); if (!hit.length) return; hit.forEach(r => used.add(r.id)); u.parts.forEach(p => { if (!p.taught) p.unitTaught = true; }); });
-  return { units, extra: rows.filter(r => !used.has(r.id)) };
+  units.forEach(u => { const hit = rows.filter(r => !used.has(r.id) && !isWsTopic(r) && !(hitOf && hitOf.get(r.id) === null && r.sure) && sameTopicTitle(r.title, u.title)); if (!hit.length) return; hit.forEach(r => used.add(r.id)); u.parts.forEach(p => { if (!p.taught) p.unitTaught = true; }); });
+  return { units, extra: rows.filter(r => !used.has(r.id) && !isWsTopic(r)) };
 }
 // 🎨 v321 (Broo2a, 16 Dec): ONE simple page for kids AND parents (the old unit table is gone), 3 parts:
 // 1 school topics with no marked worksheet yet (Practise) · 2 school topics practised (the mark) · 3 your school vs the curriculum (✅ / ➖)
 let cmpAll = false;   // (part 3: all the curriculum topics showing, else the first 8)
 function compareHtml(kid, s, f, parent) {
   const m = mapOf(s, f.id), u = userById(kid), who = safe(kidNameOf(kid));
-  const rows = topicRows(kid, s, f), pctOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
+  const every = topicRows(kid, s, f), rows = every.filter(t => !isWsTopic(t)), pctOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
+  const practice = every.filter(t => isWsTopic(t) && t.info.results.length).sort((a, b) => pctOf(b) - pctOf(a));
   const todo = rows.filter(t => !t.info.results.length), done = rows.filter(t => t.info.results.length).sort((a, b) => pctOf(b) - pctOf(a));
   const say = !rows.length ? (parent ? `No school topics for ${who} yet.` : "No school topics yet.")
     : `${parent ? `${who} practised` : "You practised"} ${done.length} school ${done.length === 1 ? "topic" : "topics"}!${todo.length ? `<br>${todo.length} ${todo.length === 1 ? "is" : "are"} waiting ${parent ? "" : "for you "}👇` : " 🎉"}`;
@@ -197,6 +203,8 @@ function compareHtml(kid, s, f, parent) {
   const pcl = p => p >= 80 ? "g" : p >= 60 ? "o" : "r";
   const part2 = done.length ? sec("done", parent ? `${who} practised these` : "You practised these", done.length, "The mark on each school topic",
       done.map(t => { const p = pctOf(t); return row(t, `<span class="tc1-pct ${pcl(p)}">${p}%</span>`); }).join("")) : "";
+  const part2b = practice.length ? sec("done ws", "Practised in ADROS worksheets", practice.length, "Extra practice from ADROS worksheets (not from school)",
+      practice.map(t => { const p = pctOf(t); return row(t, `<span class="tc1-pct ${pcl(p)}">${p}%</span>`); }).join("")) : "";
   // Part 3: the curriculum (official list, or this year's list the AI made: 🤖 v319 never call that one "official")
   let part3;
   if (!m || !m.list.length) part3 = sec("cmp", "Your school vs the curriculum", "", "",
@@ -217,7 +225,7 @@ function compareHtml(kid, s, f, parent) {
       ${noParts && parent ? `<p class="tc1-sub">This list only has the big units. <button class="linkbtn" data-stmapload="${safe(f.id)}" data-aiwait="map|${safe(f.id)}">🔄 Get the small topics of each unit</button></p>` : ""}
       ${off && parent ? matchOldHtml(kid, f) : ""}`);
   }
-  return `<div class="tc1">${hero}${part1}${part2}${part3}</div>`;
+  return `<div class="tc1">${hero}${part1}${part2}${part2b}${part3}</div>`;
 }
 // ✏️ v321 Practise a curriculum topic the school hasn't given yet: it starts easy, with a one-line explanation first
 async function cmpPractise(kid, sid, title) {
@@ -634,7 +642,6 @@ function addCurriculum() {
 // No doubles: the same topic (even worded a little differently, see sameTopicTitle) isn't added again, the existing one is used.
 // 🔗 The worksheet is linked to each topic (links), so its check moves the topic's 🚦 dot and its weak skills show there.
 // (⚡ the instant FILE is still not kept: only the topics. No subject, or a subject that's gone: skipped.)
-const WS_TOPIC_TAG = "⚡ from a worksheet";
 const TOPIC_STOP = new Set(["the", "a", "an", "of", "and", "to", "in", "on", "for", "with", "using", "intro", "introduction", "basics", "&"]);
 // A topic's words, plain: lower case, no accents or punctuation, no little words, simple plurals made singular
 function topicWords(t) {
@@ -1365,7 +1372,7 @@ function curBriefData(kid, f) {
   if (!m || !m.list.length) return null;
   const rows = topicRows(kid, s, f), done = r => r.info.results.length > 0;
   const bestOf = new Map(rows.map(r => [r.id, officialHit(s, m, r)]));   // (📖 v274 by CODE when the topic has one)   // (🔧 v217 each school topic counts for ONE official topic, its best match)
-  const off = m.list.map((t, i) => { const mine = rows.filter(r => bestOf.get(r.id) === t), tried = mine.filter(done);
+  const off = m.list.map((t, i) => { const hits = rows.filter(r => bestOf.get(r.id) === t), mine = hits.filter(r => !isWsTopic(r)), tried = hits.filter(done);   // (🏫 v343 worksheet practice counts as practised, not as school)
     const pct = tried.length ? Math.round(tried.reduce((n, r) => n + meanPct(r.info.results.slice(-3).map(x => x.pct)), 0) / tried.length) : null;
     return { ...t, i, mine, practised: tried.length > 0, pct, weak: tried.some(r => r.st === "needs") || (pct != null && pct < 60) }; });
   // Where the class is: the official "now" topics (else: the last topic he has). Before it and not practised = ⚠️ behind; after it = 🔜 later.
@@ -1377,7 +1384,7 @@ function curBriefData(kid, f) {
   // 📍 now in class = the official "now" topics · ⏭️ the next lesson = the first topic after them that isn't practised yet
   const nowList = off.filter(t => t.now), nextUp = off.filter(t => t.i > lastNow && !t.practised).slice(0, 3);
   const next3 = nextUp.length ? nextUp : off.filter(t => !t.practised).slice(0, 3);
-  const extra = rows.filter(r => !bestOf.get(r.id));
+  const extra = rows.filter(r => !bestOf.get(r.id) && !isWsTopic(r));
   const pctAll = Math.round(matched.length / off.length * 100);
   // (v162: one simple screen: the bar, where the class is, what's not done yet + ONE button; the rest folded)
   const notDone = [...behind, ...inSchool, ...nowList.filter(t => !t.practised && !behind.includes(t) && !inSchool.includes(t))];
