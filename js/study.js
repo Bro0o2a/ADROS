@@ -73,6 +73,14 @@ const topicRows = (kid, s, f) => topicsOf(s, f.id).map(t => { const info = topic
 // 🏫 v343 (Broo2a, 1 Jan 2027): a topic ADROS took from its own worksheet (src "ws") is PRACTICE, not a school topic:
 // never "taught at school", never in the school topics list; shown apart as "Practised in ADROS worksheets". Its marks still count.
 const isWsTopic = t => t.src === "ws";
+// 📝 v343 (Broo2a): a test / revision / "look back" with NO real topic named ("Revise what we learned in the past two weeks",
+// "End of Unit assessment") is an "Other school item", never counted. A test that names its topic ("Fossils test") still counts.
+const REVIEW_RE = /\b(assessments?|tests?|quiz(zes)?|exams?|revis(e|ing|ion)|review(ing)?|recap|looking back|look back|check-?in|end[- ]of[- ](the )?(unit|term|topic)|unit check|assessment)\b/i;
+const REVIEW_FILL = new Set(["assessment", "assessments", "test", "tests", "quiz", "quizzes", "exam", "exams", "revise", "revising", "revision", "review", "reviewing", "recap",
+  "looking", "look", "back", "check", "checkin", "in", "end", "of", "the", "unit", "term", "topic", "topics", "what", "we", "learned", "learnt", "learning", "from", "past", "last",
+  "two", "2", "three", "3", "week", "weeks", "finishing", "finish", "complete", "completing", "start", "starting", "our", "part", "parts", "and", "a", "an", "on", "for", "to",
+  "this", "that", "your", "you", "have", "has", "show", "so", "far", "lessons", "lesson", "work", "all", "about", "it", "at", "over", "weve", "ve", "s", "everything"]);
+const isReviewOnly = title => REVIEW_RE.test(String(title || "")) && !lowerT(title).replace(/[^a-z0-9\s-]/g, " ").split(/[\s-]+/).filter(w => w && !REVIEW_FILL.has(w)).length;
 
 // ---------- 📚 The topics card: ☐ tick · 🚦 dot · the title (parents: date · worksheets · last score; tap → its history) ----------
 // 📌 v161 LEFT BEHIND: the class moved on to another unit, but these school topics never got a worksheet.
@@ -188,7 +196,7 @@ function compareRows(kid, s, f) {
 let cmpAll = false;   // (part 3: all the curriculum topics showing, else the first 8)
 function compareHtml(kid, s, f, parent) {
   const m = mapOf(s, f.id), u = userById(kid), who = safe(kidNameOf(kid));
-  const every = topicRows(kid, s, f), rows = every.filter(t => !isWsTopic(t)), pctOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
+  const every = topicRows(kid, s, f), rows = every.filter(t => !isWsTopic(t) && !t.other && !isReviewOnly(t.title)), pctOf = t => meanPct(t.info.results.slice(-3).map(x => x.pct));
   const practice = every.filter(t => isWsTopic(t) && t.info.results.length).sort((a, b) => pctOf(b) - pctOf(a));
   const todo = rows.filter(t => !t.info.results.length), done = rows.filter(t => t.info.results.length).sort((a, b) => pctOf(b) - pctOf(a));
   const say = !rows.length ? (parent ? `No school topics for ${who} yet.` : "No school topics yet.")
@@ -1077,7 +1085,7 @@ function setCodeFix(s, title, code) {
   s.codeFix = [...(s.codeFix || []).filter(y => y.w !== w), { w, c: code || "-" }].slice(-300);
 }
 function officialHit(s, m, r) {
-  if (!m || !m.list.length || r.other) return null;
+  if (!m || !m.list.length || r.other || isReviewOnly(r.title)) return null;
   if (m.official) {
     const fix = codeFixOf(s, r.title), code = fix != null ? fix : r.code;
     if (code) return code === "-" ? null : m.list.find(t => t.code === code) || null;
@@ -1099,7 +1107,7 @@ let ccOpen = "", ccAll = false;
 function codeCheckData(kid, f) {
   const s = schoolOf(kid), m = mapOf(s, f.id);
   if (!isParentDevice() || !m || !m.official) return null;
-  const rows = topicsOf(s, f.id).filter(t => t.src !== "ws" && !t.other);
+  const rows = topicsOf(s, f.id).filter(t => t.src !== "ws" && !t.other && !isReviewOnly(t.title));
   if (!rows.length) return null;
   const since = addDaysYmd(todayYmd(), -14);
   const list = rows.map(t => { const hit = officialHit(s, m, t), fixed = codeFixOf(s, t.title) != null;
@@ -1238,7 +1246,7 @@ function kwRank(title, list) {
 }
 const KW_STRONG = 0.7, KW_GAP = 0.15;
 // (not matched yet and not looked at yet: no code, no parent's pick, not "other"; whatever an older version said about it)
-const needsKw = (s, t) => t.src !== "ws" && !t.other && !t.code && !t.mby && codeFixOf(s, t.title) == null;
+const needsKw = (s, t) => t.src !== "ws" && !t.other && !isReviewOnly(t.title) && !t.code && !t.mby && codeFixOf(s, t.title) == null;
 // The key words on ONE topic t (saved data) of map m: strong + same main word → matched by itself; else its best guesses (after the AI's own guess)
 // 🧭 v289 (Broo2a: "no parent taps, the unit matters more than the exact topic"): UNIT FIRST. The best unit = the one whose
 // topics fit best (same main word only); then the closest topic inside it. Strong + clear → "clear" (quiet, Undo);
@@ -1270,7 +1278,7 @@ function kwMatchKid(kid) {
 // 2. key words on whatever the AI couldn't solve, or on everything when the AI isn't on / didn't answer.
 let kwTimer = 0, matchErr = "";   // (matchErr = why the AI didn't answer last time, shown in Matched for you)
 const matchTried = new Set();   // ("kid|topic id" sent to the AI this session: a failed call doesn't repeat on every render)
-const aiAskable = (s, sid) => topicsOf(s, sid).filter(t => t.src !== "ws" && !t.other && !t.code && codeFixOf(s, t.title) == null && t.mby !== "ai" && t.mby !== "table");
+const aiAskable = (s, sid) => topicsOf(s, sid).filter(t => t.src !== "ws" && !t.other && !isReviewOnly(t.title) && !t.code && codeFixOf(s, t.title) == null && t.mby !== "ai" && t.mby !== "table");
 function autoMatchSoon() {
   if (kwTimer || matchBusy || !isParentDevice() || hasDraft()) return;
   kwTimer = setTimeout(async () => {
@@ -1445,7 +1453,7 @@ function curBriefHtml(kid, f) {
     ${toDo.length ? `<button class="cm9-go" data-stnotdone="${safe(f.id)}" data-stnotdonet="${safe(toDo.map(encodeURIComponent).join("|"))}" data-aiwait="mapmake">Practise these${toDo.length > 1 ? ` (${toDo.length})` : ""}</button>` : ""}
     ${weak.length ? card("weak", "Weak marks", weak, t => wrow(t, `${t.pct}%`)) : ""}
     ${fold("ok", "Covered", matched, t => wrow(t, t.pct != null ? `${t.pct}%` : ""))}
-    ${fold("extra", "Other school items (not counted)", extra, t => wrow(t, t.other ? "No learning content (a reminder, a date …)" : ""))}`;
+    ${fold("extra", "Other school items (not counted)", extra, t => wrow(t, t.other ? "No learning content (a reminder, a date …)" : isReviewOnly(t.title) ? "A test or revision, no topic named" : ""))}`;
 }
 
 // 📏 v270+ ONE place counts the official topics (Benchmark, This year's topics, the tiles all use it, so the numbers always match):
