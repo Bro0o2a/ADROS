@@ -1534,7 +1534,7 @@ function cleanSchool(s) {
               ...(txt(t.sum, 1200) ? { sum: txt(t.sum, 1200) } : {}), ...(Number(t.ord) >= 0 && t.ord !== null && t.ord !== "" ? { ord: Math.min(999, Math.round(Number(t.ord))) } : {}),
               files: (Array.isArray(t.files) ? t.files : []).filter(x => okKey(String(x || ""))).slice(0, 30), ...(okKey(String(t.by || "")) ? { by: t.by } : {}),
               // (⚡ added from a worksheet; 🔗 the worksheets that practise it: worksheet id → the topic as that worksheet words it)
-              ...(t.src === "ws" ? { src: "ws" } : {}),
+              ...(t.src === "ws" ? { src: "ws" } : {}), ...(["Reading", "Writing", "Grammar", "Spelling"].includes(t.en) ? { en: t.en } : {}),   // (🔤 v343 its English part)
               // (📖 v274 its official code (the kid's list), how sure the AI was, and "other" = not a learning topic (a test, a week label …))
               ...(txt(t.from, 60) ? { from: txt(t.from, 60) } : {}), ...(txt(t.code, 24) ? { code: txt(t.code, 24) } : {}),
                ...(["clear", "probable", "none"].includes(t.sure) ? { sure: t.sure } : {}), ...(t.other === true ? { other: true } : {}),
