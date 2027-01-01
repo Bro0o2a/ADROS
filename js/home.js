@@ -20,6 +20,7 @@ const PAGE_MOODS = { home: "wave", mine: "point", school: "reading", points: "pr
 // 🌈 v233 (Broo2a's colourful pictures): the banner shows the page's kid on the left and again on the right (another feeling); home: a brother/sister
 const RIGHT_MOODS = { mine: "jump", school: "jump", points: "confetti", me: "proud", report: "jump", kid: "jump", diary: "wave" };
 const buddyId = () => screen === "school" && typeof schoolKid !== "undefined" && exists(schoolKid) ? schoolKid
+  : screen === "mine" && typeof calWho !== "undefined" && calWho !== me && exists(calWho) ? calWho   // (📅 v342: someone else's week shows THEIR character)
   : screen === "me" && typeof meWho !== "undefined" && exists(meWho) ? meWho : me;   // (v257: someone's profile shows THEIR character)
 const otherKids = id => data.users.filter(u => !isParentId(u.id) && u.id !== id && charPic(u));
 const puffDeco = mood => { const id = buddyId(), src = charPic(userById(id), mood || PAGE_MOODS[screen] || "happy"), sib = otherKids(id)[0];
@@ -37,6 +38,12 @@ const BUDDY_LINES = { home: ["wave", "Hi {n}!", "Let's make today a great day"],
 // 🧒 3 characters at the end of a page: [mood, word] × 3 (me in 3 feelings; on home: me, then my brothers/sisters)
 const STRIP_WORDS = { school: [["reading", "Read"], ["jump", "Learn"], ["proud", "Grow"]], mine: [["point", "Plan"], ["think", "Do"], ["confetti", "Win"]],
   points: [["think", "Try"], ["jump", "Shine"], ["confetti", "Win"]], home: [["wave", "Hello"], ["jump", "Play"], ["proud", "Learn"]] };
+// 📅 v342 (calendar report): a parent looking at a kid's week (or Everyone) reads "Here is Omar's week!", not "Here is your week, <parent>!"
+function calOtherLine() {
+  if (screen !== "mine" || typeof calWho === "undefined" || !calWho || calWho === me) return null;
+  const who = calWho === "all" ? "everyone's" : exists(calWho) ? `${userById(calWho).name}'s` : null;
+  return who && ["point", `Here is ${who} week!`, "Tap a day to see what is inside"];
+}
 function drawBuddies() {
   const scr = document.querySelector(".screen:not([hidden])"); if (!scr) return;
   const id = buddyId(), u = userById(id), h = scr.querySelector("h1.page-title, .home-date");
@@ -46,7 +53,7 @@ function drawBuddies() {
   const ownHi = screen === "school" && typeof schoolView !== "undefined" && (schoolView === "home" || schoolView === "subject");   // (🎨 v270: they have their own hello / "Solve these first")
   // ✏️ v295 (Broo2a bug 35): the worksheet maker says its subject (it said "Pick a subject" with the subject already picked)
   const mkSubj = screen === "school" && typeof schoolView !== "undefined" && schoolView === "make" && typeof mk !== "undefined" && mk && mk.subject;
-  const line = gapV || ownHi ? null : mkSubj ? ["think", `Let's make a ${mkSubj} worksheet, {n}!`, "Pick one or more topics"] : subj ? ["think", `Let's practise ${subj}, {n}!`, "A little every day makes it easy"] : BUDDY_LINES[screen], pic = line && charPic(u, line[0]);
+  const line = gapV || ownHi ? null : mkSubj ? ["think", `Let's make a ${mkSubj} worksheet, {n}!`, "Pick one or more topics"] : subj ? ["think", `Let's practise ${subj}, {n}!`, "A little every day makes it easy"] : calOtherLine() || BUDDY_LINES[screen], pic = line && charPic(u, line[0]);
   if (h && pic && screen !== "home") h.insertAdjacentHTML("afterend", `<div class="buddy-row"><img src="${pic}" alt=""><div class="buddy-bub"><b>${safe(line[1].replace("{n}", u.name))}</b>${line[2] ? `<small>${safe(line[2].replace("{n}", u.name))}</small>` : ""}</div></div>`);
   const oldS = scr.querySelector(":scope > .buddy-strip"); if (oldS) oldS.remove();
   const words = STRIP_WORDS[screen], kids = (screen === "home" ? [u, ...otherKids(id)] : [u]).filter(k => charPic(k));   // (only my character, except on home)
