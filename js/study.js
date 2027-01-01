@@ -914,11 +914,26 @@ function officialOf(kid, sid) {
   const year = olYearOf(file, gradeOf(kid)), subj = olSubjectOf(f.name, file), key = `${file}|${year}|${subj}`;
   if (!year || !subj) return null;
   if (!olFiles[file]) olLoad(file);   // (the saved copy meanwhile; a newer list replaces it)
-  const units = olFiles[file] ? (((olFiles[file].years || {})[year] || {})[subj] || null) : olSaved[key];
+  const units = olFiles[file] ? olUnitsOf(file, year, subj) : olSaved[key];
   if (units === undefined) return undefined;
   if (!units || !units.length) return null;
   if (olFiles[file] && JSON.stringify(olSaved[key]) !== JSON.stringify(units)) olKeep(key, units);
   return olMapOf(units, key);
+}
+// 🇬🇧 v343 (Broo2a, 1 Jan 2027): England teaches ENGLISH for Years 3+4 (and 5+6) as ONE block, so a Year 3 kid's school
+// topics (inference, settings and plot, nouns, fronted adverbials …) are often in the Year 4 list. British English only:
+// the two years' lists together (same-named parts joined, a topic already there once is not added again). Math + Science stay per year.
+const OL_PAIRS = { "Year 3": "Year 4", "Year 4": "Year 3", "Year 5": "Year 6", "Year 6": "Year 5" };
+function olUnitsOf(file, year, subj) {
+  const Y = olFiles[file].years || {}, mine = (Y[year] || {})[subj] || null, other = OL_PAIRS[year];
+  if (file !== "british" || subj !== "english" || !other || !mine || !((Y[other] || {})[subj] || []).length) return mine;
+  const first = parseInt(year.replace(/\D+/g, ""), 10) < parseInt(other.replace(/\D+/g, ""), 10);
+  const [a, b] = first ? [mine, Y[other][subj]] : [Y[other][subj], mine], out = a.map(([u, ts]) => [u, [...ts]]);
+  b.forEach(([u, ts]) => {
+    const unit = out.find(x => x[0] === u) || (out.push([u, []]), out[out.length - 1]);
+    ts.forEach(t => { if (!out.some(x => x[1].some(y => lowerT(y[1]) === lowerT(t[1])))) unit[1].push(t); });
+  });
+  return out;
 }
 const olMaps = {};
 function olMapOf(units, key) {
