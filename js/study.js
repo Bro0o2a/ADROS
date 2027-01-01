@@ -629,6 +629,10 @@ function addCurriculum() {
       codeOnto(s.curr[id], t);
     } else if (t.same && s.curr[t.same]) { touch(s.curr[t.same], t); codeOnto(s.curr[t.same], t); linked++; }
   }));
+  // 📝 v343 (Broo2a, 1 Jan 2027): a TEST or REVISION from school (a topic like "Revise the last 2 weeks", or a file called "… test")
+  // → the next worksheet = a revision of what the class learned in the last 3 weeks, in the school test's own question style
+  const fromTest = REVIEW_RE.test(box.result.from || ""), items = box.items.slice();
+  const review = box.result.groups.filter(g => g.topics.some(t => t.on && (fromTest || isReviewOnly(t.title)))).map(g => g.sid);
   const sibs = eventSiblings(box.kid);
   box.result.events.filter(e => e.on).forEach(e => { if (putSchoolDate([box.kid, ...(e.all ? sibs : [])], e)) dates++; });
   // 🔔 v274 the ticked reminders → the kid's home + the parents' Needs you
@@ -643,6 +647,19 @@ function addCurriculum() {
   wsOnly.forEach(async w => { const f = s.subjects[w.sid];
     if (f && await newWorksheet(box.kid, f.name, w.titles.slice(0, 4), 10, pickMode(box.kid, f.name), "awws", { part: w.titles[0] }, false))
       toast(`✏️ ${f.name} worksheet ready: ${w.titles.slice(0, 4).join(", ")} (not added to the topics)`, 4500); });
+  review.forEach(sid => makeRevisionWs(box.kid, sid, items));
+}
+async function makeRevisionWs(kid, sid, items) {
+  const s = schoolOf(kid), f = s.subjects[sid];
+  if (!f) return;
+  const since = addDaysYmd(todayYmd(), -21);
+  const topics = topicsOf(s, sid).filter(t => !isWsTopic(t) && !t.other && !isReviewOnly(t.title) && t.added && t.added >= since).map(t => t.title).slice(0, 8);
+  let files = null;
+  try { files = items.some(x => /^data:image\//.test(x.url || "")) ? await aiFilesFor(items) : null; } catch (e) { files = null; }
+  const hint = `REVISION: the school just gave a test or a revision. Make a revision worksheet on what the class learned in the last 3 weeks${topics.length ? `: ${topics.join("; ")}` : ""}.`
+    + (files ? " The attached file is the school's own test or revision: write the questions in the SAME question style and kinds (for example fill the gaps, label, true/false), but NEW questions: never copy its questions or answers." : "");
+  const id = await newWorksheet(kid, f.name, topics.length ? topics : [f.name], 10, pickMode(kid, f.name), "revision|" + sid, { part: "Revision", hint, ...(files ? { instant: true, files } : {}) }, false);
+  if (id) toast(`📝 ${f.name} revision worksheet ready${files ? ", in the school's test style" : ""}!`, 4500);
 }
 // ---------- 📚 Every topic a kid practises in ANY worksheet is in that subject's 📚 My topics too ----------
 // (⚡ instant, 📚 study session, ➕ more questions, 🔁 practice, 🚀 challenge …) Each of its topics (the questions' topics, else its part,
