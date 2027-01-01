@@ -7096,3 +7096,9 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 
 .en-part-h small { margin-left: auto; font-family: inherit; font-size: 13px; font-weight: 600; color: #8a7a6a; }
 .en-part .st-units { margin: 0; }
+.en-focus { background: #fffaf2; border: 1.5px dashed #e3cfb4; border-radius: 18px; padding: 12px 14px; margin: 0 0 14px; }
+.en-focus b { font-family: "Fredoka", system-ui, sans-serif; font-size: 16px; color: #4a3a2a; }
+.en-focus .chips { margin: 8px 0 6px; }
+.en-focus small { display: block; color: #8a7a6a; font-size: 13px; }
+.en-focus .chips { display: flex; flex-wrap: wrap; gap: 6px; } .en-focus .chip { padding: 6px 12px; font-size: 14px; min-height: 0; }
+.ws-enpart { margin-top: 6px; padding: 5px 10px; border: 1.5px solid #c9b48f; border-radius: 10px; background: #fff8e8; font-weight: 700; font-size: 14px; color: #4a3a2a; }

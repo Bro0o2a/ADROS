@@ -1392,6 +1392,7 @@ function cleanSchool(s) {
       ? list(k.subjects, x => txt(x.name, 30) ? { name: txt(x.name, 30), emoji: txt(x.emoji, 8) || "📘",
                                                    color: hasOwn(PALETTE, x.color) ? x.color : "blue", order: Number(x.order) || 0,
                                                    ...(x.hidden === true ? { hidden: true } : {}),   // (🙈 hidden by a parent: kept, not shown)
+                                                   ...(["Reading", "Writing", "Grammar"].includes(x.enFocus) ? { enFocus: x.enFocus } : {}),   // (🔤 v343 English worksheets: one part only)
                                                    // (🎯 "Worksheets per week" a parent set: 1–7; 0 / none = no goal)
                                                    ...(Number(x.goal) >= 1 && Number(x.goal) <= 7 ? { goal: Math.round(Number(x.goal)) } : {}) } : null)
       : JSON.parse(JSON.stringify(DEFAULT_SUBJECTS));
