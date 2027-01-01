@@ -7086,3 +7086,7 @@ body.nums-wait #scr-home :is(#homePoints, #homeCal, #homeBig, #homeMenu, #homeHa
 .st-practice > summary h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
 .st-practice > summary h2::after { content: "›"; margin-left: 6px; transition: transform .2s; }
 .st-practice[open] > summary h2::after { transform: rotate(90deg); }
+/* 🔄 v343 older topics may fit now: one-tap Match again */
+.mf9-new { background: #fff6d8; border: 2px dashed #e7c25a; border-radius: 18px; padding: 12px 14px; margin: 0 0 14px; display: flex; flex-direction: column; gap: 8px; }
+.mf9-new p { margin: 0; font-weight: 700; color: #5a4300; }
+.mf9-new .mf9-again { align-self: flex-start; margin: 0; }

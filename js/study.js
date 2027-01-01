@@ -1050,7 +1050,9 @@ function curScore(a, b) {
 // The official topic (from list) a school topic matches best, or null
 function curBestOf(title, list) {
   let best = null, top = 0;
-  (list || []).forEach(t => { const sc = Math.max(curScore(title, t.title), t.full ? curScore(title, t.full) * 0.95 : 0); if (sc > top) { top = sc; best = t; } });   // (📖 v273 + the official text)
+  const mine = new Set(curWords(title));   // (🧭 v343 the long official text only counts when a word is also in the topic's name or unit)
+  (list || []).forEach(t => { const near = curWords(t.title + " " + (t.unit || "")).some(w => mine.has(w));
+    const sc = Math.max(curScore(title, t.title), t.full && near ? curScore(title, t.full) * 0.8 : 0); if (sc > top) { top = sc; best = t; } });   // (📖 v273 + the official text)
   return best;
 }
 // (⚠️ "not in the curriculum" is a warning that invites deleting: it stays LOOSE, any real word in common = in the curriculum)
@@ -1225,11 +1227,13 @@ function kwAgree(title, t) {
 function kwRank(title, list) {
   const A = kwWords(title), H = kwWords(title, true).filter(w => !A.includes(w));
   if (!A.length && !H.length) return [];
-  const val = (w, b) => b.S.has(w) ? 1 : b.U.has(w) ? 0.8 : b.F.has(w) ? 0.7 : 0;
-  return (list || []).map(t => { const b = kwRowOf(t);
+  // 🧭 v343 (Broo2a, 1 Jan 2027: "Sharing equally" went to Tenths because Tenths' long official text says "dividing"):
+  // a word only in the long official text counts less, and a topic needs at least one word in its NAME or its unit
+  const val = (w, b) => b.S.has(w) ? 1 : b.U.has(w) ? 0.8 : b.F.has(w) ? 0.4 : 0;
+  return (list || []).filter(t => { const b = kwRowOf(t); return [...A, ...H].some(w => b.S.has(w) || b.U.has(w)); }).map(t => { const b = kwRowOf(t);
     const got = A.reduce((n, w) => n + val(w, b), 0) + 0.6 * H.reduce((n, w) => n + val(w, b), 0), of = A.length + 0.6 * H.length;
     const back = b.S.size ? A.filter(w => b.S.has(w)).length / b.S.size : 0;
-    return { t, sc: Math.min(1, got / of * 0.85 + back * 0.15), agree: kwAgree(title, t) }; })
+    return { t, sc: Math.min(1, got / of * 0.85 + back * 0.15), agree: kwAgree(title, t) || (A.length > 0 && A.every(w => b.S.has(w))) }; })   // (v343 its own words ARE the topic's name: the heading doesn't matter)
     .filter(x => x.sc >= 0.25).sort((x, y) => (y.sc + (y.agree ? 0.1 : 0)) - (x.sc + (x.agree ? 0.1 : 0)));
 }
 const KW_STRONG = 0.7, KW_GAP = 0.15;
@@ -1321,6 +1325,15 @@ async function matchTopics(kid, sid, ids) {
   return "";
 }
 // 🔄 v288 "Match again" (parents): every topic of this subject that a parent didn't pick goes through the AI + key words again
+// 🔄 v343 older "not in the list" topics that the key words now place (a bigger list, stricter words): one tap, never by itself
+function matchNewCount(kid, f) {
+  const s = schoolOf(kid), m = mapOf(s, f.id);
+  if (!m || !m.official || !isParentDevice()) return 0;
+  return topicsOf(s, f.id).filter(t => !isWsTopic(t) && !t.other && !t.code && t.sure === "none" && codeFixOf(s, t.title) == null
+    && kwRank(t.title, m.list).some(x => x.agree && x.sc >= KW_MIN)).length;
+}
+const matchNewHtml = (kid, f) => { const n = matchBusy ? 0 : matchNewCount(kid, f);
+  return n ? `<div class="mf9-new" role="status"><p>🔄 <b>${n} older ${n === 1 ? "topic" : "topics"}</b> may fit ${safe(kidNameOf(kid))}'s official list now.</p><button class="mf9-again" data-matchagain="${safe(f.id)}">🔄 Match again</button></div>` : ""; };
 const matchOldHtml = (kid, f) => isParentDevice() ? `${matchBusy === kid + "|" + f.id ? `<p class="mf9-busy">🤖 Matching topics…</p>`
   : `<button class="mf9-again" data-matchagain="${safe(f.id)}">🔄 Match again</button>`}` : "";
 function matchAgain(kid, sid) {
@@ -1400,7 +1413,7 @@ function curBriefHtml(kid, f) {
   const wrow = (t, sub) => `<div class="cm9-row"><b>${safe(t.title)}</b>${sub ? `<small>${safe(sub)}</small>` : ""}</div>`;
   const fold = (cls, title, list, fn) => list.length ? `<details class="cm9-fold ${cls}"><summary><b>${title}</b><span class="cc9-n">${list.length}</span><i>›</i></summary><div class="cm9-in">${list.map(fn).join("")}</div></details>` : "";
   const cc = codeCheckHtml(kid, f);
-  return `${curSayHtml(kid, f)}<h2 class="cm9-h">Curriculum match</h2>${cc}
+  return `${curSayHtml(kid, f)}<h2 class="cm9-h">Curriculum match</h2>${matchNewHtml(kid, f)}${cc}
     <h2 class="cm9-h">This year's topics</h2>
     <div class="cm9-prog"><div class="cur-bar" role="img" aria-label="${pctAll}% done"><i style="width:${Math.max(pctAll, matched.length ? 4 : 0)}%"></i></div>
       <p><b>${matched.length} of ${off.length}</b> covered (${pctAll}%) · <b>${off.length - matched.length}</b> not yet</p></div>
