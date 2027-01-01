@@ -920,19 +920,19 @@ function officialOf(kid, sid) {
   if (olFiles[file] && JSON.stringify(olSaved[key]) !== JSON.stringify(units)) olKeep(key, units);
   return olMapOf(units, key);
 }
-// 🇬🇧 v343 (Broo2a, 1 Jan 2027): England teaches ENGLISH for Years 3+4 (and 5+6) as ONE block, so a Year 3 kid's school
-// topics (inference, settings and plot, nouns, fronted adverbials …) are often in the Year 4 list. British English only:
-// the two years' lists together (same-named parts joined, a topic already there once is not added again). Math + Science stay per year.
-const OL_PAIRS = { "Year 3": "Year 4", "Year 4": "Year 3", "Year 5": "Year 6", "Year 6": "Year 5" };
+// 🇬🇧 v343 (Broo2a, 1 Jan 2027): England publishes some subjects as ONE block of years, so a kid's school topics are often
+// in the list of the other year(s) of the block. British only: ENGLISH Years 3+4, 5+6, 7+8+9 and SCIENCE Years 7+8+9
+// = the years' lists together (same-named parts joined, a topic already there once is not added again). Math stays per year.
+const OL_BLOCKS = { english: [["Year 3", "Year 4"], ["Year 5", "Year 6"], ["Year 7", "Year 8", "Year 9"]], science: [["Year 7", "Year 8", "Year 9"]] };
 function olUnitsOf(file, year, subj) {
-  const Y = olFiles[file].years || {}, mine = (Y[year] || {})[subj] || null, other = OL_PAIRS[year];
-  if (file !== "british" || subj !== "english" || !other || !mine || !((Y[other] || {})[subj] || []).length) return mine;
-  const first = parseInt(year.replace(/\D+/g, ""), 10) < parseInt(other.replace(/\D+/g, ""), 10);
-  const [a, b] = first ? [mine, Y[other][subj]] : [Y[other][subj], mine], out = a.map(([u, ts]) => [u, [...ts]]);
-  b.forEach(([u, ts]) => {
+  const Y = olFiles[file].years || {}, mine = (Y[year] || {})[subj] || null;
+  const block = file === "british" && (OL_BLOCKS[subj] || []).find(b => b.includes(year));
+  if (!block || !mine) return mine;
+  const out = [];
+  block.forEach(y => ((Y[y] || {})[subj] || []).forEach(([u, ts]) => {
     const unit = out.find(x => x[0] === u) || (out.push([u, []]), out[out.length - 1]);
-    ts.forEach(t => { if (!out.some(x => x[1].some(y => lowerT(y[1]) === lowerT(t[1])))) unit[1].push(t); });
-  });
+    ts.forEach(t => { if (!out.some(x => x[1].some(z => lowerT(z[1]) === lowerT(t[1])))) unit[1].push(t); });
+  }));
   return out;
 }
 const olMaps = {};
